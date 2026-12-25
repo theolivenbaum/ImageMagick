@@ -14,17 +14,19 @@ against the original and its benchmarks are within 2x.
 - [ ] resize.c: resize with all filters, scale, sample, thumbnail, magnify, adaptive, resample
 - [ ] effect.c: blur, sharpen, unsharp, motion, rotational, selective, bilateral, edge, emboss, despeckle, adaptive
 - [ ] morphology.c: kernels, convolve, all methods
-- [ ] statistic.c: statistic, evaluate, function, evaluate-sequence, polynomial
-- [ ] colorspace.c, gem.c
-- [ ] enhance.c: level, gamma, contrast, sigmoidal, CLUT, equalize, normalize, modulate, negate, CLAHE, colour matrix
-- [ ] threshold.c: threshold, adaptive, auto, ordered dither, range, colour
+- [~] statistic.c: evaluate, function, evaluate-sequence, polynomial validated; to do: statistic, random evaluate operators
+- [~] colorspace.c: all colorspaces, validated; final benchmark pending; to do: `hsl()`, `lab()` and similar colour syntax,
+  `color:illuminant` for -color-threshold colours, the rest of gem.c
+- [~] enhance.c: validated; final benchmark pending
+- [~] threshold.c: validated; to do: -random-threshold
 - [~] composite.c: all operators, validated; final benchmark pending
 - [~] compare.c: all metrics and -compare; PHASH/PHASE tests skipped until blur, morphology and colorspaces are merged; to do: subimage search
 - [~] decorate.c, paint.c: validated; to do: tile patterns as floodfill fill
-- [ ] channel.c
+- [~] channel.c: alpha, separate, combine validated; to do: meta channels
 - [~] layer.c, append, smush: validated; to do: montage, `-layers composite` through `null:`
 - [ ] distort.c, resample.c, shear.c, deskew
-- [ ] quantize.c, segment.c, histogram.c, k-means, dithering
+- [~] quantize.c, k-means, dithering, unique colours: validated; to do: cases for `-remap FILE`, -monochrome and the image type
+  (`image->type`), segment.c, rest of histogram.c
 - [ ] visual-effects.c: noise, charcoal, sepia, vignette, wave, swirl, implode, shadow, ...
 - [ ] fx.c
 - [~] draw.c, annotate.c: MVG, strokes, gradients, patterns, clip paths and text, text bit-exact; to do: `+antialias` text, colour bitmap
