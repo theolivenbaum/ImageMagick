@@ -107,3 +107,13 @@ write | jxl-write-lossy-linear | photo:101x77:rgb | JXL -colorspace RGB -quality
 write | jxl-write-lossy-large | photo:2301x300:rgb | JXL -depth 8 -quality 90 | lossy=1.05 size=1.05
 write | jxl-write-lossy-animation | photo:90x70:rgb+flat:90x70:rgb+photo:90x70:rgba | JXL -set delay 12 -quality 85 | tol=1 size=1.05
 write | jxl-write-lossless-animation | photo:90x70:rgb+flat:90x70:rgb+photo:90x70:rgba | JXL -set delay 12 -loop 3 -quality 100 | tol=0 size=1.05
+# Profiles that mean the same as an enumerated color encoding become one in lossy files.
+write | jxl-write-lossy-srgb-profile | photo:101x77:rgb | JXL -depth 8 -profile {repo}/config/sRGB.icm -quality 90 | tol=1 size=1.03
+write | jxl-write-lossy-custom-white | photo:101x77:rgb | JXL -depth 8 -profile {repo}/dotnet/tests/profiles/parametric-v4.icc -quality 90 | tol=1 size=1.03
+write | jxl-write-lossy-gamma-profile | photo:101x77:rgb | JXL -profile {repo}/dotnet/tests/profiles/gamma-v2.icc -quality 90 | tol=1 size=1.03
+write | jxl-write-lossy-table-profile | photo:101x77:rgba | JXL -profile {repo}/dotnet/tests/profiles/lut-v2.icc -quality 90 | tol=1 size=1.03
+write | jxl-write-lossy-gray-profile | photo:101x77:gray | JXL -depth 8 -profile {repo}/dotnet/tests/profiles/gray-v4.icc -quality 90 | tol=1 size=1.03
+write | jxl-write-lossless-profile | photo:101x77:rgb | JXL -depth 8 -profile {repo}/dotnet/tests/profiles/lut-v4.icc -quality 100 | tol=0 size=1.03
+write | jxl-write-lossless-gray-profile | photo:101x77:graya | JXL -profile {repo}/dotnet/tests/profiles/gray-table-v2.icc -quality 100 | tol=0 size=1.03
+write | jxl-write-lossy-metadata | file:dotnet/tests/data/metadata-be.jpg | JXL -quality 90 | tol=1 size=1.03
+write | jxl-write-lossless-metadata | file:dotnet/tests/data/metadata-le.jpg | JXL -quality 100 | tol=0 size=1.03

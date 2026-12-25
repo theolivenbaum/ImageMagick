@@ -149,6 +149,7 @@ internal sealed partial class JxlVarDctEncoder : IDisposable
             if (profile is not null)
             {
                 converted = image.Clone();
+                Round(converted, m.Depth, encodes);
                 IccProfile target = new(JxlIcc.Create(JxlColorEncoding.Create(gray, linear: true))!);
                 IccTransform.Apply(converted, profile, target, IccIntent.Relative, true);
                 (image, linear, encodes) = (converted, true, false);
@@ -186,6 +187,27 @@ internal sealed partial class JxlVarDctEncoder : IDisposable
             for (int y = 0; y < height; y++) p.Row(y)[_size.Width..padded].Fill(p.Row(y)[_size.Width - 1]);
             for (int y = height; y < _blocksY * 8; y++) p.Row(height - 1)[..padded].CopyTo(p.Row(y));
         }
+    }
+
+    /// <summary>What the original hands over: whole numbers, and gray with the gamma of sRGB.</summary>
+    private static void Round(Image image, JxlBitDepth depth, bool encodes)
+    {
+        if (depth.IsFloat && !encodes) return;
+        double levels = depth.IsFloat ? 0 : depth.Bits == 8 ? 255 : 65535;
+        int channels = image.Channels, colors = image.ColorChannels;
+        RowParallel.ForRange(image.Height, image.Stride * 4L, (first, end) =>
+        {
+            for (int y = first; y < end; y++)
+            {
+                Span<float> row = image.MutableRow(y);
+                for (int x = 0; x < row.Length; x += channels)
+                    foreach (ref float v in row.Slice(x, colors))
+                    {
+                        double q = encodes ? PixelGamma.Encode(v) : v;
+                        v = (float)(levels == 0 ? q : Math.Floor(Math.Clamp(q / Quantum.Range, 0, 1) * levels + 0.5) / levels * Quantum.Range);
+                    }
+            }
+        });
     }
 
     private static void ToXyb(Span<float> r, Span<float> g, Span<float> b, int width, float levels, bool linear)

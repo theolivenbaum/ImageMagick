@@ -110,15 +110,11 @@ internal sealed partial class JxlCoder
             // The original warns, and goes on without the profile.
             return null;
         }
-        if (m.IsXyb)
+        if (m.IsXyb && JxlIcc.Recognize(profile, icc) is { } known)
         {
-            foreach (bool l in (ReadOnlySpan<bool>)[false, true])
-            {
-                JxlColorEncoding known = JxlColorEncoding.Create(gray, l);
-                if (!icc.AsSpan().SequenceEqual(JxlIcc.Create(known))) continue;
-                m.Color = known;
-                return null;
-            }
+            m.Color = known;
+            // The conversion of the encoder itself is exact for these.
+            return known.WhitePoint == JxlWhitePoint.D65 && (gray || known.Primaries == JxlPrimaries.Srgb) && known.Transfer is JxlTransfer.Srgb or JxlTransfer.Linear ? null : profile;
         }
         m.Color = new() { WantsIcc = true, Space = gray ? JxlColorSpace.Gray : JxlColorSpace.Rgb, Icc = icc };
         return profile;
