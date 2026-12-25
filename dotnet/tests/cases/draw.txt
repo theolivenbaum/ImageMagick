@@ -184,3 +184,26 @@ op | stroke-image | photo:123x77:rgba | -stroke {repo}/PerlMagick/t/MasterImage_
 op | fill-after-tile | photo:123x77:rgb | -tile {repo}/PerlMagick/t/MasterImage_70x46.ppm -fill red -draw 'circle 60,38 60,10' | tol=0
 op | image-gray | photo:123x77:gray | -draw 'rotate -10 image over 20,30 0,0 "{repo}/PerlMagick/t/MasterImage_70x46.ppm"' | tol=0
 op | image-dst-over | photo:123x77:rgba | -draw 'image dst-over 20,10 0,0 "{repo}/PerlMagick/t/MasterImage_70x46.ppm"' | tol=0
+
+# Masks stay on the image after -draw and hold back later operators.
+op | clip-persists-draw | photo:123x77:rgb | -draw 'push clip-path "c" ellipse 60,38 40,30 0,360 pop clip-path clip-path url(#c) fill red rectangle 0,0 60,40' -fill blue -draw 'rectangle 50,30 100,70' | tol=0
+op | clip-persists-annotate | photo:123x77:rgba | -draw 'push clip-path "c" ellipse 60,38 40,30 0,360 pop clip-path clip-path url(#c)' -font {repo}/PerlMagick/t/Generic.ttf -pointsize 40 -annotate +5+50 'Text' | tol=0
+op | clip-persists-clone | photo:123x77:rgba | -draw 'push clip-path "c" ellipse 60,38 40,30 0,360 pop clip-path clip-path url(#c)' ( +clone -negate ) -append | tol=0
+op | mask-persists-draw | photo:123x77:rgb | -draw 'push mask "m" fill white circle 60,30 60,60 pop mask mask url(#m)' -draw 'rectangle 5,5 70,70' | tol=0
+op | clip-persists-alpha | photo:61x47:rgba | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -alpha activate | tol=1
+op | clip-persists-negate | photo:61x47:rgba | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -negate | tol=1
+op | clip-persists-modulate | photo:61x47:rgba | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -modulate 120,80,130 | tol=1
+op | clip-persists-frame | photo:61x47:rgb | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -frame 12x9+3+2 | tol=1
+op | clip-persists-raise | photo:61x47:rgba | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -raise 8x5 | tol=1
+op | clip-persists-sharpen | photo:61x47:rgb | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -sharpen 0x1 | tol=1
+op | clip-persists-shade | photo:61x47:rgba | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -shade 120x45 | tol=1
+op | clip-persists-gamma | photo:61x47:rgb | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -gamma 1.6 | tol=1
+op | clip-persists-normalize | photo:61x47:rgba | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -normalize | tol=1
+op | clip-persists-contrast-stretch | photo:61x47:rgb | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -contrast-stretch 5%,15% | tol=1
+op | clip-persists-brightness-contrast | photo:61x47:rgb | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -brightness-contrast 10x20 | tol=1
+op | clip-persists-equalize | photo:61x47:rgba | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -equalize | tol=1
+op | clip-persists-evaluate | photo:61x47:rgb | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -evaluate abs -30% | tol=1
+op | clip-persists-flip | photo:61x47:rgb | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -flip | tol=1
+op | clip-persists-roll | photo:61x47:rgb | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -roll -20-210 | tol=1
+op | clip-persists-solarize | photo:61x47:rgba | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -solarize 50% | tol=1
+op | clip-persists-swirl | photo:61x47:rgba | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -swirl 90 | tol=1
