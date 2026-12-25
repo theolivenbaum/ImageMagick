@@ -1,0 +1,122 @@
+# JPEG XL: coders/jxl.c, on a managed port of libjxl. The oracle links libjxl 0.7.0.
+
+# Lossless: exact.
+read | jxl-lossless-rgb | photo:123x77:rgb | JXL -quality 100 | tol=0 bench
+read | jxl-lossless-rgba | photo:123x77:rgba | JXL -quality 100 | tol=0
+read | jxl-lossless-gray | photo:301x277:gray | JXL -quality 100 | tol=0
+read | jxl-lossless-graya | photo:301x277:graya | JXL -quality 100 | tol=0
+read | jxl-lossless-bilevel | photo:300x91:bilevel | JXL -quality 100 | tol=0
+read | jxl-lossless-flat | flat:640x480:rgb | JXL -quality 100 | tol=0
+read | jxl-lossless-noise | noise:400x300:rgb | JXL -quality 100 | tol=0
+read | jxl-lossless-groups | photo:700x611:rgba | JXL -quality 100 | tol=0
+read | jxl-lossless-one | photo:1x1:rgb | JXL -quality 100 | tol=0
+read | jxl-lossless-row | photo:777x1:rgb | JXL -quality 100 | tol=0
+read | jxl-lossless-column | photo:1x777:rgb | JXL -quality 100 | tol=0
+read | jxl-lossless-depth8 | photo:321x177:rgb | JXL -depth 8 -quality 100 | tol=0
+read | jxl-lossless-effort1 | photo:333x222:rgb | JXL -depth 8 -quality 100 -define jxl:effort=1 | tol=0
+read | jxl-lossless-effort2 | photo:333x222:rgba | JXL -depth 8 -quality 100 -define jxl:effort=2 | tol=0
+read | jxl-lossless-effort3 | photo:333x222:rgb | JXL -depth 8 -quality 100 -define jxl:effort=3 | tol=0
+read | jxl-lossless-effort5 | photo:333x222:rgb | JXL -depth 8 -quality 100 -define jxl:effort=5 | tol=0
+read | jxl-lossless-effort9 | photo:180x122:rgb | JXL -depth 8 -quality 100 -define jxl:effort=9 | tol=0
+read | jxl-lossless-palette | photo:500x300:rgb | JXL -colors 40 -depth 8 -quality 100 | tol=0
+read | jxl-lossless-float | photo:200x111:rgb | JXL -define quantum:format=floating-point -depth 32 -quality 100 | tol=0
+read | jxl-lossless-orientation | photo:60x41:rgb | JXL -orient RightTop -quality 100 | tol=0
+read | jxl-lossless-animation | photo:60x41:rgba+noise:60x41:rgba+flat:60x41:rgba | JXL -set delay 20 -quality 100 | tol=0
+
+read | jxl-lossy-90 | photo:311x203:rgb | JXL -quality 90 | bench
+read | jxl-lossy-90-effort3 | photo:311x203:rgb | JXL -quality 90 -define jxl:effort=3
+read | jxl-lossy-50 | photo:311x203:rgb | JXL -quality 50
+read | jxl-lossy-10 | photo:311x203:rgb | JXL -quality 10
+read | jxl-lossy-gray | photo:311x203:gray | JXL -quality 80
+read | jxl-lossy-rgba | photo:311x203:rgba | JXL -quality 80
+read | jxl-lossy-large | photo:1100x700:rgb | JXL -quality 85
+read | jxl-lossy-noise | noise:311x203:rgb | JXL -quality 95
+read | jxl-lossy-flat | flat:311x203:rgb | JXL -quality 75
+read | jxl-lossy-16 | photo:311x203:rgb | JXL -quality 90 -depth 16
+
+# Tools of the format that jxl.c does not use when it writes. Made with libjxl 0.7.0 itself; the transforms above 64x64, the
+# quantisation tables and the splines with a changed copy of its encoder, as it never makes them.
+file | jxl-corner-transforms | dotnet/tests/data/jxl/corner-transforms.jxl | JXL:
+file | jxl-gamma | dotnet/tests/data/jxl/gamma.jxl | JXL:
+file | jxl-hlg | dotnet/tests/data/jxl/hlg.jxl | JXL:
+file | jxl-jpeg-420 | dotnet/tests/data/jxl/jpeg-420.jxl | JXL:
+file | jxl-jpeg-422 | dotnet/tests/data/jxl/jpeg-422.jxl | JXL:
+file | jxl-large-transforms | dotnet/tests/data/jxl/large-transforms.jxl | JXL:
+file | jxl-lossy-palette | dotnet/tests/data/jxl/lossy-palette.jxl | JXL:
+file | jxl-modular-xyb | dotnet/tests/data/jxl/modular-xyb.jxl | JXL:
+file | jxl-noise-upsampled | dotnet/tests/data/jxl/noise-upsampled.jxl | JXL:
+file | jxl-noise | dotnet/tests/data/jxl/noise.jxl | JXL:
+file | jxl-patches-alpha | dotnet/tests/data/jxl/patches-alpha.jxl | JXL:
+file | jxl-premultiplied | dotnet/tests/data/jxl/premultiplied.jxl | JXL:
+file | jxl-progressive-ac | dotnet/tests/data/jxl/progressive-ac.jxl | JXL:
+file | jxl-progressive-dc | dotnet/tests/data/jxl/progressive-dc.jxl | JXL:
+file | jxl-quant-tables | dotnet/tests/data/jxl/quant-tables.jxl | JXL:
+file | jxl-splines | dotnet/tests/data/jxl/splines.jxl | JXL:
+file | jxl-upsampled8 | dotnet/tests/data/jxl/upsampled8.jxl | JXL:
+
+# Without loss the file must decode to exactly the same samples.
+write | jxl-write-lossless | photo:301x207:rgb | JXL -depth 8 -quality 100 | tol=0 size=1.03 bench
+write | jxl-write-lossless-16 | photo:301x207:rgb | JXL -quality 100 | tol=0 size=1.03
+write | jxl-write-lossless-alpha | photo:283x211:rgba | JXL -depth 8 -quality 100 | tol=0 size=1.03
+write | jxl-write-lossless-gray | photo:257x130:gray | JXL -depth 8 -quality 100 | tol=0 size=1.03
+write | jxl-write-lossless-gray-alpha | photo:131x97:graya | JXL -quality 100 | tol=0 size=1.03
+write | jxl-write-lossless-flat | flat:300x280:rgba | JXL -depth 8 -quality 100 | tol=0 size=1.05
+write | jxl-write-lossless-bilevel | photo:300x280:bilevel | JXL -depth 8 -quality 100 | tol=0 size=1.05
+write | jxl-write-lossless-noise | noise:160x120:rgb | JXL -depth 8 -quality 100 | tol=0 size=1.03
+write | jxl-write-lossless-cmyk | photo:120x80:cmyk | JXL -depth 8 -quality 100 | tol=1 size=1.03
+write | jxl-write-lossless-effort1 | photo:301x207:rgb | JXL -depth 8 -quality 100 -define jxl:effort=1 | tol=0 size=1.03
+write | jxl-write-lossless-effort2 | photo:301x207:rgb | JXL -depth 8 -quality 100 -define jxl:effort=2 | tol=0 size=1.03
+write | jxl-write-lossless-effort3 | photo:301x207:rgb | JXL -depth 8 -quality 100 -define jxl:effort=3 | tol=0 size=1.03
+write | jxl-write-lossless-effort4 | photo:301x207:rgb | JXL -depth 8 -quality 100 -define jxl:effort=4 | tol=0 size=1.03
+write | jxl-write-lossless-effort5 | photo:301x207:rgb | JXL -depth 8 -quality 100 -define jxl:effort=5 | tol=0 size=1.03
+write | jxl-write-lossless-effort8 | photo:301x207:rgb | JXL -depth 8 -quality 100 -define jxl:effort=8 | tol=0 size=1.03
+write | jxl-write-lossless-effort9 | photo:130x90:rgba | JXL -depth 8 -quality 100 -define jxl:effort=9 | tol=0 size=1.03
+write | jxl-write-lossless-speed1 | photo:301x207:rgb | JXL -depth 8 -quality 100 -define jxl:decoding-speed=1 | tol=0 size=1.03
+write | jxl-write-lossless-speed4 | photo:301x207:rgb | JXL -depth 8 -quality 100 -define jxl:decoding-speed=4 | tol=0 size=1.05
+write | jxl-write-lossless-float | photo:120x80:rgb | JXL -depth 32 -quality 100 | tol=0 size=1.03
+write | jxl-write-lossless-one-pixel | photo:1x1:rgba | JXL -depth 8 -quality 100 | tol=0 size=1.1
+write | jxl-write-lossless-column | photo:1x300:rgb | JXL -depth 8 -quality 100 | tol=0 size=1.05
+write | jxl-write-lossless-large | photo:2100x300:rgb | JXL -depth 8 -quality 100 | tol=0 size=1.03
+write | jxl-write-lossless-orientation | photo:70x50:rgb | JXL -depth 8 -quality 100 -orient LeftTop | tol=0 size=1.05
+# With transforms: the choices up to effort 7 are those of the original. Efforts 8 and 9 have no search with Butteraugli, and
+# single coefficients may round the other way: the error and size are compared there.
+write | jxl-write-lossy | photo:301x207:rgb | JXL -depth 8 -quality 90 | tol=1 size=1.03 bench
+write | jxl-write-lossy-e1 | photo:301x207:rgb | JXL -depth 8 -quality 90 -define jxl:effort=1 | tol=1 size=1.03
+write | jxl-write-lossy-e4 | photo:301x207:rgb | JXL -depth 8 -quality 90 -define jxl:effort=4 | tol=1 size=1.03
+write | jxl-write-lossy-e5 | photo:301x207:rgb | JXL -depth 8 -quality 90 -define jxl:effort=5 | tol=1 size=1.03
+write | jxl-write-lossy-e6 | photo:301x207:rgb | JXL -depth 8 -quality 90 -define jxl:effort=6 | tol=1 size=1.03
+write | jxl-write-lossy-e8 | photo:301x207:rgb | JXL -depth 8 -quality 90 -define jxl:effort=8 | lossy=1.05 size=1.05
+write | jxl-write-lossy-e9 | photo:301x207:rgb | JXL -depth 8 -quality 90 -define jxl:effort=9 | lossy=1.05 size=1.05
+write | jxl-write-lossy-98 | photo:301x207:rgb | JXL -quality 98 | lossy=1.05 size=1.05
+write | jxl-write-lossy-75 | photo:301x207:rgb | JXL -quality 75 | tol=1 size=1.03
+write | jxl-write-lossy-40 | photo:301x207:rgb | JXL -quality 40 | tol=1 size=1.03
+write | jxl-write-lossy-10 | photo:301x207:rgb | JXL -quality 10 | tol=1 size=1.03
+write | jxl-write-lossy-alpha | photo:283x211:rgba | JXL -quality 85 | tol=1 size=1.03
+write | jxl-write-lossy-gray | photo:257x130:gray | JXL -depth 8 -quality 80 | tol=1 size=1.03
+write | jxl-write-lossy-gray-alpha | photo:131x97:graya | JXL -quality 80 | tol=1 size=1.03
+write | jxl-write-lossy-distance | photo:140x301:rgb | JXL -define jxl:distance=0.25 | tol=1 size=1.03
+write | jxl-write-lossy-flat | flat:200x100:rgb | JXL -quality 90 | tol=1 size=1.03
+write | jxl-write-lossy-noise | noise:99x150:rgb | JXL -quality 90 | tol=1 size=1.03
+write | jxl-write-lossy-small | photo:7x5:rgb | JXL -quality 90 | tol=1 size=1.03
+write | jxl-write-lossy-pixel | photo:1x1:rgb | JXL -quality 90 | tol=1 size=1.03
+write | jxl-write-lossy-speed1 | photo:301x207:rgb | JXL -quality 90 -define jxl:decoding-speed=1 | tol=1 size=1.03
+write | jxl-write-lossy-speed4 | photo:301x207:rgb | JXL -quality 90 -define jxl:decoding-speed=4 | tol=1 size=1.03
+write | jxl-write-lossy-cmyk | photo:101x77:cmyk | JXL -quality 90 | tol=1 size=1.03
+write | jxl-write-lossy-float | photo:101x77:rgb | JXL -define quantum:format=floating-point -depth 32 -quality 90 | tol=1 size=1.03
+write | jxl-write-lossy-linear | photo:101x77:rgb | JXL -colorspace RGB -quality 90 | tol=1 size=1.03
+write | jxl-write-lossy-large | photo:2301x300:rgb | JXL -depth 8 -quality 90 | lossy=1.05 size=1.05
+write | jxl-write-lossy-animation | photo:90x70:rgb+flat:90x70:rgb+photo:90x70:rgba | JXL -set delay 12 -quality 85 | tol=1 size=1.05
+write | jxl-write-lossless-animation | photo:90x70:rgb+flat:90x70:rgb+photo:90x70:rgba | JXL -set delay 12 -loop 3 -quality 100 | tol=0 size=1.05
+# Profiles that mean the same as an enumerated color encoding become one in lossy files.
+write | jxl-write-lossy-srgb-profile | photo:101x77:rgb | JXL -depth 8 -profile {repo}/config/sRGB.icm -quality 90 | tol=1 size=1.03
+write | jxl-write-lossy-custom-white | photo:101x77:rgb | JXL -depth 8 -profile {repo}/dotnet/tests/profiles/parametric-v4.icc -quality 90 | tol=1 size=1.03
+write | jxl-write-lossy-gamma-profile | photo:101x77:rgb | JXL -profile {repo}/dotnet/tests/profiles/gamma-v2.icc -quality 90 | tol=1 size=1.03
+write | jxl-write-lossy-table-profile | photo:101x77:rgba | JXL -profile {repo}/dotnet/tests/profiles/lut-v2.icc -quality 90 | tol=1 size=1.03
+write | jxl-write-lossy-gray-profile | photo:101x77:gray | JXL -depth 8 -profile {repo}/dotnet/tests/profiles/gray-v4.icc -quality 90 | tol=1 size=1.03
+write | jxl-write-lossless-profile | photo:101x77:rgb | JXL -depth 8 -profile {repo}/dotnet/tests/profiles/lut-v4.icc -quality 100 | tol=0 size=1.03
+write | jxl-write-lossless-gray-profile | photo:101x77:graya | JXL -profile {repo}/dotnet/tests/profiles/gray-table-v2.icc -quality 100 | tol=0 size=1.03
+write | jxl-write-lossy-metadata | file:dotnet/tests/data/metadata-be.jpg | JXL -quality 90 | tol=1 size=1.03
+write | jxl-write-lossless-metadata | file:dotnet/tests/data/metadata-le.jpg | JXL -quality 100 | tol=0 size=1.03
+write | jxl-write-lossy-low | photo:2600x260:rgb | JXL -depth 8 -quality 30 | tol=1 size=1.03
+write | jxl-write-lossy-low-alpha | photo:283x211:rgba | JXL -quality 20 | tol=1 size=1.03
+write | jxl-write-lossy-low-gray | photo:131x97:gray | JXL -quality 25 | tol=1 size=1.03

@@ -144,6 +144,12 @@ public class CoderRobustnessTests
         yield return FromFile("PerlMagick/t/input.tga", "TGA");
         yield return FromFile("PerlMagick/t/input.pcx", "PCX");
         yield return FromFile("PerlMagick/t/input.sgi", "SGI");
+        yield return Encode("jxl", "JXL", Rgba, "-quality 100");
+        yield return Encode("jxl-lossy", "JXL", "photo:40x33:rgba", "-quality 80");
+        yield return Encode("jxl-gray", "JXL", GrayA, "-quality 100 -define jxl:effort=3");
+        yield return Encode("jxl-animation", "JXL", "photo:23x17:rgba+noise:23x17:rgba", "-delay 20 -quality 100");
+        foreach (string f in Directory.EnumerateFiles(Path.Combine(Paths.Repository, "dotnet/tests/data/jxl")).Order())
+            if (new FileInfo(f).Length < 9500) yield return FromFile("dotnet/tests/data/jxl/" + Path.GetFileName(f), "JXL");
     }
 
     public static TheoryData<string> Names() => [.. Seeds.Value.Keys];
