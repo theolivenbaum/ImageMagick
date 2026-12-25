@@ -1,0 +1,490 @@
+using System.Buffers.Binary;
+using System.Globalization;
+using System.IO.Hashing;
+using System.Runtime.Intrinsics;
+using System.Text;
+
+namespace MagickSharp.Coders;
+
+/// <summary>ReadOnePNGImage() plus the parts of libpng it relies on.</summary>
+internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings settings)
+{
+    internal const int Gray = 0, Rgb = 2, Palette = 3, GrayAlpha = 4, Rgba = 6;
+    private const int MaxText = 8_000_000;
+
+    /// <summary>Raw bytes inflated before they are unfiltered and converted: keeps the work inside the L2 cache.</summary>
+    private const int BlockBytes = 1 << 17;
+
+    private readonly ImageAttributes _attributes = new();
+    private readonly List<(int Offset, int Length)> _data = [];
+    private int _width, _height, _depth, _type;
+    private bool _interlaced, _sRgb, _iccp;
+    private double _gamma = 1.0 / 2.2;
+    private byte[]? _palette, _paletteAlpha;
+    private (int R, int G, int B)? _transparent;
+
+    /// <summary>Sizes and CRCs of ICC profiles that simply say "sRGB" (sRGB_info in png.c).</summary>
+    internal static bool IsStandardRgbProfile(ReadOnlySpan<byte> p)
+    {
+        if (p.Length is not (3048 or 3052 or 60988 or 60960 or 3024 or 3144 or 524 or 3212)) return false;
+        return (p.Length, Crc32.HashToUInt32(p)) is (3048, 0x3b8772b9) or (3052, 0x427ebb21) or (60988, 0x306fd8ae)
+            or (60960, 0xbbef7812) or (3024, 0x5d5129ce) or (3144, 0x182ea552) or (3144, 0xf29e526d)
+            or (524, 0xd4938c39) or (3212, 0x034af5a1);
+    }
+
+    public Image Decode()
+    {
+        ReadChunks();
+        int channels = _type switch { Gray or Palette => 1, GrayAlpha => 2, Rgb => 3, _ => 4 };
+        bool gray = _type is Gray or GrayAlpha, linear = _gamma > 0.75;
+        bool alpha = _type is GrayAlpha or Rgba || _transparent is not null || _paletteAlpha is not null;
+        long compressed = 0;
+        foreach ((_, int length) in _data) compressed += length;
+        // Every pixel costs at least depth * channels bits, and deflate cannot beat 1032:1.
+        Image image = CoderSupport.NewImage(_width, _height, gray ? linear ? Colorspace.LinearGray : Colorspace.Gray
+            : linear ? Colorspace.RGB : Colorspace.sRGB, alpha, compressed, Zlib.MaxRatio * 8.0 / (_depth * channels));
+        try
+        {
+            image.Attributes = _attributes;
+            _attributes.Gamma = _gamma;
+            _attributes.Depth = _type == Palette ? 8 : _depth;
+            if (linear && !gray) _attributes.Intensity = PixelIntensity.Rec709Luminance;
+            RowConverter converter = new(this, image);
+            int bits = _depth * channels;
+            if (_interlaced) DecodeInterlaced(converter, bits);
+            else DecodeRows(converter, bits);
+            return image;
+        }
+        catch { image.Dispose(); throw; }
+    }
+
+    private void ReadChunks()
+    {
+        ReadOnlySpan<byte> s = file.Span;
+        if (s.Length < 61) throw CoderSupport.Truncated();
+        ByteReader r = new(s) { Position = 8 };
+        bool header = false, end = false, ignoreCrc = settings.Option("png:ignore-crc") is "true" or "1" or "yes" or "on";
+        while (!end)
+        {
+            uint length = r.U32BE();
+            if (length > int.MaxValue || length + 8L > r.Remaining) throw CoderSupport.Truncated();
+            uint name = r.U32BE();
+            ReadOnlySpan<byte> body = r.Take((int)length);
+            uint crc = r.U32BE();
+            bool ancillary = (name & 0x20000000) != 0;
+            if (!ignoreCrc && Crc32.HashToUInt32(s.Slice(r.Position - (int)length - 8, (int)length + 4)) != crc)
+            {
+                if (ancillary) continue;
+                throw CoderSupport.Corrupt("PNG CRC error");
+            }
+            if (!header && name != 0x49484452) throw CoderSupport.Corrupt("missing IHDR");
+            switch (name)
+            {
+                case 0x49484452: // IHDR
+                    if (header) throw CoderSupport.Corrupt("out of place IHDR");
+                    ReadHeader(body);
+                    header = true;
+                    break;
+                case 0x504c5445: // PLTE
+                    if (_data.Count > 0 || _palette is not null && _type == Palette) throw CoderSupport.Corrupt("out of place PLTE");
+                    if (_type is Gray or GrayAlpha) break;
+                    if (length is 0 or > 768 || length % 3 != 0)
+                    {
+                        if (_type == Palette) throw CoderSupport.Corrupt("invalid palette length");
+                        break;
+                    }
+                    if (_type == Palette) _palette = body[..Math.Min(body.Length, 3 << _depth)].ToArray();
+                    break;
+                case 0x49444154: // IDAT
+                    if (_type == Palette && _palette is null) throw CoderSupport.Corrupt("missing PLTE before IDAT");
+                    if (length > 0) _data.Add((r.Position - (int)length - 4, (int)length));
+                    break;
+                case 0x49454e44: end = true; break;
+                case 0x74524e53: ReadTransparency(body); break;
+                case 0x67414d41: // gAMA
+                    if (length == 4 && !_sRgb && BinaryPrimitives.ReadUInt32BigEndian(body) is > 0 and <= int.MaxValue and uint g) _gamma = g / 100000.0;
+                    break;
+                case 0x73524742: // sRGB
+                    if (length == 1 && !_iccp) { _sRgb = true; _gamma = 0.45455; }
+                    break;
+                case 0x69434350: ReadProfile(body); break;
+                case 0x70485973: // pHYs
+                    if (length != 9) break;
+                    _attributes.ResolutionX = BinaryPrimitives.ReadUInt32BigEndian(body);
+                    _attributes.ResolutionY = BinaryPrimitives.ReadUInt32BigEndian(body[4..]);
+                    if (body[8] == 1)
+                    {
+                        _attributes.Units = ResolutionUnits.PixelsPerCentimeter;
+                        _attributes.ResolutionX /= 100.0;
+                        _attributes.ResolutionY /= 100.0;
+                    }
+                    break;
+                case 0x6f464673: // oFFs
+                    if (length == 9 && body[8] == 0)
+                        _attributes.Page = _attributes.Page with { X = BinaryPrimitives.ReadInt32BigEndian(body), Y = BinaryPrimitives.ReadInt32BigEndian(body[4..]) };
+                    break;
+                case 0x76704167: // vpAg
+                    if (length == 9 && body[8] == 0)
+                        _attributes.Page = _attributes.Page with { Width = PageSize(body), Height = PageSize(body[4..]) };
+                    break;
+                case 0x63614e76: // caNv
+                    if (length != 16) break;
+                    _attributes.Page = new(BinaryPrimitives.ReadInt32BigEndian(body[8..]), BinaryPrimitives.ReadInt32BigEndian(body[12..]),
+                        PageSize(body), PageSize(body[4..]));
+                    break;
+                case 0x6f724e54: // orNT
+                    if (length == 1 && body[0] <= 8) _attributes.Orientation = (Orientation)body[0];
+                    break;
+                case 0x624b4744: ReadBackground(body); break;
+                case 0x74455874: ReadText(body, compressed: false); break;
+                case 0x7a545874: ReadText(body, compressed: true); break;
+                case 0x69545874: ReadInternationalText(body); break;
+                case 0x65584966: SetExif(body); break;
+                case 0x74494d45: // tIME
+                    if (length == 7)
+                        _attributes.Properties["png:tIME"] = string.Create(CultureInfo.InvariantCulture,
+                            $"{BinaryPrimitives.ReadUInt16BigEndian(body):0000}-{body[2]:00}-{body[3]:00}T{body[4]:00}:{body[5]:00}:{body[6]:00}Z");
+                    break;
+                default:
+                    if (!ancillary) throw CoderSupport.Corrupt("unknown critical PNG chunk");
+                    break;
+            }
+        }
+        if (_data.Count == 0) throw CoderSupport.Truncated();
+    }
+
+    private static int PageSize(ReadOnlySpan<byte> s) => BinaryPrimitives.ReadUInt32BigEndian(s) is <= int.MaxValue and uint v ? (int)v : 0;
+
+    private void ReadHeader(ReadOnlySpan<byte> s)
+    {
+        if (s.Length != 13) throw CoderSupport.Corrupt("invalid IHDR length");
+        uint w = BinaryPrimitives.ReadUInt32BigEndian(s), h = BinaryPrimitives.ReadUInt32BigEndian(s[4..]);
+        _depth = s[8];
+        _type = s[9];
+        bool valid = _type switch
+        {
+            Gray => _depth is 1 or 2 or 4 or 8 or 16,
+            Palette => _depth is 1 or 2 or 4 or 8,
+            Rgb or GrayAlpha or Rgba => _depth is 8 or 16,
+            _ => false,
+        };
+        if (w is 0 or > int.MaxValue || h is 0 or > int.MaxValue || !valid || s[10] != 0 || s[11] != 0 || s[12] > 1)
+            throw CoderSupport.Corrupt("invalid IHDR data");
+        _width = (int)w;
+        _height = (int)h;
+        _interlaced = s[12] == 1;
+        _attributes.Interlace = _interlaced ? Interlace.PNG : Interlace.None;
+        _attributes.Properties["png:IHDR.color-type-orig"] = _type.ToString(CultureInfo.InvariantCulture);
+        _attributes.Properties["png:IHDR.bit-depth-orig"] = _depth.ToString(CultureInfo.InvariantCulture);
+    }
+
+    private void ReadTransparency(ReadOnlySpan<byte> s)
+    {
+        if (_data.Count > 0 || _transparent is not null || _paletteAlpha is not null) return;
+        int max = (1 << _depth) - 1;
+        if (_type == Palette)
+        {
+            if (_palette is null || s.Length == 0 || s.Length > 1 << _depth || s.Length > _palette.Length / 3) return;
+            _paletteAlpha = s.ToArray();
+        }
+        else if (_type == Gray && s.Length == 2)
+        {
+            int v = BinaryPrimitives.ReadUInt16BigEndian(s);
+            if (v <= max) _transparent = (v, v, v);
+        }
+        else if (_type == Rgb && s.Length == 6)
+        {
+            int r = BinaryPrimitives.ReadUInt16BigEndian(s), g = BinaryPrimitives.ReadUInt16BigEndian(s[2..]), b = BinaryPrimitives.ReadUInt16BigEndian(s[4..]);
+            if (r <= max && g <= max && b <= max) _transparent = (r, g, b);
+        }
+    }
+
+    private void ReadBackground(ReadOnlySpan<byte> s)
+    {
+        int max = (1 << _depth) - 1;
+        double scale = Quantum.Range / max;
+        if (_type == Palette)
+        {
+            if (s.Length != 1 || _palette is null || s[0] >= _palette.Length / 3) return;
+            _attributes.Background = PixelColor.FromBytes(_palette[3 * s[0]], _palette[3 * s[0] + 1], _palette[3 * s[0] + 2]);
+        }
+        else if (_type is Gray or GrayAlpha && s.Length == 2)
+        {
+            double v = BinaryPrimitives.ReadUInt16BigEndian(s) * scale;
+            _attributes.Background = new(v, v, v);
+        }
+        else if (_type is Rgb or Rgba && s.Length == 6)
+            _attributes.Background = new(BinaryPrimitives.ReadUInt16BigEndian(s) * scale,
+                BinaryPrimitives.ReadUInt16BigEndian(s[2..]) * scale, BinaryPrimitives.ReadUInt16BigEndian(s[4..]) * scale);
+    }
+
+    private void ReadProfile(ReadOnlySpan<byte> s)
+    {
+        int zero = s.IndexOf((byte)0);
+        if (_iccp || _sRgb || zero is < 1 or > 79 || zero + 2 >= s.Length || s[zero + 1] != 0) return;
+        if (Zlib.TryInflate(s[(zero + 2)..], MaxText * 4) is not { Length: >= 132 } profile) return;
+        if (BinaryPrimitives.ReadUInt32BigEndian(profile) != profile.Length) return;
+        _iccp = true;
+        if (settings.Option("png:preserve-iCCP") is not null || !IsStandardRgbProfile(profile)) _attributes.Profiles["icc"] = profile;
+    }
+
+    private void SetExif(ReadOnlySpan<byte> s)
+    {
+        if (s.Length < 6) return;
+        _attributes.Profiles["exif"] = s.StartsWith("Exif\0\0"u8) ? s.ToArray() : [.. "Exif\0\0"u8, .. s];
+    }
+
+    private void ReadText(ReadOnlySpan<byte> s, bool compressed)
+    {
+        int zero = s.IndexOf((byte)0);
+        if (zero is < 1 or > 79) return;
+        string key = CoderSupport.Latin1(s[..zero]);
+        ReadOnlySpan<byte> text = s[(zero + 1)..];
+        if (compressed)
+        {
+            if (text.Length < 2 || text[0] != 0 || Zlib.TryInflate(text[1..], MaxText) is not { } inflated) return;
+            text = inflated;
+        }
+        if (key.StartsWith("Raw profile type ", StringComparison.Ordinal)) ReadRawProfile(key[17..], text);
+        else SetText(key, CoderSupport.Latin1(text));
+    }
+
+    private void SetText(string key, string value)
+    {
+        if (value.IndexOf('\0') is >= 0 and int end) value = value[..end];
+        if (key.Equals("density", StringComparison.OrdinalIgnoreCase) || key.Equals("units", StringComparison.OrdinalIgnoreCase))
+            if (_attributes.ResolutionX != 0) return;
+        if (key.Equals("version", StringComparison.OrdinalIgnoreCase) || key.Equals("width", StringComparison.OrdinalIgnoreCase)) key = "png:" + key;
+        _attributes.Properties[key] = value;
+    }
+
+    private void ReadInternationalText(ReadOnlySpan<byte> s)
+    {
+        int zero = s.IndexOf((byte)0);
+        if (zero is < 1 or > 79 || zero + 3 > s.Length) return;
+        string key = CoderSupport.Latin1(s[..zero]);
+        int compressed = s[zero + 1], method = s[zero + 2];
+        ReadOnlySpan<byte> rest = s[(zero + 3)..];
+        for (int i = 0; i < 2; i++)
+        {
+            int e = rest.IndexOf((byte)0);
+            if (e < 0) return;
+            rest = rest[(e + 1)..];
+        }
+        if (compressed > 1 || method != 0 || rest.IsEmpty) return;
+        if (compressed == 1)
+        {
+            if (Zlib.TryInflate(rest, MaxText) is not { } inflated) return;
+            rest = inflated;
+        }
+        if (key == "XML:com.adobe.xmp") { if (rest.Length > 0) _attributes.Profiles["xmp"] = rest.ToArray(); }
+        else _attributes.Properties[key] = Encoding.UTF8.GetString(rest).TrimEnd('\0');
+    }
+
+    /// <summary>"\nname\n  length\nhex...": how ImageMagick stores profiles that PNG has no chunk for.</summary>
+    private void ReadRawProfile(string name, ReadOnlySpan<byte> s)
+    {
+        if (s.Length < 2) return;
+        s = s[1..];
+        int line = s.IndexOf((byte)'\n');
+        if (line < 0) return;
+        s = s[(line + 1)..].TrimStart(" \n\0"u8);
+        line = s.IndexOfAny((byte)' ', (byte)'\n');
+        if (line < 1 || !System.Buffers.Text.Utf8Parser.TryParse(s[..line], out int length, out _) || length <= 0 || length > s.Length / 2) return;
+        s = s[line..];
+        byte[] profile = new byte[length];
+        int nibbles = 0;
+        foreach (byte c in s)
+        {
+            int v = c switch { >= (byte)'0' and <= (byte)'9' => c - '0', >= (byte)'a' and <= (byte)'f' => c - 'a' + 10, _ => -1 };
+            if (v < 0) continue;
+            profile[nibbles >> 1] = (byte)(profile[nibbles >> 1] << 4 | v);
+            if (++nibbles == 2 * length) break;
+        }
+        _attributes.Profiles[name.ToLowerInvariant() is "icm" ? "icc" : name.ToLowerInvariant()] = profile;
+    }
+
+    private void DecodeRows(RowConverter converter, int bits)
+    {
+        int row = CoderSupport.Size(((long)_width * bits + 7) / 8), bpp = Math.Max(1, bits / 8), stride = row + PngFilters.Padding;
+        int perBlock = Math.Clamp(BlockBytes / (row + 1), 1, _height);
+        byte[] raw = Zlib.Pool.Rent(CoderSupport.Size(perBlock * (row + 1L))), rows = Zlib.Pool.Rent(CoderSupport.Size((perBlock + 1L) * stride));
+        ZlibReader reader = new(file, _data);
+        try
+        {
+            rows.AsSpan(0, stride).Clear();
+            for (int y = 0; y < _height;)
+            {
+                int n = Math.Min(perBlock, _height - y);
+                reader.ReadExactly(raw.AsSpan(0, n * (row + 1)));
+                for (int i = 0; i < n; i++, y++)
+                {
+                    ReadOnlySpan<byte> s = raw.AsSpan(i * (row + 1), row + 1);
+                    Span<byte> t = rows.AsSpan((i + 1) * stride, stride);
+                    PngFilters.Unfilter(s[0], s[1..], rows.AsSpan(i * stride, stride), t, bpp);
+                    converter.Convert(t[..row], y);
+                }
+                rows.AsSpan(n * stride, row).CopyTo(rows);
+            }
+        }
+        finally
+        {
+            reader.Dispose();
+            Zlib.Pool.Return(raw);
+            Zlib.Pool.Return(rows);
+        }
+    }
+
+    internal static ReadOnlySpan<byte> PassX => [0, 4, 0, 2, 0, 1, 0];
+    internal static ReadOnlySpan<byte> PassY => [0, 0, 4, 0, 2, 0, 1];
+    internal static ReadOnlySpan<byte> PassDx => [8, 8, 4, 4, 2, 2, 1];
+    internal static ReadOnlySpan<byte> PassDy => [8, 8, 8, 4, 4, 2, 2];
+
+    private void DecodeInterlaced(RowConverter converter, int bits)
+    {
+        // Pixels are gathered in full rows with whole-byte samples, in file order, before conversion.
+        int size = bits < 8 ? 1 : bits / 8, stride = CoderSupport.Size((long)_width * size);
+        int longest = CoderSupport.Size(((long)_width * bits + 7) / 8) + PngFilters.Padding, bpp = Math.Max(1, bits / 8);
+        byte[] full = Zlib.Pool.Rent(CoderSupport.Size((long)stride * _height));
+        byte[] scratch = Zlib.Pool.Rent(CoderSupport.Size(3L * longest + _width));
+        ZlibReader reader = new(file, _data);
+        try
+        {
+            Span<byte> raw = scratch.AsSpan(0, longest), current = scratch.AsSpan(longest, longest), prior = scratch.AsSpan(2 * longest, longest);
+            Span<byte> expanded = scratch.AsSpan(3 * longest, _width);
+            for (int pass = 0; pass < 7; pass++)
+            {
+                int dx = PassDx[pass], w = (_width - PassX[pass] + dx - 1) / dx;
+                if (w <= 0 || PassY[pass] >= _height) continue;
+                int row = (int)(((long)w * bits + 7) / 8);
+                prior.Clear();
+                for (int y = PassY[pass]; y < _height; y += PassDy[pass])
+                {
+                    reader.ReadExactly(raw[..(row + 1)]);
+                    PngFilters.Unfilter(raw[0], raw.Slice(1, row), prior, current, bpp);
+                    ReadOnlySpan<byte> pixels = current[..row];
+                    if (bits < 8) { RowConverter.Expand(pixels, expanded[..w], bits); pixels = expanded[..w]; }
+                    Span<byte> t = full.AsSpan(y * stride, stride);
+                    for (int x = 0, o = PassX[pass] * size; x < pixels.Length; x += size, o += dx * size)
+                        pixels.Slice(x, size).CopyTo(t[o..]);
+                    Span<byte> swap = prior;
+                    prior = current;
+                    current = swap;
+                }
+            }
+            for (int y = 0; y < _height; y++) converter.ConvertExpanded(full.AsSpan(y * stride, stride), y);
+        }
+        finally
+        {
+            reader.Dispose();
+            Zlib.Pool.Return(full);
+            Zlib.Pool.Return(scratch);
+        }
+    }
+
+    /// <summary>Turns unfiltered rows into image rows.</summary>
+    private sealed class RowConverter
+    {
+        private readonly PngDecoder _png;
+        private readonly Image _image;
+        private readonly byte[]? _indices;
+        private readonly float[]? _levels;
+        private readonly Vector128<float>[]? _colors;
+        private readonly SampleLayout _layout;
+        private readonly SampleFormat _format;
+
+        public RowConverter(PngDecoder png, Image image)
+        {
+            _png = png;
+            _image = image;
+            _format = png._depth == 16 ? SampleFormat.UInt16BigEndian : SampleFormat.UInt8;
+            _layout = png._type switch { Gray or Palette => SampleLayout.Gray, GrayAlpha => SampleLayout.GrayAlpha, Rgb => SampleLayout.Rgb, _ => SampleLayout.Rgba };
+            if (png._depth < 8) _indices = new byte[image.Width];
+            if (png._type == Gray && png._depth < 16)
+            {
+                _levels = new float[256];
+                int max = (1 << png._depth) - 1;
+                // Index 0 is what the original falls back to for impossible indices; they cannot occur for gray.
+                for (int i = 0; i <= max; i++) _levels[i] = i * (Quantum.Range / max);
+            }
+            if (png._type != Palette) return;
+            byte[] p = png._palette!, a = png._paletteAlpha ?? [];
+            _colors = new Vector128<float>[256];
+            for (int i = 0; i < 256; i++)
+            {
+                int k = i < p.Length / 3 ? i : 0;
+                _colors[i] = Vector128.Create(p[3 * k] * 257f, p[3 * k + 1] * 257f, p[3 * k + 2] * 257f, k < a.Length ? a[k] * 257f : Quantum.Opaque);
+            }
+            PixelColor[] map = new PixelColor[p.Length / 3];
+            for (int i = 0; i < map.Length; i++)
+                map[i] = PixelColor.FromBytes(p[3 * i], p[3 * i + 1], p[3 * i + 2], i < a.Length ? a[i] : (byte)255);
+            image.Attributes.Colormap = map;
+            image.Attributes.StorageClass = StorageClass.Pseudo;
+        }
+
+        /// <summary>Unpacks 1, 2 or 4-bit samples to bytes.</summary>
+        public static void Expand(ReadOnlySpan<byte> source, Span<byte> target, int bits)
+        {
+            int per = 8 / bits, mask = (1 << bits) - 1, x = 0;
+            foreach (byte b in source)
+            {
+                int n = Math.Min(per, target.Length - x);
+                for (int i = 0, shift = 8 - bits; i < n; i++, shift -= bits) target[x++] = (byte)((b >> shift) & mask);
+            }
+        }
+
+        public void Convert(ReadOnlySpan<byte> row, int y)
+        {
+            if (_indices is null) { ConvertExpanded(row, y); return; }
+            if (_png is { _type: Gray, _depth: 1, _transparent: null })
+            {
+                BitPacking.UnpackBits(row, _image.MutableRow(y), 0, Quantum.Range);
+                return;
+            }
+            Expand(row, _indices, _png._depth);
+            ConvertExpanded(_indices, y);
+        }
+
+        public void ConvertExpanded(ReadOnlySpan<byte> row, int y)
+        {
+            Span<float> t = _image.MutableRow(y);
+            if (_colors is not null) { ConvertPalette(row, t, _colors, _image.HasAlpha); return; }
+            if (_png._transparent is not { } key)
+            {
+                if (_png._depth < 8) for (int x = 0; x < t.Length; x++) t[x] = _levels![row[x]];
+                else SampleConversion.UnpackRow(row, _layout, _format, t, _layout);
+                return;
+            }
+            int width = _image.Width;
+            if (_png._type == Gray)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    int v = _png._depth == 16 ? row[2 * x] << 8 | row[2 * x + 1] : row[x];
+                    t[2 * x] = _levels is null ? v : _levels[v];
+                    t[2 * x + 1] = v == key.R ? 0 : Quantum.Opaque;
+                }
+                return;
+            }
+            SampleConversion.UnpackRow(row, SampleLayout.Rgb, _format, t, SampleLayout.Rgba);
+            float scale = _png._depth == 8 ? 257f : 1f;
+            (float r, float g, float b) = (key.R * scale, key.G * scale, key.B * scale);
+            for (int i = 0; i + 4 <= t.Length; i += 4)
+            {
+                Span<float> q = t.Slice(i, 4);
+                if (q[0] == r && q[1] == g && q[2] == b) q[3] = 0;
+            }
+        }
+
+        private static void ConvertPalette(ReadOnlySpan<byte> row, Span<float> t, Vector128<float>[] colors, bool alpha)
+        {
+            int step = alpha ? 4 : 3;
+            foreach (byte index in row)
+            {
+                if (t.Length >= 4) { colors[index].CopyTo(t); t = t[step..]; continue; }
+                for (int c = 0; c < t.Length; c++) t[c] = colors[index].GetElement(c);
+                break;
+            }
+        }
+    }
+}

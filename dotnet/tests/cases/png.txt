@@ -1,0 +1,78 @@
+# kind | name | input | arguments | flags
+read | rgb8 | photo:123x77:rgb | PNG | tol=0 bench
+read | rgb16 | photo:123x77:rgb | PNG48 | tol=0 bench
+read | rgba8 | photo:123x77:rgba | PNG | tol=0 bench
+read | rgba16 | photo:123x77:rgba | PNG64 | tol=0
+read | gray8 | photo:123x77:gray | PNG | tol=0 bench
+read | gray16 | photo:123x77:gray | PNG -define png:bit-depth=16 | tol=0
+read | graya8 | photo:123x77:graya | PNG | tol=0
+read | graya16 | photo:123x77:graya | PNG -define png:bit-depth=16 | tol=0
+read | bilevel | photo:123x77:bilevel | PNG | tol=0 bench
+read | bilevel-7 | photo:7x3:bilevel | PNG | tol=0
+read | gray2 | photo:121x77:bilevel | PNG -define png:bit-depth=2 | tol=0
+read | gray4 | photo:121x77:bilevel | PNG -define png:bit-depth=4 | tol=0
+read | palette4 | flat:123x77:rgb | PNG | tol=0 bench
+read | palette8 | flat:123x77:rgba | PNG | tol=0
+read | png8 | flat:123x77:rgb | PNG8 | tol=0
+read | pixel | photo:1x1:rgb | PNG | tol=0
+read | interlace-rgb | photo:123x77:rgb | PNG -interlace PNG | tol=0 bench
+read | interlace-rgba16 | photo:61x35:rgba | PNG64 -interlace PNG | tol=0
+read | interlace-small | photo:3x2:rgb | PNG -interlace PNG | tol=0
+read | interlace-bilevel | photo:123x77:bilevel | PNG -interlace PNG | tol=0
+read | interlace-palette | flat:123x77:rgb | PNG -interlace PNG | tol=0
+# The original writes no filter for a last quality digit of 1 to 4 and adaptive ones otherwise.
+read | filter-none | photo:123x77:rgb | PNG -quality 71 | tol=0
+read | filter-average-rgba | photo:123x77:rgba | PNG -quality 75 | tol=0
+read | filter-paeth-rgba | photo:123x77:rgba | PNG -quality 75 | tol=0
+read | filter-average-16 | photo:123x77:rgb | PNG48 -quality 75 | tol=0
+read | filter-paeth-16 | photo:123x77:rgb | PNG48 -quality 75 | tol=0
+read | filter-sub-rgba16 | noise:123x77:rgba | PNG64 -quality 75 | tol=0
+read | filter-paeth-rgba16 | photo:123x77:rgba | PNG64 -quality 75 | tol=0
+read | filter-average-gray | photo:123x77:gray | PNG -quality 75 | tol=0
+read | filter-paeth-gray | photo:123x77:gray | PNG -quality 75 | tol=0
+read | filter-paeth-graya | photo:123x77:graya | PNG -quality 75 | tol=0
+read | stored | photo:123x77:rgb | PNG -define png:compression-level=0 | tol=0
+read | page | photo:33x17:rgb | PNG -repage 100x90+5+7 | tol=0
+read | page-negative | photo:33x17:rgb | PNG -repage 100x90-5-7 | tol=0
+read | png24-key | flat:123x77:rgba | PNG24 | tol=0
+read | linear | photo:33x17:rgb | PNG -set colorspace RGB | tol=0
+read | linear-gray | photo:33x17:gray | PNG -set colorspace LinearGray | tol=0
+write | rgb8 | photo:123x77:rgb | PNG | tol=0 bench
+write | rgb16 | noise:123x77:rgb | PNG48 | tol=0 bench
+write | rgba8 | photo:123x77:rgba | PNG | tol=0 bench
+write | rgba16 | photo:123x77:rgba | PNG64 | tol=0
+write | png32 | photo:123x77:rgb | PNG32 | tol=0
+write | gray8 | photo:123x77:gray | PNG | tol=0 bench
+write | graya8 | photo:123x77:graya | PNG | tol=0
+write | bilevel | photo:123x77:bilevel | PNG | tol=0 bench
+write | bilevel-tiny | photo:7x3:bilevel | PNG | tol=0
+write | pixel | photo:1x1:rgb | PNG | tol=0
+write | palette | flat:123x77:rgb | PNG | tol=0 bench
+write | palette-alpha | flat:33x17:rgba | PNG | tol=0
+write | palette-gray | flat:123x77:gray | PNG | tol=0
+write | png8 | flat:123x77:rgb | PNG8 | tol=0
+write | png24-key | flat:123x77:rgba | PNG24 | tol=0
+write | depth16-define | photo:123x77:rgb | PNG -define png:bit-depth=16 | tol=0
+write | type-gray-alpha | photo:123x77:gray | PNG -define png:color-type=4 | tol=0
+write | type-rgb | photo:123x77:gray | PNG -define png:color-type=2 | tol=0
+write | depth8 | photo:123x77:rgb | PNG -depth 8 | tol=0
+write | interlace-rgb | photo:123x77:rgb | PNG -interlace PNG | tol=0 bench
+write | interlace-small | photo:3x2:rgb | PNG -interlace PNG | tol=0
+write | interlace-palette | flat:123x77:rgb | PNG -interlace PNG | tol=0
+write | interlace-bilevel | photo:123x77:bilevel | PNG -interlace PNG | tol=0
+write | quality-0 | photo:123x77:rgb | PNG -quality 9 | tol=0
+write | quality-15 | photo:123x77:rgb | PNG -quality 15 | tol=0 bench
+write | quality-71 | photo:123x77:rgb | PNG -quality 71 | tol=0
+write | quality-72 | photo:123x77:rgb | PNG -quality 72 | tol=0
+write | quality-73 | photo:123x77:rgb | PNG -quality 73 | tol=0
+write | quality-74 | photo:123x77:rgb | PNG -quality 74 | tol=0
+write | quality-78 | photo:123x77:rgb | PNG -quality 78 | tol=0
+write | quality-95 | photo:123x77:rgb | PNG -quality 95 | tol=0 bench
+write | large-blocks | photo:900x700:rgb | PNG | tol=0
+write | page | photo:33x17:rgb | PNG -repage 100x90+5+7 | tol=0
+write | page-negative | photo:33x17:rgb | PNG -repage 100x90-5-7 | tol=0
+file | input-16 | PerlMagick/t/png/input_16.png |  | tol=0
+file | input-256 | PerlMagick/t/png/input_256.png |  | tol=0
+file | input-bw | PerlMagick/t/png/input_bw.png |  | tol=0
+file | input-mono | PerlMagick/t/png/input_mono.png |  | tol=0
+file | input-truecolor | PerlMagick/t/png/input_truecolor.png |  | tol=0
