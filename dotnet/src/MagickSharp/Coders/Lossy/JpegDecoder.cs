@@ -18,6 +18,7 @@ internal sealed class JpegComponent
     internal int BlockStride;
     internal ushort[]? Quant;
     internal Vector256<short>[]? Dequant;
+    internal Vector256<float>[]? FloatDequant;
     internal short[] Coefficients = [];
     internal byte[] Samples = [];
     /// <summary>Samples per block side after the inverse DCT, and that transform unless it is the usual 8.</summary>
@@ -30,8 +31,8 @@ internal sealed class JpegComponent
 }
 
 /// <summary>
-/// Baseline, extended and progressive Huffman JPEG decoder, producing the same samples as libjpeg-turbo with its default
-/// settings (accurate integer IDCT, triangle upsampling, block smoothing of incomplete progressive files). Damaged data
+/// Baseline, extended and progressive JPEG decoder, producing the same samples as libjpeg-turbo 2.1 (which knows neither
+/// 12-bit nor lossless files), with its three IDCTs, triangle upsampling and block smoothing of incomplete progressive files. Damaged data
 /// is concealed the way libjpeg does it; only unusable headers throw.
 /// </summary>
 internal sealed partial class JpegDecoder : IDisposable
@@ -59,6 +60,8 @@ internal sealed partial class JpegDecoder : IDisposable
     /// <summary>Triangle filters rather than pixel replication for subsampled components.</summary>
     internal bool FancyUpsampling { get; set; } = true;
     internal bool BlockSmoothing { get; set; } = true;
+    /// <summary>The inverse DCT of components that are not scaled; the scaled ones have only an accurate integer version.</summary>
+    internal JpegDctMethod DctMethod { get; set; }
     private int _minSize = 8;
     internal int Precision { get; private set; }
     internal bool Progressive => _progressive;
@@ -80,6 +83,9 @@ internal sealed partial class JpegDecoder : IDisposable
     internal string? Warning { get; private set; }
 
     internal JpegDecoder(ReadOnlyMemory<byte> data) => _data = data;
+
+    /// <summary>Bytes consumed.</summary>
+    internal int Position => _position;
 
     private void Warn(string message) => Warning ??= message;
 
@@ -107,13 +113,13 @@ internal sealed partial class JpegDecoder : IDisposable
     internal void ReadHeader()
     {
         if (!ReadMarkers()) throw new MagickException("JPEG datastream contains no image");
-        if (Precision != 8) throw new MagickException($"unsupported JPEG data precision {Precision}");
-        if (Width > 65500 || Height > 65500) throw new MagickException("maximum supported image dimension is 65500 pixels");
-        if (_components.Length > 10) throw new MagickException("too many color components");
+        if (Precision != 8) throw new MagickException($"Unsupported JPEG data precision {Precision}");
+        if (Width > 65500 || Height > 65500) throw new MagickException("Maximum supported image dimension is 65500 pixels");
+        if (_components.Length > 10) throw new MagickException($"Too many color components: {_components.Length}, max 10");
         _maxH = _maxV = 1;
         foreach (JpegComponent c in _components)
         {
-            if (c.H is < 1 or > 4 || c.V is < 1 or > 4) throw new MagickException("bogus sampling factors");
+            if (c.H is < 1 or > 4 || c.V is < 1 or > 4) throw new MagickException("Bogus sampling factors");
             _maxH = Math.Max(_maxH, c.H);
             _maxV = Math.Max(_maxV, c.V);
         }
@@ -212,7 +218,9 @@ internal sealed partial class JpegDecoder : IDisposable
             {
                 if (!_sawSoi)
                 {
-                    if (NextByte() != 0xFF || (_marker = NextByte()) != 0xD8) throw new MagickException("not a JPEG file");
+                    int first = NextByte();
+                    _marker = NextByte();
+                    if (first != 0xFF || _marker != 0xD8) throw new MagickException($"Not a JPEG file: starts with 0x{first:x2} 0x{_marker:x2}");
                 }
                 else NextMarker();
             }
@@ -220,7 +228,7 @@ internal sealed partial class JpegDecoder : IDisposable
             switch (m)
             {
                 case 0xD8:
-                    if (_sawSoi) throw new MagickException("invalid JPEG file structure: two SOI markers");
+                    if (_sawSoi) throw new MagickException("Invalid JPEG file structure: two SOI markers");
                     _sawSoi = true;
                     break;
                 case 0xC0 or 0xC1 or 0xC2 or 0xC9 or 0xCA:
@@ -228,20 +236,20 @@ internal sealed partial class JpegDecoder : IDisposable
                     ReadFrame(m is 0xC2 or 0xCA);
                     break;
                 case 0xC3 or 0xC5 or 0xC6 or 0xC7 or 0xC8 or 0xCB or 0xCD or 0xCE or 0xCF:
-                    throw new MagickException($"unsupported JPEG process: SOF type 0x{m:x2}");
+                    throw new MagickException($"Unsupported JPEG process: SOF type 0x{m:x2}");
                 case 0xDA: ReadScanHeader(); _marker = 0; return true;
                 case 0xD9: _marker = 0; _eoi = true; return false;
                 case 0xC4: ReadHuffmanTables(); break;
                 case 0xDB: ReadQuantTables(); break;
                 case 0xDD:
-                    if (NextWord() != 4) throw new MagickException("bogus JPEG marker length");
+                    if (NextWord() != 4) throw new MagickException("Bogus marker length");
                     _restartInterval = NextWord();
                     break;
                 case >= 0xE0 and <= 0xEF or 0xFE: ReadSegment(m); break;
                 case >= 0xD0 and <= 0xD7 or 0x01: break;
                 case 0xCC: ReadConditioning(); break;
                 case 0xDC: Skip(NextWord() - 2); break;
-                default: throw new MagickException($"unsupported JPEG marker type 0x{m:x2}");
+                default: throw new MagickException($"Unsupported marker type 0x{m:x2}");
             }
             _marker = 0;
         }
@@ -288,9 +296,9 @@ internal sealed partial class JpegDecoder : IDisposable
         Height = NextWord();
         Width = NextWord();
         int n = NextByte();
-        if (_sawSof) throw new MagickException("invalid JPEG file structure: two SOF markers");
-        if (Width == 0 || Height == 0 || n == 0) throw new MagickException("empty JPEG image (DNL not supported)");
-        if (length != 8 + 3 * n) throw new MagickException("bogus JPEG marker length");
+        if (_sawSof) throw new MagickException("Invalid JPEG file structure: two SOF markers");
+        if (Width == 0 || Height == 0 || n == 0) throw new MagickException("Empty JPEG image (DNL not supported)");
+        if (length != 8 + 3 * n) throw new MagickException("Bogus marker length");
         _components = new JpegComponent[n];
         for (int i = 0; i < n; i++)
         {
@@ -303,9 +311,9 @@ internal sealed partial class JpegDecoder : IDisposable
 
     private void ReadScanHeader()
     {
-        if (!_sawSof) throw new MagickException("invalid JPEG file structure: SOS before SOF");
+        if (!_sawSof) throw new MagickException("Invalid JPEG file structure: SOS before SOF");
         int length = NextWord(), n = NextByte();
-        if (n is < 1 or > 4 || length != 6 + 2 * n) throw new MagickException("bogus JPEG marker length");
+        if (n is < 1 or > 4 || length != 6 + 2 * n) throw new MagickException("Bogus marker length");
         _scan.Clear();
         for (int i = 0; i < n; i++)
         {
@@ -313,7 +321,7 @@ internal sealed partial class JpegDecoder : IDisposable
             JpegComponent? c = null;
             foreach (JpegComponent k in _components.AsSpan(0, Math.Min(4, _components.Length)))
                 if (k.Id == id && !_scan.Contains(k)) { c = k; break; }
-            if (c is null) throw new MagickException($"invalid component ID {id} in SOS");
+            if (c is null) throw new MagickException($"Invalid component ID {id} in SOS");
             (c.DcIndex, c.AcIndex) = (tables >> 4, tables & 15);
             _scan.Add(c);
         }
@@ -335,16 +343,16 @@ internal sealed partial class JpegDecoder : IDisposable
             int index = NextByte(), count = 0;
             foreach (ref byte b in bits) count += b = (byte)NextByte();
             length -= 17;
-            if (count > 256 || count > length) throw new MagickException("bogus Huffman table definition");
+            if (count > 256 || count > length) throw new MagickException("Bogus Huffman table definition");
             values.Clear();
             for (int i = 0; i < count; i++) values[i] = (byte)NextByte();
             length -= count;
             JpegHuffmanTable?[] target = (index & 0x10) != 0 ? _acTables : _dcTables;
             index &= ~0x10;
-            if (index > 3) throw new MagickException($"bogus DHT index {index}");
+            if (index > 3) throw new MagickException($"Bogus DHT index {index}");
             target[index] = new(bits, values);
         }
-        if (length != 0) throw new MagickException("bogus JPEG marker length");
+        if (length != 0) throw new MagickException("Bogus marker length");
     }
 
     private void ReadQuantTables()
@@ -354,13 +362,13 @@ internal sealed partial class JpegDecoder : IDisposable
         {
             int n = NextByte(), wide = n >> 4;
             n &= 15;
-            if (n > 3) throw new MagickException($"bogus DQT index {n}");
+            if (n > 3) throw new MagickException($"Bogus DQT index {n}");
             ushort[] q = new ushort[64];
             for (int i = 0; i < 64; i++) q[Natural[i]] = (ushort)(wide != 0 ? NextWord() : NextByte());
             _quant[n] = q;
             length -= wide != 0 ? 129 : 65;
         }
-        if (length != 0) throw new MagickException("bogus JPEG marker length");
+        if (length != 0) throw new MagickException("Bogus marker length");
     }
 
     /// <summary>Zigzag to natural order; padded so that corrupt runs land on the last coefficient.</summary>
@@ -385,7 +393,7 @@ internal sealed partial class JpegDecoder : IDisposable
         CodecSimd.CheckPixelCount(ImageWidth, ImageHeight, _data.Length, 4);
         if (_components.Length > 4) throw new MagickException("image type not supported");
         foreach (JpegComponent c in _components)
-            if (_maxH * _minSize % (c.H * c.Size) != 0 || _maxV * _minSize % (c.V * c.Size) != 0) throw new MagickException("fractional sampling is not implemented");
+            if (_maxH * _minSize % (c.H * c.Size) != 0 || _maxV * _minSize % (c.V * c.Size) != 0) throw new MagickException("Fractional sampling not implemented yet");
         JpegHuffmanTable.SetStandard(_dcTables, _acTables);
         bool multiple = MultipleScans;
         int threads = RowParallel.ThreadCount(ImageHeight, ImageWidth * 8L);
@@ -464,9 +472,17 @@ internal sealed partial class JpegDecoder : IDisposable
                 if (smooth) { SmoothRow(c, b, target); continue; }
                 ReadOnlySpan<short> coefficients = c.Coefficients.AsSpan((storedRow * c.V + b - first) * size, size);
                 if (c.Scaled is { } scaled) scaled.InverseRow(coefficients, c.BlocksWide, target, c.Stride);
-                else JpegIdct.InverseRow(coefficients, c.BlockStride / 2, c.Dequant, target, c.Stride);
+                else InverseRow(c, coefficients, c.BlockStride / 2, target);
             }
         }
+    }
+
+    /// <summary>The unscaled transform of pairs of blocks with the selected method.</summary>
+    private void InverseRow(JpegComponent c, ReadOnlySpan<short> coefficients, int pairs, Span<byte> target)
+    {
+        if (c.FloatDequant is { } table) JpegAanIdct.InverseRow(coefficients, pairs * 2, table, target, c.Stride);
+        else if (DctMethod == JpegDctMethod.Fast) JpegAanIdct.InverseRow(coefficients, pairs, c.Dequant, target, c.Stride);
+        else JpegIdct.InverseRow(coefficients, pairs, c.Dequant, target, c.Stride);
     }
 
     public void Dispose()

@@ -117,8 +117,10 @@ internal sealed class TxtCoder : IImageCoder
                 double v;
                 if (!Utf8Parser.TryParse(token, out ulong whole, out int used) || used != token.Length)
                 {
-                    v = FormatSupport.Real(CoderSupport.Latin1(token));
-                    if (token[^1] == '%') v *= 0.01 * range;
+                    bool percent = token[^1] == '%';
+                    if (!double.TryParse(percent ? token[..^1] : token, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v))
+                        v = FormatSupport.Real(CoderSupport.Latin1(token));
+                    if (percent) v *= 0.01 * range;
                 }
                 else v = whole;
                 values[count++] = v;

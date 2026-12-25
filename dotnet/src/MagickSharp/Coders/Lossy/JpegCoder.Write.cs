@@ -74,12 +74,7 @@ internal sealed partial class JpegCoder
         int step = expandGray ? 3 : input == JpegColorSpace.Grayscale ? 1 : image.Channels;
         JpegEncoder encoder = new(image.Width, image.Height, input, step)
         {
-            FastDct = settings.Option("jpeg:dct-method")?.ToLowerInvariant() switch
-            {
-                null => quality <= 90,
-                "ifast" or "fastest" => true,
-                _ => false,
-            },
+            DctMethod = DctMethod(settings, quality <= 90 ? JpegDctMethod.Fast : JpegDctMethod.Slow),
             Optimize = settings.Option("jpeg:optimize-coding") is not { } optimize || IsTrue(optimize),
             Arithmetic = IsTrue(settings.Option("jpeg:arithmetic-coding")),
             Progressive = format == "PJPEG" || settings.Interlace is not (null or Interlace.None),

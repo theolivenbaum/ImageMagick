@@ -142,6 +142,8 @@ internal static class TiffFax
         private int _position, _available, _count, _a0, _run, _b1, _next;
         private ulong _bits;
         private bool _eol;
+        /// <summary>Whether more bits than needed may be read; not where libtiff aligns by the bits it has read.</summary>
+        private bool _ahead = true;
 
         internal Reader(ReadOnlySpan<byte> source, bool lsbFirst, int width, Span<int> runs, Span<int> reference)
         {
@@ -159,6 +161,7 @@ internal static class TiffFax
         internal bool Decode(Span<byte> target, int rowBytes, Mode mode)
         {
             bool any = false;
+            _ahead = mode != Mode.RleWord;
             for (; target.Length >= rowBytes && target.Length > 0; target = target[rowBytes..])
             {
                 _a0 = _run = _count = 0;
@@ -199,8 +202,9 @@ internal static class TiffFax
                 {
                     case Mode.Rle: Drop(_available & 7); break;
                     case Mode.RleWord:
-                        Drop(_available & 7);
-                        if (((_position - _available / 8) & 1) != 0 && Need(8)) Drop(8);
+                        // As libtiff has it: relative to the bits read ahead, which can skip a word too many.
+                        Drop(_available & 15);
+                        if (_available == 0 && (_position & 1) != 0) _position++;
                         break;
                     case Mode.Group4 or Mode.Group3TwoDimensional:
                         // An imaginary change, for reference.
@@ -218,7 +222,7 @@ internal static class TiffFax
         private bool Need(int n)
         {
             if (_available >= n) return true;
-            while (_available <= 56 && _position < _source.Length)
+            while (_available < (_ahead ? 57 : n) && _position < _source.Length)
             {
                 byte b = _source[_position++];
                 _bits |= (ulong)(_lsbFirst ? b : Reverse(b)) << _available;
@@ -368,7 +372,7 @@ internal static class TiffFax
         {
             while (true)
             {
-                if (_run == 0)
+                if (_run == 0 && _ahead)
                 {
                     ExpandShortRuns();
                     if (_a0 >= _width) break;

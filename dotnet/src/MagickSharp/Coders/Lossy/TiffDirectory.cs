@@ -14,7 +14,7 @@ internal enum TiffTag
     MinSampleValue = 340, MaxSampleValue = 341, JpegTables = 347, JpegInterchangeFormat = 513, JpegInterchangeFormatLength = 514, JpegQTables = 519, JpegDcTables = 520, JpegAcTables = 521,
      YCbCrCoefficients = 529, YCbCrSubsampling = 530,
     ReferenceBlackWhite = 532, Xmp = 700, ImageId = 32781, Copyright = 33432, Kodak33423 = 33423, Iptc = 33723, Microscope = 34118,
-    Photoshop = 34377, IccProfile = 34675, Kodak36867 = 36867, PhotoshopLayers = 37724,
+    Photoshop = 34377, IccProfile = 34675, Kodak36867 = 36867, PhotoshopLayers = 37724, LercParameters = 50674,
 }
 
 internal enum TiffType { Byte = 1, Ascii, Short, Long, Rational, SByte, Undefined, SShort, SLong, SRational, Float, Double, Ifd, Long8 = 16, SLong8, Ifd8 }
@@ -22,7 +22,7 @@ internal enum TiffType { Byte = 1, Ascii, Short, Long, Rational, SByte, Undefine
 internal enum TiffCompression
 {
     None = 1, Rle = 2, Group3 = 3, Group4 = 4, OldJpeg = 6, Lzw = 5, Jpeg = 7, AdobeDeflate = 8, RleWord = 32771, PackBits = 32773, Jbig = 34661,
-    Deflate = 32946, Lzma = 34925, Zstd = 50000, WebP = 50001,
+    Deflate = 32946, Next = 32766, ThunderScan = 32809, PixarLog = 32909, SgiLog = 34676, SgiLog24 = 34677, Lerc = 34887, Lzma = 34925, Zstd = 50000, WebP = 50001,
 }
 
 internal enum TiffPhotometric { MinIsWhite, MinIsBlack, Rgb, Palette, Mask, Separated, YCbCr, CieLab = 8, IccLab, ItuLab, LogL = 32844, LogLuv }

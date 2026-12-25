@@ -51,7 +51,9 @@ public static class ImageProperties
                 break;
             case "colorspace":
                 if (!OptionParser.TryEnum(value, out Colorspace colorspace)) return false;
+                bool tainted = image.IsTainted;
                 ColorspaceTransform.Assign(image, colorspace);
+                image.IsTainted = tainted;
                 return true;
             case "compose": a.Compose = value; return true;
             case "compress": a.Compression = value; return true;

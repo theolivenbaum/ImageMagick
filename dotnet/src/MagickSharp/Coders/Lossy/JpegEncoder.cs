@@ -37,7 +37,7 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
     internal bool Progressive { get; set; }
     internal bool Optimize { get; set; } = true;
     internal bool Arithmetic { get; set; }
-    internal bool FastDct { get; set; }
+    internal JpegDctMethod DctMethod { get; set; }
     internal int RestartInterval { get; set; }
     internal bool WriteJfif { get; set; } = input is not (JpegColorSpace.Cmyk or JpegColorSpace.Unknown);
     internal int DensityUnit { get; set; }
@@ -139,7 +139,7 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
             c.BlocksHigh = (height * c.V + _maxV * 8 - 1) / (_maxV * 8);
             // Two blocks are transformed at a time.
             c.BlockStride = c.BlocksWide + 1 & ~1;
-            _transforms[c.Quant] ??= new(QuantTables[c.Quant]!, FastDct);
+            _transforms[c.Quant] ??= new(QuantTables[c.Quant]!, DctMethod);
         }
         _mcusWide = (width + _maxH * 8 - 1) / (_maxH * 8);
         _mcusHigh = (height + _maxV * 8 - 1) / (_maxV * 8);

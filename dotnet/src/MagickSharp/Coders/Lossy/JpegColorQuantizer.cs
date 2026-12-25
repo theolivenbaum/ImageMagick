@@ -1,3 +1,8 @@
+using System.Buffers;
+using System.Buffers.Binary;
+using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.X86;
+
 namespace MagickSharp.Coders.Lossy;
 
 /// <summary>
@@ -8,21 +13,21 @@ internal sealed class JpegColorQuantizer
 {
     // 5, 6 and 5 bits; distances weigh the components 2 : 3 : 1.
     private readonly ushort[] _cells = new ushort[1 << 16];
+    private readonly int[] _palette0 = new int[256], _palette1 = new int[256], _palette2 = new int[256];
     private readonly record struct Box(int Min0, int Max0, int Min1, int Max1, int Min2, int Max2, int Volume, int Colors);
 
     /// <summary>Palette entries, one array per component.</summary>
     internal byte[][] Palette { get; private set; } = [];
     internal int Count { get; private set; }
 
-    /// <summary>Quantises interleaved samples; the result is one byte per pixel.</summary>
-    internal byte[] Quantize(ReadOnlySpan<byte> samples, int width, int height, int components, int colors)
+    /// <summary>Quantises interleaved samples, which need a spare byte at the end, to one byte per pixel.</summary>
+    internal void Quantize(ReadOnlySpan<byte> samples, Span<byte> indices, int width, int components, int colors)
     {
-        byte[] indices = new byte[width * height];
         if (components != 3) UniformLevels(samples, indices, width, components, colors);
         else
         {
             if (colors is < 8 or > 256) throw new MagickException($"cannot quantize to {colors} colors");
-            for (int i = 0; i + 2 < samples.Length; i += 3)
+            for (int i = 0; i < samples.Length - 3; i += 3)
             {
                 ref ushort cell = ref _cells[Cell(samples[i], samples[i + 1], samples[i + 2])];
                 if (cell != ushort.MaxValue) cell++;
@@ -31,7 +36,6 @@ internal sealed class JpegColorQuantizer
             _cells.AsSpan().Clear();
             Dither(samples, indices, width);
         }
-        return indices;
     }
 
     private static int Cell(int c0, int c1, int c2) => c0 >> 3 << 11 | c1 >> 2 << 5 | c2 >> 3;
@@ -108,61 +112,73 @@ internal sealed class JpegColorQuantizer
     private void FillCells(int cell)
     {
         int c0 = cell >> 11 & ~3, c1 = cell >> 5 & 63 & ~7, c2 = cell & 31 & ~3;
+        // Distances to 8 entries at a time; the missing ones of the last 8 are far away.
+        Span<int> distances = stackalloc int[256];
         for (int i0 = c0; i0 < c0 + 4; i0++)
             for (int i1 = c1; i1 < c1 + 8; i1++)
                 for (int i2 = c2; i2 < c2 + 4; i2++)
                 {
-                    int best = int.MaxValue, index = 0;
-                    for (int i = 0; i < Count; i++)
+                    Vector256<int> v0 = Vector256.Create((i0 << 3) + 4), v1 = Vector256.Create((i1 << 2) + 2), v2 = Vector256.Create((i2 << 3) + 4), least = Vector256.Create(int.MaxValue);
+                    int used = 0;
+                    for (; used < Count; used += 8)
                     {
-                        int d0 = ((i0 << 3) + 4 - Palette[0][i]) * 2, d1 = ((i1 << 2) + 2 - Palette[1][i]) * 3, d2 = (i2 << 3) + 4 - Palette[2][i];
-                        int d = d0 * d0 + d1 * d1 + d2 * d2;
-                        if (d < best) (best, index) = (d, i);
+                        Vector256<int> d0 = (v0 - Vector256.Create(_palette0.AsSpan(used, 8))) * 2, d1 = (v1 - Vector256.Create(_palette1.AsSpan(used, 8))) * 3,
+                            d2 = v2 - Vector256.Create(_palette2.AsSpan(used, 8)), d = d0 * d0 + d1 * d1 + d2 * d2;
+                        d.CopyTo(distances[used..]);
+                        least = Vector256.Min(least, d);
                     }
-                    _cells[i0 << 11 | i1 << 5 | i2] = (ushort)(index + 1);
+                    Vector128<int> half = Vector128.Min(least.GetLower(), least.GetUpper());
+                    int best = Math.Min(Math.Min(half[0], half[1]), Math.Min(half[2], half[3]));
+                    _cells[i0 << 11 | i1 << 5 | i2] = (ushort)(distances[..used].IndexOf(best) + 1);
                 }
     }
 
     // ---- Dithering -------------------------------------------------------------------------------------------------
 
-    /// <summary>Errors above 16 count half, and are never more than 32.</summary>
-    private static int[] BuildErrorLimit()
-    {
-        int[] t = new int[511];
-        for (int i = 0; i < 256; i++) (t[255 + i], t[255 - i]) = i < 16 ? (i, -i) : i < 48 ? ((i + 16) / 2, -((i + 16) / 2)) : (32, -32);
-        return t;
-    }
-
     private void Dither(ReadOnlySpan<byte> samples, Span<byte> indices, int width)
     {
-        int[] limit = BuildErrorLimit(), errors = new int[(width + 2) * 3];
-        Span<int> current = stackalloc int[3], below = stackalloc int[3], before = stackalloc int[3];
+        const int Far = 10000;
+        foreach (int[] p in (ReadOnlySpan<int[]>)[_palette0, _palette1, _palette2]) p.AsSpan().Fill(Far);
+        Vector128<short>[] colors = new Vector128<short>[256];
+        for (int i = 0; i < Count; i++)
+        {
+            (_palette0[i], _palette1[i], _palette2[i]) = (Palette[0][i], Palette[1][i], Palette[2][i]);
+            colors[i] = Vector128.Create(Palette[0][i], Palette[1][i], Palette[2][i], 0, 0, 0, 0, 0);
+        }
+        // Vectors of the three components; every pixel waits for the one before, so the chain of dependent steps is short.
+        Vector128<short>[] errors = ArrayPool<Vector128<short>>.Shared.Rent(width + 2);
+        errors.AsSpan(0, width + 2).Clear();
+        Vector128<short> half = Vector128.Create((short)8), sixteen = Vector128.Create((short)16), most = Vector128.Create((short)32), white = Vector128.Create((short)255);
+        Vector128<byte> reversed = Vector128.Create(4, 2, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255);
+        ushort[] cells = _cells;
         for (int y = 0; y * width < indices.Length; y++)
         {
-            int step = (y & 1) == 0 ? 1 : -1, x = step > 0 ? 0 : width - 1, e = step > 0 ? 0 : (width + 1) * 3;
-            current.Clear();
-            below.Clear();
-            before.Clear();
-            for (int n = 0; n < width; n++, x += step, e += step * 3)
+            int step = (y & 1) == 0 ? 1 : -1, x = step > 0 ? 0 : width - 1, e = step > 0 ? 0 : width + 1;
+            ReadOnlySpan<byte> s = samples.Slice(y * width * 3, width * 3 + 1);
+            Span<byte> target = indices.Slice(y * width, width);
+            Vector128<short> current = default, below = default, before = default;
+            for (; (uint)x < (uint)target.Length; x += step, e += step)
             {
-                ReadOnlySpan<byte> s = samples.Slice((y * width + x) * 3, 3);
-                for (int c = 0; c < 3; c++)
-                    current[c] = Math.Clamp(limit[Math.Clamp(current[c] + errors[e + step * 3 + c] + 8 >> 4, -255, 255) + 255] + s[c], 0, 255);
-                int cell = Cell(current[0], current[1], current[2]);
-                if (_cells[cell] == 0) FillCells(cell);
-                int index = _cells[cell] - 1;
-                indices[y * width + x] = (byte)index;
-                for (int c = 0; c < 3; c++)
-                {
-                    int error = current[c] - Palette[c][index];
-                    errors[e + c] = before[c] + error * 3;
-                    before[c] = below[c] + error * 5;
-                    below[c] = error;
-                    current[c] = error * 7;
-                }
+                Vector128<short> error = current + (errors[e + step] + half) >> 4, sign = error >> 15, size = Vector128.Abs(error);
+                // Errors above 16 count half, and are never more than 32.
+                size = Vector128.Min(Vector128.Min(size, size + sixteen >> 1), most);
+                Vector128<short> sample = Vector128.WidenLower(Vector128.CreateScalar(BinaryPrimitives.ReadUInt32LittleEndian(s.Slice(x * 3, 4))).AsByte()).AsInt16();
+                current = Vector128.Min(Vector128.Max((size ^ sign) + (sample - sign), Vector128<short>.Zero), white);
+                uint packed = Vector128.Shuffle(current.AsByte(), reversed).AsUInt32().ToScalar();
+                int cell = Bmi2.IsSupported ? (ushort)Bmi2.ParallelBitExtract(packed, 0xF8FCF8) : Cell((int)(packed >> 16), (int)(packed >> 8 & 255), (int)(packed & 255));
+                if (cells[cell] == 0) FillCells(cell);
+                int index = cells[cell] - 1;
+                target[x] = (byte)index;
+                error = current - colors[index];
+                Vector128<short> twice = error + error;
+                errors[e] = before + twice + error;
+                before = below + (twice + twice) + error;
+                below = error;
+                current = (error << 3) - error;
             }
-            before.CopyTo(errors.AsSpan(e, 3));
+            errors[e] = before;
         }
+        ArrayPool<Vector128<short>>.Shared.Return(errors);
     }
 
     // ---- Equally spaced levels -------------------------------------------------------------------------------------
@@ -189,6 +205,7 @@ internal sealed class JpegColorQuantizer
         }
         Count = total;
         Palette = new byte[components][];
+        indices.Clear();
         int height = indices.Length / width, block = total;
         int[] errors = new int[width + 2];
         for (int c = 0; c < components; c++)
