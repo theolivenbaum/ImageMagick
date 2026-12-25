@@ -18,21 +18,26 @@ public partial class ImageComparisonTests
         TheoryData<Metric, string, string, string> data = [];
         foreach (Metric metric in Enum.GetValues<Metric>().Where(m => m != Metric.Undefined))
         {
+            // Flat images have gray areas, whose hue after the blur of PHASH depends on the last bit of each sample.
+            string other = metric == Metric.PHASH ? "near" : "flat";
             foreach (string kind in (string[])["rgb", "rgba", "gray", "graya", "cmyk"])
             {
-                data.Add(metric, $"photo:61x43:{kind}", $"flat:61x43:{kind}", "");
+                data.Add(metric, $"photo:61x43:{kind}", $"{other}:61x43:{kind}", "");
                 data.Add(metric, $"photo:61x43:{kind}", $"near:61x43:{kind}", "");
                 data.Add(metric, $"photo:61x43:{kind}", $"near:61x43:{kind}", "-fuzz 5%");
                 data.Add(metric, $"photo:61x43:{kind}", $"photo:61x43:{kind}", "");
             }
-            data.Add(metric, "photo:61x43:rgba", "flat:61x43:rgba", "-channel RA");
-            data.Add(metric, "photo:61x43:rgb", "flat:61x43:rgb", "-channel GB -fuzz 10%");
-            data.Add(metric, "photo:61x43:rgb", "flat:61x43:rgba", "");
-            data.Add(metric, "photo:61x43:rgba", "flat:61x43:rgb", "");
-            data.Add(metric, "photo:61x43:rgb", "flat:61x43:gray", "");
-            data.Add(metric, "photo:61x43:gray", "flat:61x43:rgb", "");
-            data.Add(metric, "photo:61x43:rgb", "flat:40x50:rgb", "");
-            data.Add(metric, "photo:61x43:rgb", "flat:40x50:rgb", "-define compare:virtual-pixels=true");
+            data.Add(metric, "photo:61x43:rgba", $"{other}:61x43:rgba", "-channel RA");
+            data.Add(metric, "photo:61x43:rgb", $"{other}:61x43:rgb", "-channel GB -fuzz 10%");
+            data.Add(metric, "photo:61x43:rgb", $"{other}:61x43:rgba", "");
+            data.Add(metric, "photo:61x43:rgba", $"{other}:61x43:rgb", "");
+            if (metric != Metric.PHASH) // The chroma of gray is constant, so that most of its moments are rounding noise.
+            {
+                data.Add(metric, "photo:61x43:rgb", $"{other}:61x43:gray", "");
+                data.Add(metric, "photo:61x43:gray", $"{other}:61x43:rgb", "");
+            }
+            data.Add(metric, "photo:61x43:rgb", $"{other}:40x50:rgb", "");
+            data.Add(metric, "photo:61x43:rgb", $"{other}:40x50:rgb", "-define compare:virtual-pixels=true");
             data.Add(metric, "photo:5x4:rgba", "noise:5x4:rgba", "");
         }
         data.Add(Metric.SSIM, "photo:61x43:rgb", "near:61x43:rgb", "-define compare:ssim-radius=2 -define compare:ssim-sigma=0.8 -define compare:ssim-k1=0.05");
@@ -69,12 +74,13 @@ public partial class ImageComparisonTests
             Assert.Skip($"{metric} needs an operator that is not ported yet: {e.Message}");
             return;
         }
+        // -channel only reaches both images when it follows them.
         string[] input = [.. Arguments(first, a), .. Arguments(second, b)];
         // The number in parentheses is the value itself; the one before is scaled for display.
-        Match match = Parentheses().Match(Run(["compare", "-precision", "15", "-metric", metric.ToString(), .. tokens, .. input, "null:"]));
+        Match match = Parentheses().Match(Run(["compare", "-precision", "15", "-metric", metric.ToString(), .. input, .. tokens, "null:"]));
         AssertClose(Parse(match.Groups[1].Value), actual, metric);
 
-        string report = Run(["compare", "-verbose", "-precision", "15", "-metric", metric.ToString(), .. tokens, .. input, "null:"]);
+        string report = Run(["compare", "-verbose", "-precision", "15", "-metric", metric.ToString(), .. input, .. tokens, "null:"]);
         string[] names = a.IsGray ? ["gray"] : a.ColorChannels == 4 ? ["cyan", "magenta", "yellow", "black"] : ["red", "green", "blue"];
         // The original stores distortions by sample offset but prints them by channel number. For alpha these agree in CMYK only;
         // elsewhere it is covered by the overall value.
@@ -91,8 +97,9 @@ public partial class ImageComparisonTests
 
     private static void AssertClose(double expected, double actual, Metric metric)
     {
-        // Hashes are logarithms of tiny differences of moments, which amplify rounding in the blur and the conversions.
-        double tolerance = metric == Metric.PHASH ? 1e-3 : 1e-9;
+        // Single-precision edge images limit PHASE. The hashes of PHASH are logarithms of tiny differences of moments, which
+        // amplify rounding in the blur and the conversions.
+        double tolerance = metric switch { Metric.PHASH => 1e-4, Metric.PHASE => 1e-7, _ => 1e-9 };
         Assert.True(Math.Abs(expected - actual) <= tolerance * Math.Max(1.0, Math.Abs(expected)), $"expected {expected:R}, got {actual:R}");
     }
 
