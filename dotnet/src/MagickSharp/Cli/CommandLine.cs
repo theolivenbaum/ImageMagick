@@ -234,7 +234,7 @@ public sealed class CommandLine
             if (region.Length > 0) file = t[..^(region.Length + 2)];
             try
             {
-                images = ImageFile.ReadFile(file, Quietly());
+                images = ImageFile.ReadFile(file, Quietly(ping));
                 foreach (Image image in images)
                 {
                     image.Attributes.SourceName = t;
@@ -274,10 +274,11 @@ public sealed class CommandLine
     }
 
     /// <summary>The settings without -verbose, which here is only about the description.</summary>
-    private MagickSettings Quietly()
+    private MagickSettings Quietly(bool ping)
     {
         MagickSettings settings = _context.Settings.Clone();
         settings.Options.Remove("verbose");
+        settings.IsPing = ping;
         return settings;
     }
 

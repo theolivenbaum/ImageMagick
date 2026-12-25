@@ -232,6 +232,14 @@ internal static class Planes
         for (int x = 0; x < r.Length && row.Length >= 3; x++, row = row[3..]) (row[2], row[1], row[0]) = (b[x], g[x], r[x]);
     }
 
+    /// <summary>Three planes that follow each other become the colours of a row of RGBA, whose alpha stays.</summary>
+    public static void InterleaveColors(ReadOnlySpan<float> planes, Span<float> row)
+    {
+        int n = row.Length / 4;
+        ReadOnlySpan<float> r = planes[..n], g = planes.Slice(n, n), b = planes.Slice(2 * n, n);
+        for (int x = 0; x < r.Length && row.Length >= 4; x++, row = row[4..]) (row[2], row[1], row[0]) = (b[x], g[x], r[x]);
+    }
+
     public static void Extract(ReadOnlySpan<float> row, Span<float> plane, int channel, int count)
     {
         for (int x = 0, o = channel; x < plane.Length && o < row.Length; x++, o += count) plane[x] = row[o];

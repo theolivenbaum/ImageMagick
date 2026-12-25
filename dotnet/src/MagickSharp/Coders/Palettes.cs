@@ -72,7 +72,8 @@ internal sealed class PaletteReader
 /// <summary>An image with a colormap of at most 256 entries, for writers that store indices.</summary>
 internal sealed class IndexedImage : IDisposable
 {
-    private const int Size = 1024;
+    /// <summary>Many more slots than colours: few chains, hence few mispredicted branches.</summary>
+    private const int Size = 4096;
     private readonly short[] _slots = new short[Size];
     private readonly S[] _keys;
 
@@ -125,11 +126,9 @@ internal sealed class IndexedImage : IDisposable
             {
                 Quantization.LoadKeys(image, y, rented);
                 Span<byte> t = Indices.AsSpan(y * width, width);
-                S previous = pixels[0];
-                int index = Find(previous, out _);
                 for (int x = 0; x < pixels.Length && x < t.Length; x++)
                 {
-                    if (pixels[x] != previous) index = Find(previous = pixels[x], out _);
+                    int index = Find(pixels[x], out _);
                     if (index < 0) { Volatile.Write(ref failed, 1); break; }
                     t[x] = (byte)index;
                 }
@@ -143,8 +142,10 @@ internal sealed class IndexedImage : IDisposable
     private int Find(S key, out int slot)
     {
         Vector128<ulong> v = (key + S.Zero).AsUInt64();     // + 0 turns -0 into 0
-        slot = (int)((v.ToScalar() * 0x9E3779B97F4A7C15 ^ v.GetElement(1) * 0xC2B2AE3D27D4EB4F) >> 54);
-        for (; _slots[slot] != 0; slot = (slot + 1) & (Size - 1)) if (_keys[_slots[slot] - 1] == key) return _slots[slot] - 1;
+        short[] slots = _slots;
+        S[] keys = _keys;
+        slot = (int)((v.ToScalar() * 0x9E3779B97F4A7C15 ^ v.GetElement(1) * 0xC2B2AE3D27D4EB4F) >> 52);
+        for (int entry; (entry = slots[slot] - 1) >= 0; slot = (slot + 1) & (Size - 1)) if (keys[entry] == key) return entry;
         return -1;
     }
 

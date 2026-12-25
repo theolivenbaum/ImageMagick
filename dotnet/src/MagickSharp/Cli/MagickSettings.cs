@@ -67,6 +67,9 @@ public sealed class MagickSettings
     /// <summary>The first number in brackets behind a file name, for formats where it selects a resolution.</summary>
     internal int? FirstScene { get; set; }
 
+    /// <summary>Only the description of the image is wanted; readers may leave out the pixels where that changes what they say.</summary>
+    internal bool IsPing { get; set; }
+
     public MagickSettings Clone()
     {
         MagickSettings c = (MagickSettings)MemberwiseClone();
