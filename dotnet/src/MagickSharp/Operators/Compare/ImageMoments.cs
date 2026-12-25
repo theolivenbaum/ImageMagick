@@ -1,3 +1,6 @@
+using System.Runtime.Intrinsics;
+using V = System.Runtime.Intrinsics.Vector512<double>;
+
 namespace MagickSharp.Operators;
 
 /// <summary>GetImageMoments() and GetImagePerceptualHash() (MagickCore/statistic.c).</summary>
@@ -20,7 +23,9 @@ internal static class ImageMoments
             spaces.Add(space);
         }
         double[,,] hash = new double[5, spaces.Count, HashCount];
-        using Image blurred = ImageComparison.RunOperator(image, "-blur", "0x1");
+        // The hue of nearly gray pixels depends on the last bit of each sample, so the blur has to sum as the original does.
+        using Image blurred = image.Clone();
+        Effect.Blur(blurred, 0.0, 1.0, precise: true);
         for (int j = 0; j < spaces.Count; j++)
         {
             using Image converted = blurred.Clone();
@@ -85,41 +90,33 @@ internal static class ImageMoments
         public Sums(Image image, int channel)
         {
             int width = image.Width, height = image.Height, ch = image.Channels;
+            // Hu's higher invariants of a constant channel are nothing but the rounding errors of these sums. PHASH takes their
+            // logarithm, so the sums run pixel by pixel and multiply in the order of the original,
+            // whose compiler fuses the last multiplication with the addition where the processor can.
+            Vector256<double> first = Vector256<double>.Zero;
             for (int y = 0; y < height; y++)
             {
                 ReadOnlySpan<float> row = image.Row(y);
-                double s0 = 0, s1 = 0;
                 for (int x = 0, i = channel; x < width; x++, i += ch)
-                {
-                    double p = Quantum.Scale * row[i];
-                    s0 += p;
-                    s1 += x * p;
-                }
-                M00 += s0;
-                M10 += s1;
-                M01 += y * s0;
+                    first = Vector256.FusedMultiplyAdd(Vector256.Create(1.0, x, y, 0.0), Vector256.Create(Quantum.Scale * row[i]), first);
             }
+            (M00, M10, M01) = (first[0], first[1], first[2]);
             (X, Y) = (M10 * Quantum.SafeReciprocal(M00), M01 * Quantum.SafeReciprocal(M00));
+            // In the lanes: 11, 20, 02, 21, 12, 30, 03.
+            V sums = V.Zero, scale = Vector512.Create(Quantum.Scale);
             for (int y = 0; y < height; y++)
             {
                 ReadOnlySpan<float> row = image.Row(y);
-                double s0 = 0, s1 = 0, s2 = 0, s3 = 0, v = y - Y;
+                double v = y - Y;
                 for (int x = 0, i = channel; x < width; x++, i += ch)
                 {
-                    double u = x - X, p = Quantum.Scale * row[i];
-                    s0 += p;
-                    s1 += p *= u;
-                    s2 += p *= u;
-                    s3 += p * u;
+                    double u = x - X;
+                    V weights = Vector512.Create(u, u, v, u, u, u, v, 0.0) * Vector512.Create(v, u, v, u, v, u, v, 0.0)
+                        * Vector512.Create(1.0, 1.0, 1.0, v, v, u, v, 0.0) * scale;
+                    sums = Vector512.FusedMultiplyAdd(weights, Vector512.Create((double)row[i]), sums);
                 }
-                M11 += v * s1;
-                M20 += s2;
-                M02 += v * v * s0;
-                M21 += v * s2;
-                M12 += v * v * s1;
-                M30 += s3;
-                M03 += v * v * v * s0;
             }
+            (M11, M20, M02, M21, M12, M30, M03) = (sums[0], sums[1], sums[2], sums[3], sums[4], sums[5], sums[6]);
         }
     }
 }
