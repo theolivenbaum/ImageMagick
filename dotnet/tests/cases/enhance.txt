@@ -170,7 +170,7 @@ op | seq-gaussiannoise | photo:41x23:rgb+noise:41x23:rgb+flat:41x23:rgb | -seed 
 op | seq-impulsenoise | photo:41x23:rgb+noise:41x23:rgb+flat:41x23:rgb | -seed 5 -evaluate-sequence ImpulseNoise
 op | seq-laplaciannoise | photo:41x23:rgb+noise:41x23:rgb+flat:41x23:rgb | -seed 5 -evaluate-sequence LaplacianNoise
 op | seq-multiplicativenoise | photo:41x23:rgb+noise:41x23:rgb+flat:41x23:rgb | -seed 5 -evaluate-sequence MultiplicativeNoise
-op | seq-poissonnoise | photo:41x23:rgb+noise:41x23:rgb+flat:41x23:rgb | -seed 5 -evaluate-sequence PoissonNoise | bench
+op | seq-poissonnoise | photo:41x23:rgb+noise:41x23:rgb+flat:41x23:rgb | -seed 5 -evaluate-sequence PoissonNoise | bench=60x40
 op | seq-uniformnoise | photo:41x23:rgb+noise:41x23:rgb+flat:41x23:rgb | -seed 5 -evaluate-sequence UniformNoise
 op | seq-noise-alpha | photo:41x23:rgba+flat:41x23:rgba | -seed 5 -evaluate-sequence GaussianNoise
 op | seq-noise-sizes | flat:21x33:rgb+photo:41x23:rgb | -seed 5 -evaluate-sequence UniformNoise

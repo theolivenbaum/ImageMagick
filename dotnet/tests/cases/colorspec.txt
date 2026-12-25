@@ -575,3 +575,12 @@ op | vignette-xyz-linear | photo:33x21:rgba | -colorspace RGB -background 'xyz(3
 op | vignette-gray-hsl | photo:33x21:rgb | -colorspace HSL -background 'gray50' -vignette 0x3
 op | vignette-hsla-hsl | photo:33x21:rgb | -colorspace HSL -background 'hsla(200,60%,40%,0.6)' -vignette 0x3
 op | vignette-ycc-hsl | photo:33x21:rgb | -colorspace HSL -background 'ycc(60%,40%,55%)' -vignette 0x3
+
+# color:illuminant when a colour is converted to the space of the image.
+cli | illuminant-D50-lab-fill | photo:21x17:rgb | {in} -define color:illuminant=D50 -fill 'lab(50,20,-30)' -draw 'rectangle 3,2 12,9' {out}/a.miff
+cli | illuminant-A-lab-opaque | flat:21x17:rgb | {in} -define color:illuminant=A -fuzz 30% -fill 'lab(70,20,30)' -opaque gray50 {out}/a.miff
+cli | illuminant-D50-lch-extent | photo:21x17:cmyk | {in} -define color:illuminant=D50 -background 'lch(50,20,30)' -extent 30x20 {out}/a.miff
+cli | illuminant-F11-luv-border | photo:21x17:rgba | {in} -define color:illuminant=F11 -bordercolor 'luv(50%,40%,30%)' -border 3 {out}/a.miff
+cli | illuminant-none-lab-border | photo:21x17:rgb | {in} -bordercolor 'lab(50,20,-30)' -border 3 {out}/a.miff
+cli | illuminant-D50-device-cmyk | photo:21x17:rgb | {in} -define color:illuminant=D50 -bordercolor 'device-cmyk(0.1,0.5,0.2,0.3)' -border 3 {out}/a.miff
+cli | illuminant-D50-icc-color | photo:21x17:rgb | {in} -define color:illuminant=D50 -bordercolor 'icc-color(xyz 0.3,0.5,0.2)' -border 3 {out}/a.miff
