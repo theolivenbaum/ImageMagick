@@ -1,7 +1,6 @@
 using System.Buffers.Binary;
 using System.Numerics;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 
 namespace MagickSharp;
@@ -23,15 +22,16 @@ public static class SampleConversion
     public static void ToBytes(ReadOnlySpan<float> source, Span<byte> target)
     {
         target = target[..source.Length];
-        int n = Vector<float>.Count, i = 0;
-        for (; i + 4 * n <= source.Length; i += 4 * n)
+        int n = Vector<float>.Count;
+        while (source.Length >= 4 * n)
         {
-            ReadOnlySpan<float> s = source.Slice(i, 4 * n);
-            Vector<ushort> a = Vector.Narrow(Round8(new Vector<float>(s)), Round8(new Vector<float>(s[n..])));
-            Vector<ushort> b = Vector.Narrow(Round8(new Vector<float>(s[(2 * n)..])), Round8(new Vector<float>(s[(3 * n)..])));
-            Vector.Narrow(a, b).CopyTo(target.Slice(i, 4 * n));
+            Vector<ushort> a = Vector.Narrow(Round8(new Vector<float>(source)), Round8(new Vector<float>(source[n..])));
+            Vector<ushort> b = Vector.Narrow(Round8(new Vector<float>(source[(2 * n)..])), Round8(new Vector<float>(source[(3 * n)..])));
+            Vector.Narrow(a, b).CopyTo(target);
+            source = source[(4 * n)..];
+            target = target[(4 * n)..];
         }
-        for (; i < source.Length; i++) target[i] = Quantum.ToByte(source[i]);
+        for (int i = 0; i < source.Length; i++) target[i] = Quantum.ToByte(source[i]);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -43,42 +43,54 @@ public static class SampleConversion
     public static void FromBytes(ReadOnlySpan<byte> source, Span<float> target)
     {
         target = target[..source.Length];
-        int n = Vector<float>.Count, i = 0;
-        for (; i + 4 * n <= source.Length; i += 4 * n)
+        int n = Vector<float>.Count;
+        while (source.Length >= 4 * n)
         {
-            Vector.Widen(new Vector<byte>(source.Slice(i, 4 * n)), out Vector<ushort> lo, out Vector<ushort> hi);
+            Vector.Widen(new Vector<byte>(source), out Vector<ushort> lo, out Vector<ushort> hi);
             Vector.Widen(lo * 257, out Vector<uint> a, out Vector<uint> b);
             Vector.Widen(hi * 257, out Vector<uint> c, out Vector<uint> d);
-            Span<float> t = target.Slice(i, 4 * n);
-            Vector.ConvertToSingle(Vector.AsVectorInt32(a)).CopyTo(t);
-            Vector.ConvertToSingle(Vector.AsVectorInt32(b)).CopyTo(t[n..]);
-            Vector.ConvertToSingle(Vector.AsVectorInt32(c)).CopyTo(t[(2 * n)..]);
-            Vector.ConvertToSingle(Vector.AsVectorInt32(d)).CopyTo(t[(3 * n)..]);
+            Vector.ConvertToSingle(Vector.AsVectorInt32(a)).CopyTo(target);
+            Vector.ConvertToSingle(Vector.AsVectorInt32(b)).CopyTo(target[n..]);
+            Vector.ConvertToSingle(Vector.AsVectorInt32(c)).CopyTo(target[(2 * n)..]);
+            Vector.ConvertToSingle(Vector.AsVectorInt32(d)).CopyTo(target[(3 * n)..]);
+            source = source[(4 * n)..];
+            target = target[(4 * n)..];
         }
-        for (; i < source.Length; i++) target[i] = source[i] * 257f;
+        for (int i = 0; i < source.Length; i++) target[i] = source[i] * 257f;
     }
 
     /// <summary>ScaleQuantumToShort for every sample, in host order.</summary>
     public static void ToUInt16(ReadOnlySpan<float> source, Span<ushort> target)
     {
         target = target[..source.Length];
-        int n = Vector<float>.Count, i = 0;
-        for (; i + 2 * n <= source.Length; i += 2 * n)
-            Vector.Narrow(Round16(new Vector<float>(source.Slice(i, n))), Round16(new Vector<float>(source.Slice(i + n, n))))
-                .CopyTo(target.Slice(i, 2 * n));
-        for (; i < source.Length; i++) target[i] = Quantum.ToUInt16(source[i]);
+        int n = Vector<float>.Count;
+        while (source.Length >= 2 * n)
+        {
+            Vector.Narrow(Round16(new Vector<float>(source)), Round16(new Vector<float>(source[n..]))).CopyTo(target);
+            source = source[(2 * n)..];
+            target = target[(2 * n)..];
+        }
+        for (int i = 0; i < source.Length; i++) target[i] = Quantum.ToUInt16(source[i]);
     }
 
     /// <summary>ScaleQuantumToShort for every sample, two bytes each.</summary>
     public static void ToUInt16(ReadOnlySpan<float> source, Span<byte> target, bool bigEndian)
     {
-        Span<ushort> t = MemoryMarshal.Cast<byte, ushort>(target[..(source.Length * 2)]);
-        if (bigEndian != BitConverter.IsLittleEndian) { ToUInt16(source, t); return; }
-        int n = Vector<float>.Count, i = 0;
-        for (; i + 2 * n <= source.Length; i += 2 * n)
-            Swap(Vector.Narrow(Round16(new Vector<float>(source.Slice(i, n))), Round16(new Vector<float>(source.Slice(i + n, n)))))
-                .CopyTo(t.Slice(i, 2 * n));
-        for (; i < source.Length; i++) t[i] = BinaryPrimitives.ReverseEndianness(Quantum.ToUInt16(source[i]));
+        target = target[..(source.Length * 2)];
+        bool swap = bigEndian == BitConverter.IsLittleEndian;
+        int n = Vector<float>.Count;
+        while (source.Length >= 2 * n)
+        {
+            Vector<ushort> v = Vector.Narrow(Round16(new Vector<float>(source)), Round16(new Vector<float>(source[n..])));
+            Vector.AsVectorByte(swap ? Swap(v) : v).CopyTo(target);
+            source = source[(2 * n)..];
+            target = target[(4 * n)..];
+        }
+        for (; source.Length > 0; source = source[1..], target = target[2..])
+        {
+            ushort v = Quantum.ToUInt16(source[0]);
+            BinaryPrimitives.WriteUInt16LittleEndian(target, bigEndian ? BinaryPrimitives.ReverseEndianness(v) : v);
+        }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -89,48 +101,64 @@ public static class SampleConversion
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Vector<ushort> Swap(Vector<ushort> v) => (v << 8) | (v >>> 8);
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector<uint> Swap(Vector<uint> v)
+        => (v << 24) | (v >>> 24) | ((v & new Vector<uint>(0xff00)) << 8) | ((v >>> 8) & new Vector<uint>(0xff00));
+
     /// <summary>Host-order 16-bit samples to quanta (exact).</summary>
-    public static void FromUInt16(ReadOnlySpan<ushort> source, Span<float> target) => FromUInt16(source, target, false);
+    public static void FromUInt16(ReadOnlySpan<ushort> source, Span<float> target)
+    {
+        target = target[..source.Length];
+        int n = Vector<float>.Count;
+        while (source.Length >= 2 * n)
+        {
+            Vector.Widen(new Vector<ushort>(source), out Vector<uint> a, out Vector<uint> b);
+            Vector.ConvertToSingle(Vector.AsVectorInt32(a)).CopyTo(target);
+            Vector.ConvertToSingle(Vector.AsVectorInt32(b)).CopyTo(target[n..]);
+            source = source[(2 * n)..];
+            target = target[(2 * n)..];
+        }
+        for (int i = 0; i < source.Length; i++) target[i] = source[i];
+    }
 
     /// <summary>ScaleShortToQuantum for every two-byte sample.</summary>
     public static void FromUInt16(ReadOnlySpan<byte> source, Span<float> target, bool bigEndian)
-        => FromUInt16(MemoryMarshal.Cast<byte, ushort>(source), target, bigEndian == BitConverter.IsLittleEndian);
-
-    private static void FromUInt16(ReadOnlySpan<ushort> source, Span<float> target, bool swap)
     {
-        target = target[..source.Length];
-        int n = Vector<float>.Count, i = 0;
-        for (; i + 2 * n <= source.Length; i += 2 * n)
+        target = target[..(source.Length / 2)];
+        bool swap = bigEndian == BitConverter.IsLittleEndian;
+        int n = Vector<float>.Count;
+        while (source.Length >= 4 * n)
         {
-            Vector<ushort> v = new(source.Slice(i, 2 * n));
+            Vector<ushort> v = Vector.AsVectorUInt16(new Vector<byte>(source));
             if (swap) v = Swap(v);
             Vector.Widen(v, out Vector<uint> a, out Vector<uint> b);
-            Vector.ConvertToSingle(Vector.AsVectorInt32(a)).CopyTo(target.Slice(i, n));
-            Vector.ConvertToSingle(Vector.AsVectorInt32(b)).CopyTo(target.Slice(i + n, n));
+            Vector.ConvertToSingle(Vector.AsVectorInt32(a)).CopyTo(target);
+            Vector.ConvertToSingle(Vector.AsVectorInt32(b)).CopyTo(target[n..]);
+            source = source[(4 * n)..];
+            target = target[(2 * n)..];
         }
-        for (; i < source.Length; i++) target[i] = swap ? BinaryPrimitives.ReverseEndianness(source[i]) : source[i];
+        for (; source.Length >= 2; source = source[2..], target = target[1..])
+            target[0] = bigEndian ? BinaryPrimitives.ReadUInt16BigEndian(source) : BinaryPrimitives.ReadUInt16LittleEndian(source);
     }
 
     /// <summary>ScaleQuantumToLong for every sample.</summary>
     public static void ToUInt32(ReadOnlySpan<float> source, Span<byte> target, bool bigEndian)
     {
-        Span<uint> t = MemoryMarshal.Cast<byte, uint>(target[..(source.Length * 4)]);
-        for (int i = 0; i < t.Length; i++)
+        for (; source.Length > 0; source = source[1..], target = target[4..])
         {
-            float q = source[i];
+            float q = source[0];
             double d = 65537.0 * q;
             uint v = !(q > 0f) ? 0 : d >= uint.MaxValue ? uint.MaxValue : (uint)(d + 0.5);
-            t[i] = bigEndian == BitConverter.IsLittleEndian ? BinaryPrimitives.ReverseEndianness(v) : v;
+            if (bigEndian) BinaryPrimitives.WriteUInt32BigEndian(target, v);
+            else BinaryPrimitives.WriteUInt32LittleEndian(target, v);
         }
     }
 
     /// <summary>ScaleLongToQuantum for every four-byte sample.</summary>
     public static void FromUInt32(ReadOnlySpan<byte> source, Span<float> target, bool bigEndian)
     {
-        ReadOnlySpan<uint> s = MemoryMarshal.Cast<byte, uint>(source);
-        target = target[..s.Length];
-        for (int i = 0; i < s.Length; i++)
-            target[i] = (float)((bigEndian == BitConverter.IsLittleEndian ? BinaryPrimitives.ReverseEndianness(s[i]) : s[i]) / 65537.0);
+        for (; source.Length >= 4; source = source[4..], target = target[1..])
+            target[0] = (float)((bigEndian ? BinaryPrimitives.ReadUInt32BigEndian(source) : BinaryPrimitives.ReadUInt32LittleEndian(source)) / 65537.0);
     }
 
     /// <summary>
@@ -138,34 +166,43 @@ public static class SampleConversion
     /// </summary>
     public static void ToSingle(ReadOnlySpan<float> source, Span<byte> target, bool bigEndian, double scale = Quantum.Scale)
     {
-        Span<float> t = MemoryMarshal.Cast<byte, float>(target[..(source.Length * 4)]);
-        Scale(source, t, scale);
-        if (bigEndian == BitConverter.IsLittleEndian)
+        target = target[..(source.Length * 4)];
+        bool swap = bigEndian == BitConverter.IsLittleEndian;
+        int n = Vector<float>.Count;
+        Vector<double> k = new(scale);
+        while (source.Length >= n)
         {
-            Span<uint> u = MemoryMarshal.Cast<float, uint>(t);
-            BinaryPrimitives.ReverseEndianness(u, u);
+            Vector.Widen(new Vector<float>(source), out Vector<double> a, out Vector<double> b);
+            Vector<uint> v = Vector.AsVectorUInt32(Vector.Narrow(a * k, b * k));
+            Vector.AsVectorByte(swap ? Swap(v) : v).CopyTo(target);
+            source = source[n..];
+            target = target[(4 * n)..];
+        }
+        for (; source.Length > 0; source = source[1..], target = target[4..])
+        {
+            float v = (float)(source[0] * scale);
+            if (bigEndian) BinaryPrimitives.WriteSingleBigEndian(target, v); else BinaryPrimitives.WriteSingleLittleEndian(target, v);
         }
     }
 
     /// <summary>IEEE single samples to quanta: value * <paramref name="scale"/> in double precision; NaN becomes 0.</summary>
     public static void FromSingle(ReadOnlySpan<byte> source, Span<float> target, bool bigEndian, double scale = Quantum.Range)
     {
-        ReadOnlySpan<float> s = MemoryMarshal.Cast<byte, float>(source);
-        target = target[..s.Length];
-        if (bigEndian == BitConverter.IsLittleEndian)
+        target = target[..(source.Length / 4)];
+        bool swap = bigEndian == BitConverter.IsLittleEndian;
+        int n = Vector<float>.Count;
+        Vector<double> k = new(scale);
+        while (target.Length >= n)
         {
-            BinaryPrimitives.ReverseEndianness(MemoryMarshal.Cast<byte, uint>(source), MemoryMarshal.Cast<float, uint>(target));
-            Scale(target, target, scale);
+            Vector<uint> u = Vector.AsVectorUInt32(new Vector<byte>(source));
+            Vector.Widen(Vector.AsVectorSingle(swap ? Swap(u) : u), out Vector<double> a, out Vector<double> b);
+            Vector<float> v = Vector.Narrow(a * k, b * k);
+            Vector.ConditionalSelect(Vector.Equals(v, v), v, Vector<float>.Zero).CopyTo(target);
+            source = source[(4 * n)..];
+            target = target[n..];
         }
-        else Scale(s, target, scale);
-        int n = Vector<float>.Count, i = 0;
-        for (; i + n <= target.Length; i += n)
-        {
-            Span<float> t = target.Slice(i, n);
-            Vector<float> v = new(t);
-            Vector.ConditionalSelect(Vector.Equals(v, v), v, Vector<float>.Zero).CopyTo(t);
-        }
-        for (; i < target.Length; i++) if (float.IsNaN(target[i])) target[i] = 0;
+        for (; target.Length > 0; source = source[4..], target = target[1..])
+            target[0] = Quantum.FromDouble((bigEndian ? BinaryPrimitives.ReadSingleBigEndian(source) : BinaryPrimitives.ReadSingleLittleEndian(source)) * scale);
     }
 
     /// <summary>Quanta to IEEE half samples (1.0 is QuantumRange).</summary>
@@ -187,19 +224,6 @@ public static class SampleConversion
             Half h = bigEndian ? BinaryPrimitives.ReadHalfBigEndian(source[(2 * i)..]) : BinaryPrimitives.ReadHalfLittleEndian(source[(2 * i)..]);
             target[i] = Quantum.FromDouble(Quantum.Range * (double)(float)h);
         }
-    }
-
-    private static void Scale(ReadOnlySpan<float> source, Span<float> target, double scale)
-    {
-        target = target[..source.Length];
-        int n = Vector<float>.Count, i = 0;
-        Vector<double> k = new(scale);
-        for (; i + n <= source.Length; i += n)
-        {
-            Vector.Widen(new Vector<float>(source.Slice(i, n)), out Vector<double> a, out Vector<double> b);
-            Vector.Narrow(a * k, b * k).CopyTo(target.Slice(i, n));
-        }
-        for (; i < source.Length; i++) target[i] = (float)(source[i] * scale);
     }
 
     /// <summary>ScaleQuantumToAny: rounds to integers 0..<paramref name="max"/> (at most 255).</summary>
@@ -437,15 +461,19 @@ public static class SampleConversion
 
         public void Run(ReadOnlySpan<byte> source, Span<byte> target)
         {
-            int sp = _sourceChannels * _bytes, dp = _map.Length * _bytes, s = 0, d = 0;
+            int sp = _sourceChannels * _bytes, dp = _map.Length * _bytes;
             int ss = _step * sp, ds = _step * dp;
             Vector128<byte> shuffle = _shuffle, fill = _fill;
-            for (; s + 16 <= source.Length && d + 16 <= target.Length; s += ss, d += ds)
-                (Vector128.Shuffle(Vector128.Create(source.Slice(s, 16)), shuffle) | fill).CopyTo(target.Slice(d, 16));
-            for (; s + sp <= source.Length && d + dp <= target.Length; s += sp, d += dp)
+            while (source.Length >= 16 && target.Length >= 16)
+            {
+                (Vector128.Shuffle(Vector128.Create(source), shuffle) | fill).CopyTo(target);
+                source = source[ss..];
+                target = target[ds..];
+            }
+            for (; source.Length >= sp && target.Length >= dp; source = source[sp..], target = target[dp..])
                 for (int c = 0; c < _map.Length; c++)
                     for (int b = 0; b < _bytes; b++)
-                        target[d + c * _bytes + b] = _map[c] == Opaque ? (byte)0xff : source[s + _map[c] * _bytes + b];
+                        target[c * _bytes + b] = _map[c] == Opaque ? (byte)0xff : source[_map[c] * _bytes + b];
         }
     }
 }
