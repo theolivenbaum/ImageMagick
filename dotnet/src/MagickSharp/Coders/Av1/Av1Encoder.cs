@@ -46,7 +46,7 @@ internal sealed class Av1Encoder : IDisposable
     private int _nextRow, _waiting;
     private volatile bool _failed;
 
-    private Av1Encoder(Av1Picture source, int layout, int baseQ, int effort, int columnsLog2, int rowsLog2)
+    private Av1Encoder(Av1Picture source, int layout, int baseQ, int effort, bool screen, int columnsLog2, int rowsLog2)
     {
         _source = source;
         _coded = baseQ == 0 ? source : new Av1Picture(source.Width, source.Height, source.BitDepth, source.SubsamplingX, source.SubsamplingY, source.Monochrome);
@@ -58,7 +58,7 @@ internal sealed class Av1Encoder : IDisposable
         for (int i = 0; i < _tiles.Length; i++)
         {
             int x4 = i % columns * tileW * 16, y4 = i / columns * tileH * 16, w4 = Math.Min(tileW * 16, width4 - x4), h4 = Math.Min(tileH * 16, height4 - y4);
-            var above = new Av1SyntaxContext(w4 + 48);
+            var above = new Av1SyntaxContext(w4 + 48, screen);
             above.Reset();
             int n = (h4 + 15) >> 4;
             var snapshots = new (Av1Costs, Av1LevelCosts)[Math.Min(lag, Math.Max(n - lag, 0))];
@@ -68,9 +68,9 @@ internal sealed class Av1Encoder : IDisposable
                 Area = new Av1EncoderTile
                 {
                     Source = source, Coded = _coded, X4 = x4, Y4 = y4, Width4 = w4, Height4 = h4, FrameWidth4 = width4 - x4, FrameHeight4 = height4 - y4,
-                    Layout = layout, BaseQ = baseQ, Dc = steps[0], Ac = steps[1], Effort = effort, Above = above,
+                    Layout = layout, BaseQ = baseQ, Dc = steps[0], Ac = steps[1], Effort = effort, Screen = screen, Above = above,
                 },
-                Writer = new Av1TileWriter(w4, h4, layout, baseQ, false), Rows = n, Progress = new int[n], Blocks = new Av1CodedBlocks?[n],
+                Writer = new Av1TileWriter(w4, h4, layout, baseQ, source.BitDepth, screen), Rows = n, Progress = new int[n], Blocks = new Av1CodedBlocks?[n],
                 Snapshots = snapshots,
             };
             _rows += n;
@@ -289,13 +289,15 @@ internal sealed class Av1Encoder : IDisposable
         return w.Bytes;
     }
 
-    private static int WriteFrameHeader(Span<byte> d, int baseQ, int filterLevel, bool monochrome, (int Least, int Most, int Chosen) columns,
+    private static int WriteFrameHeader(Span<byte> d, int baseQ, int filterLevel, bool monochrome, bool screen, (int Least, int Most, int Chosen) columns,
         (int Least, int Most, int Chosen) rows)
     {
         var w = new BitWriter(d);
         w.Flag(false); // distributions adapt
-        w.Flag(false); // no screen content tools
+        w.Flag(screen); // palettes
+        if (screen) w.Flag(true); // whole motion vectors, without meaning here
         w.Flag(false); // shown in its own size
+        if (screen) w.Flag(false); // no block copies
         w.Flag(true); // uniform tiles
         for (int i = columns.Least; i < columns.Most; i++)
         {
@@ -382,7 +384,8 @@ internal sealed class Av1Encoder : IDisposable
         int least = Math.Max(Log2Ceiling(MaxTileArea >> 12, sbw * sbh), columns), leastRows = Math.Max(least - columns, 0);
 
         Av1Picture source = Pad(picture, layout);
-        using var encoder = new Av1Encoder(source, layout, baseQ, effort, columns, leastRows);
+        bool screen = Av1Palette.IsGraphic(source);
+        using var encoder = new Av1Encoder(source, layout, baseQ, effort, screen, columns, leastRows);
         encoder.Run();
         DebugCoded?.Invoke(encoder._coded);
 
@@ -390,7 +393,7 @@ internal sealed class Av1Encoder : IDisposable
         sequence.Clear();
         frame.Clear();
         int sequenceLength = WriteSequenceHeader(sequence, width, height, depth, chroma, profile, level, color, fullRange);
-        int frameLength = WriteFrameHeader(frame, baseQ, FilterLevel(Av1Tables.Dequant[(depth - 8) / 2 * 512 + baseQ * 2 + 1], depth), monochrome,
+        int frameLength = WriteFrameHeader(frame, baseQ, FilterLevel(Av1Tables.Dequant[(depth - 8) / 2 * 512 + baseQ * 2 + 1], depth), monochrome, screen,
             (columns, maxColumns, columns), (leastRows, maxRows, leastRows));
         Tile[] tiles = encoder._tiles;
         long size = frameLength + (tiles.Length > 1 ? 1 : 0);

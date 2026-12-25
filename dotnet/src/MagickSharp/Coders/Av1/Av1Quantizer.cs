@@ -249,7 +249,7 @@ internal sealed class Av1Quantizer
             Vector256<byte> sum = Vector256.Min(n0, three) + Vector256.Min(n1, three) + Vector256.Min(n2, three)
                 + Vector256.Min(Vector256.Create(m[(i + l.N3)..]), three) + Vector256.Min(Vector256.Create(m[(i + l.N4)..]), three);
             Vector256<byte> c = Vector256.Min(((sum + Vector256<byte>.One).AsUInt16() >>> 1).AsByte() & Vector256.Create((byte)0x7F), Vector256.Create((byte)4));
-            if (i == 0) c = c.WithElement(0, (byte)0);
+            if (i == 0 && kind == 0) c = c.WithElement(0, (byte)0);
             c += Vector256.Create(lowOffset[i..]);
             ((c + c + c + c + v3) | ~inside).CopyTo(index);
             // Unrolled: this is the inner loop of the whole encoder.
@@ -303,7 +303,7 @@ internal sealed class Av1Quantizer
             if (level == 0 && newCount == 0) continue;
             int m0 = m[at + n0], m1 = m[at + n1], m2 = m[at + n2];
             int sum = Math.Min(m0, 3) + Math.Min(m1, 3) + Math.Min(m2, 3) + Math.Min((int)m[at + n3], 3) + Math.Min((int)m[at + n4], 3);
-            int context = (i == 0 ? 0 : Math.Min((sum + 1) >> 1, 4) + lowOffset[at]) * 4;
+            int context = (i == 0 && kind == 0 ? 0 : Math.Min((sum + 1) >> 1, 4) + lowOffset[at]) * 4;
             if (level == 0)
             {
                 int zero = low[context];

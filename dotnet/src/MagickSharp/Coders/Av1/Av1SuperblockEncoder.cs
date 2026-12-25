@@ -1,4 +1,4 @@
-using System.Runtime.CompilerServices;
+using System.Buffers.Binary;
 
 namespace MagickSharp.Coders.Av1;
 
@@ -21,6 +21,8 @@ internal sealed class Av1EncoderTile
     public required int Dc { get; init; }
     public required int Ac { get; init; }
     public required int Effort { get; init; }
+    /// <summary>Palettes are possible.</summary>
+    public required bool Screen { get; init; }
     /// <summary>What the syntax remembers along the last row of blocks, for the whole width.</summary>
     public required Av1SyntaxContext Above { get; init; }
 
@@ -53,6 +55,9 @@ internal sealed partial class Av1SuperblockEncoder
         public int StreamLength;
         public Av1CodedBlock Block;
         public readonly byte[] Above = new byte[n / 4], Left = new byte[n / 4];
+        /// <summary>Colours and pixels if the block has a palette.</summary>
+        public readonly ushort[] Colors = new ushort[2 * Av1Palette.Most];
+        public readonly byte[] Map = new byte[n * n];
     }
 
     private Av1EncoderTile _f = null!;
@@ -65,9 +70,10 @@ internal sealed partial class Av1SuperblockEncoder
     private readonly uint[] _dequantized = new uint[1024];
     private float[] _coefficients = new float[1024 + 16], _best = new float[1024 + 16];
     private readonly Candidate[] _none = [null!, new(64), new(32), new(16), new(8)], _split = [null!, new(64), new(32), new(16), new(8)];
-    private readonly Av1SyntaxContext _left = new(48);
+    private readonly Av1SyntaxContext _left = new(48, true);
     // What the contexts were before the parts of a block were tried.
-    private readonly Av1SyntaxContext[] _savedAbove = [null!, new(16), new(8), new(4)], _savedLeft = [null!, new(16), new(8), new(4)];
+    private readonly Av1SyntaxContext[] _savedAbove = [null!, new(16, true), new(8, true), new(4, true)], _savedLeft = [null!, new(16, true), new(8, true), new(4, true)];
+    private readonly Av1Palette _palette = new();
     private Av1CodedBlocks _blocks = null!;
     private float _lambda, _modeLambda;
 
@@ -106,7 +112,11 @@ internal sealed partial class Av1SuperblockEncoder
             foreach (ref Av1CodedBlock b in _blocks.Blocks.AsSpan(first, _blocks.Count - first)) b.Skip = b.LumaSkip;
             return;
         }
+        // Chroma costs few bits and its errors spread over four pixels: it gets better quality.
+        float luma = _lambda;
+        _lambda = _quantizer.Lambda = luma * 0.45f;
         for (int i = first; i < _blocks.Count; i++) Chroma(ref _blocks.Blocks[i]);
+        _lambda = _quantizer.Lambda = luma;
     }
 
     /// <summary>Codes a square of the partition tree; returns the cost, or anything above the limit if that is exceeded.</summary>
@@ -126,7 +136,7 @@ internal sealed partial class Av1SuperblockEncoder
             Whole(level, node, x, y);
             whole = _wholeCost + cost[0] * _lambda;
         }
-        if (level == 4 || (fits && _none[level].Block.LumaSkip && level > 1))
+        if (level == 4 || (fits && whole < float.PositiveInfinity && _none[level].Block.LumaSkip && level > 1))
         {
             Commit(level, x, y);
             return whole;
@@ -164,6 +174,8 @@ internal sealed partial class Av1SuperblockEncoder
         c.Stream.AsSpan(0, c.StreamLength).CopyTo(_blocks.Reserve(c.StreamLength));
         _blocks.StreamLength += c.StreamLength;
 
+        if (f.Screen) CommitPalette(ref b, 0, x, ly, n4, n4 * 4, n4 * 4, c.Colors, c.Map);
+
         ReadOnlySpan<byte> t = Av1Tables.TransformInfo.Slice(b.Tx * 8, 8);
         Remember(f.Above, x, t[2]);
         Remember(_left, ly, t[3]);
@@ -180,6 +192,23 @@ internal sealed partial class Av1SuperblockEncoder
         }
     }
 
+    /// <summary>Puts a palette into the stream and notes it for the blocks that follow.</summary>
+    private void CommitPalette(ref Av1CodedBlock b, int plane, int x, int ly, int n4, int w, int h, ReadOnlySpan<ushort> colors, ReadOnlySpan<byte> map)
+    {
+        int size = plane == 0 ? b.PaletteY : b.PaletteUv, head = plane == 0 ? 8 : 16;
+        Span<int> d = default;
+        if (size != 0)
+        {
+            (plane == 0 ? ref b.PaletteYStart : ref b.PaletteUvStart) = _blocks.StreamLength;
+            d = _blocks.Reserve(head + w * h / 4);
+            for (int i = 0; i < head; i++) d[i] = colors[i];
+            for (int i = 0; i < w * h; i += 4) d[head + (i >> 2)] = BinaryPrimitives.ReadInt32LittleEndian(map[i..]);
+            _blocks.StreamLength += head + w * h / 4;
+        }
+        _f.Above.SetPalette(x, n4, plane, size, d);
+        _left.SetPalette(ly, n4, plane, size, d);
+    }
+
     // ---- Luma of one block ----
 
     private struct Choice
@@ -188,7 +217,7 @@ internal sealed partial class Av1SuperblockEncoder
         public float Cost;
     }
 
-    private readonly Choice[] _choices = new Choice[4];
+    private readonly Choice[] _choices = new Choice[5];
 
     private Av1Predict.Place PlaceOf(int x, int y, int k, int i, int n4, int step, int edges, bool smooth)
     {
@@ -228,18 +257,18 @@ internal sealed partial class Av1SuperblockEncoder
         ReadOnlySpan<ushort> modeCost = of.Slice(Av1Cdf.YMode + (Av1Tables.IntraModeContext[aboveMode] * 5 + Av1Tables.IntraModeContext[leftMode]) * 16, 16);
 
         // All modes by the Hadamard transform.
-        const int keep = 3;
+        int keep = f.Effort switch { >= 6 => 5, >= 2 => 3, 1 => 2, _ => 1 };
         Span<Choice> choices = _choices.AsSpan(0, keep);
         choices.Fill(new Choice { Cost = float.MaxValue });
         var search = new Search { Place = place, ModeCost = modeCost, Plane = plane, Pixels = pixels, At = at, Stride = stride, SourceStride = sStride, N = n };
         int bestDirection = 0;
         float bestDirectionCost = float.MaxValue;
-        foreach (byte mode in s_modeOrder)
+        foreach (byte mode in s_modeOrder.AsSpan(0, f.Effort == 0 ? 5 : 13))
         {
             float c = Try(in search, mode, 0, choices);
             if (Av1SyntaxContext.IsDirectional(mode) && c < bestDirectionCost) (bestDirection, bestDirectionCost) = (mode, c);
         }
-        if (bestDirectionCost < choices[keep - 1].Cost * 1.1f)
+        if (f.Effort > 0 && bestDirectionCost < choices[keep - 1].Cost * 1.1f)
         {
             float down = Try(in search, bestDirection, -2, choices), up = Try(in search, bestDirection, 2, choices);
             if (Math.Min(down, up) > bestDirectionCost)
@@ -253,6 +282,13 @@ internal sealed partial class Av1SuperblockEncoder
                 Try(in search, bestDirection, side, choices);
                 Try(in search, bestDirection, 3 * side, choices);
             }
+        }
+
+        // Large blocks with much detail are not worth more time.
+        if (f.Effort < 2 && level < 3 && choices[0].Cost > 0.15f * n * n * (f.Ac / 8f))
+        {
+            _wholeCost = float.PositiveInfinity;
+            return;
         }
 
         // The best ones by the real transform.
@@ -271,10 +307,8 @@ internal sealed partial class Av1SuperblockEncoder
             Av1Predict.Predict(plane, at, stride, n, n, c.Mode, c.Angle, in place, _edges, _scratch);
             Av1BlockMath.Subtract(pixels, sStride, plane.AsSpan(at), stride, n, n, _residual);
             float energy = Av1BlockMath.Energy(_residual.AsSpan(0, n * n)), modeBits = (c.Bits + sizeCost[0]) * _lambda;
-            for (int k = 0; k < 2; k++)
+            foreach (byte type in Types(max, c.Mode))
             {
-                int type = k == 0 ? TxType.DctDct : Av1Tables.TxTypeFromUvMode[c.Mode];
-                if (k != 0 && (type == TxType.DctDct || max > 2)) break;
                 float cost = Trial(tx, type, c.Mode, 0, dcSign, 0, out int count) + modeBits;
                 if (count == 0) cost += skipCost[1] * _lambda;
                 else cost += skipCost[0] * _lambda;
@@ -284,13 +318,60 @@ internal sealed partial class Av1SuperblockEncoder
             }
         }
 
-        Choice chosen = choices[bestChoice];
         Candidate none = _none[level];
+        int colors = 0;
+        Choice chosen = choices[bestChoice];
+        if (f.Screen)
+        {
+            int kind = 2 * (5 - level) - 2;
+            ReadOnlySpan<ushort> use = of.Slice(Av1Cdf.PaletteY + (kind * 3 + (f.Above.Palette[x] != 0 ? 1 : 0) + (_left.Palette[ly] != 0 ? 1 : 0)) * 2, 2);
+            if (chosen.Mode == PredictionMode.Dc)
+            {
+                best += use[0] * _lambda;
+                chosen.Bits += use[0];
+            }
+            colors = _palette.Count(pixels, default, sStride, n, n);
+            if (colors > 1)
+            {
+                Span<ushort> cache = stackalloc ushort[16];
+                cache = cache[..Av1Palette.Cache(f.Above, _left, x, ly, 0, cache)];
+                int limit = Math.Min(colors, Av1Palette.Most);
+                colors = 0;
+                for (int k = limit; k >= 2; k--)
+                {
+                    int found = _palette.Cluster(k, n * n);
+                    if (found < 2) break;
+                    int spent = modeCost[PredictionMode.Dc] + use[1] + Av1Palette.ColorCost(_palette.Colors, found, 0, kind, cache, depth, of) + _palette.MapCost(0, found, n, n, of);
+                    float fixedCost = (spent + sizeCost[0]) * _lambda;
+                    if (fixedCost + skipCost[1] * _lambda >= best) continue;
+                    Av1Palette.Paint(_palette.Colors, _palette.Map, n, plane.AsSpan(at), stride, n, n);
+                    Av1BlockMath.Subtract(pixels, sStride, plane.AsSpan(at), stride, n, n, _residual);
+                    float energy = Av1BlockMath.Energy(_residual.AsSpan(0, n * n));
+                    bool better = false;
+                    foreach (byte type in Types(max, PredictionMode.Dc))
+                    {
+                        float cost = Trial(tx, type, PredictionMode.Dc, 0, dcSign, 0, out int count) + fixedCost + skipCost[count == 0 ? 1 : 0] * _lambda;
+                        if (cost + energy >= best) continue;
+                        (best, bestType, bestCount, bestEnergy) = (cost + energy, type, count, energy);
+                        (_coefficients, _best) = (_best, _coefficients);
+                        better = true;
+                    }
+                    if (!better) continue;
+                    colors = found;
+                    chosen = new Choice { Mode = PredictionMode.Dc, Bits = spent };
+                    _palette.Colors.CopyTo(none.Colors);
+                    _palette.Map.AsSpan(0, n * n).CopyTo(none.Map);
+                }
+            }
+            else colors = 0;
+        }
+
         ref Av1CodedBlock b = ref none.Block;
-        b = new Av1CodedBlock { X = (ushort)x, Y = (ushort)y, Level = (byte)level, YMode = (byte)chosen.Mode, YAngle = (sbyte)chosen.Angle, Tx = (byte)tx };
+        b = new Av1CodedBlock { X = (ushort)x, Y = (ushort)y, Level = (byte)level, YMode = (byte)chosen.Mode, YAngle = (sbyte)chosen.Angle, Tx = (byte)tx, PaletteY = (byte)colors };
         Span<int> stream = none.Stream;
         // The final levels of the chosen one.
-        Av1Predict.Predict(plane, at, stride, n, n, chosen.Mode, chosen.Angle, in place, _edges, _scratch);
+        if (colors != 0) Av1Palette.Paint(none.Colors, none.Map, n, plane.AsSpan(at), stride, n, n);
+        else Av1Predict.Predict(plane, at, stride, n, n, chosen.Mode, chosen.Angle, in place, _edges, _scratch);
         float finalCost = Finish(ref stream, tx, bestType, chosen.Mode, 0, dcSign, 0, bestCount, plane.AsSpan(at), stride, above, left, none.Above, none.Left, out int used);
         float bits = (chosen.Bits + sizeCost[0] + (used == 0 ? skipCost[1] - of[Av1Cdf.CoefSkip + Av1Tables.TransformInfo[tx * 8 + 7] * 26 + 1] : skipCost[0])) * _lambda;
         none.StreamLength = none.Stream.Length - stream.Length;
@@ -298,7 +379,7 @@ internal sealed partial class Av1SuperblockEncoder
         b.LumaSkip = used == 0;
         Av1BlockMath.Copy(plane.AsSpan(at), stride, none.Pixels, n, n, n);
 
-        if (used == 0 || level == 1) return;
+        if (used == 0 || level == 1 || f.Effort == 0) return;
         Divided(level, x, y, in chosen, tx, edges, smooth, pixels, sizeCost, skipCost);
     }
 
@@ -315,23 +396,23 @@ internal sealed partial class Av1SuperblockEncoder
         _left.Levels[0].AsSpan(ly, n4).CopyTo(c.Left);
         Span<int> stream = c.Stream;
         float cost = (chosen.Bits + sizeCost[1] + skipCost[0]) * _lambda;
-        int any = 0, typeOfMode = Av1Tables.TxTypeFromUvMode[chosen.Mode];
+        int any = 0;
         for (int i = 0; i < n4; i += step)
             for (int k = 0; k < n4; k += step)
             {
                 Av1Predict.Place place = PlaceOf(x, y, k, i, n4, step, edges, smooth);
                 int to = at + (i * stride + k) * 4;
-                Av1Predict.Predict(plane, to, stride, w, w, chosen.Mode, chosen.Angle, in place, _edges, _scratch);
+                Candidate whole = _none[level];
+                if (whole.Block.PaletteY != 0) Av1Palette.Paint(whole.Colors, whole.Map.AsSpan((i * n + k) * 4), n, plane.AsSpan(to), stride, w, w);
+                else Av1Predict.Predict(plane, to, stride, w, w, chosen.Mode, chosen.Angle, in place, _edges, _scratch);
                 Av1BlockMath.Subtract(pixels[((i * sStride + k) * 4)..], sStride, plane.AsSpan(to), stride, w, w, _residual);
                 float energy = Av1BlockMath.Energy(_residual.AsSpan(0, w * w));
                 Span<byte> above = c.Above.AsSpan(k, step), left = c.Left.AsSpan(i, step);
                 int dcSign = Av1SyntaxContext.DcSign(above, left), skip = Av1SyntaxContext.LumaSkip(above, left);
                 float best = float.MaxValue;
                 int bestType = 0, bestCount = 0;
-                for (int j = 0; j < 2; j++)
+                foreach (byte type in Types(Av1Tables.TransformInfo[sub * 8 + 5], chosen.Mode))
                 {
-                    int type = j == 0 ? TxType.DctDct : typeOfMode;
-                    if (j != 0 && (type == TxType.DctDct || w > 16)) break;
                     float one = Trial(sub, type, chosen.Mode, 0, dcSign, skip, out int count);
                     if (one >= best) continue;
                     (best, bestType, bestCount) = (one, type, count);
@@ -344,6 +425,11 @@ internal sealed partial class Av1SuperblockEncoder
         if (any == 0) return;
         c.StreamLength = c.Stream.Length - stream.Length;
         Candidate none = _none[level];
+        if (none.Block.PaletteY != 0)
+        {
+            none.Colors.CopyTo(c.Colors);
+            none.Map.CopyTo(c.Map);
+        }
         c.Block = none.Block with { Tx = (byte)sub, LumaSkip = false };
         _wholeCost = cost;
         Av1BlockMath.Copy(plane.AsSpan(at), stride, c.Pixels, n, n, n);
@@ -389,6 +475,21 @@ internal sealed partial class Av1SuperblockEncoder
         if (count == 0) return skip[1] * _lambda;
         int rate = _quantizer.Rate(tx, l, kind, chroma, count, dcSign, _coefficients[0] < 0) + skip[0] + (plane == 0 ? TypeCost(t, type, mode) : 0);
         return gain + rate * _lambda;
+    }
+
+    /// <summary>Transform types worth trying.</summary>
+    private ReadOnlySpan<byte> Types(int max, int mode)
+    {
+        ReadOnlySpan<byte> all = [TxType.DctDct, TxType.AdstAdst, TxType.AdstDct, TxType.DctAdst, TxType.Identity, TxType.VDct, TxType.HDct];
+        if (max > 2) return all[..1];
+        if (_f.Effort >= 2) return all[..(max == 2 ? 5 : 7)];
+        return Av1Tables.TxTypeFromUvMode[mode] switch
+        {
+            TxType.DctDct => all[..1],
+            TxType.AdstAdst => all[..2],
+            TxType.AdstDct => [TxType.DctDct, TxType.AdstDct],
+            _ => [TxType.DctDct, TxType.DctAdst],
+        };
     }
 
     private int TypeCost(ReadOnlySpan<byte> t, int type, int mode)

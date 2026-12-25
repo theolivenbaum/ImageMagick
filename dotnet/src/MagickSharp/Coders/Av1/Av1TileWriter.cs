@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Numerics;
 
 namespace MagickSharp.Coders.Av1;
@@ -5,20 +6,22 @@ namespace MagickSharp.Coders.Av1;
 /// <summary>Writes decided blocks as symbols: the counterpart of <see cref="Av1TileParser"/>.</summary>
 internal sealed class Av1TileWriter : IDisposable
 {
-    private readonly int _width4, _height4, _sx, _sy, _layout;
+    private readonly int _width4, _height4, _sx, _sy, _layout, _depth;
+    private readonly byte[] _map = new byte[64 * 64];
     private readonly bool _lossless, _screen;
-    private readonly Av1SyntaxContext _above, _left = new(48);
+    private readonly Av1SyntaxContext _above, _left;
     private Av1CodedBlocks _blocks = null!;
     private int _next;
 
     internal readonly Av1SymbolWriter Symbols = new();
 
     /// <param name="layout">0 monochrome, 1 4:2:0, 2 4:2:2, 3 4:4:4.</param>
-    internal Av1TileWriter(int width4, int height4, int layout, int baseQ, bool screen)
+    internal Av1TileWriter(int width4, int height4, int layout, int baseQ, int depth, bool screen)
     {
-        (_width4, _height4, _layout, _lossless, _screen) = (width4, height4, layout, baseQ == 0, screen);
+        (_width4, _height4, _layout, _lossless, _depth, _screen) = (width4, height4, layout, baseQ == 0, depth, screen);
         (_sx, _sy) = (layout is 1 or 2 ? 1 : 0, layout == 1 ? 1 : 0);
-        _above = new Av1SyntaxContext(width4 + 48);
+        _above = new Av1SyntaxContext(width4 + 48, screen);
+        _left = new Av1SyntaxContext(48, screen);
         _above.Reset();
         InitialDistributions(baseQ, Symbols.Cdf);
     }
@@ -99,6 +102,8 @@ internal sealed class Av1TileWriter : IDisposable
             else if (Av1SyntaxContext.IsDirectional(b.UvMode)) w.Symbol8(Av1Cdf.AngleDelta + (b.UvMode - 1) * 8, 6, b.UvAngle + 3);
         }
 
+        if (_screen) Palettes(in b, n4, log2);
+
         ReadOnlySpan<byte> t = Av1Tables.TransformInfo.Slice(b.Tx * 8, 8);
         if (!_lossless)
         {
@@ -135,6 +140,40 @@ internal sealed class Av1TileWriter : IDisposable
         left.Mode.AsSpan(ly, n4).Fill(b.YMode);
         above.Skip.AsSpan(x, n4).Fill(b.Skip ? (byte)1 : (byte)0);
         left.Skip.AsSpan(ly, n4).Fill(b.Skip ? (byte)1 : (byte)0);
+    }
+
+    private void Palettes(in Av1CodedBlock b, int n4, int log2)
+    {
+        Av1SymbolWriter w = Symbols;
+        int x = b.X, ly = b.Y & 15, kind = 2 * log2 - 2;
+        ReadOnlySpan<int> stream = _blocks.Stream;
+        ReadOnlySpan<int> luma = b.PaletteY != 0 ? stream.Slice(b.PaletteYStart, 8 + n4 * n4 * 4) : default;
+        ReadOnlySpan<int> chroma = b.PaletteUv != 0 ? stream.Slice(b.PaletteUvStart, 16 + (n4 >> _sx) * (n4 >> _sy) * 4) : default;
+        Span<ushort> cache = stackalloc ushort[16];
+        if (b.YMode == PredictionMode.Dc)
+        {
+            int context = (_above.Palette[x] != 0 ? 1 : 0) + (_left.Palette[ly] != 0 ? 1 : 0);
+            w.Flag(Av1Cdf.PaletteY + (kind * 3 + context) * 2, b.PaletteY != 0);
+            if (b.PaletteY != 0) Av1Palette.WriteColors(w, luma, b.PaletteY, 0, kind, cache[..Av1Palette.Cache(_above, _left, x, ly, 0, cache)], _depth);
+        }
+        if (_layout != 0 && b.UvMode == PredictionMode.Dc)
+        {
+            w.Flag(Av1Cdf.PaletteUv + (b.PaletteY != 0 ? 2 : 0), b.PaletteUv != 0);
+            if (b.PaletteUv != 0) Av1Palette.WriteColors(w, chroma, b.PaletteUv, 1, kind, cache[..Av1Palette.Cache(_above, _left, x, ly, 1, cache)], _depth);
+        }
+        if (b.PaletteY != 0) Map(luma[8..], b.PaletteY, 0, n4 * 4, n4 * 4);
+        if (b.PaletteUv != 0) Map(chroma[16..], b.PaletteUv, 1, (n4 >> _sx) * 4, (n4 >> _sy) * 4);
+        _above.SetPalette(x, n4, 0, b.PaletteY, luma);
+        _left.SetPalette(ly, n4, 0, b.PaletteY, luma);
+        _above.SetPalette(x, n4, 1, b.PaletteUv, chroma);
+        _left.SetPalette(ly, n4, 1, b.PaletteUv, chroma);
+    }
+
+    private void Map(ReadOnlySpan<int> packed, int size, int plane, int w, int h)
+    {
+        Span<byte> map = _map.AsSpan(0, w * h);
+        for (int i = 0; i < map.Length; i += 4) BinaryPrimitives.WriteInt32LittleEndian(map[i..], packed[i >> 2]);
+        Av1Palette.WriteMap(Symbols, map, size, plane, w, h);
     }
 
     private void Alphas(int u, int v)
@@ -225,7 +264,7 @@ internal sealed class Av1TileWriter : IDisposable
             else
             {
                 int near = Math.Min(m0, 3) + Math.Min(m1, 3) + Math.Min(m2, 3) + Math.Min((int)m[at + n3], 3) + Math.Min((int)m[at + n4], 3);
-                int context = i == 0 ? 0 : Math.Min((near + 1) >> 1, 4) + lowOffset[at];
+                int context = i == 0 && kind == 0 ? 0 : Math.Min((near + 1) >> 1, 4) + lowOffset[at];
                 w.Symbol4(lowCdf + context * 4, 3, Math.Min(v, 3));
             }
             if (v == 0) continue;

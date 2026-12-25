@@ -12,6 +12,9 @@ internal struct Av1CodedBlock
     public bool Skip, LumaSkip;
     /// <summary>Where the transform blocks of luma and of chroma start in the stream.</summary>
     public int LumaStart, ChromaStart;
+    /// <summary>Number of colours of the palettes, and where those are in the stream: colours, then four pixels per word.</summary>
+    public byte PaletteY, PaletteUv;
+    public int PaletteYStart, PaletteUvStart;
 }
 
 /// <summary>
@@ -56,9 +59,12 @@ internal sealed class Av1CodedBlocks : IDisposable
 }
 
 /// <summary>What the syntax remembers of the blocks above (one entry per 4x4 unit) or left.</summary>
-internal sealed class Av1SyntaxContext(int units)
+internal sealed class Av1SyntaxContext(int units, bool palettes)
 {
     public readonly byte[] Partition = new byte[units], Skip = new byte[units], TxIntra = new byte[units], Mode = new byte[units], UvMode = new byte[units];
+    /// <summary>Only for pictures that may have palettes: numbers of colours, and per unit eight colours of each plane.</summary>
+    public readonly byte[] Palette = palettes ? new byte[units] : [], PaletteUv = palettes ? new byte[units] : [];
+    public readonly ushort[] Colors = palettes ? new ushort[units * 24] : [];
     /// <summary>Per plane, see the parser.</summary>
     public readonly byte[][] Levels = [new byte[units], new byte[units], new byte[units]];
 
@@ -69,6 +75,8 @@ internal sealed class Av1SyntaxContext(int units)
         TxIntra.AsSpan().Clear();
         Mode.AsSpan().Clear();
         UvMode.AsSpan().Clear();
+        Palette.AsSpan().Clear();
+        PaletteUv.AsSpan().Clear();
         foreach (byte[] l in Levels) l.AsSpan().Fill(0x40);
     }
 
@@ -80,6 +88,18 @@ internal sealed class Av1SyntaxContext(int units)
         TxIntra.AsSpan(at, n).CopyTo(d.TxIntra.AsSpan(to));
         Mode.AsSpan(at, n).CopyTo(d.Mode.AsSpan(to));
         Levels[0].AsSpan(at, n).CopyTo(d.Levels[0].AsSpan(to));
+        if (Palette.Length == 0 || d.Palette.Length == 0) return;
+        Palette.AsSpan(at, n).CopyTo(d.Palette.AsSpan(to));
+        Colors.AsSpan(at * 24, n * 24).CopyTo(d.Colors.AsSpan(to * 24));
+    }
+
+    /// <summary>Notes the palette of a block in one plane or in both chroma planes.</summary>
+    public void SetPalette(int at, int n, int plane, int size, ReadOnlySpan<int> colors)
+    {
+        (plane == 0 ? Palette : PaletteUv).AsSpan(at, n).Fill((byte)size);
+        if (size == 0) return;
+        for (int i = 0; i < n; i++)
+            for (int k = 0; k < (plane == 0 ? 8 : 16); k++) Colors[(at + i) * 24 + plane * 8 + k] = (ushort)colors[k];
     }
 
     /// <summary>Context of the flag that a luma transform block smaller than its block has no coefficients.</summary>
