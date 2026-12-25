@@ -1,7 +1,6 @@
 using System.Buffers.Binary;
 using System.Globalization;
 using System.IO.Hashing;
-using System.Runtime.Intrinsics;
 using System.Text;
 
 namespace MagickSharp.Coders;
@@ -363,7 +362,7 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
                     reader.ReadExactly(raw[..(row + 1)]);
                     PngFilters.Unfilter(raw[0], raw.Slice(1, row), prior, current, bpp);
                     ReadOnlySpan<byte> pixels = current[..row];
-                    if (bits < 8) { RowConverter.Expand(pixels, expanded[..w], bits); pixels = expanded[..w]; }
+                    if (bits < 8) { PaletteReader.Unpack(pixels, expanded[..w], bits); pixels = expanded[..w]; }
                     Span<byte> t = full.AsSpan(y * stride, stride);
                     for (int x = 0, o = PassX[pass] * size; x < pixels.Length; x += size, o += dx * size)
                         pixels.Slice(x, size).CopyTo(t[o..]);
@@ -389,7 +388,7 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
         private readonly Image _image;
         private readonly byte[]? _indices;
         private readonly float[]? _levels;
-        private readonly Vector128<float>[]? _colors;
+        private readonly PaletteReader? _colors;
         private readonly SampleLayout _layout;
         private readonly SampleFormat _format;
 
@@ -409,28 +408,12 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
             }
             if (png._type != Palette) return;
             byte[] p = png._palette!, a = png._paletteAlpha ?? [];
-            _colors = new Vector128<float>[256];
-            for (int i = 0; i < 256; i++)
-            {
-                int k = i < p.Length / 3 ? i : 0;
-                _colors[i] = Vector128.Create(p[3 * k] * 257f, p[3 * k + 1] * 257f, p[3 * k + 2] * 257f, k < a.Length ? a[k] * 257f : Quantum.Opaque);
-            }
             PixelColor[] map = new PixelColor[p.Length / 3];
             for (int i = 0; i < map.Length; i++)
                 map[i] = PixelColor.FromBytes(p[3 * i], p[3 * i + 1], p[3 * i + 2], i < a.Length ? a[i] : (byte)255);
+            _colors = new(map);
             image.Attributes.Colormap = map;
             image.Attributes.StorageClass = StorageClass.Pseudo;
-        }
-
-        /// <summary>Unpacks 1, 2 or 4-bit samples to bytes.</summary>
-        public static void Expand(ReadOnlySpan<byte> source, Span<byte> target, int bits)
-        {
-            int per = 8 / bits, mask = (1 << bits) - 1, x = 0;
-            foreach (byte b in source)
-            {
-                int n = Math.Min(per, target.Length - x);
-                for (int i = 0, shift = 8 - bits; i < n; i++, shift -= bits) target[x++] = (byte)((b >> shift) & mask);
-            }
         }
 
         public void Convert(ReadOnlySpan<byte> row, int y)
@@ -441,14 +424,14 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
                 BitPacking.UnpackBits(row, _image.MutableRow(y), 0, Quantum.Range);
                 return;
             }
-            Expand(row, _indices, _png._depth);
+            PaletteReader.Unpack(row, _indices, _png._depth);
             ConvertExpanded(_indices, y);
         }
 
         public void ConvertExpanded(ReadOnlySpan<byte> row, int y)
         {
             Span<float> t = _image.MutableRow(y);
-            if (_colors is not null) { ConvertPalette(row, t, _colors, _image.HasAlpha); return; }
+            if (_colors is not null) { _colors.Expand(row, t, _image.HasAlpha); return; }
             if (_png._transparent is not { } key)
             {
                 if (_png._depth < 8) for (int x = 0; x < t.Length; x++) t[x] = _levels![row[x]];
@@ -473,17 +456,6 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
             {
                 Span<float> q = t.Slice(i, 4);
                 if (q[0] == r && q[1] == g && q[2] == b) q[3] = 0;
-            }
-        }
-
-        private static void ConvertPalette(ReadOnlySpan<byte> row, Span<float> t, Vector128<float>[] colors, bool alpha)
-        {
-            int step = alpha ? 4 : 3;
-            foreach (byte index in row)
-            {
-                if (t.Length >= 4) { colors[index].CopyTo(t); t = t[step..]; continue; }
-                for (int c = 0; c < t.Length; c++) t[c] = colors[index].GetElement(c);
-                break;
             }
         }
     }

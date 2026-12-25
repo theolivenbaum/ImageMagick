@@ -1,0 +1,18 @@
+# kind | name | input | arguments | flags
+read | rgba | photo:48x48:rgba | ICO | tol=0
+read | rgb | photo:33x31:rgb | ICO | tol=0 bench=256x256
+read | gray | photo:32x32:gray | ICO | tol=0
+read | png | photo:300x280:rgba | ICO | tol=0
+read | 256 | photo:256x256:rgba | ICO | tol=0
+write | rgba | photo:48x48:rgba | ICO | tol=0 size=1
+write | rgb | photo:33x31:rgb | ICO | tol=0 size=1 bench=256x256
+write | graya | photo:17x19:graya | ICO | tol=0 size=1
+write | png | photo:300x280:rgba | ICO | tol=0
+write | 256 | photo:256x256:rgba | ICO | tol=0 size=1
+file | input-ico | PerlMagick/t/input.ico |  | tol=0
+read | palette4 | flat:33x31:rgb | ICO -type Palette | tol=0
+read | palette8 | photo:15x17:rgb | ICO -type Palette | tol=0
+read | palette1 | photo:47x31:bilevel | ICO -type Palette | tol=0
+write | palette4 | flat:33x31:rgb | ICO -type Palette | tol=0 size=1
+write | palette8 | photo:9x11:rgb | ICO -type Palette | tol=0 size=1
+write | palette1 | photo:47x31:bilevel | ICO -type Palette | tol=0 size=1
