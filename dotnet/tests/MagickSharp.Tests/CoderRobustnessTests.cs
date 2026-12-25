@@ -8,6 +8,7 @@ using Xunit;
 namespace MagickSharp.Tests;
 
 /// <summary>Damaged files may only ever raise a MagickException, quickly and without large allocations.</summary>
+[Collection(typeof(MeasuresAllocations))]
 public class CoderRobustnessTests
 {
     private sealed record Seed(string Name, string Format, byte[] Data, MagickSettings Settings);
@@ -215,3 +216,7 @@ public class CoderRobustnessTests
         }
     }
 }
+
+/// <summary>The allocation count is that of the whole process, so nothing else may run meanwhile.</summary>
+[CollectionDefinition(DisableParallelization = true)]
+public class MeasuresAllocations;
