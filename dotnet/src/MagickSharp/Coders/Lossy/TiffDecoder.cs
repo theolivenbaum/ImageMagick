@@ -10,6 +10,7 @@ internal sealed class TiffDecoder
     private readonly Image _image;
     private readonly bool _associated;
     private readonly PixelColor[]? _colormap;
+    private bool _missesAlpha;
 
     private TiffDecoder(ReadOnlyMemory<byte> file, TiffLayout t, Image image, bool associated)
     {
@@ -45,7 +46,8 @@ internal sealed class TiffDecoder
         }
         // Damaged files must not reserve much more memory than they can fill. A strip that is missing at the end is an error in any case.
         if (!t.Tiled) t.Encoded(file, t.ChunksPerPlane * t.Planes - 1);
-        int channels = (space == Colorspace.Gray ? 1 : space == Colorspace.CMYK ? 4 : 3) + (alpha ? 1 : 0);
+        int meta = Math.Max(t.Extra.Length - (alpha ? 1 : 0), 0);
+        int channels = (space == Colorspace.Gray ? 1 : space == Colorspace.CMYK ? 4 : 3) + (alpha ? 1 : 0) + meta;
         // Fax takes a bit for each row at least.
         bool plausible = t.Compression is TiffCompression.Group3 or TiffCompression.Group4 ? t.Width <= 1 << 17 && t.Height <= 8L * file.Length
             : (double)t.Width * t.Height * channels <= 32768.0 * file.Length + (1 << 25);
@@ -54,6 +56,7 @@ internal sealed class TiffDecoder
         Image image = CoderSupport.NewImage(t.Width, t.Height, space, alpha, file.Length, double.PositiveInfinity);
         try
         {
+            image.SetMetaChannels(meta);
             ImageAttributes a = image.Attributes;
             a.Depth = t.Bits;
             a.Compression = t.Compression switch
@@ -74,7 +77,10 @@ internal sealed class TiffDecoder
             if (alpha) a.Properties["tiff:alpha"] = kind ?? "unspecified";
             if (t.HasRowsPerStrip) a.Properties["tiff:rows-per-strip"] = ((uint)t.RowsPerStrip).ToString();
             if (photometric == TiffPhotometric.Palette && t.Bits <= 16) ReadColormap(directory, t, a);
-            new TiffDecoder(file, t, image, associated).Run(photometric);
+            TiffDecoder decoder = new(file, t, image, associated);
+            decoder.Run(photometric);
+            // The original goes on without the plane that it takes for alpha.
+            if (decoder._missesAlpha) settings.Session.Error("image does not have an alpha channel");
             if (photometric is TiffPhotometric.MinIsBlack or TiffPhotometric.MinIsWhite or TiffPhotometric.LogL) a.Type = t.Bits == 1 ? ImageType.Bilevel : ImageType.Grayscale;
             return image;
         }
@@ -122,13 +128,24 @@ internal sealed class TiffDecoder
         if (_t.Format == 3 && _t.Bits < 16) throw new MagickException("unsupported bits per pixel");
         using TiffCodec codec = new(_t, _file);
         int total = _t.ChunksPerPlane * _t.Planes;
+        _missesAlpha = _t.Separate && !_image.HasAlpha && _t.Samples >= FirstMetaPlane;
         // Planes that nothing is stored for stay black, or opaque.
         if (_t.Separate && (_t.Samples < used || used == 2)) Blank(0);
         int failed = Convert(codec);
         if (failed < total) Blank(failed);
         if (_t.Separate && _associated && failed == total)
         {
-            RowParallel.For(_image.Height, _image.Stride * 2, y => TiffSamples.Disassociate(_image.MutableRow(y), _image.Channels));
+            // The original does this after each plane, which has no effect before the one with alpha.
+            int first = _image.ColorChannels == 4 ? 4 : 3;
+            for (int plane = first; plane < Math.Max(_t.Samples, first + 1); plane++)
+            {
+                int filled = Math.Min(plane - first, _image.MetaChannels);
+                RowParallel.For(_image.Height, _image.Stride * 2, y =>
+                {
+                    DisassociateMeta(y, filled);
+                    TiffSamples.Disassociate(_image.MutableRow(y), _image.Channels);
+                });
+            }
         }
         if (photometric == TiffPhotometric.CieLab) DecodeLab();
     }
@@ -179,7 +196,13 @@ internal sealed class TiffDecoder
                         {
                             ReadOnlySpan<byte> source = data.Span.Slice(r * rowBytes, rowBytes);
                             Span<float> target = _image.MutableRow(y + r).Slice(x * _image.Channels, columns * _image.Channels);
-                            if (_t.Separate) Plane(source, target, samples, plane, columns, codec.BigEndian);
+                            if (_t.Separate && plane >= FirstMetaPlane)
+                            {
+                                if (plane - FirstMetaPlane < _image.MetaChannels)
+                                    TiffSamples.ToQuanta(source, _image.MutableMetaRow(plane - FirstMetaPlane, y + r).Slice(x, columns), _t.Bits, _t.Format == 3, codec.BigEndian);
+                            }
+                            else if (_t.Separate) Plane(source, target, samples, plane, columns, codec.BigEndian);
+                            else if (_image.MetaChannels > 0 && _colormap is null) Multispectral(source, target, samples, x, y + r, columns, codec.BigEndian);
                             else Row(source, target, samples, columns, codec.BigEndian);
                         }
                     }
@@ -223,7 +246,8 @@ internal sealed class TiffDecoder
     {
         int stored = _t.Samples, channels = _image.Channels;
         bool real = _t.Format == 3;
-        if (_colormap is not null) { Indexed(source, target, columns, big); return; }
+        // The original takes the first samples of an indexed image with several extra samples for colours.
+        if (_colormap is not null && stored <= 2) { Indexed(source, target, columns, big); return; }
         if (GrayInColor)
         {
             Span<float> samples = scratch.AsSpan(0, columns * stored);
@@ -245,6 +269,40 @@ internal sealed class TiffDecoder
         }
         if (_t.Photometric == TiffPhotometric.MinIsWhite) InvertGray(target, channels);
         if (_associated) TiffSamples.Disassociate(target, channels);
+    }
+
+    /// <summary>In separate planes the first four (five for CMYK) are colours and alpha, whether the image has them or not.</summary>
+    private int FirstMetaPlane => _image.ColorChannels == 4 ? 5 : 4;
+
+    /// <summary>A row with extra samples: the samples of a pixel are its channels in order, and gray is never inverted.</summary>
+    private void Multispectral(ReadOnlySpan<byte> source, Span<float> target, float[] scratch, int x, int y, int columns, bool big)
+    {
+        // GetImageChannels() counts channels that the default mask covers. The original does not skip the others in the file,
+        // and since it writes them in the same way, only the last channels get lost.
+        int channels = _image.Channels, meta = 0;
+        while (meta < _image.MetaChannels && _image.UpdatesMeta(meta)) meta++;
+        int stored = Math.Min(channels + meta, _t.Samples);
+        Span<float> samples = scratch.AsSpan(0, columns * stored);
+        TiffSamples.ToQuanta(source, samples, _t.Bits, _t.Format == 3, big);
+        for (int s = 0, d = 0; s < samples.Length; s += stored, d += channels) samples.Slice(s, channels).CopyTo(target[d..]);
+        for (int m = 0; channels + m < stored; m++)
+        {
+            Span<float> plane = _image.MutableMetaRow(m, y).Slice(x, columns);
+            for (int i = 0, s = channels + m; i < plane.Length; i++, s += stored) plane[i] = samples[s];
+            if (_associated) for (int i = 0; i < plane.Length; i++) plane[i] = Quantum.FromDouble(Quantum.SafeReciprocal(Quantum.Scale * target[i * channels + channels - 1]) * plane[i]);
+        }
+        if (_associated) TiffSamples.Disassociate(target, channels);
+    }
+
+    private void DisassociateMeta(int y, int count)
+    {
+        ReadOnlySpan<float> row = _image.Row(y);
+        for (int m = 0; m < count; m++)
+        {
+            Span<float> meta = _image.MutableMetaRow(m, y);
+            for (int i = 0, a = _image.AlphaIndex; i < meta.Length; i++, a += _image.Channels)
+                meta[i] = Quantum.FromDouble(Quantum.SafeReciprocal(Quantum.Scale * row[a]) * meta[i]);
+        }
     }
 
     private static void InvertGray(Span<float> row, int channels)

@@ -11,8 +11,8 @@ namespace MagickSharp.Coders.Formats;
 internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings settings, bool bigEndian = true)
 {
     private const int MaxChannels = 56;
-    /// <summary>What GetPixelChannelFromPSDIndex() makes of a channel number, besides colour channels from 0.</summary>
-    private const int Alpha = -1, Mask = -2, Meta = -3, Unsupported = -4;
+    /// <summary>What GetPixelChannelFromPSDIndex() makes of a channel number, besides colour channels from 0; meta channels count from Meta.</summary>
+    private const int Alpha = -1, Mask = -2, Unsupported = -4, Meta = 8;
 
     private int _at;
     private int _version = 1, _depth, _channels, _minimum = 3;
@@ -99,7 +99,8 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
             _at = i, _depth = a.Depth, _mode = indexed ? PsdMode.Indexed : PsdMode.Tiff,
             _channels = indexed ? 1 : image.Channels, _minimum = indexed ? 1 : Math.Min(3, image.ColorChannels),
         };
-        if (indexed) (d._palette, d._colors) = (new(a.Colormap!), a.Colormap!.Length);
+        d._palette = indexed ? new(a.Colormap!) : null;
+        d._colors = indexed ? a.Colormap!.Length : image.ColorChannels;
         using Image source = image.Clone();
         source.Attributes.Profiles.Remove("tiff:37724");
         List<Image> layers = [source];
@@ -390,14 +391,14 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
 
     private int KindOf(int index)
     {
-        if (_mode == PsdMode.Tiff) return index is < -2 or > MaxChannels ? Unsupported : index < 0 ? index : index <= _minimum ? index : Meta;
+        if (_mode == PsdMode.Tiff) return index is < -2 or > MaxChannels ? Unsupported : index < _colors ? index : Unsupported;
         int colors = _mode switch
         {
             PsdMode.Bitmap or PsdMode.Indexed or PsdMode.Grayscale or PsdMode.Duotone => 1,
             PsdMode.Cmyk => 4,
             _ => 3,
         };
-        return index < -2 || index > MaxChannels + colors ? Unsupported : index < 0 ? index : index < colors ? index : index == colors ? Alpha : Meta;
+        return index < -2 || index > MaxChannels + colors ? Unsupported : index < 0 ? index : index < colors ? index : index == colors ? Alpha : Meta + index - colors - 1;
     }
 
     /// <summary>CheckPSDChannels(): every colour channel must be there.</summary>
@@ -413,7 +414,7 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
             Channel c = layer.Channels[i];
             if (c.Size < 2 || c.Size >= data.Length || i == 0 && _mode == PsdMode.Indexed && c.Kind != 0) return false;
             if (c.Kind == Alpha) alpha = true;
-            else if (c.Kind >= 0) missing &= ~(1 << c.Kind);
+            else if (c.Kind is >= 0 and < Meta) missing &= ~(1 << c.Kind);
         }
         return missing == 0 && (!alpha || layer.Channels.Length > _minimum);
     }
@@ -460,7 +461,7 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
         a.Artifacts["psd:layer.visible"] = layer.Visible ? "1" : "0";
         a.Properties["label"] = layer.Name;
         if (layer.Info is not null) a.Profiles["psd:additional-info"] = layer.Info;
-        if (_mode == PsdMode.Tiff && layer.Channels.Length - _minimum - (alpha ? 1 : 0) is > 0 and int meta) image.SetMetaChannels(meta);
+        SetMetaChannels(image, layer.Channels.Length);
         foreach (Channel c in layer.Channels)
         {
             PsdCompression compression = (PsdCompression)U16();
@@ -554,6 +555,7 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
             PsdCompression compression = (PsdCompression)(bigEndian ? U16() : throw CoderSupport.Truncated());
             image.Attributes.Compression = NameOf(compression);
             if (compression is not (PsdCompression.Raw or PsdCompression.Rle)) return false;
+            SetMetaChannels(image, _channels);
             long[] sizes = compression == PsdCompression.Rle ? ReadRowSizes((long)image.Height * _channels) : [];
             for (int i = 0; i < _channels; i++)
             {
@@ -575,6 +577,16 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
         {
             for (int y = from; y < to; y++)
             {
+                for (int m = 0; m < image.MetaChannels; m++)
+                {
+                    ReadOnlySpan<float> row = image.Row(y);
+                    Span<float> meta = image.MutableMetaRow(m, y);
+                    for (int x = 0; x < meta.Length; x++)
+                    {
+                        double gamma = Quantum.Scale * row[4 * x + 3];
+                        if (gamma is not (0.0 or 1.0)) meta[x] = (float)((meta[x] - (1.0 - gamma) * Quantum.Range) / gamma);
+                    }
+                }
                 for (Span<float> p = image.MutableRow(y); p.Length >= 4; p = p[4..])
                 {
                     double gamma = Quantum.Scale * p[3];
@@ -603,6 +615,14 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
                 : bigEndian ? BinaryPrimitives.ReadUInt16BigEndian(s[(i * 2)..]) : BinaryPrimitives.ReadUInt16LittleEndian(s[(i * 2)..]);
         }
         return sizes;
+    }
+
+    /// <summary>SetPSDMetaChannels()</summary>
+    private void SetMetaChannels(Image image, int channels)
+    {
+        int count = _palette is null ? Math.Max(channels - _minimum - (image.HasAlpha ? 1 : 0), 0) : 0;
+        if ((double)image.Width * image.Height * count > 8.0 * Zlib.MaxRatio * data.Length) throw CoderSupport.Truncated();
+        image.SetMetaChannels(count);
     }
 
     private bool ReadRaw(Image image, int kind)
@@ -758,14 +778,15 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
     /// <summary>ReadPSDChannelPixels(): one row of one channel.</summary>
     private void StoreRow(Image image, int y, int kind, ReadOnlySpan<byte> source, float[] scratch)
     {
+        bool isMeta = kind >= Meta && kind - Meta < image.MetaChannels;
         int channel = kind == Alpha ? image.AlphaIndex : kind;
-        if (channel < 0 || channel >= image.Channels) return;
+        if (!isMeta && (channel < 0 || channel >= image.Channels)) return;
         if (kind == 0 && _palette is not null && image.Colorspace != Colorspace.Gray)
         {
             StoreIndices(image, y, source);
             return;
         }
-        Span<float> plane = scratch.AsSpan(0, image.Width);
+        Span<float> plane = isMeta ? image.MutableMetaRow(kind - Meta, y) : scratch.AsSpan(0, image.Width);
         switch (_depth)
         {
             case 1:
@@ -775,6 +796,7 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
             case 16: SampleConversion.FromUInt16(source[..(plane.Length * 2)], plane, bigEndian: true); break;
             default: SampleConversion.FromSingle(source[..(plane.Length * 4)], plane, bigEndian: true); break;
         }
+        if (isMeta) return;
         Span<float> row = image.MutableRow(y);
         if (image.Channels == 1) plane.CopyTo(row);
         else Planes.Insert(plane, row, channel, image.Channels);

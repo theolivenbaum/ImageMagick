@@ -115,6 +115,26 @@ public class TiffLayoutTests
         f["rgb-four-no-extra"] = Build(Strips(W * 4, 8), false, Tags(8, 4, 2, 8));
         f["rgb-five"] = Build(Strips(W * 5, 8), false, Tags(8, 5, 2, 8, (338, 3, [2, 0])));
         f["rgb-one-extra-first"] = Build(Strips(W * 5, 8), false, Tags(8, 5, 2, 8, (338, 3, [0, 2])));
+        // Extra samples in every layout: photometric, samples and kinds of the extra samples.
+        foreach ((string name, int photometric, int samples, int[] extra) in new[]
+        {
+            ("gray-1", 1, 2, new[] { 0 }), ("gray-3", 1, 4, [0, 2, 0]), ("white-1", 0, 2, [0]), ("rgb-2", 2, 5, [0, 0]), ("rgb-3-associated", 2, 6, [1, 0, 0]),
+            ("rgb-late-alpha", 2, 6, [0, 0, 2]), ("cmyk-1", 5, 5, [0]), ("cmyk-3", 5, 7, [2, 0, 0]), ("lab-2", 8, 5, [0, 0]), ("palette-2", 3, 3, [0, 0]),
+        })
+        {
+            (int, int, int[])[] more = [(338, 3, extra), .. photometric == 3 ? new[] { (320, 3, (int[])[.. Enumerable.Range(0, 768).Select(i => i * 85)]) } : []];
+            f[$"extra-{name}"] = Build(Strips(W * samples, 8), false, Tags(8, samples, photometric, 8, more));
+            if (photometric != 3)
+            {
+                f[$"extra-{name}-16"] = Build(Strips(W * samples * 2, 8), false, Tags(16, samples, photometric, 8, more));
+                f[$"extra-{name}-4"] = Build(Strips((W * samples + 1) / 2, 8), false, Tags(4, samples, photometric, 8, more));
+            }
+            f[$"extra-{name}-no-rows"] = Build([Noise(W * samples * H, 7)], false, Tags(8, samples, photometric, 0, [.. more, (259, 3, [32773])]));
+            f[$"extra-{name}-tiles"] = Build([.. Enumerable.Range(1, 6).Select(i => Noise(16 * 16 * samples, i))], true, Tags(8, samples, photometric, 0, [.. more, (322, 3, [16]), (323, 3, [16])]));
+            f[$"extra-{name}-planes"] = Build(Strips(W, 8, samples), false, Tags(8, samples, photometric, 8, [.. more, (284, 3, [2])]));
+            f[$"extra-{name}-tiled-planes"] = Build([.. Enumerable.Range(1, 6 * samples).Select(i => Noise(16 * 16, i))], true,
+                Tags(8, samples, photometric, 0, [.. more, (322, 3, [16]), (323, 3, [16]), (284, 3, [2])]));
+        }
         foreach (int alpha in new[] { 0, 1, 2 })
             f[$"rgba-no-rows-{alpha}"] = Build([Noise(W * 4 * H, 7)], false, Tags(8, 4, 2, 0, (338, 3, [alpha]), (259, 3, [32773])));
         f["cmyk-no-rows"] = Build([Noise(W * 4 * H, 7)], false, Tags(8, 4, 5, 0, (259, 3, [32773])));

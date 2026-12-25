@@ -62,6 +62,11 @@ internal sealed class PsdCoder : IImageCoder
         {
             for (int y = from; y < to; y++)
             {
+                for (int m = 0; m < image.MetaChannels; m++)
+                {
+                    Span<float> meta = image.MutableMetaRow(m, y);
+                    System.Numerics.Tensors.TensorPrimitives.Subtract(Quantum.Range, meta, meta);
+                }
                 Span<float> row = image.MutableRow(y);
                 if (n == colors) System.Numerics.Tensors.TensorPrimitives.Subtract(Quantum.Range, row, row);
                 else for (int i = 0; i < row.Length; i += n) for (int c = 0; c < colors; c++) row[i + c] = Quantum.Range - row[i + c];
