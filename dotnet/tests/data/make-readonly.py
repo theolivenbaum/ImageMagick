@@ -372,3 +372,75 @@ def mat4(name, *elements):
 
 mat4("level4.mat", (0, 9, 5, 0), (100, 9, 5, 0), (200, 9, 5, 0), (300, 9, 5, 0), (400, 9, 5, 0), (500, 9, 5, 0), (1000, 3, 5, 0), (1400, 3, 5, 0))
 mat4("level4-complex.mat", (0, 9, 5, 1), (100, 9, 5, 1))
+
+
+# QuickDraw pictures: each op pads itself to a word.
+def packbits(row, unit=1):
+    """Literal runs of 5 and repeats, whatever suits the data."""
+    out, i = b"", 0
+    while i < len(row):
+        n = unit
+        while row[i:i + unit] == row[i + n:i + n + unit] and n < 128 * unit and i + n < len(row):
+            n += unit
+        if n > 2 * unit:
+            out += bytes([257 - n // unit]) + row[i:i + unit]
+        else:
+            n = min(5 * unit, len(row) - i)
+            out += bytes([n // unit - 1]) + row[i:i + n]
+        i += n
+    return out
+
+
+def rect(x, y, w, h):
+    return struct.pack(">4H", y, x, y + h, x + w)
+
+
+def pixmap(bits, components, depth):
+    return struct.pack(">HHIHHHHHHHHIII", 0, 0, 0, 90, 0, 75, 0, 16 if bits > 8 else 0, bits, components, depth, 0, 0, 0)
+
+
+def pixels(code, w, h, bits, components, seed, target, colors=0, flags=0):
+    rnd = Random(seed)
+    row = (w * bits + 7) // 8 if bits <= 8 else 2 * w if bits == 16 else components * w
+    out = struct.pack(">H", code)
+    out += struct.pack(">IH", 0xFF, row | 0x8000) if code in (0x9A, 0x9B) else struct.pack(">H", row | (0x8000 if colors else 0))
+    out += rect(0, 0, w, h)
+    if colors or code in (0x9A, 0x9B):
+        out += pixmap(bits, components, 5 if bits == 16 else min(bits, 8))
+    if colors:
+        out += struct.pack(">IHH", 0, flags, colors - 1)
+        for i in range(colors):
+            out += struct.pack(">4H", colors - 1 - i, *[rnd.below(65536) for _ in range(3)])
+    out += rect(0, 0, w, h) + rect(*target) + bytes(2)
+    if code & 1:
+        out += struct.pack(">H", 10) + rect(0, 0, w, h)
+    size = 0
+    for _ in range(h):
+        data = bytes((b if rnd.below(3) else 0x55) % (colors if bits == 8 else 256) for b in noise(rnd, row))
+        data = data[:row // 2] + bytes([data[0], data[-1]]) * (row // 4) + data[row // 2 + row // 4 * 2:]
+        if row >= 8 or code >= 0x9A:
+            data = packbits(data, 2 if bits == 16 else 1)
+            data = struct.pack(">H" if row > 250 else "B", len(data)) + data
+        out += data
+        size += len(data)
+    return out + bytes(size % 2)
+
+
+def pict(name, w, h, *ops, header=bytes(512)):
+    save(name, header, struct.pack(">H", 0), rect(0, 0, w, h), b"\x00\x11\x02\xff\x0c\x00", bytes(24), *ops, b"\x00\xff")
+
+
+END = struct.pack(">HH", 0x1F, 0) + bytes(4)
+pict("indexed.pict", 40, 30, END, pixels(0x98, 21, 9, 8, 1, 130, (0, 0, 21, 9), 256), pixels(0x98, 21, 9, 4, 1, 131, (15, 12, 21, 9), 16, 0x8000),
+     pixels(0x99, 33, 9, 2, 1, 132, (4, 20, 33, 9), 4), pixels(0x90, 9, 9, 1, 1, 133, (30, 1, 9, 9), 2))
+pict("resized.pict", 90, 40, pixels(0x98, 21, 9, 8, 1, 134, (0, 0, 50, 20), 40), pixels(0x9A, 20, 9, 32, 3, 135, (50, 10, 30, 30)),
+     pixels(0x9A, 20, 18, 32, 3, 136, (3, 22, 15, 7)))
+pict("direct.pict", 60, 40, pixels(0x9A, 21, 9, 16, 3, 137, (0, 0, 21, 9)), pixels(0x9B, 21, 9, 32, 4, 138, (25, 0, 21, 9)),
+     pixels(0x9A, 90, 9, 32, 3, 139, (5, 25, 90, 9)))
+pict("bitmap.pict", 60, 40, pixels(0x90, 48, 9, 1, 1, 140, (0, 0, 48, 9)), pixels(0x98, 80, 9, 1, 1, 141, (0, 0, 48, 9)), pixels(0x98, 80, 9, 1, 1, 142, (0, 10, 80, 9), 2),
+     header=b"PICT")
+pict("ops.pict", 60, 40, struct.pack(">HH", 1, 10), rect(3, 4, 50, 30), struct.pack(">HHII", 0x12, 2, 0, 0), bytes(6), struct.pack(">H4H", 0x20, 1, 2, 3, 4),
+     struct.pack(">HH", 0x70, 12), bytes(10), struct.pack(">H3H", 0x1B, 1, 2, 3), struct.pack(">HHHI", 0xA1, 0xE0, 4, 2), struct.pack(">HHHI", 0xA1, 100, 8, 2), bytes(4),
+     struct.pack(">HH", 0x200, 0) + bytes(2), struct.pack(">HH", 0xD0, 4), bytes(4), pixels(0x9A, 21, 9, 16, 3, 143, (7, 8, 21, 9)))
+save("version1.pict", bytes(514), rect(0, 0, 50, 20), b"\x11\x01", b"\x01", struct.pack(">H", 10), rect(0, 0, 40, 20),
+     *[pixels(0x98, 21, 9, 8, 1, seed, (seed % 20, 5, 21, 9), 7)[1:].rstrip(b"\0") + bytes(1) for seed in (144, 155)], b"\xff")

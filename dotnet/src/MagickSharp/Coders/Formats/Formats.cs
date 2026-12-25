@@ -44,6 +44,7 @@ namespace MagickSharp.Coders
             coders.Add(new PcdCoder());
             coders.Add(new XcfCoder());
             coders.Add(new MatCoder());
+            coders.Add(new PictCoder());
         }
     }
 }

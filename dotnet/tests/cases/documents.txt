@@ -37,3 +37,45 @@ write | mat-write-cmyk | photo:71x47:cmyk | MAT | tol=0
 write | mat-write-bilevel | photo:71x47:bilevel | MAT | tol=0
 write | mat-write | photo:71x47:rgb | MAT | tol=0 bench
 read | mat-read | photo:71x47:rgb | MAT | tol=0 bench
+
+# QuickDraw pictures
+file | pict-input | PerlMagick/t/input.pict | PICT: | tol=0
+write | pict-write-rgb | photo:71x47:rgb | PICT | bytes
+read | pict-read-rgb | photo:71x47:rgb | PICT | tol=0
+write | pict-write-rgba | photo:71x47:rgba | PICT | bytes
+read | pict-read-rgba | photo:71x47:rgba | PICT | tol=0
+write | pict-write-gray | photo:71x47:gray | PICT | bytes
+read | pict-read-gray | photo:71x47:gray | PICT | tol=0
+write | pict-write-graya | photo:71x47:graya | PICT | bytes
+read | pict-read-graya | photo:71x47:graya | PICT | tol=0
+write | pict-write-cmyk | photo:71x47:cmyk | PICT | bytes
+read | pict-read-cmyk | photo:71x47:cmyk | PICT | tol=0
+write | pict-write-bilevel | photo:71x47:bilevel | PICT | bytes
+read | pict-read-bilevel | photo:71x47:bilevel | PICT | tol=0
+write | pict-write-flat | flat:171x47:rgba | PICT | bytes
+write | pict-write-narrow | photo:3x47:rgb | PICT | bytes
+write | pict-write-noise | noise:300x9:rgb | PICT | bytes
+write | pict-write-palette | photo:71x47:rgb | PICT -type Palette | bytes
+write | pict-write-palette-alpha | photo:71x47:rgba | PICT -colors 40 | bytes
+write | pict-write-density | photo:71x47:rgb | PICT -density 30.7x50 -units PixelsPerCentimeter | bytes
+write | pict-write-profiles | file:PerlMagick/t/input.miff | PICT -profile {repo}/config/sRGB.icm | bytes
+write | pict-write-jpeg | photo:71x47:rgb | PICT -compress JPEG -quality 80 | bytes
+write | pict-write-jpeg-gray | photo:71x47:gray | PICT -compress JPEG | bytes
+read | pict-read-palette | photo:71x47:rgb | PICT -type Palette | tol=0
+read | pict-read-palette-wide | photo:371x7:rgb | PICT -colors 20 | tol=0
+# Narrower than this, the original cannot read its own files with JPEG data; nor those narrower than 8 pixels.
+read | pict-read-jpeg | photo:171x47:rgb | PICT -compress JPEG | tol=0
+read | pict-read-jpeg-gray | photo:171x47:gray | PICT -compress JPEG | tol=0
+write | pict-write | photo:71x47:rgb | PICT | bytes bench
+write | pict-write-256 | photo:71x47:rgb | PICT -type Palette | bytes bench
+raw | pict-read | photo:71x47:rgb | PICT -- | bench
+raw | pict-read-256 | photo:71x47:rgb | PICT -type Palette -- | bench
+# made by make-readonly.py
+file | pict-indexed | dotnet/tests/data/readonly/indexed.pict | PICT: | tol=0
+file | pict-resized | dotnet/tests/data/readonly/resized.pict | PICT:
+file | pict-direct | dotnet/tests/data/readonly/direct.pict | PICT: | tol=0
+file | pict-bitmap | dotnet/tests/data/readonly/bitmap.pict | PICT: | tol=0
+file | pict-ops | dotnet/tests/data/readonly/ops.pict | PICT: | tol=0
+file | pict-version1 | dotnet/tests/data/readonly/version1.pict | PICT: | tol=0
+cli | pict-info | - | {repo}/dotnet/tests/data/readonly/direct.pict {repo}/dotnet/tests/data/readonly/ops.pict {repo}/dotnet/tests/data/readonly/version1.pict {repo}/PerlMagick/t/input.pict -format '%m %wx%h %z %[type] %[colorspace] %x %y %U %[channels]\n' info:
+cli | pict-metadata | - | {repo}/PerlMagick/t/input.pict -profile {repo}/config/sRGB.icm -set density 50 -write {out}/a.pict -compress JPEG {out}/b.pict -delete 0--1 {out}/a.pict {out}/b.pict -format '%m %x %y %U %[profiles] %C %[colorspace]\n' info:
