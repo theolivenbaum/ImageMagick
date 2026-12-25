@@ -96,3 +96,6 @@ op | shear-None | photo:41x33:graya | -background white -compose None -shear 12x
 op | shear-None-2 | photo:41x33:rgba | -background none -compose None -shear -12x17
 op | shear-Clear | photo:41x33:rgb | -background '#ff8000' -compose Clear -shear 12x7
 op | shear-Clear-2 | photo:41x33:gray | -background '#20406080' -compose Clear -shear -12x17
+# -rotate leaves the image with background virtual pixels.
+op | rotate-then-blur | photo:53x37:rgb | -rotate 17 -blur 0x1
+op | rotate-tile-blur | photo:53x37:rgb | -virtual-pixel tile -rotate 17 -blur 0x1

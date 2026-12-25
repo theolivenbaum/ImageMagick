@@ -45,10 +45,9 @@ public static class Shear
             Transform.RotateQuarterTurns(image, rotations);
             return;
         }
-        VirtualPixelMethod outside = image.Attributes.VirtualPixel;
+        // The result keeps this setting, unless -virtual-pixel sets it again.
         Transform.UseVirtualPixel(image, VirtualPixelMethod.Background);
         Distort.Apply(image, DistortMethod.ScaleRotateTranslate, [degrees], bestFit: true);
-        image.Attributes.VirtualPixel = outside;
     }
 
     /// <summary>
