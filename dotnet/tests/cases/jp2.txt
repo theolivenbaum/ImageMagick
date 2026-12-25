@@ -1,0 +1,222 @@
+# JPEG 2000 (coders/jp2.c with OpenJPEG 2.5.0). Decoder and encoder are integer or single precision ports: everything is exact.
+# kind | name | input | arguments | flags
+read | jp2-rgb | photo:123x77:rgb | JP2 | tol=0 bench
+read | jp2-j2k | photo:123x77:rgb | J2K | tol=0
+read | jp2-j2c | photo:123x77:rgb | J2C | tol=0
+read | jp2-jpc | photo:123x77:rgb | JPC | tol=0
+read | jp2-jpm | photo:123x77:rgb | JPM | tol=0
+read | jp2-gray | photo:75x91:gray | JP2 | tol=0 bench
+read | jp2-graya | photo:75x91:graya | JP2 | tol=0
+read | jp2-rgba | photo:75x91:rgba | JP2 | tol=0 bench
+read | jp2-cmyk | photo:75x91:cmyk | JP2 | tol=0
+read | jp2-bilevel | photo:75x91:bilevel | JP2 | tol=0
+read | jp2-noise | noise:131x67:rgb | JP2 | tol=0 bench
+read | jp2-flat | flat:200x120:rgb | JP2 | tol=0
+read | jp2-1x1 | photo:1x1:rgb | JP2 | tol=0
+read | jp2-2x3 | photo:2x3:rgb | JP2 | tol=0
+read | jp2-1x17 | photo:1x17:rgb | JP2 | tol=0
+read | jp2-17x1 | photo:17x1:rgb | JP2 | tol=0
+read | jp2-depth8 | photo:123x77:rgb | JP2 -depth 8 | tol=0 bench
+read | jp2-depth1 | photo:123x77:gray | JP2 -depth 1 | tol=0
+read | jp2-depth5 | photo:123x77:rgb | JP2 -depth 5 | tol=0
+read | jp2-depth12 | photo:123x77:rgb | JP2 -depth 12 | tol=0
+read | jp2-large | photo:1201x803:rgb | JP2 -depth 8 | tol=0
+read | jp2-quality | photo:301x203:rgb | JP2 -depth 8 -quality 40 | tol=0 bench
+read | jp2-rate | photo:301x203:rgb | JP2 -depth 8 -define jp2:rate=20 | tol=0 bench
+
+# Files byte for byte.
+write | rgb8 | photo:257x191:rgb | JP2 -depth 8 | bytes bench
+write | rgb8-j2k | photo:257x191:rgb | J2K -depth 8 | bytes
+write | rgba8 | photo:130x99:rgba | JP2 -depth 8 | bytes bench
+write | gray8 | photo:257x191:gray | JP2 -depth 8 | bytes bench
+write | graya8 | photo:101x77:graya | JP2 -depth 8 | bytes
+write | rgb16 | photo:257x191:rgb | JP2 -depth 16 | bytes bench
+write | noise16 | noise:257x191:rgb | JP2 -depth 16 | bytes bench
+write | q40 | photo:257x191:rgb | JP2 -depth 8 -quality 40 | bytes bench
+write | rate20 | photo:257x191:rgb | JP2 -depth 8 -define jp2:rate=20 | bytes bench
+write | cinema | photo:2048x1080:rgb | JP2 -depth 12 | bytes
+write | fmt-j2c | photo:83x61:rgb | J2C | bytes
+write | fmt-jpc | photo:83x61:rgb | JPC | bytes
+write | fmt-jpm | photo:83x61:rgb | JPM | bytes
+write | depth1 | photo:123x77:rgb | JP2 -depth 1 | bytes
+write | depth2 | photo:123x77:rgb | JP2 -depth 2 | bytes
+write | depth3 | photo:123x77:rgb | JP2 -depth 3 | bytes
+write | depth4 | photo:123x77:rgb | JP2 -depth 4 | bytes
+write | depth5 | photo:123x77:rgb | JP2 -depth 5 | bytes
+write | depth6 | photo:123x77:rgb | JP2 -depth 6 | bytes
+write | depth7 | photo:123x77:rgb | JP2 -depth 7 | bytes
+write | depth9 | photo:123x77:rgb | JP2 -depth 9 | bytes
+write | depth10 | photo:123x77:rgb | JP2 -depth 10 | bytes
+write | depth11 | photo:123x77:rgb | JP2 -depth 11 | bytes
+write | depth12 | photo:123x77:rgb | JP2 -depth 12 | bytes
+write | depth13 | photo:123x77:rgb | JP2 -depth 13 | bytes
+write | depth14 | photo:123x77:rgb | JP2 -depth 14 | bytes
+write | depth15 | photo:123x77:rgb | JP2 -depth 15 | bytes
+write | depth17 | photo:123x77:rgb | JP2 -depth 17 | bytes
+write | depth20 | photo:123x77:rgb | JP2 -depth 20 | bytes
+write | depth24 | photo:123x77:rgb | JP2 -depth 24 | bytes
+write | depth25 | photo:123x77:rgb | JP2 -depth 25 | bytes
+write | depth28 | photo:123x77:rgb | JP2 -depth 28 | bytes
+write | depth30 | photo:123x77:rgb | JP2 -depth 30 | bytes
+write | depth31 | photo:123x77:rgb | JP2 -depth 31 | bytes
+write | noise-depth1 | noise:67x131:rgba | JP2 -depth 1 | bytes
+write | noise-depth2 | noise:67x131:rgba | JP2 -depth 2 | bytes
+write | noise-depth8 | noise:67x131:rgba | JP2 -depth 8 | bytes
+write | noise-depth16 | noise:67x131:rgba | JP2 -depth 16 | bytes
+write | noise-depth24 | noise:67x131:rgba | JP2 -depth 24 | bytes
+write | depth1-j2k | photo:123x77:gray | J2K -depth 1 | bytes
+write | bilevel | photo:75x91:bilevel | JP2 | bytes
+write | cmyk | photo:75x91:cmyk | JP2 | bytes
+write | yuv | photo:75x91:rgb | JP2 -depth 8 -colorspace YUV | bytes
+write | yuv-alpha | photo:75x91:rgba | JP2 -depth 8 -colorspace YUV | bytes
+write | lab | photo:75x91:rgb | JP2 -depth 8 -colorspace Lab | bytes
+write | linear | photo:75x91:rgb | JP2 -depth 8 -colorspace RGB | bytes
+write | lineargray | photo:75x91:rgb | JP2 -depth 8 -colorspace LinearGray | bytes
+write | size-1x1 | photo:1x1:rgb | JP2 -depth 8 | bytes
+write | size-1x2 | photo:1x2:rgb | JP2 -depth 8 | bytes
+write | size-2x1 | photo:2x1:rgb | JP2 -depth 8 | bytes
+write | size-1x17 | photo:1x17:rgb | JP2 -depth 8 | bytes
+write | size-17x1 | photo:17x1:rgb | JP2 -depth 8 | bytes
+write | size-2x3 | photo:2x3:rgb | JP2 -depth 8 | bytes
+write | size-3x2 | photo:3x2:rgb | JP2 -depth 8 | bytes
+write | size-5x5 | photo:5x5:rgb | JP2 -depth 8 | bytes
+write | size-31x33 | photo:31x33:rgb | JP2 -depth 8 | bytes
+write | size-63x64 | photo:63x64:rgb | JP2 -depth 8 | bytes
+write | size-64x64 | photo:64x64:rgb | JP2 -depth 8 | bytes
+write | size-65x65 | photo:65x65:rgb | JP2 -depth 8 | bytes
+write | size-127x1 | photo:127x1:rgb | JP2 -depth 8 | bytes
+write | size-1x130 | photo:1x130:rgb | JP2 -depth 8 | bytes
+write | size-128x129 | photo:128x129:rgb | JP2 -depth 8 | bytes
+write | size-1000x7 | photo:1000x7:rgb | JP2 -depth 8 | bytes
+write | size-7x1000 | photo:7x1000:rgb | JP2 -depth 8 | bytes
+write | flat | flat:200x120:rgb | JP2 -depth 8 | bytes
+write | black | flat:200x120:gray | JP2 -depth 8 -evaluate set 0 | bytes
+write | half | flat:200x120:gray | JP2 -depth 8 -evaluate set 128 | bytes
+write | hdri | photo:75x91:rgb | JP2 -depth 8 -evaluate multiply 2.5 -evaluate subtract 9000 | bytes
+write | quality1 | photo:201x143:rgb | JP2 -depth 8 -quality 1 | bytes
+write | quality10 | photo:201x143:rgb | JP2 -depth 8 -quality 10 | bytes
+write | quality25 | photo:201x143:rgb | JP2 -depth 8 -quality 25 | bytes
+write | quality30 | photo:201x143:rgb | JP2 -depth 8 -quality 30 | bytes
+write | quality35 | photo:201x143:rgb | JP2 -depth 8 -quality 35 | bytes
+write | quality50 | photo:201x143:rgb | JP2 -depth 8 -quality 50 | bytes
+write | quality70 | photo:201x143:rgb | JP2 -depth 8 -quality 70 | bytes
+write | quality92 | photo:201x143:rgb | JP2 -depth 8 -quality 92 | bytes
+write | quality99 | photo:201x143:rgb | JP2 -depth 8 -quality 99 | bytes
+write | quality100 | photo:201x143:rgb | JP2 -depth 8 -quality 100 | bytes
+write | quality101 | photo:201x143:rgb | JP2 -depth 8 -quality 101 | bytes
+write | quality-gray | photo:201x143:gray | JP2 -quality 35 | bytes
+write | quality-rgba | photo:201x143:rgba | JP2 -quality 35 -depth 8 | bytes
+write | quality-list | photo:201x143:rgb | JP2 -depth 8 -define jp2:quality=25,30,40,50 | bytes
+write | quality-list0 | photo:201x143:rgb | JP2 -depth 8 -define jp2:quality=25,40,0 | bytes
+write | quality-listdown | photo:201x143:rgb | JP2 -depth 8 -define jp2:quality=40,30 | bytes
+write | quality-comma | photo:201x143:rgb | JP2 -depth 8 -define jp2:quality=30, | bytes
+write | quality-bad | photo:201x143:rgb | JP2 -depth 8 -define jp2:quality=abc | bytes
+write | rate-1 | photo:201x143:rgb | JP2 -depth 8 -define jp2:rate=1 | bytes
+write | rate-1.5 | photo:201x143:rgb | JP2 -depth 8 -define jp2:rate=1.5 | bytes
+write | rate-5 | photo:201x143:rgb | JP2 -depth 8 -define jp2:rate=5 | bytes
+write | rate-50 | photo:201x143:rgb | JP2 -depth 8 -define jp2:rate=50 | bytes
+write | rate-500 | photo:201x143:rgb | JP2 -depth 8 -define jp2:rate=500 | bytes
+write | rate-100000 | photo:201x143:rgb | JP2 -depth 8 -define jp2:rate=100000 | bytes
+write | rate-200_100_50_20_10_1 | photo:201x143:rgb | JP2 -depth 8 -define jp2:rate=200,100,50,20,10,1 | bytes
+write | rate-40_20_0 | photo:201x143:rgb | JP2 -depth 8 -define jp2:rate=40,20,0 | bytes
+write | rate-10_20_30 | photo:201x143:rgb | JP2 -depth 8 -define jp2:rate=10,20,30 | bytes
+write | rate-20_ | photo:201x143:rgb | JP2 -depth 8 -define jp2:rate=20, | bytes
+write | rate--3 | photo:201x143:rgb | JP2 -depth 8 -define jp2:rate=-3 | bytes
+write | rate-x | photo:201x143:rgb | JP2 -depth 8 -define jp2:rate=x | bytes
+write | rate-noise | noise:201x143:rgb | JP2 -depth 8 -define jp2:rate=30,10,4 | bytes
+write | rate-gray16 | photo:201x143:gray | JP2 -depth 16 -define jp2:rate=30 | bytes
+write | rate-quality | photo:201x143:rgb | JP2 -depth 8 -quality 35 -define jp2:rate=30 | bytes
+write | rate-quality-lists | photo:201x143:rgb | JP2 -depth 8 -define jp2:quality=25,35 -define jp2:rate=30,10,5 | bytes
+write | rate-j2k | photo:201x143:rgb | J2K -depth 8 -define jp2:rate=60,20 | bytes
+write | rate-many | photo:201x143:rgb | JP2 -depth 8 -define jp2:rate=200,199,198,197,196,195,194,193,192,191,190,189,188,187,186,185,184,183,182,181,180,179,178,177,176,175,174,173,172,171,170,169,168,167,166,165,164,163,162,161,160,159,158,157,156,155,154,153,152,151,150,149,148,147,146,145,144,143,142,141,140,139,138,137,136,135,134,133,132,131,130,129,128,127,126,125,124,123,122,121,120,119,118,117,116,115,114,113,112,111,110,109,108,107,106,105,104,103,102,101,100,99,98,97,96,95,94,93,92,91,90,89,88,87,86,85,84,83,82,81 | bytes
+write | order-LRCP | photo:201x143:rgb | JP2 -depth 8 -define jp2:progression-order=LRCP -define jp2:rate=60,20,5 | bytes
+write | order-RLCP | photo:201x143:rgb | JP2 -depth 8 -define jp2:progression-order=RLCP -define jp2:rate=60,20,5 | bytes
+write | order-RPCL | photo:201x143:rgb | JP2 -depth 8 -define jp2:progression-order=RPCL -define jp2:rate=60,20,5 | bytes
+write | order-PCRL | photo:201x143:rgb | JP2 -depth 8 -define jp2:progression-order=PCRL -define jp2:rate=60,20,5 | bytes
+write | order-CPRL | photo:201x143:rgb | JP2 -depth 8 -define jp2:progression-order=CPRL -define jp2:rate=60,20,5 | bytes
+write | order-rpcl-l | photo:201x143:rgb | JP2 -depth 8 -define jp2:progression-order=rpcl -define jp2:rate=60,20,5 | bytes
+write | order-junk | photo:201x143:rgb | JP2 -depth 8 -define jp2:progression-order=junk -define jp2:rate=60,20,5 | bytes
+write | resolutions1 | photo:201x143:rgb | JP2 -depth 8 -define jp2:number-resolutions=1 | bytes
+write | resolutions2 | photo:201x143:rgb | JP2 -depth 8 -define jp2:number-resolutions=2 | bytes
+write | resolutions3 | photo:201x143:rgb | JP2 -depth 8 -define jp2:number-resolutions=3 | bytes
+write | resolutions5 | photo:201x143:rgb | JP2 -depth 8 -define jp2:number-resolutions=5 | bytes
+write | resolutions7 | photo:201x143:rgb | JP2 -depth 8 -define jp2:number-resolutions=7 | bytes
+write | resolutions8 | photo:201x143:rgb | JP2 -depth 8 -define jp2:number-resolutions=8 | bytes
+write | resolutions-rate | photo:201x143:rgb | JP2 -depth 8 -define jp2:number-resolutions=2 -define jp2:rate=30 | bytes
+# Not here: tile sizes such as 50x37, for which OpenJPEG damages the last tile column (see ForwardDwt.cs); a unit test covers them.
+write | tiles-64x64 | photo:201x143:rgb | JP2 -depth 8 -extract 64x64 | bytes
+write | tiles-51x47+0+0 | photo:201x143:rgb | JP2 -depth 8 -extract 51x47+0+0 | bytes
+write | tiles-128 | photo:201x143:rgb | JP2 -depth 8 -extract 128 | bytes
+write | tiles-1000x1000 | photo:201x143:rgb | JP2 -depth 8 -extract 1000x1000 | bytes
+write | tiles-201x143 | photo:201x143:rgb | JP2 -depth 8 -extract 201x143 | bytes
+write | tiles-5x5 | photo:201x143:rgb | JP2 -depth 8 -extract 5x5 | bytes
+write | tiles-17x17 | photo:201x143:rgb | JP2 -depth 8 -extract 17x17 | bytes
+write | tiles-rate | photo:201x143:rgb | JP2 -depth 8 -extract 64x64 -define jp2:rate=40,20 -define jp2:progression-order=RPCL | bytes
+write | tiles-quality | photo:201x143:rgba | JP2 -depth 8 -extract 90x64 -quality 35 | bytes
+write | tiles-order | photo:201x143:gray | J2K -depth 8 -extract 90x64 -define jp2:progression-order=PCRL | bytes
+write | sampling-2x2 | photo:201x143:rgb | JP2 -depth 8 -sampling-factor 2x2 | bytes
+write | sampling-2x1 | photo:201x143:rgb | JP2 -depth 8 -sampling-factor 2x1 | bytes
+write | sampling-1x2 | photo:201x143:rgb | JP2 -depth 8 -sampling-factor 1x2 | bytes
+write | sampling-4 | photo:201x143:rgb | JP2 -depth 8 -sampling-factor 4 | bytes
+write | sampling-3x2 | photo:201x143:rgb | JP2 -depth 8 -sampling-factor 3x2 | bytes
+write | sampling-1x1 | photo:201x143:rgb | JP2 -depth 8 -sampling-factor 1x1 | bytes
+write | sampling-rate | photo:201x143:gray | JP2 -depth 8 -sampling-factor 2x2 -define jp2:rate=20 | bytes
+write | comment | photo:75x91:rgb | JP2 -depth 8 -set comment Hello | bytes
+write | comment-empty | photo:75x91:rgb | JP2 -depth 8 -set comment '' | bytes
+write | cinema-1920 | photo:1920x1080:rgb | JP2 -depth 12 | bytes
+write | cinema-4k | photo:4096x300:rgb | JP2 -depth 12 | bytes
+write | cinema-4k-h | photo:301x2160:rgb | J2K -depth 12 | bytes
+write | cinema-gray | photo:700x1080:gray | JP2 -depth 12 | bytes
+write | cinema-rgba | photo:700x1080:rgba | JP2 -depth 12 | bytes
+write | cinema-large | photo:2048x1300:rgb | JP2 -depth 12 | bytes
+write | cinema-4k-gray | photo:500x2160:gray | JP2 -depth 12 | bytes
+write | cinema-4k-large | photo:4096x2200:rgb | JP2 -depth 12 | bytes
+write | cinema-quality | photo:700x1080:rgb | JP2 -depth 12 -quality 38 | bytes
+write | cinema-gray-quality | photo:700x1080:gray | JP2 -depth 12 -quality 38 | bytes
+write | cinema-noise | noise:2048x1080:rgb | JP2 -depth 12 | bytes
+write | cinema-res | photo:700x1080:rgb | JP2 -depth 12 -define jp2:number-resolutions=1 | bytes
+write | cinema-4k-res1 | photo:500x2160:rgb | JP2 -depth 12 -define jp2:number-resolutions=1 | bytes
+write | cinema-4k-res7 | photo:500x2160:rgb | JP2 -depth 12 -define jp2:number-resolutions=9 | bytes
+write | cinema-sampling | photo:700x1080:rgb | JP2 -depth 12 -sampling-factor 2x2 | bytes
+write | cinema-extract | photo:700x1080:rgb | JP2 -depth 12 -extract 100x100 | bytes
+
+# Codestreams of other encoders: tests/data/make-jp2.sh and make-jp2.py.
+# Not compared: HT files with a window or a reduce factor. OpenJPEG 2.5.0 then leaves the decoded blocks in the wrong
+# buffer (opj_t1_ht_decode_cblk ignores cblk->decoded_data) and the picture is flat gray; ours is right.
+file | file-input-jp2 | PerlMagick/t/openjp2/input.jp2 |  | tol=0
+file | file-input-j2k | PerlMagick/t/openjp2/input.j2k |  | tol=0
+file | file-input-jpc | PerlMagick/t/openjp2/input.jpc |  | tol=0
+file | file-bypass | dotnet/tests/data/jp2/bypass.j2k |  | tol=0
+file | file-components6 | dotnet/tests/data/jp2/components6.j2k |  | tol=0
+file | file-ht-causal | dotnet/tests/data/jp2/ht-causal.j2k |  | tol=0
+file | file-ht-cleanup | dotnet/tests/data/jp2/ht-cleanup.j2k |  | tol=0
+file | file-ht-cleanup2 | dotnet/tests/data/jp2/ht-cleanup2.j2k |  | tol=0
+file | file-ht-magref | dotnet/tests/data/jp2/ht-magref.j2k |  | tol=0
+file | file-ht-sigprop | dotnet/tests/data/jp2/ht-sigprop.j2k |  | tol=0
+file | file-parts | dotnet/tests/data/jp2/parts.j2k |  | tol=0
+file | file-poc | dotnet/tests/data/jp2/poc.j2k |  | tol=0
+file | file-sop-eph | dotnet/tests/data/jp2/sop-eph.j2k |  | tol=0
+file | file-roi | dotnet/tests/data/jp2/roi.j2k |  | tol=0
+file | file-signed12 | dotnet/tests/data/jp2/signed12.j2k |  | tol=0
+file | file-styles-lossless | dotnet/tests/data/jp2/styles-lossless.j2k |  | tol=0
+file | file-styles-lossy | dotnet/tests/data/jp2/styles-lossy.j2k |  | tol=0
+file | file-tiles-cprl | dotnet/tests/data/jp2/tiles-cprl.j2k |  | tol=0
+file | file-tiles-pcrl | dotnet/tests/data/jp2/tiles-pcrl.j2k |  | tol=0
+file | file-tiles-rpcl | dotnet/tests/data/jp2/tiles-rpcl.j2k |  | tol=0
+file | file-yuv420 | dotnet/tests/data/jp2/yuv420.j2k |  | tol=0
+file | file-ht-real | dotnet/tests/data/jp2/ht-real.j2k |  | tol=0
+op | reduce1 | flat:1x1:rgb | -define jp2:reduce-factor=1 {repo}/dotnet/tests/data/jp2/parts.j2k -delete 0 | tol=0
+op | reduce2 | flat:1x1:rgb | -define jp2:reduce-factor=2 {repo}/dotnet/tests/data/jp2/parts.j2k -delete 0 | tol=0
+op | layers1 | flat:1x1:rgb | -define jp2:quality-layers=1 {repo}/dotnet/tests/data/jp2/tiles-pcrl.j2k -delete 0 | tol=0
+op | layers2 | flat:1x1:rgb | -define jp2:quality-layers=2 {repo}/dotnet/tests/data/jp2/styles-lossy.j2k -delete 0 | tol=0
+op | layers-negative | flat:1x1:rgb | -define jp2:quality-layers=-3 {repo}/dotnet/tests/data/jp2/styles-lossy.j2k -delete 0 | tol=0
+op | reduce-layers | flat:1x1:rgb | -define jp2:quality-layers=1 -define jp2:reduce-factor=1 {repo}/dotnet/tests/data/jp2/roi.j2k -delete 0 | tol=0
+op | reduce-yuv420 | flat:1x1:rgb | -define jp2:reduce-factor=1 {repo}/dotnet/tests/data/jp2/yuv420.j2k -delete 0 | tol=0
+op | assume-alpha | flat:1x1:rgb | -define jp2:assume-alpha=true {repo}/dotnet/tests/data/jp2/components6.j2k -delete 0 | tol=0
+op | area | flat:1x1:rgb | {repo}/dotnet/tests/data/jp2/tiles-rpcl.j2k[30x20+17+11] -delete 0 | tol=0
+op | area-lossy | flat:1x1:rgb | {repo}/dotnet/tests/data/jp2/tiles-cprl.j2k[30x20+17+11] -delete 0 | tol=0
+op | area-reduced | flat:1x1:rgb | -define jp2:reduce-factor=1 {repo}/dotnet/tests/data/jp2/styles-lossy.j2k[30x20+7+11] -delete 0 | tol=0
+op | area-poc | flat:1x1:rgb | {repo}/dotnet/tests/data/jp2/poc.j2k[30x20+41+3] -delete 0 | tol=0
+op | scene0 | flat:1x1:rgb | {repo}/dotnet/tests/data/jp2/tiles-rpcl.j2k[0] -delete 0 | tol=0
+op | scene1 | flat:1x1:rgb | {repo}/dotnet/tests/data/jp2/tiles-rpcl.j2k[1] -delete 0 | tol=0
+op | size | flat:1x1:rgb | -size 40x30 {repo}/dotnet/tests/data/jp2/parts.j2k -delete 0 | tol=0

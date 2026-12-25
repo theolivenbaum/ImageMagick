@@ -153,6 +153,7 @@ public static class ImageFile
                 reader.FirstScene = range.First;
                 reader.SceneCount = range.Count;
             }
+            if (extract is not null && settings.Option("extract") != extract) (reader = reader.Clone()).Options["extract"] = extract;
             // Coders do not know the name of the file, but some messages of the original contain it.
             string? outer = settings.Session.FileName;
             settings.Session.FileName = path;
@@ -207,6 +208,18 @@ public static class ImageFile
 
     /// <summary>"[WxH+X+Y]" crops and "[WxH]" resizes.</summary>
     private static void Extract(Image image, string geometry)
+    {
+        Image[] planes = [.. Enumerable.Range(0, image.MetaChannels).Select(m => image.MetaPlane(m, withAlpha: true))];
+        ExtractPixels(image, geometry);
+        for (int m = 0; m < planes.Length; m++)
+        {
+            ExtractPixels(planes[m], geometry);
+            image.SetMetaPlane(m, planes[m]);
+            planes[m].Dispose();
+        }
+    }
+
+    private static void ExtractPixels(Image image, string geometry)
     {
         Rect r = new(0, 0, image.Width, image.Height);
         GeometryFlags f = Geometry.ParseRect(geometry, ref r);
