@@ -16,6 +16,7 @@ internal static partial class BuiltinCoders
         RegisterWebP(coders);
         RegisterIcon(coders);
         RegisterPseudo(coders);
+        RegisterFormats(coders);
     }
 
     static partial void RegisterPnm(List<IImageCoder> coders);
@@ -29,4 +30,6 @@ internal static partial class BuiltinCoders
     static partial void RegisterWebP(List<IImageCoder> coders);
     static partial void RegisterIcon(List<IImageCoder> coders);
     static partial void RegisterPseudo(List<IImageCoder> coders);
+    /// <summary>Less common formats, in Coders/Formats.</summary>
+    static partial void RegisterFormats(List<IImageCoder> coders);
 }

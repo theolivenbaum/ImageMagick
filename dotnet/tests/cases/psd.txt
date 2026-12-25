@@ -1,0 +1,49 @@
+# PSD and PSB (coders/psd.c).
+file | psd-sample | PerlMagick/t/input.psd |  | tol=1
+
+read | psd-rgb | photo:71x47:rgb | PSD | bench
+read | psd-rgba | photo:71x47:rgba | PSD | bench
+read | psd-gray | photo:71x47:gray | PSD
+read | psd-graya | photo:71x47:graya | PSD
+read | psd-cmyk | photo:71x47:cmyk | PSD | bench
+read | psd-bilevel | photo:71x47:bilevel | PSD
+read | psd-palette | photo:71x47:rgb | PSD -colors 20
+read | psd-none-rgb | photo:71x47:rgb | PSD -depth 8 -compress None
+read | psd-rle-rgb8 | photo:71x47:rgb | PSD -depth 8 -compress RLE | bench
+read | psd-rle-flat | flat:71x47:rgba | PSD -depth 8 -compress RLE
+read | psd-zip-rgba | photo:71x47:rgba | PSD -depth 8 -compress Zip | bench
+read | psd-zip-cmyk | photo:71x47:cmyk | PSD -depth 16 -compress Zip
+read | psb-rgba | photo:71x47:rgba | PSB -depth 16 -compress RLE
+read | psb-zip-gray | photo:71x47:gray | PSB -depth 8 -compress Zip
+read | psd-no-layers | photo:71x47:rgba | PSD -define psd:write-layers=false
+read | psd-lab | photo:33x21:rgb | PSD -colorspace Lab
+read | psd-1x1 | photo:1x1:rgb | PSD
+
+write | psd-write-rgb | photo:71x47:rgb | PSD | bytes bench
+write | psd-write-rgb8 | photo:71x47:rgb | PSD -depth 8 | bytes bench
+write | psd-write-rgba8 | photo:71x47:rgba | PSD -depth 8 | bytes
+write | psd-write-rgba | photo:71x47:rgba | PSD | bytes
+write | psd-write-gray | photo:71x47:gray | PSD -depth 8 | bytes
+write | psd-write-graya | photo:71x47:graya | PSD | bytes
+write | psd-write-cmyk | photo:71x47:cmyk | PSD -depth 8 | bytes
+write | psd-write-bilevel | photo:71x47:bilevel | PSD -depth 1 | bytes
+write | psd-write-palette | photo:71x47:rgb | PSD -colors 20 -depth 8 | bytes
+write | psd-write-palette-truecolor | photo:71x47:rgb | PSD -colors 20 -depth 8 -type TrueColor | bytes
+write | psd-write-palette-rle | flat:71x47:rgb | PSD -colors 20 -depth 8 -compress RLE | bytes
+write | psd-write-rle | photo:71x47:rgba | PSD -depth 8 -compress RLE | bytes bench
+write | psd-write-rle-flat | flat:300x47:rgba | PSD -depth 8 -compress RLE | bytes
+write | psd-write-rle-16 | flat:300x47:cmyk | PSD -depth 16 -compress RLE | bytes
+write | psd-write-zip | photo:71x47:rgba | PSD -depth 8 -compress Zip | bench
+write | psd-write-zip-psb | photo:71x47:gray | PSB -depth 16 -compress Zip
+write | psb-write | photo:71x47:rgba | PSB -depth 8 -compress RLE | bytes
+write | psd-write-no-layers | photo:71x47:rgba | PSD -depth 8 -define psd:write-layers=false | bytes
+write | psd-write-lab | photo:33x21:rgb | PSD -depth 8 -colorspace Lab | bytes
+write | psd-write-density | photo:33x21:rgb | PSD -depth 8 -density 72x90.5 -units PixelsPerInch | bytes
+write | psd-write-density-cm | photo:33x21:rgb | PSD -depth 8 -density 30 -units PixelsPerCentimeter | bytes
+
+cli | psd-layers | - | {repo}/PerlMagick/t/input_p6.ppm ( {repo}/PerlMagick/t/input_p6.ppm -resize 50% -page +10+7 -set label Half -compose Multiply ) ( -size 20x30 xc:red -alpha set -channel A -evaluate set 40% +channel -repage +30-5 ) -depth 8 -compress RLE -write {out}/a.psd -compress None {out}/b.psb | bytes
+cli | psd-layers-read | photo:71x47:rgb | {in} ( {in} -resize 50% -repage +10+7 -set label Half -compose Multiply ) ( -size 20x30 xc:red -alpha set -channel A -evaluate set 40% +channel -repage +30-5 ) -depth 8 -compress RLE -write {out}/a.psd -delete 0--1 {out}/a.psd -format '%m %g %z %[colorspace] %l %[channels] %C %[psd:layer.opacity] %[compose]\n' -write info: +repage {out}/r%d.miff
+cli | psd-layers-flatten | photo:71x47:rgb | {in} ( {in} -resize 50% -repage +10+7 ) ( -size 20x30 xc:red -alpha set -channel A -evaluate set 40% +channel -repage +30-5 ) -depth 8 -compress Zip -write {out}/a.psd -delete 0--1 {out}/a.psd -delete 0 -layers flatten {out}/r.miff
+cli | psd-profile | - | {repo}/dotnet/tests/data/metadata-le.jpg -colorspace sRGB -type TrueColor -depth 8 {out}/a.psd | bytes
+cli | psd-round-trip | - | {repo}/PerlMagick/t/input.psd {out}/a.psd | bytes
+cli | psd-info | - | {repo}/PerlMagick/t/input.psd -format '%m %g %z %x %y %U %[colorspace] %l %[type] %[channels] %C\n' info:
