@@ -30,7 +30,8 @@ internal sealed class T1Decoder
     private int _width, _height;
 
     // State of the MQ or raw decoder between passes.
-    private uint _a, _c;
+    private uint _a;
+    private ulong _c;
     private int _ct, _position;
 
     /// <summary>A buffer for the bytes of a block of a given length, with room for the terminating markers.</summary>
@@ -108,29 +109,59 @@ internal sealed class T1Decoder
     private void InitMq(ReadOnlySpan<byte> source, int length)
     {
         uint c = length == 0 ? 0xFFu << 16 : (uint)source[0] << 16;
-        ulong input = ByteIn(source, 0);
-        (_a, _c, _ct, _position) = (0x8000, c + (uint)input << 7, (int)(input >> 32 & 15) - 7, (int)(input >> 40));
+        Input input = Fill(source, 0, 0);
+        (_a, _c, _ct, _position) = (0x8000, ((ulong)c << 32) + input.Add << 7, input.Bits - 7, input.Advance);
+    }
+
+    /// <summary>What to add to C, how many bits that is, and how far the position advances.</summary>
+    private readonly record struct Input(ulong Add, int Bits, int Advance);
+
+    /// <summary>
+    /// Fetches as many bytes as fit behind the bits that C still has. Returns values rather than changing references, so
+    /// that the state of the decoder stays in registers.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static Input Fill(ReadOnlySpan<byte> source, int position, int bits)
+    {
+        ulong add = 0;
+        int start = position, had = bits;
+        while (bits <= 32)
+        {
+            uint next = source[position + 1];
+            if (source[position] != 0xFF)
+            {
+                add += (ulong)next << 40 - bits;
+                bits += 8;
+                position++;
+            }
+            else if (next > 0x8F)
+            {
+                // The end of the code: ones forever.
+                add += 0xFF00ul << 32 - bits;
+                bits += 8;
+            }
+            else
+            {
+                // The top bit adds to the last one of the byte before, which must have been used by then.
+                if (next >= 0x80 && bits > 0) break;
+                add += (ulong)next << 41 - bits;
+                bits += 7;
+                position++;
+            }
+        }
+        return new Input(add, bits - had, position - start);
     }
 
     /// <summary>
-    /// Fetches a byte: what to add to C in the low 32 bits, then the number of bits fetched, then from bit 40 how far to
-    /// advance. A value rather than references, so that the state stays in registers.
+    /// One MQ decision. The context word is the entry of the state table, so that no second look-up is needed. C is the
+    /// register of the standard, shifted up by 32 bits to have room for more input.
     /// </summary>
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static ulong ByteIn(ReadOnlySpan<byte> source, int position)
-    {
-        uint next = source[position + 1];
-        if (source[position] != 0xFF) return next << 8 | 8ul << 32 | 1ul << 40;
-        return next > 0x8F ? 0xFF00 | 8ul << 32 : next << 9 | 7ul << 32 | 1ul << 40;
-    }
-
-    /// <summary>One MQ decision. The context word is the entry of the state table, so that no second look-up is needed.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static uint Mq(ReadOnlySpan<byte> source, ref uint state, ref uint a, ref uint c, ref int ct, ref int position)
+    private static uint Mq(ReadOnlySpan<byte> source, ref uint state, ref uint a, ref ulong c, ref int ct, ref int position)
     {
         uint s = state, qe = s >> 16, symbol = s & 1;
         a -= qe;
-        if (c >> 16 < qe)
+        if ((uint)(c >> 48) < qe)
         {
             if (a < qe) s >>= 1;
             else
@@ -142,7 +173,7 @@ internal sealed class T1Decoder
         }
         else
         {
-            c -= qe << 16;
+            c -= (ulong)qe << 48;
             if ((a & 0x8000) != 0) return symbol;
             if (a >= qe) s >>= 1;
             else
@@ -152,22 +183,20 @@ internal sealed class T1Decoder
             }
         }
         state = T1Tables.MqStates[(int)(s & 127)];
-        for (int n = BitOperations.LeadingZeroCount(a) - 16;;)
+        int n = BitOperations.LeadingZeroCount(a) - 16;
+        a <<= n;
+        while (n > ct)
         {
-            if (ct == 0)
-            {
-                ulong input = ByteIn(source, position);
-                c += (uint)input;
-                ct = (int)(input >> 32) & 15;
-                position += (int)(input >> 40);
-            }
-            int k = Math.Min(n, ct);
-            a <<= k;
-            c <<= k;
-            ct -= k;
-            n -= k;
-            if (n == 0) return symbol;
+            c <<= ct;
+            n -= ct;
+            Input input = Fill(source, position, 0);
+            c += input.Add;
+            ct = input.Bits;
+            position += input.Advance;
         }
+        c <<= n;
+        ct -= n;
+        return symbol;
     }
 
     /// <summary>Samples of a column for the significance pass: insignificant, not coded yet, with a significant neighbour.</summary>
@@ -227,7 +256,8 @@ internal sealed class T1Decoder
         ContextSet set = default;
         Span<uint> contexts = set;
         _contexts.CopyTo(contexts);
-        uint a = _a, c = _c;
+        uint a = _a;
+        ulong c = _c;
         int ct = _ct, position = _position, width = _width, stride = width + 2;
         zero = zero[..512];
         Span<uint> flags = _flags;
@@ -266,7 +296,8 @@ internal sealed class T1Decoder
         ContextSet set = default;
         Span<uint> contexts = set;
         _contexts.CopyTo(contexts);
-        uint a = _a, c = _c;
+        uint a = _a;
+        ulong c = _c;
         int ct = _ct, position = _position, width = _width, stride = width + 2;
         Span<uint> flags = _flags;
         Span<int> data = _data;
@@ -303,7 +334,8 @@ internal sealed class T1Decoder
         ContextSet set = default;
         Span<uint> contexts = set;
         _contexts.CopyTo(contexts);
-        uint a = _a, c = _c;
+        uint a = _a;
+        ulong c = _c;
         int ct = _ct, position = _position, width = _width, stride = width + 2;
         zero = zero[..512];
         Span<uint> flags = _flags;
@@ -361,7 +393,7 @@ internal sealed class T1Decoder
             }
         }
         _ct--;
-        return _c >> _ct & 1;
+        return (uint)(_c >> _ct) & 1;
     }
 
     private void SignificanceRaw(ReadOnlySpan<byte> source, int plane, bool vsc)
