@@ -39,7 +39,7 @@ write | sixel-write-cmyk | photo:71x47:cmyk | SIXEL | bytes
 write | sixel-write-flat-cmyk | flat:71x47:cmyk | SIXEL | bytes
 write | sixel-write-bilevel | photo:71x47:bilevel | SIXEL | bytes
 write | sixel-write-flat-bilevel | flat:71x47:bilevel | SIXEL | bytes
-# Not compared: CMYK to IPL. The original writes half floats when samples are not whole numbers, and reads them as integers.
+# Float samples, other depths and CMYK: small.txt.
 write | ipl-write-rgb | photo:71x47:rgb | IPL | bytes
 write | ipl-write-flat-rgb | flat:71x47:rgb | IPL | bytes
 write | ipl-write-rgba | photo:71x47:rgba | IPL | bytes
