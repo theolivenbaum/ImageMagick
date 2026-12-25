@@ -9,8 +9,20 @@ public static class OptionParser
         => TryEnum(text, out T v) ? v : throw new MagickException($"unrecognized {typeof(T).Name} '{text}'");
 
     public static bool TryEnum<T>(string text, out T value) where T : struct, System.Enum
-        => System.Enum.TryParse(text.Replace("-", "").Replace("_", ""), ignoreCase: true, out value)
+        => System.Enum.TryParse(Canonical<T>(text.Replace("-", "").Replace("_", "")), ignoreCase: true, out value)
             && !char.IsAsciiDigit(text.Length > 0 ? text[0] : '0');
+
+    /// <summary>Second names that option.c accepts for some values.</summary>
+    private static string Canonical<T>(string name) => (default(T), name.ToLowerInvariant()) switch
+    {
+        (VirtualPixelMethod, "none") => nameof(VirtualPixelMethod.Transparent),
+        (VirtualPixelMethod, "constant") => nameof(VirtualPixelMethod.Background),
+        (InterpolateMethod, "average4") => nameof(InterpolateMethod.Average),
+        (InterpolateMethod, "nearestneighbor") => nameof(InterpolateMethod.Nearest),
+        (FilterType, "hanning") => nameof(FilterType.Hann),
+        (FilterType, "welsh") => nameof(FilterType.Welch),
+        _ => name,
+    };
 
     /// <summary>StringToDouble(): leading number, trailing text ignored.</summary>
     public static double Number(string text)

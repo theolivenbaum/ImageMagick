@@ -56,5 +56,5 @@ public enum FilterType
     Undefined, Point, Box, Triangle, Hermite, Hann, Hamming, Blackman, Gaussian, Quadratic, Cubic, Catrom, Mitchell,
     Jinc, Sinc, SincFast, Kaiser, Welch, Parzen, Bohman, Bartlett, Lagrange, Lanczos, LanczosSharp, Lanczos2,
     Lanczos2Sharp, Robidoux, RobidouxSharp, Cosine, Spline, LanczosRadius, CubicSpline,
-    MagicKernelSharp3, MagicKernelSharp5,
+    MagicKernelSharp2013, MagicKernelSharp2021,
 }
