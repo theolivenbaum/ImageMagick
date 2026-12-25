@@ -132,15 +132,15 @@ internal sealed partial class Av1SuperblockEncoder
         ReadOnlySpan<ushort> cost = _costs.Of.AsSpan(Av1Cdf.Partition + (level * 4 + context) * 16, 16);
 
         float whole = float.MaxValue;
-        // The fastest search looks at the source to rule out large blocks, and at the result to rule out small ones.
-        bool hasty = f.Effort == 0;
-        if (fits && hasty && level < 3 && IsVaried(x, y, n4 * 4)) fits = false;
+        // The hasty search looks at the source to rule out the largest blocks, and does not try smaller ones once a block is good.
+        bool hasty = IsHasty(level);
+        if (fits && hasty && level == 1 && IsVaried(x, y, n4 * 4)) fits = false;
         if (fits)
         {
             Whole(level, node, x, y);
             whole = _wholeCost + cost[0] * _lambda;
         }
-        if (level == 4 || (fits && whole < float.PositiveInfinity && _none[level].Block.LumaSkip && level > 1))
+        if (level == 4 || (hasty && fits && whole < float.PositiveInfinity) || (fits && whole < float.PositiveInfinity && _none[level].Block.LumaSkip && level > 1))
         {
             Commit(level, x, y);
             return whole;
@@ -181,6 +181,8 @@ internal sealed partial class Av1SuperblockEncoder
             }
         return most - least > 32 * 1.5f * _f.Ac / 8f;
     }
+
+    private bool IsHasty(int level) => _f.Effort == 0 || (_f.Effort == 1 && level < 3);
 
     private float _wholeCost;
 
@@ -308,13 +310,6 @@ internal sealed partial class Av1SuperblockEncoder
             }
         }
 
-        // Large blocks with much detail are not worth more time.
-        if (f.Effort < 2 && level < 3 && choices[0].Cost > 0.15f * n * n * (f.Ac / 8f))
-        {
-            _wholeCost = float.PositiveInfinity;
-            return;
-        }
-
         // The best ones by the real transform.
         int tx = Av1Tables.MaxTransformForBlock[size * 4], max = Av1Tables.TransformInfo[tx * 8 + 5], logTx = Av1Tables.TransformInfo[tx * 8 + 2];
         int sizeContext = (_left.TxIntra[ly] > logTx ? 1 : 0) + (f.Above.TxIntra[x] > logTx ? 1 : 0);
@@ -342,11 +337,18 @@ internal sealed partial class Av1SuperblockEncoder
                     if (count == 0 && type == TxType.DctDct && !thorough) break;
                     continue;
                 }
-                (best, bestType, bestCount, bestChoice, bestEnergy) = (cost + energy, type, count, i, energy);
+                (best, bestType, bestCount, bestChoice, bestEnergy, _bestRate) = (cost + energy, type, count, i, energy, _lastRate);
                 (_coefficients, _best) = (_best, _coefficients);
                 if (count == 0 && type == TxType.DctDct && !thorough) break;
             }
             if (i == 0) firstType = bestType;
+        }
+
+        // The hasty search does not compare: blocks that need many bits are divided.
+        if (level < 4 && IsHasty(level) && !f.Screen && bestCount != 0 && _bestRate > (level == 3 ? 1 : 0.6f) * n * n * Av1Costs.Bit)
+        {
+            _wholeCost = float.PositiveInfinity;
+            return;
         }
 
         Candidate none = _none[level];
@@ -537,7 +539,7 @@ internal sealed partial class Av1SuperblockEncoder
     }
 
     /// <summary>Rate of the coefficients in the last trial.</summary>
-    private int _lastRate;
+    private int _lastRate, _bestRate;
 
     private int TypeCost(ReadOnlySpan<byte> t, int type, int mode)
     {
