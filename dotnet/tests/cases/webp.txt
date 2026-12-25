@@ -1,0 +1,46 @@
+# kind | name | input | arguments | flags
+read | webp-lossless-rgb | photo:123x77:rgb | WEBP -quality 100 | tol=0 bench
+read | webp-lossless-rgba | photo:123x77:rgba | WEBP -quality 100 | tol=0 bench
+read | webp-lossless-gray | photo:75x91:gray | WEBP -quality 100 | tol=0
+read | webp-lossless-bilevel | photo:75x91:bilevel | WEBP -quality 100 | tol=0
+read | webp-lossless-noise | noise:131x67:rgb | WEBP -quality 100 | tol=0
+read | webp-lossless-flat | flat:200x120:rgb | WEBP -quality 100 | tol=0
+read | webp-lossless-method0 | photo:123x77:rgb | WEBP -quality 100 -define webp:method=0 | tol=0
+read | webp-lossless-method6 | photo:123x77:rgba | WEBP -quality 100 -define webp:method=6 | tol=0
+read | webp-lossless-q50 | photo:201x133:rgb | WEBP -quality 50 -define webp:lossless=true | tol=0
+read | webp-lossless-1x1 | photo:1x1:rgb | WEBP -quality 100 | tol=0
+read | webp-lossless-2x3 | photo:2x3:rgba | WEBP -quality 100 | tol=0
+read | webp-lossless-17x1 | photo:17x1:rgb | WEBP -quality 100 | tol=0
+read | webp-lossless-1x17 | photo:1x17:rgb | WEBP -quality 100 | tol=0
+read | webp-lossless-large | photo:701x503:rgb | WEBP -quality 100 | tol=0
+read | webp-default | photo:123x77:rgb | WEBP | tol=0
+read | webp-q10 | photo:123x77:rgb | WEBP -quality 10 | tol=0
+read | webp-q50 | photo:123x77:rgb | WEBP -quality 50 | tol=0
+read | webp-q75 | photo:123x77:rgb | WEBP -quality 75 | tol=0 bench
+read | webp-q92 | photo:123x77:rgb | WEBP -quality 92 | tol=0 bench
+read | webp-q99 | photo:123x77:rgb | WEBP -quality 99 | tol=0
+read | webp-q0 | photo:123x77:rgb | WEBP -quality 1 | tol=0
+read | webp-rgba | photo:97x101:rgba | WEBP -quality 80 | tol=0 bench
+read | webp-rgba-raw-alpha | photo:97x101:rgba | WEBP -quality 80 -define webp:alpha-compression=0 | tol=0
+read | webp-rgba-filter-none | photo:97x101:rgba | WEBP -quality 80 -define webp:alpha-filtering=0 | tol=0
+read | webp-rgba-filter-best | photo:97x101:rgba | WEBP -quality 80 -define webp:alpha-filtering=2 | tol=0
+read | webp-rgba-alpha-quality | photo:97x101:rgba | WEBP -quality 80 -define webp:alpha-quality=40 | tol=0
+read | webp-gray | photo:75x91:gray | WEBP -quality 80 | tol=0
+read | webp-noise | noise:131x67:rgb | WEBP -quality 80 | tol=0
+read | webp-flat | flat:200x120:rgb | WEBP -quality 30 | tol=0
+read | webp-simple-filter | photo:123x77:rgb | WEBP -quality 40 -define webp:filter-type=0 -define webp:filter-strength=80 | tol=0
+read | webp-strong-filter | photo:123x77:rgb | WEBP -quality 20 -define webp:filter-strength=100 -define webp:filter-sharpness=0 | tol=0
+read | webp-sharpness | photo:123x77:rgb | WEBP -quality 20 -define webp:filter-strength=60 -define webp:filter-sharpness=5 | tol=0
+read | webp-no-filter | photo:123x77:rgb | WEBP -quality 20 -define webp:filter-strength=0 | tol=0
+read | webp-partitions | photo:123x177:rgb | WEBP -quality 60 -define webp:partitions=3 | tol=0
+read | webp-one-segment | photo:123x77:rgb | WEBP -quality 60 -define webp:segments=1 | tol=0
+read | webp-method0 | photo:123x77:rgb | WEBP -quality 60 -define webp:method=0 | tol=0
+read | webp-method6 | photo:123x77:rgb | WEBP -quality 60 -define webp:method=6 | tol=0
+read | webp-1x1 | photo:1x1:rgb | WEBP -quality 80 | tol=0
+read | webp-2x3 | photo:2x3:rgb | WEBP -quality 80 | tol=0
+read | webp-16x16 | photo:16x16:rgb | WEBP -quality 80 | tol=0
+read | webp-17x1 | photo:17x1:rgba | WEBP -quality 80 | tol=0
+read | webp-1x17 | photo:1x17:rgb | WEBP -quality 80 | tol=0
+read | webp-33x34 | photo:33x34:rgb | WEBP -quality 80 | tol=0
+read | webp-large | photo:1201x803:rgb | WEBP -quality 85 | tol=0
+read | webp-large-rgba | photo:1201x803:rgba | WEBP -quality 85 | tol=0
