@@ -7,7 +7,7 @@ op | affine-2 | photo:123x77:rgba | -virtual-pixel black -distort Affine '0,0 10
 op | affine-2-fit | photo:123x77:cmyk | -virtual-pixel horizontaltile +distort Affine '0,0 10,5 122,0 110,20'
 op | affine-3 | photo:123x77:gray | -virtual-pixel transparent -distort Affine '0,0 5,5 120,0 100,10 0,76 10,70'
 op | affine-3-fit | photo:123x77:graya | -virtual-pixel edge +distort Affine '0,0 5,5 120,0 100,10 0,76 10,70'
-op | affine-4 | photo:123x77:rgba | -virtual-pixel tile -distort Affine '0,0 5,5 120,0 100,10 0,76 10,70 120,76 112,75' | bench
+op | affine-4 | photo:123x77:rgba | -virtual-pixel tile -distort Affine '0,0 5,5 120,0 100,10 0,76 10,70 120,76 112,75'
 op | affine-4-fit | photo:123x77:rgb | -virtual-pixel background +distort Affine '0,0 5,5 120,0 100,10 0,76 10,70 120,76 112,75'
 op | rigid | photo:123x77:graya | -virtual-pixel mirror -distort RigidAffine '0,0 5,5 120,0 110,30 0,76 -10,70'
 op | rigid-fit | photo:123x77:rgba | -virtual-pixel horizontaltileedge +distort RigidAffine '0,0 5,5 120,0 110,30 0,76 -10,70'
@@ -27,7 +27,7 @@ op | srt6 | photo:123x77:rgba | -virtual-pixel verticaltileedge -distort SRT '60
 op | srt6-fit | photo:123x77:cmyk | -virtual-pixel white +distort SRT '60,40 0.7 100 40,20'
 op | srt7 | photo:123x77:gray | -virtual-pixel checkertile -distort ScaleRotateTranslate '60,40 0.7,2 -100 40,20'
 op | srt7-fit | photo:123x77:graya | -virtual-pixel verticaltileedge +distort ScaleRotateTranslate '60,40 0.7,2 -100 40,20'
-op | perspective | photo:123x77:rgb | -virtual-pixel edge -distort Perspective '0,0 10,5 122,0 110,20 0,76 5,60 122,76 118,70' | bench
+op | perspective | photo:123x77:rgb | -virtual-pixel edge -distort Perspective '0,0 10,5 122,0 110,20 0,76 5,60 122,76 118,70'
 op | perspective-fit | photo:123x77:rgb | -virtual-pixel tile +distort Perspective '0,0 10,5 122,0 110,20 0,76 5,60 122,76 118,70'
 op | perspective-steep | photo:123x77:graya | -virtual-pixel black -distort Perspective '0,0 40,30 122,0 80,30 0,76 0,76 122,76 122,76'
 op | perspective-steep-fit | photo:123x77:rgba | -virtual-pixel horizontaltile +distort Perspective '0,0 40,30 122,0 80,30 0,76 0,76 122,76 122,76'
@@ -35,7 +35,7 @@ op | perspective-few | photo:123x77:rgb | -virtual-pixel transparent -distort Pe
 op | perspective-few-fit | photo:123x77:gray | -virtual-pixel edge +distort Perspective '0,0 10,5 122,0 110,20'
 op | perspective-projection | photo:123x77:rgba | -virtual-pixel tile -distort PerspectiveProjection '0.9,0.1,3 -0.1,1.1,5 0.001,0.002'
 op | perspective-projection-fit | photo:123x77:cmyk | -virtual-pixel background +distort PerspectiveProjection '0.9,0.1,3 -0.1,1.1,5 0.001,0.002'
-op | bilinear | photo:123x77:rgb | -virtual-pixel mirror -distort Bilinear '0,0 10,5 122,0 110,20 0,76 5,60 122,76 118,70' | bench
+op | bilinear | photo:123x77:rgb | -virtual-pixel mirror -distort Bilinear '0,0 10,5 122,0 110,20 0,76 5,60 122,76 118,70'
 op | bilinear-fit | photo:123x77:graya | -virtual-pixel horizontaltileedge +distort Bilinear '0,0 10,5 122,0 110,20 0,76 5,60 122,76 118,70'
 op | bilinear-reverse | photo:123x77:cmyk | -virtual-pixel background -distort BilinearReverse '0,0 10,5 122,0 110,20 0,76 5,60 122,76 118,70'
 op | bilinear-reverse-fit | photo:123x77:rgb | -virtual-pixel transparent +distort BilinearReverse '0,0 10,5 122,0 110,20 0,76 5,60 122,76 118,70'
@@ -45,7 +45,7 @@ op | poly1 | photo:123x77:rgb | -virtual-pixel gray -distort Polynomial '1 0,0 5
 op | poly1-fit | photo:123x77:gray | -virtual-pixel checkertile +distort Polynomial '1 0,0 5,5 120,0 100,10 0,76 10,70'
 op | poly1.5 | photo:123x77:rgba | -virtual-pixel horizontaltile -distort Polynomial '1.5 0,0 10,5 122,0 110,20 0,76 5,60 122,76 118,70'
 op | poly1.5-fit | photo:123x77:cmyk | -virtual-pixel mirror +distort Polynomial '1.5 0,0 10,5 122,0 110,20 0,76 5,60 122,76 118,70'
-op | poly2 | photo:123x77:rgb | -virtual-pixel verticaltile -distort Polynomial '2 0,0 0,0 122,0 122,0 0,76 0,76 122,76 122,76 60,0 60,10 60,76 60,60' | bench
+op | poly2 | photo:123x77:rgb | -virtual-pixel verticaltile -distort Polynomial '2 0,0 0,0 122,0 122,0 0,76 0,76 122,76 122,76 60,0 60,10 60,76 60,60'
 op | poly2-fit | photo:123x77:graya | -virtual-pixel verticaltile +distort Polynomial '2 0,0 0,0 122,0 122,0 0,76 0,76 122,76 122,76 60,0 60,10 60,76 60,60'
 op | poly3 | photo:123x77:cmyk | -virtual-pixel horizontaltileedge -distort Polynomial '3 0,0 0,0 40,0 40,5 80,0 80,5 122,0 122,0 0,40 5,40 122,40 115,40 0,76 0,76 40,76 40,70 80,76 80,70 122,76 122,76 60,40 65,42 60,20 60,22'
 op | poly3-fit | photo:123x77:rgb | -virtual-pixel black +distort Polynomial '3 0,0 0,0 40,0 40,5 80,0 80,5 122,0 122,0 0,40 5,40 122,40 115,40 0,76 0,76 40,76 40,70 80,76 80,70 122,76 122,76 60,40 65,42 60,20 60,22'
@@ -177,3 +177,9 @@ op | sparse-one | photo:123x77:rgb | -sparse-color Barycentric '10,10 orange'
 op | sparse-channel | photo:123x77:rgba | -channel GA -sparse-color Bilinear '0,0 0.2,0.9 122,0 0.6,0.5 0,76 0.9,0.1 122,76 0,1'
 op | sparse-page | photo:123x77:rgb | -repage 200x200+20+20 -sparse-color Voronoi '10,10 red 100,20 lime 30,70 blue 110,60 yellow'
 op | sparse-power | photo:123x77:rgb | -define shepards:power=3 -sparse-color Shepards '10,10 red 100,20 lime 30,70 blue 110,60 yellow'
+# Arguments for the size of the benchmark images; those above make huge ellipses there, slow in both libraries.
+op | large-perspective | photo:123x77:rgb | -virtual-pixel black -distort Perspective '0,0 10,5 1920,0 1800,90 0,1080 60,1000 1920,1080 1860,1030' | bench
+op | large-perspective-rgba | photo:123x77:rgba | -virtual-pixel black -distort Perspective '0,0 10,5 1920,0 1800,90 0,1080 60,1000 1920,1080 1860,1030' | bench
+op | large-bilinear | photo:123x77:rgb | -virtual-pixel black -distort Bilinear '0,0 10,5 1920,0 1800,90 0,1080 60,1000 1920,1080 1860,1030' | bench
+op | large-affine | photo:123x77:gray | -virtual-pixel black -distort Affine '0,0 10,5 1920,0 1800,90 0,1080 60,1000 1920,1080 1860,1030' | bench
+op | large-polynomial | photo:123x77:rgb | -virtual-pixel black -distort Polynomial '1.5 0,0 10,5 1920,0 1800,90 0,1080 60,1000 1920,1080 1860,1030' | bench
