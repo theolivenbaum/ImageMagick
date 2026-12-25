@@ -58,3 +58,17 @@ cli | json | photo:37x23:rgba/2 | {in} json:- | errors
 cli | json-moments | photo:37x23:rgb/2 | {in} -define json:moments=true json:- | digits=6
 cli | locate-hsl | photo:37x23:rgb/2 | {in} -colorspace HSL -define identify:locate=minimum -verbose info:- | errors
 cli | channels-property | photo:37x23:rgba/2 | {in} -print %[channels]|%[type]|%[bit-depth]|%k|%[fx:mean] null: | errors
+read | txt-rgb | photo:23x17:rgb/2 | TXT -depth 16 | tol=0
+write | txt-rgb | photo:23x17:rgb/2 | TXT | tol=0 bytes
+read | txt-cmyka8 | photo:23x17:cmyka/3 | TXT -depth 8 | tol=0
+write | txt-cmyka8 | photo:23x17:cmyka/3 | TXT -depth 8 | tol=0 bytes
+read | txt-graya-many | photo:23x17:graya/30 | TXT | tol=0
+write | txt-graya-many | photo:23x17:graya/30 | TXT | tol=0 bytes
+write | sparse-color | photo:23x17:rgb/2 | SPARSE-COLOR | bytes
+write | fl32-gray1 | photo:23x17:gray/1 | FL32 | tol=0 bytes
+write | fl32-gray2 | photo:23x17:gray/2 | FL32 | tol=0 bytes
+write | fl32-graya2 | photo:23x17:graya/2 | FL32 | tol=0 bytes
+write | fl32-rgb1 | photo:23x17:rgb/1 | FL32 | tol=0 bytes
+write | fl32-rgba1 | photo:23x17:rgba/1 | FL32 | tol=0 bytes
+write | fl32-cmyk1 | photo:23x17:cmyk/1 | FL32
+file | fl32-meta | dotnet/tests/data/meta5.fl32 |  | tol=0
