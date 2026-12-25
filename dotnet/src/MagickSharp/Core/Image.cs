@@ -154,6 +154,24 @@ public sealed partial class Image : IDisposable
         Synchronize();
     }
 
+    /// <summary>
+    /// What the colormap says each pixel is, where a mask kept the pixels from getting these colours. The original has a
+    /// channel of indexes for that. It counts as long as nobody writes to the pixels, which would detach the buffer.
+    /// </summary>
+    private (Image Picture, PixelBuffer Pixels)? _indexed;
+
+    /// <summary>Remembers the colours that the colormap gives to the pixels; <paramref name="picture"/> must not change any more.</summary>
+    internal void KeepIndexed(Image picture) => _indexed = (picture, _buffer.AddReference());
+
+    /// <summary>The colours that the colormap gives to the pixels, if that is known and differs from the pixels. Forgets them.</summary>
+    internal Image? TakeIndexed()
+    {
+        if (_indexed is not { } known) return null;
+        _indexed = null;
+        known.Pixels.Release();
+        return ReferenceEquals(known.Pixels, _buffer) ? known.Picture : null;
+    }
+
     /// <summary>Whether writing blends with a mask.</summary>
     internal bool IsMasked => _masks is { Applies: true };
 
@@ -281,6 +299,7 @@ public sealed partial class Image : IDisposable
         clone._masks = _masks;
         clone.ShareMetaChannels(this);
         clone.Settle();
+        if (_indexed is { } known) clone._indexed = (known.Picture, known.Pixels.AddReference());
         return clone;
     }
 
@@ -452,6 +471,7 @@ public sealed partial class Image : IDisposable
     public void Dispose()
     {
         Interlocked.Exchange(ref _before, null)?.Release();
+        TakeIndexed();
         PixelBuffer? b = Interlocked.Exchange(ref _buffer!, null);
         b?.Release();
         SetMetaChannels(0);

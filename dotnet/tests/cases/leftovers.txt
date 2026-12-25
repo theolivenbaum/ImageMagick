@@ -1,0 +1,31 @@
+# Combinations that were open for long: masks with colour reduction, relaxation on CMYK with alpha, random virtual pixels.
+op | seamless-cmyka-rgba | photo:47x35:cmyka+flat:27x25:rgba | -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite
+op | seamless-cmyka-cmyka | photo:47x35:cmyka+flat:27x25:cmyka | -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite
+op | seamless-cmyka-rgb | photo:47x35:cmyka+flat:27x25:rgb | -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite
+op | seamless-rgba-cmyka | photo:47x35:rgba+flat:27x25:cmyka | -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite
+op | saliency-cmyka-rgba | photo:47x35:cmyka+flat:27x25:rgba | -define compose:args=40 -compose Saliency_Blend -geometry +9+5 -composite
+op | seamless-cmyka-write | photo:47x35:cmyka+flat:27x25:rgba | -size 47x35 ( -clone 0 -region 20x20+12+6 ) -delete 0 +swap -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite
+op | seamless-cmyka-read | photo:47x35:cmyka+flat:27x25:rgba | -size 47x35 ( -clone 0 -read-mask radial-gradient:white-#000005 ) -delete 0 +swap -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite
+op | seamless-cmyka-source-read | photo:47x35:cmyka+flat:27x25:rgba | -size 27x25 ( -clone 1 -read-mask pattern:bricks ) -delete 1 -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite
+op | colors-colorspace-rgb | photo:47x35:rgb | -size 47x35 -write-mask radial-gradient:white-black -colors 9 -colorspace Lab
+op | colors-colorspace-rgba | photo:47x35:rgba | -size 47x35 -write-mask radial-gradient:white-black -colors 9 -colorspace HSL
+op | colors-colorspace-gray | photo:47x35:gray | -size 47x35 -write-mask radial-gradient:white-black -colors 9 -colorspace sRGB
+op | colors-colorspace-cmyk | photo:47x35:cmyk | -size 47x35 -write-mask radial-gradient:white-black -colors 9 -colorspace sRGB
+op | colors-to-gray | photo:47x35:rgb | -size 47x35 -write-mask radial-gradient:white-black -colors 9 -colorspace Gray
+op | colors-to-gray-region | photo:47x35:rgb | -region 20x20+12+6 -colors 9 -colorspace Gray
+op | colors-to-cmyk | photo:47x35:rgb | -region 20x20+12+6 +dither -colors 9 -colorspace CMYK
+op | colors-write-mask-off | photo:47x35:rgb | -region 20x20+12+6 +dither -colors 9 +region -colorspace YCbCr
+op | colors-to-ohta | photo:47x35:rgb | -region 20x20+12+6 +dither -colors 9 -colorspace OHTA
+op | colors-ohta-soft | photo:47x35:rgba | -size 47x35 -write-mask radial-gradient:white-black -colors 9 -colorspace Rec709YCbCr
+op | colors-in-ohta | photo:47x35:rgb | -colorspace OHTA -size 47x35 -write-mask radial-gradient:white-black -colors 9 -colorspace sRGB
+op | colors-in-lab | photo:47x35:rgb | -colorspace Lab -size 47x35 -write-mask radial-gradient:white-black -colors 9 -colorspace sRGB
+op | colors-clone | photo:47x35:rgb | -region 20x20+12+6 +dither -colors 9 ( +clone -colorspace HSL ) -delete 0 +region -colorspace Lab
+op | colors-negate | photo:47x35:rgb | -region 20x20+12+6 +dither -colors 9 -negate -colorspace HSL
+op | remap-colorspace | photo:47x35:rgb | -region 20x20+12+6 +dither -remap netscape: -colorspace HSL
+op | segment-colorspace | photo:47x35:rgb | -region 20x20+12+6 -segment 100x1.5 -colorspace HSL
+op | monochrome-colorspace | photo:47x35:rgb | -region 20x20+12+6 -monochrome -colorspace HSL
+cli | unique-page | flat:33x21:rgb | {in} -unique-colors {out}/a.miff
+cli | unique-page-offset | flat:33x21:rgba | {in} -repage 50x40+3+7 -unique-colors {out}/a.miff
+# One rounding too many in -normalize decided 33 pixels.
+op | monochrome-large | photo:900x700:rgb | -monochrome | tol=0
+op | normalize-exact | photo:301x203:rgba | -normalize | tol=0
