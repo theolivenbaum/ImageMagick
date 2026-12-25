@@ -15,6 +15,7 @@ internal static partial class BuiltinCoders
         RegisterTiff(coders);
         RegisterWebP(coders);
         RegisterHeif(coders);
+        RegisterJpeg2000(coders);
         RegisterIcon(coders);
         RegisterListings(coders);
         RegisterPseudo(coders);
@@ -32,6 +33,7 @@ internal static partial class BuiltinCoders
     static partial void RegisterTiff(List<IImageCoder> coders);
     static partial void RegisterWebP(List<IImageCoder> coders);
     static partial void RegisterHeif(List<IImageCoder> coders);
+    static partial void RegisterJpeg2000(List<IImageCoder> coders);
     static partial void RegisterIcon(List<IImageCoder> coders);
     static partial void RegisterPseudo(List<IImageCoder> coders);
     /// <summary>Less common formats, in Coders/Formats.</summary>
