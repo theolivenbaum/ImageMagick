@@ -54,6 +54,19 @@ op | noise-random | photo:61x47:rgba | -seed 3 -channel RG +noise Random
 op | charcoal-size | photo:517x389:rgb | -charcoal 0x1.3
 op | sepia-tone-size | photo:517x389:rgb | -sepia-tone 75%
 op | wavelet-denoise-size | noise:517x389:rgb | -wavelet-denoise 7%x0.1
+# Under 32 pixels only powers of two: the original reads beyond the pixels in the other sizes.
+op | wavelet-denoise-1x1 | noise:1x1:rgb | -wavelet-denoise 9%
+op | wavelet-denoise-1x40 | noise:1x40:rgb | -wavelet-denoise 9%
+op | wavelet-denoise-2x2 | noise:2x2:rgba | -wavelet-denoise 9%
+op | wavelet-denoise-2x35 | noise:2x35:rgb | -wavelet-denoise 9%x0.2
+op | wavelet-denoise-4x9 | noise:4x9:gray | -wavelet-denoise 9%
+op | wavelet-denoise-37x4 | noise:37x4:cmyk | -wavelet-denoise 9%
+op | wavelet-denoise-8x8 | noise:8x8:rgb | -wavelet-denoise 9%x0.5
+op | wavelet-denoise-8x51 | photo:8x51:rgb | -wavelet-denoise 5%
+op | wavelet-denoise-16x16 | noise:16x16:rgba | -wavelet-denoise 9%
+op | wavelet-denoise-61x16 | noise:61x16:graya | -wavelet-denoise 9%
+op | wavelet-denoise-32x32 | noise:32x32:rgb | -wavelet-denoise 9%
+op | wavelet-denoise-32x45 | noise:32x45:rgb | -wavelet-denoise 9%
 op | noise-size | photo:517x389:rgba | -channel RB -seed 5 +noise Gaussian
 op | swirl-size | photo:389x517:rgba | -swirl 400
 

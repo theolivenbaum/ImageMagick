@@ -53,7 +53,7 @@ internal static partial class BuiltinOperators
         table.List("-evaluate-sequence", 1, static (context, args) =>
         {
             if (context.Images.Count > 0)
-                context.ReplaceImages([Evaluation.EvaluateSequence(context.Images, OptionParser.Enum<EvaluateOperator>(args[0]))]);
+                context.ReplaceImages([Evaluation.EvaluateSequence(context.Images, OptionParser.Enum<EvaluateOperator>(args[0]), args.Settings)]);
         });
         table.List("-poly", 1, static (context, args) =>
         {
