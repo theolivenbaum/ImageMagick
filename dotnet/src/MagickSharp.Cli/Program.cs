@@ -15,4 +15,4 @@ if (args[0] is "-version")
     return 0;
 }
 using Stream output = Console.OpenStandardOutput();
-return CommandLine.Main(args, output, Console.Error);
+return CommandLine.Main(args, output, Console.Error, "magick-sharp");

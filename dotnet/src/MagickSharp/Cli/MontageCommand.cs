@@ -18,9 +18,10 @@ public sealed class MontageCommand
     private MontageCommand() { }
 
     /// <summary>Reads and arranges images. The output file is not among the arguments.</summary>
-    public static List<Image> Run(ReadOnlySpan<string> arguments)
+    public static List<Image> Run(ReadOnlySpan<string> arguments, MagickSettings? initial = null)
     {
         MontageCommand command = new();
+        if (initial is not null) command._line.Context.Settings = initial;
         command.Process(arguments);
         List<Image> images = command.Images;
         try

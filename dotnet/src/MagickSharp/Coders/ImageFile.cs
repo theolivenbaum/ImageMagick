@@ -39,7 +39,7 @@ public static class ImageFile
     public static List<Image> Read(ReadOnlyMemory<byte> data, string? format = null, MagickSettings? settings = null)
     {
         IImageCoder? coder = format is null ? Sniff(data.Span) : Find(format);
-        if (coder is null) throw new MagickException($"no decode delegate for this image format '{format ?? "?"}'");
+        if (coder is null) throw new MagickException($"no decode delegate for this image format `{format ?? ""}'");
         format = (format ?? coder.Name(data.Span)).ToUpperInvariant();
         settings ??= new();
         List<Image> images = coder.Read(data, format, settings);
@@ -86,7 +86,9 @@ public static class ImageFile
             for (int n = numbers.Min(), last = numbers.Max(); n <= last; n++)
             {
                 string file = PropertyText.FileName(path, n);
-                images.AddRange(ReadOne(file, format, null, extract, format is null ? file : $"{format}:{file}", settings));
+                try { images.AddRange(ReadOne(file, format, null, extract, format is null ? file : $"{format}:{file}", settings)); }
+                // The other files are read, too.
+                catch (MagickException e) when (e is not UsageException) { settings.Session.Error(e.Message); }
             }
             return images;
         }
@@ -100,12 +102,18 @@ public static class ImageFile
         long size = 0;
         if (IsRegistry(format))
         {
-            if (!settings.Registry.TryGetValue(path, out List<Image>? stored)) throw new MagickException($"unable to open file '{path}'");
+            if (!settings.Session.Images.TryGetValue(path, out List<Image>? stored)) throw new MagickException($"unable to open file `{path}'");
             images = stored.ConvertAll(static i => i.Clone());
             settings.ApplyTo(images[0]);
         }
         else if (coder is IPseudoCoder pseudo)
         {
+            if (format is "XC" or "CANVAS" && path.Length > 0 && settings.Session.CollectsErrors && !ColorParser.TryParse(path, out _))
+            {
+                // Only a warning; the image is missing afterwards.
+                settings.Session.Warn($"unrecognized color `{path.TrimStart('#')}'");
+                return [];
+            }
             MagickSettings sized = settings;
             Rect area = default;
             // "xc:red[8x8+2+2]" is not a crop: the image is made in that size.
@@ -170,8 +178,21 @@ public static class ImageFile
     private static byte[] ReadBytes(string path)
     {
         try { return File.ReadAllBytes(path); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new MagickException($"unable to open image '{path}': {e.Message}"); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // What looks like a format that nobody reads.
+            if (path.IndexOf(':') is > 1 and int colon && !path.AsSpan(0, colon).ContainsAnyExcept(PrefixCharacters))
+                throw new MagickException($"no decode delegate for this image format `{path}'");
+            throw new MagickException(CannotOpen(path, e));
+        }
     }
+
+    private static string CannotOpen(string path, Exception e) => $"unable to open image '{path}': " + e switch
+    {
+        FileNotFoundException or DirectoryNotFoundException => "No such file or directory",
+        UnauthorizedAccessException => Directory.Exists(path) ? "Is a directory" : "Permission denied",
+        _ => e.Message,
+    };
 
     private static byte[] ReadStandardInput()
     {
@@ -184,7 +205,7 @@ public static class ImageFile
     public static void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings? settings = null)
     {
         IImageCoder? coder = Find(format);
-        if (coder is not { CanWrite: true }) throw new MagickException($"no encode delegate for this image format '{format}'");
+        if (coder is not { CanWrite: true }) throw new MagickException($"no encode delegate for this image format `{format}'");
         coder.Write(images, output, format.ToUpperInvariant(), settings ?? new());
     }
 
@@ -198,7 +219,11 @@ public static class ImageFile
         (string? prefix, string path) = SplitPrefix(spec);
         if (images.Count == 0) throw new MagickException($"no images for write '{spec}'");
         string format = prefix ?? (Extension(path) is { } e && Writes(e) ? e.ToUpperInvariant() : images[0].Attributes.FormatName);
-        if (!Writes(format)) throw new MagickException($"no encode delegate for this image format '{format}'");
+        if (!Writes(format))
+        {
+            settings.Session.Warn($"no encode delegate for this image format `{format}'");
+            throw new MagickException($"no encode delegate for this image format `{format}'");
+        }
         if (format == "NULL") return;
         bool stored = IsRegistry(format);
 
@@ -244,8 +269,8 @@ public static class ImageFile
             }
             if (IsRegistry(format))
             {
-                if (settings.Registry.Remove(name, out List<Image>? old)) foreach (Image i in old) i.Dispose();
-                settings.Registry[name] = images;
+                if (settings.Session.Images.Remove(name, out List<Image>? old)) foreach (Image i in old) i.Dispose();
+                settings.Session.Images[name] = images;
                 images = [];
                 return;
             }
@@ -263,7 +288,7 @@ public static class ImageFile
                 using FileStream f = File.Create(name);
                 f.Write(w.WrittenSpan);
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new MagickException($"unable to open image '{name}': {e.Message}"); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new MagickException(CannotOpen(name, e)); }
         }
         finally { foreach (Image i in images) i.Dispose(); }
     }
