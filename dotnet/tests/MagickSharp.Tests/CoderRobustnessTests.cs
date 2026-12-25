@@ -81,6 +81,8 @@ public class CoderRobustnessTests
         yield return Encode("miff-rle", "MIFF", Flat, "-depth 8 -compress RLE");
         yield return Encode("miff-zip", "MIFF", Rgba, "-compress Zip");
         yield return Encode("miff-palette", "MIFF", Flat, "-depth 8 -type Palette");
+        yield return Encode("miff-bzip", "MIFF", Rgba, "-depth 8 -compress BZip");
+        yield return Encode("miff-bzip-flat", "MIFF", Flat, "-depth 8 -compress BZip");
         yield return Encode("miff-sequence", "MIFF", "photo:9x7:rgb+flat:9x7:gray", "-depth 8");
         yield return FromFile("PerlMagick/t/input.miff", "MIFF");
         yield return FromFile("tests/input_256c.miff", "MIFF");

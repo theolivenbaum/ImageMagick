@@ -14,7 +14,7 @@ internal static partial class BuiltinCoders
 
 /// <summary>
 /// Magick Image File Format (coders/miff.c): a text header, then big-endian samples that are stored plainly, as runs or
-/// deflated. BZip and LZMA streams are not supported.
+/// deflated, or compressed with bzip2. LZMA streams are not supported.
 /// </summary>
 internal sealed class MiffCoder : IImageCoder
 {
@@ -207,21 +207,30 @@ internal sealed class MiffCoder : IImageCoder
         if (depth == 64 && !floating) throw new MagickException("64-bit MIFF samples are not supported");
         a.Depth = depth;
         float[]? map = h.Pseudo ? ReadColormap(ref r, h, bytes) : null;
-        bool runs = h.Compression == "rle", deflated = h.Compression is "zip" or "lzw";
-        if (!runs && !deflated && h.Compression is not ("none" or "undefined")) throw new MagickException($"MIFF compression '{h.Compression}' is not supported");
+        bool runs = h.Compression == "rle", deflated = h.Compression is "zip" or "lzw", sorted = h.Compression == "bzip";
+        if (!runs && !deflated && !sorted && h.Compression is not ("none" or "undefined")) throw new MagickException($"MIFF compression '{h.Compression}' is not supported");
         if (runs && floating) throw CoderSupport.Corrupt("improper image header");
         // Runs are always written with the high byte first.
         bool bigEndian = runs || !h.LittleEndian;
         int samples = (h.Pseudo ? 1 : Image.ColorChannelCount(h.Colorspace)) + (h.Alpha ? 1 : 0), pixel = samples * bytes;
+        // Nothing limits what a sorted block can expand to: it is expanded first, into memory that grows with it.
+        double wanted = h.Rows * h.Columns * pixel;
+        if (sorted && !(wanted <= int.MaxValue - 1024)) throw new MagickException("cache resources exhausted");
+        using PooledBufferWriter? blocks = sorted ? new((int)Math.Min(wanted, 32.0 * r.Remaining)) : null;
+        if (blocks is not null)
+        {
+            Bzip2.Bzip2Decoder.Decompress(ref r, (int)wanted, h.Versioned, blocks);
+        }
         Image image = CoderSupport.NewImage((long)Math.Min(h.Columns, int.MaxValue), (long)Math.Min(h.Rows, int.MaxValue), h.Colorspace, h.Alpha,
-            r.Remaining, runs ? 256 : deflated ? Zlib.MaxRatio : 1);
+            sorted ? data.Length : r.Remaining, sorted ? double.MaxValue / data.Length / 2 : runs ? 256 : deflated ? Zlib.MaxRatio : 1);
         byte[]? expanded = null;
         try
         {
             image.Attributes = a;
             int width = image.Width, height = image.Height, row = CoderSupport.Size((long)width * pixel), total = CoderSupport.Size((long)row * height);
             ReadOnlyMemory<byte> pixels;
-            if (!runs && !deflated)
+            if (blocks is not null) pixels = blocks.WrittenMemory;
+            else if (!runs && !deflated)
             {
                 if (total > r.Remaining) throw CoderSupport.Truncated();
                 pixels = data.Slice(r.Position, total);
@@ -371,8 +380,8 @@ internal sealed class MiffCoder : IImageCoder
         floating |= depth >= 16 && indexed is null && IsHighDynamicRange(image);
         string compression = settings.Compression?.ToUpperInvariant() switch
         {
-            null or "UNDEFINED" => "", "RLE" => floating ? "None" : "RLE", "ZIP" => "Zip", "LZW" => "LZW", "NONE" => "None",
-            "BZIP" or "LZMA" => throw new MagickException($"MIFF compression '{settings.Compression}' is not supported"),
+            null or "UNDEFINED" => "", "RLE" => floating ? "None" : "RLE", "ZIP" => "Zip", "LZW" => "LZW", "NONE" => "None", "BZIP" => "BZip",
+            "LZMA" => throw new MagickException($"MIFF compression '{settings.Compression}' is not supported"),
             // The other methods are stored plainly by the original as well.
             _ => "None",
         };
@@ -394,7 +403,7 @@ internal sealed class MiffCoder : IImageCoder
         int samples = indexed is null ? image.Channels : image.HasAlpha ? 2 : 1, width = image.Width, height = image.Height;
         int row = CoderSupport.Size((long)width * samples * bytes), total = CoderSupport.Size((long)row * height);
         if (compression == "RLE") { WriteRuns(image, output, indexed, bytes); return; }
-        bool deflated = compression is "Zip" or "LZW";
+        bool deflated = compression is "Zip" or "LZW" or "BZip";
         byte[]? scratch = deflated ? Zlib.Pool.Rent(total) : null;
         Memory<byte> target = scratch is null ? output.GetMemory(total)[..total] : scratch.AsMemory(0, total);
         SampleLayout layout = SampleConversion.LayoutOf(image);
@@ -411,6 +420,12 @@ internal sealed class MiffCoder : IImageCoder
             }
         });
         if (scratch is null) { output.Advance(total); return; }
+        if (compression == "BZip")
+        {
+            Bzip2.Bzip2Encoder.Compress(scratch.AsMemory(0, total), row, a.Quality == 0 ? 7 : Math.Clamp(a.Quality / 10, 1, 9), output);
+            Zlib.Pool.Return(scratch);
+            return;
+        }
         using PooledBufferWriter stream = new(total / 2 + 64);
         Zlib.Compress(scratch.AsMemory(0, total), a.Quality <= 0 ? 7 : Math.Min(a.Quality / 10, 9), ZLibCompressionStrategy.Default, m => stream.Write(m.Span));
         Zlib.Pool.Return(scratch);
