@@ -57,3 +57,9 @@ file | input-bilevel | tests/input_bilevel.miff |  | tol=0
 file | input-gray | tests/input_gray.miff |  | tol=0
 file | input-truecolor | tests/input_truecolor.miff |  | tol=0
 file | sequence-file | tests/sequence.miff |  | tol=0
+read | endian-16 | photo:33x17:rgba | MIFF -depth 16 -endian LSB | tol=0
+read | endian-32 | photo:33x17:rgb | MIFF -depth 32 -define quantum:format=integer -endian LSB | tol=0
+read | endian-float | photo:33x17:rgb | MIFF -define quantum:format=floating-point -depth 32 -endian LSB | tol=0
+read | endian-double | photo:33x17:cmyk | MIFF -define quantum:format=floating-point -depth 64 -endian LSB | tol=0
+read | endian-zip | photo:33x17:gray | MIFF -depth 16 -compress Zip -endian LSB | tol=0
+read | endian-rle | photo:33x17:rgb | MIFF -depth 16 -compress RLE -endian LSB | tol=0
