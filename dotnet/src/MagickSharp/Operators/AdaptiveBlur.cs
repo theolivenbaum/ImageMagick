@@ -19,10 +19,10 @@ internal static class AdaptiveBlur
         if (Math.Abs(sigma) < Quantum.Epsilon) return;
         using Image edge = image.Clone();
         Effect.Edge(edge, radius);
-        FilterTone.AutoLevel(edge);
+        Enhancement.AutoLevel(edge);
         // Precise, because a rounding difference can change the window size picked for a pixel.
         Effect.Blur(edge, radius, sigma, precise: true);
-        FilterTone.AutoLevel(edge);
+        Enhancement.AutoLevel(edge);
 
         int width = Kernel.OptimalWidth(radius, sigma, twoDimensional: true);
         Window[] windows = new Window[(width + 1) / 2];

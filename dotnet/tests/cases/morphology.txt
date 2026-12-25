@@ -110,3 +110,88 @@ op | iterative-distance | flat:123x77:bilevel | -morphology IterativeDistance:5 
 op | iterative-distance-inf | flat:63x47:bilevel | -morphology IterativeDistance:-1 'Euclidean:2,1000' | bench=480x270
 op | voronoi | photo:63x47:rgba | -morphology Voronoi Euclidean:2
 op | voronoi-rgb | photo:63x47:rgb | -morphology Voronoi Euclidean:2
+
+# ---- other colorspaces and inactive alpha
+op | space-CMYK-rgb-23-morphology | photo:61x47:rgb | -colorspace CMYK -morphology ErodeIntensity Diamond
+op | space-CMYK-rgb-24-morphology | photo:61x47:rgb | -colorspace CMYK -morphology Edge Square
+op | space-CMYK-rgba-50-morphology | photo:61x47:rgba | -colorspace CMYK -morphology ErodeIntensity Diamond
+op | space-CMYK-rgba-51-morphology | photo:61x47:rgba | -colorspace CMYK -morphology Edge Square
+op | space-Lab-rgb-77-morphology | photo:61x47:rgb | -colorspace Lab -morphology ErodeIntensity Diamond
+op | space-Lab-rgb-78-morphology | photo:61x47:rgb | -colorspace Lab -morphology Edge Square
+op | space-Lab-rgba-104-morphology | photo:61x47:rgba | -colorspace Lab -morphology ErodeIntensity Diamond
+op | space-Lab-rgba-105-morphology | photo:61x47:rgba | -colorspace Lab -morphology Edge Square
+op | space-RGB-rgb-131-morphology | photo:61x47:rgb | -colorspace RGB -morphology ErodeIntensity Diamond
+op | space-RGB-rgb-132-morphology | photo:61x47:rgb | -colorspace RGB -morphology Edge Square
+op | space-RGB-rgba-158-morphology | photo:61x47:rgba | -colorspace RGB -morphology ErodeIntensity Diamond
+op | space-RGB-rgba-159-morphology | photo:61x47:rgba | -colorspace RGB -morphology Edge Square
+op | space-LinearGray-rgb-185-morphology | photo:61x47:rgb | -colorspace LinearGray -morphology ErodeIntensity Diamond
+op | space-LinearGray-rgb-186-morphology | photo:61x47:rgb | -colorspace LinearGray -morphology Edge Square
+op | space-LinearGray-rgba-212-morphology | photo:61x47:rgba | -colorspace LinearGray -morphology ErodeIntensity Diamond
+op | space-LinearGray-rgba-213-morphology | photo:61x47:rgba | -colorspace LinearGray -morphology Edge Square
+op | space-HSL-rgb-239-morphology | photo:61x47:rgb | -colorspace HSL -morphology ErodeIntensity Diamond
+op | space-HSL-rgb-240-morphology | photo:61x47:rgb | -colorspace HSL -morphology Edge Square
+op | space-HSL-rgba-266-morphology | photo:61x47:rgba | -colorspace HSL -morphology ErodeIntensity Diamond
+op | space-HSL-rgba-267-morphology | photo:61x47:rgba | -colorspace HSL -morphology Edge Square
+op | space-off-315-morphology ErodeIntensity Diamond | photo:61x47:rgba | -alpha off -morphology ErodeIntensity Diamond
+op | space-offon-316-morphology ErodeIntensity Diamond | photo:61x47:rgba | -alpha off -morphology ErodeIntensity Diamond -alpha on
+op | space-off-317-morphology Edge Square | photo:61x47:rgba | -alpha off -morphology Edge Square
+op | space-offon-318-morphology Edge Square | photo:61x47:rgba | -alpha off -morphology Edge Square -alpha on
+
+# ---- morphology:compose
+op | compose-Plus-rgb | photo:61x47:rgb | -define morphology:compose=Plus -morphology Convolve Sobel:@
+op | compose-Plus-rgba | photo:61x47:rgba | -define morphology:compose=Plus -morphology Convolve Sobel:@
+op | compose-Plus-gray | photo:61x47:gray | -define morphology:compose=Plus -morphology Convolve Sobel:@
+op | compose-Plus-cmyk | photo:61x47:cmyk | -define morphology:compose=Plus -morphology Convolve Sobel:@
+op | compose-Multiply-rgb | photo:61x47:rgb | -define morphology:compose=Multiply -morphology Convolve Sobel:@
+op | compose-Multiply-rgba | photo:61x47:rgba | -define morphology:compose=Multiply -morphology Convolve Sobel:@
+op | compose-Multiply-gray | photo:61x47:gray | -define morphology:compose=Multiply -morphology Convolve Sobel:@
+op | compose-Multiply-cmyk | photo:61x47:cmyk | -define morphology:compose=Multiply -morphology Convolve Sobel:@
+op | compose-Screen-rgb | photo:61x47:rgb | -define morphology:compose=Screen -morphology Convolve Sobel:@
+op | compose-Screen-rgba | photo:61x47:rgba | -define morphology:compose=Screen -morphology Convolve Sobel:@
+op | compose-Screen-gray | photo:61x47:gray | -define morphology:compose=Screen -morphology Convolve Sobel:@
+op | compose-Screen-cmyk | photo:61x47:cmyk | -define morphology:compose=Screen -morphology Convolve Sobel:@
+op | compose-Difference-rgb | photo:61x47:rgb | -define morphology:compose=Difference -morphology Convolve Sobel:@
+op | compose-Difference-rgba | photo:61x47:rgba | -define morphology:compose=Difference -morphology Convolve Sobel:@
+op | compose-Difference-gray | photo:61x47:gray | -define morphology:compose=Difference -morphology Convolve Sobel:@
+op | compose-Difference-cmyk | photo:61x47:cmyk | -define morphology:compose=Difference -morphology Convolve Sobel:@
+op | compose-MinusSrc-rgb | photo:61x47:rgb | -define morphology:compose=MinusSrc -morphology Convolve Sobel:@
+op | compose-MinusSrc-rgba | photo:61x47:rgba | -define morphology:compose=MinusSrc -morphology Convolve Sobel:@
+op | compose-MinusSrc-gray | photo:61x47:gray | -define morphology:compose=MinusSrc -morphology Convolve Sobel:@
+op | compose-MinusSrc-cmyk | photo:61x47:cmyk | -define morphology:compose=MinusSrc -morphology Convolve Sobel:@
+op | compose-Over-rgb | photo:61x47:rgb | -define morphology:compose=Over -morphology Convolve Sobel:@
+op | compose-Over-rgba | photo:61x47:rgba | -define morphology:compose=Over -morphology Convolve Sobel:@
+op | compose-Over-gray | photo:61x47:gray | -define morphology:compose=Over -morphology Convolve Sobel:@
+op | compose-Over-cmyk | photo:61x47:cmyk | -define morphology:compose=Over -morphology Convolve Sobel:@
+op | compose-Darken-rgb | photo:61x47:rgb | -define morphology:compose=Darken -morphology Convolve Sobel:@
+op | compose-Darken-rgba | photo:61x47:rgba | -define morphology:compose=Darken -morphology Convolve Sobel:@
+op | compose-Darken-gray | photo:61x47:gray | -define morphology:compose=Darken -morphology Convolve Sobel:@
+op | compose-Darken-cmyk | photo:61x47:cmyk | -define morphology:compose=Darken -morphology Convolve Sobel:@
+op | compose-Atop-rgb | photo:61x47:rgb | -define morphology:compose=Atop -morphology Convolve Sobel:@
+op | compose-Atop-rgba | photo:61x47:rgba | -define morphology:compose=Atop -morphology Convolve Sobel:@
+op | compose-Atop-gray | photo:61x47:gray | -define morphology:compose=Atop -morphology Convolve Sobel:@
+op | compose-Atop-cmyk | photo:61x47:cmyk | -define morphology:compose=Atop -morphology Convolve Sobel:@
+op | compose-Xor-rgb | photo:61x47:rgb | -define morphology:compose=Xor -morphology Convolve Sobel:@
+op | compose-Xor-rgba | photo:61x47:rgba | -define morphology:compose=Xor -morphology Convolve Sobel:@
+op | compose-Xor-gray | photo:61x47:gray | -define morphology:compose=Xor -morphology Convolve Sobel:@
+op | compose-Xor-cmyk | photo:61x47:cmyk | -define morphology:compose=Xor -morphology Convolve Sobel:@
+op | compose-Exclusion-rgb | photo:61x47:rgb | -define morphology:compose=Exclusion -morphology Convolve Sobel:@
+op | compose-Exclusion-rgba | photo:61x47:rgba | -define morphology:compose=Exclusion -morphology Convolve Sobel:@
+op | compose-Exclusion-gray | photo:61x47:gray | -define morphology:compose=Exclusion -morphology Convolve Sobel:@
+op | compose-Exclusion-cmyk | photo:61x47:cmyk | -define morphology:compose=Exclusion -morphology Convolve Sobel:@
+op | compose-Mathematics-rgb | photo:61x47:rgb | -define morphology:compose=Mathematics -morphology Convolve Sobel:@
+op | compose-Mathematics-rgba | photo:61x47:rgba | -define morphology:compose=Mathematics -morphology Convolve Sobel:@
+op | compose-Mathematics-gray | photo:61x47:gray | -define morphology:compose=Mathematics -morphology Convolve Sobel:@
+op | compose-Mathematics-cmyk | photo:61x47:cmyk | -define morphology:compose=Mathematics -morphology Convolve Sobel:@
+op | compose-CopyRed-rgb | photo:61x47:rgb | -define morphology:compose=CopyRed -morphology Convolve Sobel:@
+op | compose-CopyRed-rgba | photo:61x47:rgba | -define morphology:compose=CopyRed -morphology Convolve Sobel:@
+op | compose-CopyRed-gray | photo:61x47:gray | -define morphology:compose=CopyRed -morphology Convolve Sobel:@
+op | compose-CopyRed-cmyk | photo:61x47:cmyk | -define morphology:compose=CopyRed -morphology Convolve Sobel:@
+op | compose-Undefined-rgb | photo:61x47:rgb | -define morphology:compose=Undefined -morphology Convolve 'Gaussian:0x1;Gaussian:0x2'
+op | compose-Undefined-rgba | photo:61x47:rgba | -define morphology:compose=Undefined -morphology Convolve 'Gaussian:0x1;Gaussian:0x2'
+op | compose-Undefined-gray | photo:61x47:gray | -define morphology:compose=Undefined -morphology Convolve 'Gaussian:0x1;Gaussian:0x2'
+op | compose-Undefined-cmyk | photo:61x47:cmyk | -define morphology:compose=Undefined -morphology Convolve 'Gaussian:0x1;Gaussian:0x2'
+op | compose-None-rgb | photo:61x47:rgb | -define morphology:compose=None -morphology Convolve 'Gaussian:0x1;Gaussian:0x2'
+op | compose-None-rgba | photo:61x47:rgba | -define morphology:compose=None -morphology Convolve 'Gaussian:0x1;Gaussian:0x2'
+op | compose-None-gray | photo:61x47:gray | -define morphology:compose=None -morphology Convolve 'Gaussian:0x1;Gaussian:0x2'
+op | compose-None-cmyk | photo:61x47:cmyk | -define morphology:compose=None -morphology Convolve 'Gaussian:0x1;Gaussian:0x2'
+op | compose-hmt | photo:61x47:bilevel | -define morphology:compose=Screen -morphology HitAndMiss Corners
