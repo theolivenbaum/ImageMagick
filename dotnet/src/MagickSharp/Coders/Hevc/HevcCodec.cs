@@ -19,7 +19,7 @@ internal sealed class HevcCodec : IHeifCodec
         return new((config[17] & 7) + 8, (config[18] & 7) + 8, (ChromaFormat)(config[16] & 3));
     }
 
-    public YuvPicture Decode(ReadOnlyMemory<byte> config, ReadOnlyMemory<byte> data) => throw new NotImplementedException();
+    public YuvPicture Decode(ReadOnlyMemory<byte> config, ReadOnlyMemory<byte> data) => HevcDecoder.Decode(config.Span, data.Span);
 
     public EncodedPicture Encode(YuvPicture picture, HeifEncodeOptions options) => throw new NotSupportedException();
 }
