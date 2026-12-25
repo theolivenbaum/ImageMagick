@@ -1,0 +1,24 @@
+# JPEG XL: coders/jxl.c, on a managed port of libjxl. The oracle links libjxl 0.7.0.
+
+# Lossless: exact.
+read | jxl-lossless-rgb | photo:123x77:rgb | JXL -quality 100 | tol=0 bench
+read | jxl-lossless-rgba | photo:123x77:rgba | JXL -quality 100 | tol=0
+read | jxl-lossless-gray | photo:301x277:gray | JXL -quality 100 | tol=0
+read | jxl-lossless-graya | photo:301x277:graya | JXL -quality 100 | tol=0
+read | jxl-lossless-bilevel | photo:300x91:bilevel | JXL -quality 100 | tol=0
+read | jxl-lossless-flat | flat:640x480:rgb | JXL -quality 100 | tol=0
+read | jxl-lossless-noise | noise:400x300:rgb | JXL -quality 100 | tol=0
+read | jxl-lossless-groups | photo:700x611:rgba | JXL -quality 100 | tol=0
+read | jxl-lossless-one | photo:1x1:rgb | JXL -quality 100 | tol=0
+read | jxl-lossless-row | photo:777x1:rgb | JXL -quality 100 | tol=0
+read | jxl-lossless-column | photo:1x777:rgb | JXL -quality 100 | tol=0
+read | jxl-lossless-depth8 | photo:321x177:rgb | JXL -depth 8 -quality 100 | tol=0
+read | jxl-lossless-effort1 | photo:333x222:rgb | JXL -depth 8 -quality 100 -define jxl:effort=1 | tol=0
+read | jxl-lossless-effort2 | photo:333x222:rgba | JXL -depth 8 -quality 100 -define jxl:effort=2 | tol=0
+read | jxl-lossless-effort3 | photo:333x222:rgb | JXL -depth 8 -quality 100 -define jxl:effort=3 | tol=0
+read | jxl-lossless-effort5 | photo:333x222:rgb | JXL -depth 8 -quality 100 -define jxl:effort=5 | tol=0
+read | jxl-lossless-effort9 | photo:180x122:rgb | JXL -depth 8 -quality 100 -define jxl:effort=9 | tol=0
+read | jxl-lossless-palette | photo:500x300:rgb | JXL -colors 40 -depth 8 -quality 100 | tol=0
+read | jxl-lossless-float | photo:200x111:rgb | JXL -define quantum:format=floating-point -depth 32 -quality 100 | tol=0
+read | jxl-lossless-orientation | photo:60x41:rgb | JXL -orient RightTop -quality 100 | tol=0
+read | jxl-lossless-animation | photo:60x41:rgba+noise:60x41:rgba+flat:60x41:rgba | JXL -set delay 20 -quality 100 | tol=0
