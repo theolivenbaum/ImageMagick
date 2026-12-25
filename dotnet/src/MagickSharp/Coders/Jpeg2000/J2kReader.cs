@@ -71,6 +71,8 @@ internal sealed class J2kReader(ReadOnlyMemory<byte> data, int position, int red
     public J2kImage Output { get; private set; } = new();
 
     public int Layers => _default.Layers;
+    /// <summary>A tile asked for a component transform that needs more components. The original reports that and goes on.</summary>
+    public bool SkippedTransform { get; private set; }
     public int Position => _position;
 
     /// <summary>Size of the image by the JP2 header, which must agree; or 0.</summary>
@@ -764,6 +766,7 @@ internal sealed class J2kReader(ReadOnlyMemory<byte> data, int position, int red
         {
             if (joined is not null) ArrayPool<byte>.Shared.Return(joined);
         }
+        SkippedTransform |= t.ComponentTransform != 0 && Output.Components.Length < 3;
         t.Data = null;
         _canDecode = false;
         if (Left == 0 && _state == State.NoEnd) return;

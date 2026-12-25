@@ -61,6 +61,8 @@ namespace MagickSharp.Coders.Jpeg2000
                 else reader.Decode();
                 boxes?.ApplyColors(source);
                 if (!single) boxes?.ReadTrailer(reader.Position);
+                if (reader.SkippedTransform)
+                    settings.Session.Error($"Number of components ({source.Components.Length}) is inconsistent with a MCT. Skip the MCT step.");
                 Image image = Convert(source, settings);
                 return single ? [image, image.Clone()] : [image];
             }
