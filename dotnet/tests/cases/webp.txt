@@ -44,3 +44,24 @@ read | webp-1x17 | photo:1x17:rgb | WEBP -quality 80 | tol=0
 read | webp-33x34 | photo:33x34:rgb | WEBP -quality 80 | tol=0
 read | webp-large | photo:1201x803:rgb | WEBP -quality 85 | tol=0
 read | webp-large-rgba | photo:1201x803:rgba | WEBP -quality 85 | tol=0
+
+write | webp-write-lossless-rgb | photo:123x77:rgb | WEBP -quality 100 | tol=0 size=1.02 bench
+write | webp-write-lossless-rgba | photo:123x77:rgba | WEBP -quality 100 | tol=0 size=1.02 bench
+write | webp-write-lossless-gray | photo:75x91:gray | WEBP -quality 100 | tol=0 size=1.02
+write | webp-write-lossless-bilevel | photo:75x91:bilevel | WEBP -quality 100 | tol=0 size=1.02
+write | webp-write-lossless-noise | noise:131x67:rgb | WEBP -quality 100 | tol=0 size=1.02
+write | webp-write-lossless-flat | flat:200x120:rgb | WEBP -quality 100 | tol=0 size=1.02
+write | webp-write-lossless-method0 | photo:123x77:rgb | WEBP -quality 100 -define webp:method=0 | tol=0 size=1.02
+write | webp-write-lossless-method2 | photo:123x77:rgb | WEBP -quality 100 -define webp:method=2 | tol=0 size=1.02
+write | webp-write-lossless-method5 | photo:123x77:rgb | WEBP -quality 100 -define webp:method=5 | tol=0 size=1.02
+write | webp-write-lossless-method6 | photo:123x77:rgba | WEBP -quality 100 -define webp:method=6 | tol=0 size=1.02
+write | webp-write-lossless-exact | photo:123x77:rgba | WEBP -quality 100 -define webp:exact=true | tol=0 size=1.02
+write | webp-write-lossless-1x1 | photo:1x1:rgb | WEBP -quality 100 | tol=0 size=1.02
+write | webp-write-lossless-2x3 | photo:2x3:rgba | WEBP -quality 100 | tol=0 size=1.02
+write | webp-write-lossless-17x1 | photo:17x1:rgb | WEBP -quality 100 | tol=0 size=1.02
+write | webp-write-lossless-1x17 | photo:1x17:rgb | WEBP -quality 100 | tol=0 size=1.02
+write | webp-write-lossless-large | photo:701x503:rgb | WEBP -quality 100 | tol=0 size=1.02
+write | webp-write-near-lossless-90 | photo:201x133:rgb | WEBP -quality 90 -define webp:lossless=true | lossy size=1.02
+write | webp-write-near-lossless-50 | photo:201x133:rgb | WEBP -quality 50 -define webp:lossless=true | lossy size=1.02
+write | webp-write-near-lossless-10 | photo:201x133:rgba | WEBP -quality 10 -define webp:lossless=true | lossy size=1.02
+write | webp-write-near-lossless-gray | photo:201x133:gray | WEBP -quality 30 -define webp:lossless=true | lossy size=1.02

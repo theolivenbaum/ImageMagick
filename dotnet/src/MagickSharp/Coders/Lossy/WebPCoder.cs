@@ -200,8 +200,5 @@ namespace MagickSharp.Coders.Lossy
                 if (plane != null) ArrayPool<byte>.Shared.Return(plane);
             }
         }
-
-        public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings)
-            => throw new MagickException("not implemented");
     }
 }
