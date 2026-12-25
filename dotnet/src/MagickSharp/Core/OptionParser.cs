@@ -9,8 +9,12 @@ public static class OptionParser
         => TryEnum(text, out T v) ? v : throw new MagickException($"unrecognized {typeof(T).Name} '{text}'");
 
     public static bool TryEnum<T>(string text, out T value) where T : struct, System.Enum
-        => System.Enum.TryParse(text.Replace("-", "").Replace("_", ""), ignoreCase: true, out value)
+    {
+        // The original's preferred name for Lab, also what it reports for such images.
+        if (typeof(T) == typeof(Colorspace) && text.Equals("CIELab", StringComparison.OrdinalIgnoreCase)) text = "Lab";
+        return System.Enum.TryParse(text.Replace("-", "").Replace("_", ""), ignoreCase: true, out value)
             && !char.IsAsciiDigit(text.Length > 0 ? text[0] : '0');
+    }
 
     /// <summary>StringToDouble(): leading number, trailing text ignored.</summary>
     public static double Number(string text)
@@ -32,37 +36,52 @@ public static class OptionParser
         return Array.ConvertAll(parts, x => double.Parse(x.TrimEnd('%'), CultureInfo.InvariantCulture));
     }
 
-    /// <summary>Channel lists: "RGB", "RGBA", "Red,Green", "All", with optional ",Sync".</summary>
+    /// <summary>
+    /// ParseChannelOption(): named channels ("RGB" shorthand, "Red,Green", "All" ...). As in the original, shorthand
+    /// letters may be followed by a comma and names. "All" selects every channel without the sync flag.
+    /// </summary>
     public static ChannelMask Channels(string text)
     {
-        ChannelMask mask = ChannelMask.None;
+        if (TryNamedChannels(text, out ChannelMask mask)) return mask;
+        mask = ChannelMask.None;
+        for (int i = 0; i < text.Length; i++)
+        {
+            switch (char.ToLowerInvariant(text[i]))
+            {
+                case 'r' or 'c': mask |= ChannelMask.Red; break;
+                case 'g' or 'm': mask |= ChannelMask.Green; break;
+                case 'b' or 'y': mask |= ChannelMask.Blue; break;
+                case 'k': mask |= ChannelMask.Black; break;
+                case 'a' or 'o': mask |= ChannelMask.Alpha; break;
+                case ',' when TryNamedChannels(text[(i + 1)..], out ChannelMask more): return mask | more;
+                default: throw new MagickException($"unrecognized channel type '{text}'");
+            }
+        }
+        return mask;
+    }
+
+    /// <summary>A comma-separated list made of channel names only.</summary>
+    private static bool TryNamedChannels(string text, out ChannelMask mask)
+    {
+        mask = ChannelMask.None;
         foreach (string part in text.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
             switch (part.ToLowerInvariant())
             {
-                case "all": mask |= ChannelMask.All & ~ChannelMask.Sync; continue;
-                case "default": mask |= ChannelMask.Default; continue;
-                case "sync": mask |= ChannelMask.Sync; continue;
-                case "alpha" or "a" or "opacity" or "matte": mask |= ChannelMask.Alpha; continue;
-                case "red" or "cyan" or "gray" or "hue" or "0": mask |= ChannelMask.Red; continue;
-                case "green" or "magenta" or "saturation" or "1": mask |= ChannelMask.Green; continue;
-                case "blue" or "yellow" or "lightness" or "luminance" or "2": mask |= ChannelMask.Blue; continue;
-                case "black" or "3": mask |= ChannelMask.Black; continue;
-                case "index": mask |= ChannelMask.Index; continue;
-            }
-            foreach (char c in part.ToLowerInvariant())
-            {
-                mask |= c switch
-                {
-                    'r' or 'c' or 'h' or 'l' => ChannelMask.Red,
-                    'g' or 'm' or 's' => ChannelMask.Green,
-                    'b' or 'y' => ChannelMask.Blue,
-                    'k' => ChannelMask.Black,
-                    'a' or 'o' => ChannelMask.Alpha,
-                    _ => throw new MagickException($"unrecognized channel type '{text}'"),
-                };
+                case "all": mask |= ChannelMask.All & ~ChannelMask.Sync; break;
+                case "default": mask |= ChannelMask.Default; break;
+                case "sync": mask |= ChannelMask.Sync; break;
+                case "alpha" or "a" or "opacity" or "matte" or "transparency": mask |= ChannelMask.Alpha; break;
+                case "red" or "r" or "cyan" or "c" or "gray" or "hue" or "h" or "0": mask |= ChannelMask.Red; break;
+                case "green" or "g" or "magenta" or "m" or "saturation" or "s" or "chroma" or "1": mask |= ChannelMask.Green; break;
+                case "blue" or "b" or "yellow" or "y" or "lightness" or "luminance" or "luminosity" or "l" or "2":
+                    mask |= ChannelMask.Blue;
+                    break;
+                case "black" or "k" or "3": mask |= ChannelMask.Black; break;
+                case "index": mask |= ChannelMask.Index; break;
+                default: return false;
             }
         }
-        return mask;
+        return mask != ChannelMask.None;
     }
 }

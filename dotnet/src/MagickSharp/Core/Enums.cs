@@ -20,6 +20,12 @@ public enum ChannelMask
     All = 0x7FFFFFF, Default = All,
 }
 
+/// <summary>
+/// alpha_trait of an image that has alpha. Blend: ordinary alpha. Copy: kept but inactive, so operators do not modify it.
+/// Update: a plain channel that does not blend.
+/// </summary>
+public enum AlphaTrait { Blend, Copy, Update }
+
 public enum StorageClass { Undefined, Direct, Pseudo }
 
 public enum PixelIntensity

@@ -9,7 +9,7 @@ internal static class SettingParser
         "font", "family", "style", "weight", "stretch", "pointsize", "strokewidth", "linewidth", "kerning",
         "interline-spacing", "interword-spacing", "undercolor", "box", "tile-offset", "seed", "metric",
         "geometry", "bias", "blue-primary", "red-primary", "green-primary", "white-point", "intent", "orient",
-        "extract", "format", "label", "caption", "comment", "scene", "treedepth", "authenticate", "attenuate",
+        "extract", "format", "label", "caption", "comment", "scene", "treedepth", "quantize", "authenticate", "attenuate",
         "direction", "encoding", "affine", "endian", "title", "texture", "highlight-color", "lowlight-color",
         "masklight-color", "dissimilarity-threshold", "similarity-threshold", "preview", "limit",
     };

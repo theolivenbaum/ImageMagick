@@ -157,6 +157,7 @@ public sealed class Image : IDisposable
     public void AddAlpha(float alpha = Quantum.Opaque)
     {
         if (HasAlpha) return;
+        Attributes.AlphaTrait = AlphaTrait.Blend;
         Image r = new(Width, Height, Colorspace, hasAlpha: true, clear: false);
         int cc = ColorChannels;
         RowParallel.For(Height, Stride, y =>
@@ -195,7 +196,7 @@ public sealed class Image : IDisposable
     {
         ChannelMask m = Attributes.ChannelMask;
         for (int c = 0; c < ColorChannels; c++) update[c] = ((int)m & (1 << c)) != 0;
-        if (HasAlpha) update[ColorChannels] = (m & ChannelMask.Alpha) != 0;
+        if (HasAlpha) update[ColorChannels] = (m & ChannelMask.Alpha) != 0 && Attributes.AlphaTrait != AlphaTrait.Copy;
     }
 
     /// <summary>Writes a colour into one pixel, honouring this image's layout.</summary>
