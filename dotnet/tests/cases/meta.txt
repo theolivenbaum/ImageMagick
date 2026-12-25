@@ -102,4 +102,4 @@ write | fl32-rgb1 | photo:23x17:rgb/1 | FL32 | tol=0 bytes
 write | fl32-rgba1 | photo:23x17:rgba/1 | FL32 | tol=0 bytes
 write | fl32-cmyk1 | photo:23x17:cmyk/1 | FL32
 file | fl32-meta | dotnet/tests/data/meta5.fl32 |  | tol=0
-cli | tiff-planes-no-alpha | - | {repo}/dotnet/tests/data/tiff/planes-meta-no-alpha.tif {out}/b.miff | errors
+cli | tiff-planes-no-alpha | - | {repo}/dotnet/tests/data/meta-planes-no-alpha.tif {out}/b.miff | errors

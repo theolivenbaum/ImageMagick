@@ -48,6 +48,7 @@ internal sealed class TiffDecoder
         if (!t.Tiled) t.Encoded(file, t.ChunksPerPlane * t.Planes - 1);
         int meta = Math.Max(t.Extra.Length - (alpha ? 1 : 0), 0);
         int channels = (space == Colorspace.Gray ? 1 : space == Colorspace.CMYK ? 4 : 3) + (alpha ? 1 : 0) + meta;
+        if (meta > 0 && t.Samples < channels - meta) throw CoderSupport.Corrupt("improper image header");
         // Fax takes a bit for each row at least.
         bool plausible = t.Compression is TiffCompression.Group3 or TiffCompression.Group4 ? t.Width <= 1 << 17 && t.Height <= 8L * file.Length
             : (double)t.Width * t.Height * channels <= (t.Compression == TiffCompression.OldJpeg ? 8192.0 : 32768.0) * file.Length + (1 << 25);
