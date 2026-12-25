@@ -1,0 +1,147 @@
+# kind | name | input | arguments | flags
+# Every filter, shrinking and enlarging, over the channel layouts.
+op | filter-Point-down | photo:123x77:rgb | -filter Point -resize 50x41!
+op | filter-Point-up | photo:43x37:rgba | -filter Point -resize 101x90!
+op | filter-Box-down | photo:123x77:gray | -filter Box -resize 50x41!
+op | filter-Box-up | photo:43x37:cmyk | -filter Box -resize 101x90!
+op | filter-Triangle-down | photo:123x77:rgba | -filter Triangle -resize 50x41!
+op | filter-Triangle-up | photo:43x37:graya | -filter Triangle -resize 101x90!
+op | filter-Hermite-down | photo:123x77:cmyk | -filter Hermite -resize 50x41!
+op | filter-Hermite-up | photo:43x37:rgb | -filter Hermite -resize 101x90!
+op | filter-Hann-down | photo:123x77:graya | -filter Hann -resize 50x41!
+op | filter-Hann-up | photo:43x37:gray | -filter Hann -resize 101x90!
+op | filter-Hamming-down | photo:123x77:rgb | -filter Hamming -resize 50x41!
+op | filter-Hamming-up | photo:43x37:rgba | -filter Hamming -resize 101x90!
+op | filter-Blackman-down | photo:123x77:gray | -filter Blackman -resize 50x41!
+op | filter-Blackman-up | photo:43x37:cmyk | -filter Blackman -resize 101x90!
+op | filter-Gaussian-down | photo:123x77:rgba | -filter Gaussian -resize 50x41!
+op | filter-Gaussian-up | photo:43x37:graya | -filter Gaussian -resize 101x90!
+op | filter-Quadratic-down | photo:123x77:cmyk | -filter Quadratic -resize 50x41!
+op | filter-Quadratic-up | photo:43x37:rgb | -filter Quadratic -resize 101x90!
+op | filter-Cubic-down | photo:123x77:graya | -filter Cubic -resize 50x41!
+op | filter-Cubic-up | photo:43x37:gray | -filter Cubic -resize 101x90!
+op | filter-Catrom-down | photo:123x77:rgb | -filter Catrom -resize 50x41!
+op | filter-Catrom-up | photo:43x37:rgba | -filter Catrom -resize 101x90!
+op | filter-Mitchell-down | photo:123x77:gray | -filter Mitchell -resize 50x41!
+op | filter-Mitchell-up | photo:43x37:cmyk | -filter Mitchell -resize 101x90!
+op | filter-Jinc-down | photo:123x77:rgba | -filter Jinc -resize 50x41!
+op | filter-Jinc-up | photo:43x37:graya | -filter Jinc -resize 101x90!
+op | filter-Sinc-down | photo:123x77:cmyk | -filter Sinc -resize 50x41!
+op | filter-Sinc-up | photo:43x37:rgb | -filter Sinc -resize 101x90!
+op | filter-SincFast-down | photo:123x77:graya | -filter SincFast -resize 50x41!
+op | filter-SincFast-up | photo:43x37:gray | -filter SincFast -resize 101x90!
+op | filter-Kaiser-down | photo:123x77:rgb | -filter Kaiser -resize 50x41!
+op | filter-Kaiser-up | photo:43x37:rgba | -filter Kaiser -resize 101x90!
+op | filter-Welch-down | photo:123x77:gray | -filter Welch -resize 50x41!
+op | filter-Welch-up | photo:43x37:cmyk | -filter Welch -resize 101x90!
+op | filter-Parzen-down | photo:123x77:rgba | -filter Parzen -resize 50x41!
+op | filter-Parzen-up | photo:43x37:graya | -filter Parzen -resize 101x90!
+op | filter-Bohman-down | photo:123x77:cmyk | -filter Bohman -resize 50x41!
+op | filter-Bohman-up | photo:43x37:rgb | -filter Bohman -resize 101x90!
+op | filter-Bartlett-down | photo:123x77:graya | -filter Bartlett -resize 50x41!
+op | filter-Bartlett-up | photo:43x37:gray | -filter Bartlett -resize 101x90!
+op | filter-Lagrange-down | photo:123x77:rgb | -filter Lagrange -resize 50x41!
+op | filter-Lagrange-up | photo:43x37:rgba | -filter Lagrange -resize 101x90!
+op | filter-Lanczos-down | photo:123x77:gray | -filter Lanczos -resize 50x41!
+op | filter-Lanczos-up | photo:43x37:cmyk | -filter Lanczos -resize 101x90!
+op | filter-LanczosSharp-down | photo:123x77:rgba | -filter LanczosSharp -resize 50x41!
+op | filter-LanczosSharp-up | photo:43x37:graya | -filter LanczosSharp -resize 101x90!
+op | filter-Lanczos2-down | photo:123x77:cmyk | -filter Lanczos2 -resize 50x41!
+op | filter-Lanczos2-up | photo:43x37:rgb | -filter Lanczos2 -resize 101x90!
+op | filter-Lanczos2Sharp-down | photo:123x77:graya | -filter Lanczos2Sharp -resize 50x41!
+op | filter-Lanczos2Sharp-up | photo:43x37:gray | -filter Lanczos2Sharp -resize 101x90!
+op | filter-Robidoux-down | photo:123x77:rgb | -filter Robidoux -resize 50x41!
+op | filter-Robidoux-up | photo:43x37:rgba | -filter Robidoux -resize 101x90!
+op | filter-RobidouxSharp-down | photo:123x77:gray | -filter RobidouxSharp -resize 50x41!
+op | filter-RobidouxSharp-up | photo:43x37:cmyk | -filter RobidouxSharp -resize 101x90!
+op | filter-Cosine-down | photo:123x77:rgba | -filter Cosine -resize 50x41!
+op | filter-Cosine-up | photo:43x37:graya | -filter Cosine -resize 101x90!
+op | filter-Spline-down | photo:123x77:cmyk | -filter Spline -resize 50x41!
+op | filter-Spline-up | photo:43x37:rgb | -filter Spline -resize 101x90!
+op | filter-LanczosRadius-down | photo:123x77:graya | -filter LanczosRadius -resize 50x41!
+op | filter-LanczosRadius-up | photo:43x37:gray | -filter LanczosRadius -resize 101x90!
+op | filter-CubicSpline-down | photo:123x77:rgb | -filter CubicSpline -resize 50x41!
+op | filter-CubicSpline-up | photo:43x37:rgba | -filter CubicSpline -resize 101x90!
+op | filter-MagicKernelSharp2013-down | photo:123x77:gray | -filter MagicKernelSharp2013 -resize 50x41!
+op | filter-MagicKernelSharp2013-up | photo:43x37:cmyk | -filter MagicKernelSharp2013 -resize 101x90!
+op | filter-MagicKernelSharp2021-down | photo:123x77:rgba | -filter MagicKernelSharp2021 -resize 50x41!
+op | filter-MagicKernelSharp2021-up | photo:43x37:graya | -filter MagicKernelSharp2021 -resize 101x90!
+# The filter:* settings.
+op | define-b | photo:67x59:rgb | -filter Cubic -define filter:b=0.2 -resize 41x121!
+op | define-c | photo:67x59:gray | -filter Cubic -define filter:c=0.6 -resize 140x35!
+op | define-bc | photo:67x59:rgba | -filter Mitchell -define filter:b=0.1 -define filter:c=0.4 -resize 41x121!
+op | define-blur | photo:67x59:cmyk | -filter Lanczos -define filter:blur=1.4 -resize 140x35!
+op | define-sharp | photo:67x59:graya | -filter Mitchell -define filter:blur=0.7 -resize 41x121!
+op | define-lobes | photo:67x59:rgb | -filter Lanczos -define filter:lobes=5 -resize 140x35!
+op | define-support | photo:67x59:gray | -filter Gaussian -define filter:support=4 -resize 41x121!
+op | define-winsupport | photo:67x59:rgba | -filter Hann -define filter:win-support=6 -resize 140x35!
+op | define-sigma | photo:67x59:cmyk | -filter Gaussian -define filter:sigma=0.9 -resize 41x121!
+op | define-smallsigma | photo:67x59:graya | -filter Gaussian -define filter:sigma=0.3 -resize 140x35!
+op | define-window | photo:67x59:rgb | -filter Lanczos -define filter:window=Hamming -resize 41x121!
+op | define-raw | photo:67x59:gray | -filter Lanczos -define filter:filter=Sinc -resize 140x35!
+op | define-rawwindow | photo:67x59:rgba | -filter Box -define filter:filter=Jinc -define filter:window=Kaiser -resize 41x121!
+op | define-beta | photo:67x59:cmyk | -filter Kaiser -define filter:kaiser-beta=4 -resize 140x35!
+op | define-alpha | photo:67x59:graya | -filter Kaiser -define filter:kaiser-alpha=2.5 -resize 41x121!
+op | define-lagrange | photo:67x59:rgb | -filter Lagrange -define filter:support=3 -resize 140x35!
+op | define-spline3 | photo:67x59:gray | -filter CubicSpline -define filter:lobes=3 -resize 41x121!
+op | define-spline4 | photo:67x59:rgba | -filter CubicSpline -define filter:lobes=4 -resize 140x35!
+op | define-jinclobes | photo:67x59:cmyk | -filter Jinc -define filter:lobes=20 -resize 41x121!
+op | define-grid13 | photo:67x59:graya | -filter MagicKernelSharp2013 -define filter:sharp-grid=output -resize 140x35!
+op | define-grid21 | photo:67x59:rgb | -filter MagicKernelSharp2021 -define filter:sharp-grid=output -resize 41x121!
+op | define-tiny | photo:67x59:gray | -filter Triangle -define filter:blur=0.0001 -resize 140x35!
+op | define-wide | photo:67x59:rgba | -filter Gaussian -define filter:support=500 -resize 41x121!
+op | define-badblur | photo:67x59:cmyk | -filter Lanczos -define filter:blur=-1 -resize 140x35!
+# Defaults, geometry forms, extremes.
+op | default-down | photo:123x77:rgb | -resize 50% | bench
+op | default-down-rgba | photo:123x77:rgba | -resize 50% | bench
+op | default-up | photo:123x77:rgb | -resize 200% | bench=960x540
+op | default-up-rgba | photo:123x77:rgba | -resize 200% | bench=960x540
+op | default-up-gray | photo:123x77:gray | -resize 200% | bench=960x540
+op | default-thumb | photo:723x477:rgb | -resize 12% | bench
+op | default-graya | photo:123x77:graya | -resize 60x30! | bench
+op | default-cmyk | photo:123x77:cmyk | -resize 60x30 | bench
+op | wide-stretch | photo:123x77:rgb | -resize 400x40! | bench
+op | wide-stretch-rgba | noise:123x77:rgba | -resize 400x40! | bench
+op | tall-stretch | noise:123x77:rgb | -resize 40x400!
+op | tall-stretch-graya | noise:123x77:graya | -resize 40x400!
+op | same-size | photo:123x77:rgb | -resize 123x77 | tol=0
+op | same-size-filter | photo:123x77:rgb | -filter Mitchell -resize 123x77
+op | same-size-point | photo:123x77:rgb | -filter Point -resize 123x77 | tol=0
+op | one-axis | photo:123x77:rgb | -resize 123x40!
+op | one-pixel | photo:123x77:rgba | -resize 1x1!
+op | from-one-pixel | photo:1x1:rgba | -resize 9x7!
+op | from-column | photo:1x77:rgb | -resize 9x7!
+op | narrow | noise:3x5:rgb | -resize 40x2!
+op | fill | photo:123x77:rgb | -resize 60x60^
+op | only-shrink | photo:123x77:rgb | -resize '200x200>' | tol=0
+op | area | photo:123x77:rgb | -resize 5000@
+op | page | photo:123x77:rgba | -repage 200x100+10+20 -resize 50%
+op | channel-red | photo:123x77:rgb | -channel R -resize 50x90!
+op | channel-alpha | photo:123x77:rgba | -channel A -resize 50x90!
+op | channel-rgb-alpha | noise:123x77:rgba | -channel RGB -resize 150x30!
+op | noise-rgba | noise:123x77:rgba | -resize 77x123!
+op | bilevel | photo:123x77:bilevel | -resize 77x123!
+op | flat-lanczos-rgba | flat:123x77:rgba | -filter Lanczos -resize 77x123!
+op | lanczos-rgba | photo:123x77:rgba | -filter Lanczos -resize 50% | bench
+op | resample | photo:123x77:rgb | -density 100 -resample 150x60
+op | geometry | photo:123x77:rgb | -geometry 50x
+op | geometry-offset | photo:123x77:rgb | -geometry 50x+1+1 | tol=0
+op | thumbnail-small | photo:123x77:rgb | -repage 200x100+3+3 -thumbnail 50x50
+op | thumbnail | photo:923x677:rgb | -thumbnail 120x90 | bench
+op | thumbnail-rgba | photo:923x677:rgba | -thumbnail 250x | bench
+op | thumbnail-filter | photo:923x677:gray | -filter Triangle -thumbnail 80x90!
+op | sample-down | photo:123x77:rgb | -sample 50x33! | tol=0
+op | sample-up | photo:123x77:rgba | -sample 250x133! | tol=0
+op | sample-bench | photo:123x77:rgb | -sample 75% | tol=0 bench
+op | sample-offset | photo:123x77:cmyk | -define sample:offset=10x90 -sample 50x33! | tol=0
+op | scale-down | photo:123x77:rgb | -scale 50x33! | bench=1920x1080
+op | scale-half | photo:123x77:rgb | -scale 45% | bench
+op | scale-up | photo:123x77:rgb | -scale 250x133!
+op | scale-rgba | photo:123x77:rgba | -scale 50x33!
+op | scale-rgba-up | photo:123x77:rgba | -scale 150x133!
+op | scale-rgba-half | photo:123x77:rgba | -scale 45% | bench
+op | scale-one-axis | noise:123x77:gray | -scale 123x20!
+op | scale-other-axis | noise:123x77:cmyk | -scale 20x77!
+op | scale-mixed | noise:123x77:graya | -scale 20x200!
+op | scale-channel | noise:123x77:rgba | -channel G -scale 200x20!
+op | scale-pixel | noise:123x77:rgb | -scale 1x1!

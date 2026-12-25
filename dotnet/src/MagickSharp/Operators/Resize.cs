@@ -1,0 +1,272 @@
+using System.Buffers;
+
+namespace MagickSharp.Operators;
+
+/// <summary>Port of MagickCore/resize.c.</summary>
+internal static partial class BuiltinOperators
+{
+    static partial void RegisterResize(OperatorTable table)
+    {
+        table.Each("-resize", 1, static (image, args) =>
+        {
+            ImageGeometry.ParseRegion(image, args[0], out Rect r);
+            Resize.Apply(image, r.Width, r.Height, image.Attributes.Filter);
+        });
+        table.Each("-geometry", 1, static (image, args) =>
+        {
+            // With an offset it only positions a later composite, which reads it from the settings.
+            GeometryFlags flags = ImageGeometry.ParseRegion(image, args[0], out Rect r);
+            if ((flags & (GeometryFlags.X | GeometryFlags.Y)) != 0) args.Settings.Options["geometry"] = args[0];
+            else Resize.Apply(image, r.Width, r.Height, image.Attributes.Filter);
+        });
+        table.Each("-thumbnail", 1, static (image, args) =>
+        {
+            ImageGeometry.ParseRegion(image, args[0], out Rect r);
+            Resize.Thumbnail(image, r.Width, r.Height);
+        });
+        table.Each("-sample", 1, static (image, args) =>
+        {
+            ImageGeometry.ParseRegion(image, args[0], out Rect r);
+            Resize.Sample(image, r.Width, r.Height);
+        });
+        table.Each("-scale", 1, static (image, args) =>
+        {
+            ImageGeometry.ParseRegion(image, args[0], out Rect r);
+            Resize.Scale(image, r.Width, r.Height);
+        });
+        table.Each("-resample", 1, static (image, args) =>
+        {
+            GeometryFlags flags = Geometry.Parse(args[0], out GeometryInfo g);
+            if ((flags & (GeometryFlags.Rho | GeometryFlags.Sigma)) == 0)
+                throw new MagickException($"invalid argument '{args[0]}' for -resample");
+            Resize.Resample(image, g.Rho, (flags & GeometryFlags.Sigma) != 0 ? g.Sigma : g.Rho);
+        });
+    }
+}
+
+/// <summary>Changing the pixel dimensions of an image, in place.</summary>
+public static partial class Resize
+{
+    /// <summary>ResizeImage(): separable filtering, by default Lanczos to shrink and Mitchell to enlarge.</summary>
+    public static void Apply(Image image, int width, int height, FilterType filter = FilterType.Undefined)
+    {
+        if (width <= 0 || height <= 0) throw new MagickException("negative or zero image size");
+        if (width == image.Width && height == image.Height && filter == FilterType.Undefined) return;
+        double fx = width * Quantum.SafeReciprocal(image.Width), fy = height * Quantum.SafeReciprocal(image.Height);
+        if (filter == FilterType.Undefined)
+            filter = fx == 1.0 && fy == 1.0 ? FilterType.Point
+                : image.Attributes.StorageClass == StorageClass.Pseudo || image.HasAlpha || fx * fy > 1.0
+                    ? FilterType.Mitchell : FilterType.Lanczos;
+        ResizeFilter weights = new(image.Attributes, filter);
+        using Contributions columns = new(weights, image.Width, width, fx), rows = new(weights, image.Height, height, fy);
+
+        Span<bool> update = stackalloc bool[image.Channels];
+        image.GetUpdateFlags(update);
+        bool[]? protectedChannels = update.Contains(false) ? update.ToArray() : null;
+        Image result = Transform.NewCanvas(image, width, height);
+        if (fx > 1.15 * fy) HorizontalFirst(image, result, columns, rows, protectedChannels);
+        else VerticalFirst(image, result, columns, rows, protectedChannels);
+        Transform.Adopt(image, result);
+        if (columns.Support > 0.5 || rows.Support > 0.5) MakeDirect(image);
+    }
+
+    private static void MakeDirect(Image image)
+    {
+        image.Attributes.StorageClass = StorageClass.Direct;
+        image.Attributes.Colormap = null;
+    }
+
+    /// <summary>Filters each output row vertically into a scratch row, then horizontally into place.</summary>
+    private static void VerticalFirst(Image image, Image result, Contributions columns, Contributions rows, bool[]? keep)
+    {
+        int ch = image.Channels, samples = image.Stride;
+        bool alpha = image.HasAlpha;
+        long cost = (long)samples * Math.Min(rows.Taps, 64) / 4 + (long)result.Stride * Math.Min(columns.Taps, 64) / 2;
+        RowParallel.ForRange(result.Height, alpha ? cost * 3 : cost, (from, to) =>
+        {
+            float[] scratch = ArrayPool<float>.Shared.Rent(samples + FilterKernels.Padding);
+            try
+            {
+                scratch.AsSpan(samples).Clear();
+                for (int y = from; y < to; y++)
+                {
+                    FilterRow(image, y, alpha, rows, scratch.AsSpan(0, samples), keep);
+                    FilterColumns(scratch, result.MutableRow(y), ch, alpha, columns, keep);
+                }
+            }
+            finally { ArrayPool<float>.Shared.Return(scratch); }
+        });
+    }
+
+    private static void HorizontalFirst(Image image, Image result, Contributions columns, Contributions rows, bool[]? keep)
+    {
+        int ch = image.Channels, samples = image.Stride;
+        using Image middle = image.CloneEmpty(result.Width, image.Height);
+        RowParallel.ForRange(image.Height, (long)middle.Stride * Math.Min(columns.Taps, 64) / 2 * (image.HasAlpha ? 3 : 1), (from, to) =>
+        {
+            float[] scratch = ArrayPool<float>.Shared.Rent(samples + FilterKernels.Padding);
+            try
+            {
+                scratch.AsSpan(samples).Clear();
+                for (int y = from; y < to; y++)
+                {
+                    image.Row(y).CopyTo(scratch);
+                    FilterColumns(scratch, middle.MutableRow(y), ch, image.HasAlpha, columns, keep);
+                }
+            }
+            finally { ArrayPool<float>.Shared.Return(scratch); }
+        });
+        RowParallel.ForRange(result.Height, (long)result.Stride * Math.Min(rows.Taps, 64) / 4 * (image.HasAlpha ? 3 : 1), (from, to) =>
+        {
+            for (int y = from; y < to; y++) FilterRow(middle, y, middle.HasAlpha, rows, result.MutableRow(y), keep);
+        });
+    }
+
+    private static void FilterRow(Image source, int y, bool alpha, Contributions rows, Span<float> d, bool[]? keep)
+    {
+        int stride = source.Stride, ch = source.Channels;
+        ReadOnlySpan<float> s = source.Pixels[(rows.Starts[y] * stride)..];
+        if (rows.Counts[y] == 0) d.Clear();
+        else if (alpha) FilterKernels.RowsAlpha(s, stride, rows.PreciseWeightsAt(y), d, ch);
+        else FilterKernels.Rows(s, stride, rows.WeightsAt(y), d);
+        if (keep is null) return;
+        ReadOnlySpan<float> nearest = source.Row(rows.Nearest[y]);
+        for (int c = 0; c < ch; c++) if (!keep[c]) for (int i = c; i < d.Length; i += ch) d[i] = nearest[i];
+    }
+
+    private static void FilterColumns(ReadOnlySpan<float> s, Span<float> d, int ch, bool alpha, Contributions columns, bool[]? keep)
+    {
+        if (alpha) FilterKernels.ColumnsAlpha(s, d, ch, columns.Starts, columns.Counts, columns.PreciseWeights, columns.Taps);
+        else FilterKernels.Columns(s, d, ch, columns.Starts, columns.Counts, columns.Weights, columns.Taps);
+        if (keep is null) return;
+        ReadOnlySpan<int> nearest = columns.Nearest;
+        for (int c = 0; c < ch; c++) if (!keep[c]) for (int x = 0; x < nearest.Length; x++) d[x * ch + c] = s[nearest[x] * ch + c];
+    }
+
+    /// <summary>ResampleImage(): resizes so that the image keeps its physical size at a new resolution.</summary>
+    public static void Resample(Image image, double resolutionX, double resolutionY)
+    {
+        const double defaultResolution = 72.0;
+        if (!(resolutionX > 0.0) || !(resolutionY > 0.0)) throw new MagickException("negative or zero image size");
+        ImageAttributes a = image.Attributes;
+        double width = resolutionX * image.Width / (a.ResolutionX == 0.0 ? defaultResolution : a.ResolutionX) + 0.5;
+        double height = resolutionY * image.Height / (a.ResolutionY == 0.0 ? defaultResolution : a.ResolutionY) + 0.5;
+        if (!(width < int.MaxValue) || !(height < int.MaxValue)) throw new MagickException("width or height exceeds limit");
+        Apply(image, (int)width, (int)height, a.Filter);
+        image.Attributes.ResolutionX = resolutionX;
+        image.Attributes.ResolutionY = resolutionY;
+    }
+
+    /// <summary>ThumbnailImage(): a cheap multi-step reduction that also drops metadata.</summary>
+    public static void Thumbnail(Image image, int width, int height)
+    {
+        if (width <= 0 || height <= 0) throw new MagickException("negative or zero image size");
+        int columns = image.Width, rows = image.Height;
+        if (width != columns || height != rows)
+        {
+            int fx = (int)(columns * Quantum.SafeReciprocal(width)), fy = (int)(rows * Quantum.SafeReciprocal(height));
+            FilterType filter = image.Attributes.Filter;
+            if (fx > 4 && fy > 4) Sample(image, 4 * width, 4 * height);
+            if (fx > 2 && fy > 2) Apply(image, 2 * width, 2 * height, FilterType.Box);
+            Apply(image, width, height, filter == FilterType.Undefined ? FilterType.LanczosSharp : filter);
+        }
+        ImageAttributes a = image.Attributes;
+        a.Page = default;
+        a.Depth = 8;
+        a.Interlace = Interlace.None;
+        foreach (string name in a.Profiles.Keys.Where(k => k is not ("icc" or "icm")).ToList()) a.Profiles.Remove(name);
+        a.Properties.Remove("comment");
+        a.Properties["Thumb::Image::Width"] = columns.ToString();
+        a.Properties["Thumb::Image::Height"] = rows.ToString();
+    }
+
+    /// <summary>ScaleImage(): averages the source area each output pixel covers.</summary>
+    public static void Scale(Image image, int width, int height)
+    {
+        if (width <= 0 || height <= 0) throw new MagickException("negative or zero image size");
+        if (width == image.Width && height == image.Height) return;
+        Image result = Transform.NewCanvas(image, width, height);
+        using Contributions columns = new(image.Width, width, horizontal: true), rows = new(image.Height, height, horizontal: false);
+        if (image.HasAlpha) ScaleAlpha(image, result, columns, rows);
+        else VerticalFirst(image, result, columns, rows, null);
+        Transform.Adopt(image, result);
+        MakeDirect(image);
+    }
+
+    private static void ScaleAlpha(Image image, Image result, Contributions columns, Contributions rows)
+    {
+        bool[] blend = new bool[image.Channels];
+        image.GetUpdateFlags(blend);
+        blend[^1] = false;
+        int samples = image.Stride;
+        long cost = (long)samples * Math.Min(rows.Taps, 64) + (long)result.Stride * Math.Min(columns.Taps, 64);
+        RowParallel.ForRange(result.Height, cost, (from, to) =>
+        {
+            double[] scratch = ArrayPool<double>.Shared.Rent(samples);
+            try
+            {
+                for (int y = from; y < to; y++)
+                {
+                    FilterKernels.RowsPremultiplied(image.Pixels[(rows.Starts[y] * samples)..], samples, rows.PreciseWeightsAt(y),
+                        scratch.AsSpan(0, samples), blend);
+                    FilterKernels.ColumnsPremultiplied(scratch, result.MutableRow(y), blend, columns);
+                }
+            }
+            finally { ArrayPool<double>.Shared.Return(scratch); }
+        });
+    }
+
+    /// <summary>SampleImage(): picks one source pixel per output pixel.</summary>
+    public static void Sample(Image image, int width, int height)
+    {
+        if (width <= 0 || height <= 0) throw new MagickException("negative or zero image size");
+        if (width == image.Width && height == image.Height) return;
+        double offsetX = 0.5 - Quantum.Epsilon, offsetY = offsetX;
+        if (image.Attributes.Artifacts.TryGetValue("sample:offset", out string? text))
+        {
+            GeometryFlags flags = Geometry.Parse(text, out GeometryInfo g);
+            if ((flags & GeometryFlags.Rho) != 0)
+            {
+                offsetX = offsetY = g.Rho / 100.0 - Quantum.Epsilon;
+                if ((flags & GeometryFlags.Sigma) != 0) offsetY = g.Sigma / 100.0 - Quantum.Epsilon;
+            }
+        }
+        Image result = Transform.NewCanvas(image, width, height);
+        int[] offsets = ArrayPool<int>.Shared.Rent(width);
+        try
+        {
+            for (int x = 0; x < width; x++)
+                offsets[x] = Math.Clamp((int)((x + offsetX) * image.Width / width), 0, image.Width - 1) * image.Channels;
+            PixelLayout.Dispatch(image.Channels, new SampleAction(image, result, offsets, offsetY));
+        }
+        finally { ArrayPool<int>.Shared.Return(offsets); }
+        Transform.Adopt(image, result);
+    }
+
+    private readonly struct SampleAction(Image source, Image result, int[] offsets, double offsetY) : IPixelLayoutAction
+    {
+        public void Run<TLayout>() where TLayout : struct, IPixelLayout
+        {
+            Image s = source, d = result;
+            int[] columns = offsets;
+            double shift = offsetY;
+            RowParallel.ForRange(d.Height, d.Stride, (from, to) =>
+            {
+                int previous = -1, n = TLayout.Channels;
+                for (int y = from; y < to; y++)
+                {
+                    int row = Math.Clamp((int)((y + shift) * s.Height / d.Height), 0, s.Height - 1);
+                    Span<float> q = d.MutableRow(y);
+                    if (row == previous) { d.Row(y - 1).CopyTo(q); continue; }
+                    previous = row;
+                    ReadOnlySpan<float> p = s.Row(row);
+                    foreach (int o in columns.AsSpan(0, d.Width))
+                    {
+                        TLayout.Copy(p[o..], q);
+                        q = q[n..];
+                    }
+                }
+            });
+        }
+    }
+}
