@@ -291,3 +291,6 @@ write | bench-ps-none | photo:61x43:rgb | PS -compress None | bytes bench
 write | bench-ps2-rle | photo:61x43:rgb | PS2 -compress RLE | bytes bench
 write | bench-ps3-zip | photo:61x43:rgb | PS3 -compress Zip | tol=0 bench
 write | bench-epsi-none | photo:61x43:rgb | EPSI -compress None | bytes bench
+
+# Still to come, once a JPEG 2000 encoder is registered (until then -compress JPEG2000 warns and stores the pixels raw):
+# write | pdf-jpeg2000-rgb | photo:61x43:rgb | PDF -compress JPEG2000 | lossy=1.3     and gray, bilevel, cmyk, rgba, graya

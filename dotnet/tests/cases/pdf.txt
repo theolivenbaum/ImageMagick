@@ -1,6 +1,7 @@
 # PDF, PostScript and EPS, read. The original lets Ghostscript draw the pages, we let X-Ray: sizes, pages, colour spaces and
 # frames must agree exactly, pixels cannot. The limits (rmse, of 65535) are the measured difference plus a tenth; every picture was
-# compared by eye. The documents are made by tests/data/documents/make-documents.py.
+# compared by eye. The documents are made by tests/data/documents/make-documents.py (soft-mask.pdf by the original, from a
+# gradient); those in x-ray/ show defects of X-Ray and are not used by cases.
 
 # Fills, transparency, images and form XObjects: colours differ by one or two of 255 (rounding of colours to 8 bits), and
 # pixels that an edge crosses by the two coverage computations.
@@ -100,3 +101,13 @@ file | bench-eps | logo/logo.eps | -density 200 {file} | tol=65535 rmse=20000 be
 file | bench-ps | dotnet/tests/data/documents/pages.ps | -density 150 {file} | tol=65535 rmse=9000 bench
 read | bench-image-pdf | photo:61x43:rgb | PDF | tol=0 bench
 read | bench-image-ps | photo:61x43:rgb | PS | tol=0 bench
+
+# Geometry, properties, names and scenes as text
+cli | text-pdf | - | {repo}/dotnet/tests/data/documents/pages.pdf -format '%m %e %wx%h %g %x %y %z %[colorspace] %[channels] %s %n %[pdf:Version] %[pdf:HiResBoundingBox] %[ps:HiResBoundingBox] %[ps:Level] %[ps:SpotColor-0]\n' info:
+cli | text-pdf-page | - | -density 100x50 {repo}/dotnet/tests/data/documents/pages.pdf[2] -format '%m %e %wx%h %g %x %y %z %[colorspace] %[channels] %s %n %[pdf:Version] %[pdf:HiResBoundingBox] %[ps:HiResBoundingBox] %[ps:Level] %[ps:SpotColor-0]\n' info:
+cli | text-pdf-cmyk | - | {repo}/dotnet/tests/data/documents/cmyk.pdf -format '%m %e %wx%h %g %x %y %z %[colorspace] %[channels] %s %n %[pdf:Version] %[pdf:HiResBoundingBox] %[ps:HiResBoundingBox] %[ps:Level] %[ps:SpotColor-0]\n' info:
+cli | text-pdf-crop | - | -define pdf:use-cropbox=true {repo}/dotnet/tests/data/documents/boxes.pdf -format '%m %e %wx%h %g %x %y %z %[colorspace] %[channels] %s %n %[pdf:Version] %[pdf:HiResBoundingBox] %[ps:HiResBoundingBox] %[ps:Level] %[ps:SpotColor-0]\n' info:
+cli | text-eps | - | {repo}/dotnet/tests/data/documents/drawing.eps -format '%m %e %wx%h %g %x %y %z %[colorspace] %[channels] %s %n %[pdf:Version] %[pdf:HiResBoundingBox] %[ps:HiResBoundingBox] %[ps:Level] %[ps:SpotColor-0]\n' info:
+cli | text-ps | - | {repo}/dotnet/tests/data/documents/sizes.ps -format '%m %e %wx%h %g %x %y %z %[colorspace] %[channels] %s %n %[pdf:Version] %[pdf:HiResBoundingBox] %[ps:HiResBoundingBox] %[ps:Level] %[ps:SpotColor-0]\n' info:
+cli | text-process-colors | - | {repo}/dotnet/tests/data/documents/process-colors.eps -format '%m %e %wx%h %g %x %y %z %[colorspace] %[channels] %s %n %[pdf:Version] %[pdf:HiResBoundingBox] %[ps:HiResBoundingBox] %[ps:Level] %[ps:SpotColor-0]\n' info:
+cli | text-ai | - | AI:{repo}/dotnet/tests/data/documents/pages.pdf -format '%m %e %wx%h %g %x %y %z %[colorspace] %[channels] %s %n %[pdf:Version] %[pdf:HiResBoundingBox] %[ps:HiResBoundingBox] %[ps:Level] %[ps:SpotColor-0]\n' info:
