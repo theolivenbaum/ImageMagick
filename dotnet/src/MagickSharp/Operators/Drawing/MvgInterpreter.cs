@@ -172,7 +172,7 @@ internal sealed class MvgInterpreter
             case "decorate": c.Decorate = Option<TextDecoration>(r.Next()); break;
             case "density": c.Density = r.Next(); break;
             case "direction": c.Direction = Option<TextDirection>(r.Next()); break;
-            case "encoding" or "font-family": r.Next(); break;
+            case "encoding": r.Next(); break;
             case "fill":
             {
                 string t = r.Next();
@@ -229,7 +229,10 @@ internal sealed class MvgInterpreter
                 break;
             }
             case "font-size": c.PointSize = r.Number(); break;
-            case "font-stretch" or "font-style" or "font-weight": r.Next(); break;
+            case "font-family": c.Family = r.Next(); break;
+            case "font-stretch": c.Stretch = Option<FontStretch>(r.Next()); break;
+            case "font-style": c.Style = Option<FontStyle>(r.Next()); break;
+            case "font-weight": c.Weight = TypeCatalog.Weight(r.Next()); break;
             case "gravity": c.Gravity = GravityOption(r.Next()); break;
             case "interline-spacing": c.InterlineSpacing = r.Number(); break;
             case "interword-spacing" or "word-spacing": c.InterwordSpacing = r.Number(); break;

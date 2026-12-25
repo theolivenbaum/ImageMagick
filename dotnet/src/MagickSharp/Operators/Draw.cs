@@ -32,6 +32,8 @@ internal static partial class BuiltinOperators
         {
             Gravity = s.Gravity ?? Gravity.Undefined,
             Font = s.Option("font"),
+            Family = s.Option("family"),
+            Weight = TypeCatalog.Weight(s.Option("weight") ?? ""),
             Density = s.Density,
             StrokeAntialias = s.Option("antialias") != "false",
             TextAntialias = s.Option("antialias") != "false",
@@ -45,6 +47,8 @@ internal static partial class BuiltinOperators
         info.Kerning = Number("kerning", 0.0);
         info.InterlineSpacing = Number("interline-spacing", 0.0);
         info.InterwordSpacing = Number("interword-spacing", 0.0);
+        if (s.Option("style") is { } style) info.Style = OptionParser.Enum<FontStyle>(style);
+        if (s.Option("stretch") is { } stretch) info.Stretch = OptionParser.Enum<FontStretch>(stretch);
         if (s.Option("direction") is { } direction) info.Direction = OptionParser.Enum<TextDirection>(direction);
         if (s.Option("affine") is { } affine) info.Affine = ParseAffine(affine);
         info.StrokePattern = ImagePainter.LoadPattern(s, "stroke-pattern");

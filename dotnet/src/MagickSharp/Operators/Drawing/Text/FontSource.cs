@@ -18,13 +18,29 @@ internal sealed class FontSource
     public readonly FontFace Face;
     public readonly int UnitsPerEm, Ascender, Descender, Height, MaxAdvance, UnderlinePosition, UnderlineThickness;
 
+    /// <summary>Glyphs that are drawn as two others. Only Type 1 fonts have them here.</summary>
+    public readonly Dictionary<int, (int Letter, int Accent)>? Composites;
+
     /// <summary>Point flags of TrueType outlines; null for other formats.</summary>
     public readonly GlyphFlags? Flags;
+
+    /// <summary>Unhinted TrueType outlines; null for other formats.</summary>
+    public readonly GlyphPoints? Points;
 
     public bool HasKerning => _kerning is not null;
 
     private FontSource(byte[] data, int index)
     {
+        if (Type1Font.Matches(data))
+        {
+            Type1Font type1 = Type1Font.Parse(data);
+            if (!FontFace.TryLoad(Type1Converter.ToOpenType(type1, out MaxAdvance, out Composites), 0, out FontFace? converted)) throw new MagickException("unable to read font");
+            Face = converted;
+            (UnitsPerEm, Ascender, Descender) = (type1.UnitsPerEm, type1.Top, type1.Bottom);
+            Height = Math.Max(UnitsPerEm * 12 / 10, Ascender - Descender);
+            (UnderlinePosition, UnderlineThickness) = (type1.UnderlinePosition, type1.UnderlineThickness);
+            return;
+        }
         // Light mode uses the automatic hinter even when a TrueType font has instructions. The hinting library prefers
         // instructions, so those are hidden from it.
         HideInstructions(data, index);
@@ -49,17 +65,25 @@ internal sealed class FontSource
             UnderlinePosition = (short)(Short(post, 8) - UnderlineThickness / 2);
         }
         if (Range(data, index, "glyf"u8) is { } glyf && Range(data, index, "loca"u8) is { } loca)
+        {
             Flags = new GlyphFlags(data.AsMemory(glyf), data.AsMemory(loca), Short(head, 50) != 0);
+            if (Range(data, index, "hmtx"u8) is { } hmtx)
+                Points = new GlyphPoints(data.AsMemory(glyf), data.AsMemory(loca), data.AsMemory(hmtx), (ushort)Short(hhea, 34), Short(head, 50) != 0);
+        }
         _kerning = ReadKerning(Table(data, index, "kern"u8));
     }
 
-    /// <summary>Opens a font file, or the one used last with that path. A trailing [n] selects a face of a collection.</summary>
-    public static FontSource Open(string path)
+    /// <summary>Splits "file[n]", which selects a face of a collection. Without <paramref name="always"/> a file of the full name wins.</summary>
+    public static (string Path, int Index) SplitIndex(string path, bool always)
     {
-        int index = 0;
         int bracket = path.LastIndexOf('[');
-        if (bracket > 0 && path.EndsWith(']') && int.TryParse(path.AsSpan(bracket + 1, path.Length - bracket - 2), out int face))
-            (path, index) = (path[..bracket], face);
+        return (always || !File.Exists(path)) && bracket > 0 && path.EndsWith(']') && int.TryParse(path.AsSpan(bracket + 1, path.Length - bracket - 2), out int face)
+            ? (path[..bracket], face) : (path, 0);
+    }
+
+    /// <summary>Opens a font file, or one used recently.</summary>
+    public static FontSource Open(string path, int index)
+    {
         FileInfo info = new(path);
         if (!info.Exists) throw new MagickException($"unable to read font `{path}'");
         lock (CacheLock)

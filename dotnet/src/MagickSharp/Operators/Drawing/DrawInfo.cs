@@ -92,7 +92,7 @@ internal sealed class DrawInfo
     public static readonly PixelColor TransparentWhite = new(Quantum.Range, Quantum.Range, Quantum.Range, 0);
     public static readonly PixelColor TransparentBlack = new(0, 0, 0, 0);
 
-    public string? Id, Primitive, Text, Geometry, Font, Density, ClipMask;
+    public string? Id, Primitive, Text, Geometry, Font, Family, Density, ClipMask;
     public Compliance Compliance;
     public Affine Affine = Affine.Identity;
     public Gravity Gravity;
@@ -103,6 +103,14 @@ internal sealed class DrawInfo
 
     /// <summary>False when the image has the property type:hinting=off.</summary>
     public bool Hinting = true;
+    public FontStyle Style;
+    public FontStretch Stretch;
+
+    /// <summary>100 to 900, or 0 for normal.</summary>
+    public int Weight;
+
+    /// <summary>The font found for the settings above, with those it was found for.</summary>
+    public SelectedFont? Type;
     public double StrokeWidth = 1.0;
     public bool StrokeAntialias = true, TextAntialias = true;
     public FillRule FillRule = FillRule.EvenOdd;
@@ -128,6 +136,8 @@ internal sealed class DrawInfo
 
     public DrawInfo Clone() => (DrawInfo)MemberwiseClone();
 }
+
+internal sealed record SelectedFont(string? Font, string? Family, FontStyle Style, FontStretch Stretch, int Weight, string File, int Index);
 
 internal sealed class ExpansionBudget
 {

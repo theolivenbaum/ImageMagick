@@ -150,9 +150,12 @@ internal static class AnnotatePainter
     /// <summary>FT_Request_Size(): point size and resolution to 26.6 pixels.</summary>
     private static FontSize OpenSize(DrawInfo info, out FontSource font)
     {
-        string path = info.Font ?? throw new NotSupportedException("a default font is not supported yet: give a file with -font");
-        if (path.StartsWith('@')) path = path[1..];
-        font = FontSource.Open(path);
+        if (info.Type is not { } type || type.Font != info.Font || type.Family != info.Family || type.Style != info.Style || type.Stretch != info.Stretch || type.Weight != info.Weight)
+        {
+            (string file, int index) = TypeCatalog.Select(info);
+            info.Type = type = new(info.Font, info.Family, info.Style, info.Stretch, info.Weight, file, index);
+        }
+        font = FontSource.Open(type.File, type.Index);
         (double x, double y) = (72.0, 72.0);
         if (info.Density is not null)
         {
@@ -255,8 +258,6 @@ internal static class AnnotatePainter
 
     private static void Paint(DrawSurface surface, DrawInfo info, Glyph glyph, PointD offset, int dx, int dy, int xx, int xy, int yx, int yy)
     {
-        // Pixel (0, 0) of the glyph's grid lands here; whole columns and rows follow.
-        int column = PrimitivePainter.Round(offset.X), row = PrimitivePainter.Round(offset.Y);
         Image image = surface.Image;
         (int X, int Y)[] rented = System.Buffers.ArrayPool<(int, int)>.Shared.Rent(glyph.Points.Length);
         Span<(int X, int Y)> points = rented.AsSpan(0, glyph.Points.Length);
@@ -270,6 +271,12 @@ internal static class AnnotatePainter
             (int a, int b) = glyph.Middles[i];
             if (a >= 0) points[i] = ((points[a].X + points[b].X) >> 1, (points[a].Y + points[b].Y) >> 1);
         }
+        int left = int.MaxValue, high = int.MinValue;
+        foreach ((int x, int y) in points) (left, high) = (Math.Min(left, x), Math.Max(high, y));
+        // Rounding happens at the bitmap's corner and in each row, which matters when the offset ends in .5 but for the last bit.
+        left >>= 6;
+        high = (high + 63) >> 6;
+        int column = PrimitivePainter.Round(offset.X + left) - left, row = PrimitivePainter.Round(offset.Y - high) + high;
         GlyphRasterizer raster = s_rasterizer ??= new GlyphRasterizer();
         // Row r of the image shows grid row (row - 1 - r).
         bool visible = raster.Render(glyph.Verbs, points, glyph.Overlap, -column, row - image.Height, image.Width - column, row);
@@ -284,7 +291,8 @@ internal static class AnnotatePainter
         float[]? old = surface.Masked ? new float[raster.Width * channels] : null;
         for (int y = 0; y < raster.Height; y++)
         {
-            int target = row - 1 - (raster.Bottom + y), first = column + raster.Left;
+            int target = PrimitivePainter.Round(offset.Y - high + (high - 1 - raster.Bottom - y)), first = column + raster.Left;
+            if ((uint)target >= (uint)image.Height) continue;
             ReadOnlySpan<byte> coverage = raster.Row(y);
             Span<float> pixels = image.MutableRow(target).Slice(first * channels, coverage.Length * channels);
             if (old is not null) pixels.CopyTo(old);

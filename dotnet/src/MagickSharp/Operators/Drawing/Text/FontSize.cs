@@ -93,6 +93,15 @@ internal sealed class FontSize
         GlyphId id = new((ushort)index);
         int advance = FixedPoint.Multiply(_font.Face.GetAdvanceWidth(id), _xScale);
         if (Hinted) advance = FixedPoint.Round(advance);
+        if (_font.Composites is { } composites && composites.TryGetValue(index, out (int Letter, int Accent) parts))
+        {
+            Glyph a = Create(parts.Letter), b = Create(parts.Accent);
+            Glyph both = new() { Verbs = [.. a.Verbs, .. b.Verbs], Points = [.. a.Points, .. b.Points], Advance = advance };
+            both.Middles = new (int, int)[both.Points.Length];
+            both.Middles.AsSpan().Fill((-1, -1));
+            if (!both.IsEmpty) Measure(both);
+            return both;
+        }
         GlyphBuilder builder = new();
         if (Hinted && GlyphHinter.Supports(_font.Face))
         {
@@ -106,11 +115,17 @@ internal sealed class FontSize
         }
         bool overlap = false;
         List<bool[]>? flags = _font.Flags?.Contours(index, out overlap);
+        if (builder.Fixed && _font.Points?.Scale(index, _xScale, _yScale) is { } scaled)
+        {
+            Glyph exact = new() { Verbs = [.. scaled.Verbs], Points = [.. scaled.Points], Advance = advance, Overlap = overlap };
+            if (exact.IsEmpty) return exact;
+            FindMiddles(exact, flags);
+            Measure(exact);
+            return exact;
+        }
         Glyph glyph = builder.Finish(advance, overlap);
         if (glyph.IsEmpty) return glyph;
         FindMiddles(glyph, flags);
-        // Known gap: FreeType rounds the parts of a composite glyph (é) before it places them; here the sum is rounded, so
-        // unhinted accents can be 1/64 pixel off.
         if (builder.Fixed) Scale(glyph, glyph, scaleY: true);
         else if (Width != HeightPerEm)
         {
