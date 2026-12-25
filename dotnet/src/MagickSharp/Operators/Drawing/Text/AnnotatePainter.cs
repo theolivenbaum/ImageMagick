@@ -9,6 +9,7 @@ namespace MagickSharp.Operators.Drawing;
 internal struct TextMetrics
 {
     public double Ascent, Descent, Width, Height, MaxAdvance, UnderlinePosition, UnderlineThickness;
+    public int XPixelsPerEm, YPixelsPerEm;
     public Bounds Bounds;
     public PointD Origin;
 }
@@ -124,6 +125,10 @@ internal static class AnnotatePainter
         Affine a = info.Affine;
         double w = size.Width, h = size.Height, rise = m.Ascent + m.Descent, last = (lines - 1.0) * height;
         PointD o = new(tx + i * a.Ry * height, ty + i * a.Sy * height);
+        PointD start = new(o.X, o.Y);
+        // An area of no size turns the offset around.
+        if (size.Width == 0) tx = -tx;
+        if (size.Height == 0) ty = -ty;
         double top = ty + (m.Bounds.Y2 - m.Ascent) + i * a.Sy * height + a.Sy * m.Ascent;
         double middle = ty + h / 2.0 + i * a.Sy * height;
         double bottom = -ty + h + i * a.Sy * height;
@@ -150,7 +155,6 @@ internal static class AnnotatePainter
                 o = new(right - a.Sx * m.Width - a.Ry * last - 1.0, bottom - a.Rx * m.Width - a.Sy * last + m.Descent);
                 break;
         }
-        PointD start = new(tx + i * a.Ry * height, ty + i * a.Sy * height);
         return info.Align switch
         {
             TextAlign.Left => start,
@@ -197,7 +201,7 @@ internal static class AnnotatePainter
         m = new TextMetrics
         {
             Ascent = size.Ascender / 64.0, Descent = size.Descender / 64.0, Height = size.Height / 64.0,
-            MaxAdvance = Math.Max(size.MaxAdvance / 64.0, 0),
+            MaxAdvance = Math.Max(size.MaxAdvance / 64.0, 0), XPixelsPerEm = size.XPixelsPerEm, YPixelsPerEm = size.YPixelsPerEm,
             UnderlinePosition = font.UnderlinePosition * perUnit, UnderlineThickness = font.UnderlineThickness * perUnit,
         };
         if (size.Ascender == 0)

@@ -8,7 +8,7 @@ namespace MagickSharp;
 /// Executes `magick`-style option lists: settings, operators, parentheses and image reads, strictly left to right as
 /// ImageMagick 7 does.
 /// </summary>
-public sealed class CommandLine
+public sealed partial class CommandLine
 {
     private readonly PipelineContext _context = new();
     private readonly Stack<List<Image>> _stack = new();
@@ -17,6 +17,8 @@ public sealed class CommandLine
     /// <summary>Operators here that are also settings, so that they may come before any image.</summary>
     private static readonly HashSet<string> WorksWithoutImages = new(StringComparer.OrdinalIgnoreCase) { "colorspace", "depth", "monochrome", "type" };
     private string _name = "magick";
+    /// <summary>The program being run.</summary>
+    internal string Name => _name;
     /// <summary>Number of the option being processed, from 1.</summary>
     private int _position;
 
@@ -54,13 +56,31 @@ public sealed class CommandLine
         {
             if (arguments.Length > 0 && Programs.TryGetValue(arguments[0], out Tool? tool))
             {
-                c._name = arguments[0];
-                return tool(c, arguments[1..]);
+                c._name = arguments[0].ToLowerInvariant();
+                return c.Greet(arguments[1..]) ?? tool(c, arguments[1..]);
+            }
+            if (arguments.Length < 2) return c.Start(arguments);
+            if (arguments.Length == 2 && arguments[0].Equals("-list", StringComparison.OrdinalIgnoreCase))
+            {
+                string name2 = arguments[1];
+                c.List(name2, what => $"{what} '-list' '{name2}' Initializing");
+                return 0;
             }
             c.Execute(arguments);
             return 0;
         }
         catch (StopException) { return c._failure; }
+        catch (DoneException)
+        {
+            c.Report(stop: false, last: true);
+            return 0;
+        }
+        catch (FatalException e)
+        {
+            c.Report(stop: false, last: true);
+            c.Say(e.Message);
+            return 16;
+        }
         catch (Exception e) when (e is MagickException or IOException or UnauthorizedAccessException)
         {
             c.Report(stop: false, last: true);
@@ -70,14 +90,71 @@ public sealed class CommandLine
         finally { foreach (Image i in c._context.Images) i.Dispose(); }
     }
 
-    /// <summary>-list NAME, for now only of fonts.</summary>
-    private int List(ReadOnlySpan<string> arguments)
+    /// <summary>-list NAME</summary>
+    internal void List(string name, Func<string, string> wrong)
     {
-        if (arguments.Length == 0) throw new MagickException("option requires an argument '-list'");
-        if (!arguments[0].Equals("font", StringComparison.OrdinalIgnoreCase)) throw new MagickException($"-list {arguments[0]} is not supported");
-        Print(TypeCatalog.List());
+        if (Listings.FindList(name) is not { } known) throw new MagickException(wrong("unrecognized list type"));
+        Print(Listings.List(known));
         Report();
-        return 0;
+    }
+
+    /// <summary>Ends a program early, successfully.</summary>
+    internal sealed class DoneException() : MagickException("done");
+
+    /// <summary>Options that any of the older programs answers wherever it meets them. Returns false for others.</summary>
+    internal bool Answer(string option, string? value)
+    {
+        switch (option[1..].ToLowerInvariant())
+        {
+            case "help":
+                Print(Listings.Usage(_name));
+                throw new DoneException();
+            case "version":
+                Print(Listings.Version);
+                return true;
+            case "list" when option[0] == '-' && value is not null:
+                List(value, what => $"{what} `{value}'");
+                throw new DoneException();
+            default: return false;
+        }
+    }
+
+    /// <summary>What a program does before it looks at its arguments one by one. Returns the exit code, or null to go on.</summary>
+    private int? Greet(ReadOnlySpan<string> arguments)
+    {
+        if (_name == "convert") WriteMessage("WARNING: The convert command is deprecated in IMv7, use \"magick\" instead of \"convert\" or \"magick convert\"\n");
+        (int least, bool dashes) = _name switch
+        {
+            "compare" or "convert" or "montage" or "stream" => (2, true),
+            "composite" => (3, true),
+            "conjure" or "identify" or "mogrify" => (1, false),
+            _ => (0, false),
+        };
+        if (arguments.Length == 1)
+            switch (arguments[0].ToLowerInvariant())
+            {
+                case "-help": case "--help" when dashes:
+                    Print(Listings.Usage(_name));
+                    return 0;
+                case "-version": case "--version" when _name != "conjure":
+                    Print(Listings.Version);
+                    return 0;
+            }
+        if (arguments.Length >= least) return null;
+        if (arguments.Length == 2 && arguments[0].Equals("-list", StringComparison.OrdinalIgnoreCase) && _name != "stream") return null;
+        Say("missing required argument ");
+        Print(Listings.Usage(_name));
+        return _name == "compare" ? 2 : 1;
+    }
+
+    /// <summary>The programs that need a display, which is never there.</summary>
+    private int Display(ReadOnlySpan<string> arguments)
+    {
+        string display = Environment.GetEnvironmentVariable("DISPLAY") ?? "";
+        for (int i = 0; i < arguments.Length; i++)
+            if (arguments[i].Equals("-display", StringComparison.OrdinalIgnoreCase) && i + 1 < arguments.Length) display = arguments[++i];
+            else if (arguments[i].Equals("-help", StringComparison.OrdinalIgnoreCase)) Answer("-help", null);
+        throw new MagickException($"unable to open X server `{display}'");
     }
 
     /// <summary>A program of the original that is run as "magick NAME ...". Returns the exit code.</summary>
@@ -86,12 +163,16 @@ public sealed class CommandLine
     private static readonly Dictionary<string, Tool> Programs = new(StringComparer.OrdinalIgnoreCase)
     {
         ["identify"] = static (c, a) => c.Identify(a),
-        ["-list"] = static (c, a) => c.List(a),
         ["convert"] = static (c, a) => c.Older(a, Tools.Convert),
         ["mogrify"] = static (c, a) => c.Older(a, Tools.Mogrify),
         ["composite"] = static (c, a) => c.Older(a, Tools.Composite),
         ["compare"] = static (c, a) => c.Older(a, Tools.Compare, failure: 2),
         ["montage"] = static (c, a) => c.Montage(a),
+        ["conjure"] = static (c, a) => c.Conjure(a),
+        ["stream"] = static (c, a) => c.Older(a, StreamCommand.Run),
+        ["animate"] = static (c, a) => c.Display(a),
+        ["display"] = static (c, a) => c.Display(a),
+        ["import"] = static (c, a) => c.Display(a),
     };
 
     private int Older(ReadOnlySpan<string> arguments, Tool tool, int failure = 1)
@@ -102,6 +183,9 @@ public sealed class CommandLine
 
     /// <summary>Running one of the programs that know nothing of replaced or removed options.</summary>
     private bool _older;
+
+    /// <summary>A line that behaves as within the older programs.</summary>
+    internal static CommandLine Older(string name) => new() { _older = true, _name = name };
     /// <summary>The exit code after an error.</summary>
     private int _failure = 1;
 
@@ -124,7 +208,7 @@ public sealed class CommandLine
             : SettingParser.IsKnown(option) || OperatorTable.Default.TryGet("-" + option[1..], out _) ? SettingParser.CountArguments(option)
             : option.ToLowerInvariant() is "-monitor" or "-noop" or "-synchronize" or "-taint" or "-help" ? 0
             : option.ToLowerInvariant() is "-concurrent" or "-path" or "-blend" or "-displace" or "-dissolve" or "-watermark" or "-stegano" or "-stereo"
-                or "-dissimilarity-threshold" or "-similarity-threshold" ? 1
+                or "-dissimilarity-threshold" or "-similarity-threshold" or "-storage-type" or "-map" ? 1
             : option.ToLowerInvariant() is "+path" or "+blend" or "+displace" or "+dissolve" or "+watermark" or "+stegano" or "+stereo"
                 or "+dissimilarity-threshold" or "+similarity-threshold" or "-subimage-search" or "+subimage-search" ? 0 : -1;
     }
@@ -148,17 +232,30 @@ public sealed class CommandLine
 
     private int Montage(ReadOnlySpan<string> arguments)
     {
-        if (arguments.Length < 2) throw new MagickException("missing an image filename ");
-        List<Image> pages = MontageCommand.Run(arguments[..^1], _context.Settings);
+        List<Image> pages = MontageCommand.Run(arguments[..^1], _context.Settings, this, arguments[^1]);
         try { ImageFile.WriteFile(pages, arguments[^1], _context.Settings); }
         finally { foreach (Image page in pages) page.Dispose(); }
         Report();
         return 0;
     }
 
+    /// <summary>The "magick" program with nothing to do but, at most, to describe itself.</summary>
+    private int Start(ReadOnlySpan<string> arguments)
+    {
+        string option = arguments.Length > 0 ? arguments[0] : "";
+        switch (option.ToLowerInvariant())
+        {
+            case "-version" or "--version": Print(Listings.Version); return 0;
+            case "-usage": Print(Listings.Usage("usage")); return 0;
+            case "-help" or "--help": Print(Listings.Usage("magick")); return 0;
+        }
+        Say($"invalid argument for option {option}");
+        Print(Listings.Usage("magick"));
+        return 1;
+    }
+
     private void Execute(ReadOnlySpan<string> arguments)
     {
-        if (arguments.Length < 2) throw new MagickException($"invalid argument for option {(arguments.Length > 0 ? arguments[^1] : "")}");
         string target = arguments[^1];
         Run(arguments[..^1]);
         _position = arguments.Length;
@@ -202,6 +299,8 @@ public sealed class CommandLine
             string t = arguments[i++];
             if (IsOption(t))
             {
+                if (t[1..].Equals("help", StringComparison.OrdinalIgnoreCase) || t.Equals("-list", StringComparison.OrdinalIgnoreCase) && i < arguments.Length)
+                    Answer(t, i < arguments.Length ? arguments[i] : null);
                 if (t is "-ping") ping = true;
                 else if (Operates(t) || t[1..].ToLowerInvariant() is "verbose" or "ping" or "format" or "channel" or "depth" or "moments" or "unique" or "features") ping = false;
                 // Here these belong to the images, which keep whatever follows as the value.
@@ -217,6 +316,7 @@ public sealed class CommandLine
                 int count = OperatorTable.Default.TryGet(t, out OperatorTable.Entry entry) ? entry.ArgumentCount : SettingParser.CountArguments(t);
                 if (count >= 0 && !IdentifyOptions.Contains(t[1..])) throw new MagickException($"unrecognized option `{t}'");
                 if (count > arguments.Length - i) throw new MagickException($"missing required argument `{t}'");
+                OptionNames.Check("identify", t, count > 0 ? arguments[i] : null);
                 if (Operates(t))
                 {
                     operators.Add(t);
@@ -404,14 +504,33 @@ public sealed class CommandLine
                 foreach (Image image in _context.Images) image.Attributes.SetArtifact("verbose", "true");
             if (_older && Removed.Contains(t)) { i += CountArguments(t); continue; }
             if (Removed.Contains(t)) throw Error($"option deprecated, unable to execute `{t}'");
+            if (!_older && t == "-version")
+            {
+                Print(Listings.Version);
+                continue;
+            }
+            if (!_older && t.Equals("-list", StringComparison.OrdinalIgnoreCase))
+            {
+                string name = i < tokens.Length ? tokens[i++] : throw Missing(t);
+                List(name, what => Error($"{what} '-list' '{name}'").Message);
+                continue;
+            }
             string option = t;
             string[]? given = null;
+            if (i < tokens.Length && OptionNames.CheckNumber(_name, t, tokens[i]) is { } problem)
+            {
+                if (_name != "magick") throw new MagickException(problem);
+                if (t is "-border") _context.Settings.Session.Warn($"invalid geometry `{tokens[i]}'");
+                throw Error(problem);
+            }
             if (Aliases.TryGetValue(t, out string[]? alias)) (t, given) = (alias[0], alias.Length > 1 ? alias[1..] : null);
             if (OperatorTable.Default.TryGet(t, out OperatorTable.Entry entry))
             {
                 if (!_older && Replaced.TryGetValue(option, out string? now)) _context.Settings.Session.Warn(Error($"option has been replaced '{option}', use \"{now}\"").Message);
                 string[] args = given ?? Take(tokens, ref i, entry.ArgumentCount, t);
                 if (_errors is not null && _context.Images.Count == 0 && !WorksWithoutImages.Contains(t[1..])) throw Error($"no images found for operation `{t}'");
+                // The older programs forget the type that an image was read with.
+                if (_older && t == "-type") foreach (Image image in _context.Images) image.Attributes.Type = ImageType.Undefined;
                 if (t is "-distort" or "+distort" or "-function" or "-sparse-color" && args.Any(static a => a.Contains('%')) || t is "-region" && args[0].Contains("%[")) RunInterpreted(entry, t, args);
                 else if (!_older) entry.Run(_context, new OperatorArguments(t, args, _context.Settings));
                 else
@@ -423,7 +542,8 @@ public sealed class CommandLine
                 continue;
             }
             if (ListOperators(t, tokens, ref i)) continue;
-            i += Set(t, tokens[i..]);
+            try { i += Set(t, tokens[i..]); }
+            catch (MagickException e) when (!_older && e.Message.EndsWith('\'') && e.Message.Contains($"'{t}'")) { throw Error(e.Message); }
         }
         if (_stack.Count != 0 && tokens.Length > 0 && _errors is null) throw new MagickException("unbalanced parenthesis");
     }

@@ -1,0 +1,19 @@
+# area denoise: EnhanceImage() (MagickCore/enhance.c) and CycleColormapImage() (MagickCore/colormap.c)
+op | enhance | photo:123x77:rgb | -enhance | bench
+op | enhance-rgba | photo:123x77:rgba | -enhance | bench
+op | enhance-gray | photo:61x37:gray | -enhance | bench
+op | enhance-graya | photo:61x37:graya | -enhance
+op | enhance-cmyk | photo:61x37:cmyk | -enhance
+op | enhance-noise | noise:61x37:rgb | -enhance
+op | enhance-soft-noise | flat:61x37:rgba | -attenuate 0.3 -seed 3 +noise Gaussian -enhance
+op | enhance-hdri | photo:61x37:rgb | -evaluate multiply 3 -evaluate subtract 40% -enhance
+op | enhance-virtual | photo:41x23:rgb | -virtual-pixel mirror -enhance
+op | enhance-channel | photo:41x23:rgb | -channel G -enhance
+op | enhance-small | photo:1x1:rgb | -enhance
+op | enhance-narrow | photo:2x5:rgba | -enhance
+op | cycle | photo:61x37:rgb | -colors 16 -cycle 3 | bench
+op | cycle-back | photo:61x37:rgb | -colors 16 -cycle -5
+op | cycle-direct | photo:61x37:rgb | -cycle 40
+op | cycle-rgba | photo:61x37:rgba | -colors 16 -cycle 1
+op | cycle-gray | photo:61x37:gray | -colors 9 -cycle 2
+op | cycle-large | photo:61x37:rgb | -colors 16 -cycle 100003

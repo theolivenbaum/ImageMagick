@@ -114,6 +114,7 @@ public class CoderRobustnessTests
         yield return Encode("ipl", "IPL", Rgb);
         yield return Encode("fl32", "FL32", Rgba);
         yield return new("inline", "INLINE", "data:image/gif;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQBADs="u8.ToArray(), new());
+        yield return new("msl", "MSL", MslTests.Script, new());
         yield return Encode("viff", "VIFF", Rgba);
         yield return Encode("qoi", "QOI", Rgba);
         yield return Encode("farbfeld", "FARBFELD", Rgba);

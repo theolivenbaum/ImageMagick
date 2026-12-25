@@ -19,6 +19,9 @@ public sealed class MontageSettings
     /// <summary>Background, font, text size and colours.</summary>
     public MagickSettings Drawing { get; set; } = new();
 
+    /// <summary>Whether the "montage" program runs, which reports a texture that cannot be read and goes on.</summary>
+    internal bool Older { get; set; }
+
     /// <summary>-mode concatenate: images side by side without space.</summary>
     public void UseConcatenation()
     {

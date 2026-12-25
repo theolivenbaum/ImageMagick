@@ -112,7 +112,19 @@ public static partial class Validator
         string input = Path.Combine(directory, "in.miff");
         if (c.Input != "-") oracle.Send("write", TestImages.Materialize(c.Input), "MIFF:" + input);
         string ours = Directory.CreateDirectory(Path.Combine(directory, "a")).FullName, theirs = Directory.CreateDirectory(Path.Combine(directory, "b")).FullName;
-        string[] Arguments(string output) => Array.ConvertAll(c.Arguments, a => a.Replace("{in}", input).Replace("{out}", output));
+        string[] Arguments(string output) => Array.ConvertAll(c.Arguments, a => Script(a, output).Replace("{in}", input).Replace("{out}", output));
+
+        // "{script:XML}" is a file with that text, "{edit:XML}" one that reads the input, does that and writes it.
+        string Script(string argument, string output)
+        {
+            bool edit = argument.StartsWith("{edit:", StringComparison.Ordinal);
+            if (!argument.EndsWith('}') || !edit && !argument.StartsWith("{script:", StringComparison.Ordinal)) return argument;
+            string text = argument[(edit ? 6 : 8)..^1];
+            if (edit) text = $"<msl><image><read filename=\"{{in}}\"/>{text}<write filename=\"{{out}}/out.miff\"/></image></msl>";
+            string file = Path.Combine(Directory.CreateDirectory(output + "-script").FullName, "script.msl");
+            File.WriteAllText(file, text.Replace("\\n", "\n").Replace("{in}", input).Replace("{out}", output));
+            return "msl:" + file;
+        }
 
         ProcessStartInfo info = new(Paths.MagickExecutable) { RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true, UseShellExecute = false };
         info.Environment["MAGICK_THREAD_LIMIT"] = "1";
@@ -164,7 +176,7 @@ public static partial class Validator
                 && l.AsSpan(at + 3).IndexOfAnyInRange('a', 'z') == 0 ? l[..at] + "." : l));
 
         // Processing times and file dates differ from run to run.
-        static string Normalize(string text, string folder) => Dates().Replace(Timing().Replace(Version().Replace(text.Replace(folder, "{out}"), "VERSION"), "TIME"), "");
+        static string Normalize(string text, string folder) => About().Replace(Dates().Replace(Timing().Replace(Version().Replace(text.Replace(folder, "{out}"), "VERSION"), "TIME"), ""), "$1:");
     }
 
     private static CaseResult CompareBytes(TestCase c, string ours, string theirs)
@@ -202,6 +214,10 @@ public static partial class Validator
 
     [GeneratedRegex(@"^\s*""?signature""?: .*\n", RegexOptions.Multiline)]
     private static partial Regex Signature();
+
+    /// <summary>What -version says of the program itself, and where tables come from.</summary>
+    [GeneratedRegex(@"^(Version|Features|Delegates \(built-in\)|Compiler|Path):.*$", RegexOptions.Multiline)]
+    private static partial Regex About();
 
     [GeneratedRegex(@"(ImageMagick 7\.|MagickSharp Q16)[^""\n]*")]
     private static partial Regex Version();

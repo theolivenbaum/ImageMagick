@@ -11,7 +11,8 @@ internal static class SettingParser
         "geometry", "bias", "blue-primary", "red-primary", "green-primary", "white-point", "intent", "orient",
         "extract", "format", "label", "caption", "comment", "scene", "treedepth", "quantize", "authenticate", "attenuate",
         "direction", "encoding", "affine", "endian", "title", "texture", "highlight-color", "lowlight-color",
-        "masklight-color", "dissimilarity-threshold", "similarity-threshold", "preview", "limit",
+        "masklight-color", "dissimilarity-threshold", "similarity-threshold", "preview", "limit", "cache", "debug", "display", "duration",
+        "illuminant", "log",
         "precision", "word-break",
     };
 
@@ -36,7 +37,7 @@ internal static class SettingParser
     };
 
     private static readonly HashSet<string> Flags = new(StringComparer.OrdinalIgnoreCase)
-        { "antialias", "adjoin", "taint", "verbose", "quiet", "regard-warnings", "respect-parenthesis", "respect-parentheses", "noop", "synchronize", "ping",
+        { "antialias", "adjoin", "taint", "verbose", "quiet", "regard-warnings", "respect-parenthesis", "respect-parentheses", "noop", "synchronize", "ping", "concurrent", "monitor", "render",
           "black-point-compensation" };
 
     /// <summary>
@@ -63,7 +64,8 @@ internal static class SettingParser
 
     /// <summary>How many arguments an option takes that is not an operator.</summary>
     internal static int CountArguments(string option)
-        => Flags.Contains(option[1..]) || option[0] == '+' && !option.Equals("+define", StringComparison.OrdinalIgnoreCase) ? 0 : 1;
+        => Flags.Contains(option[1..]) || option[0] == '+' && !option.Equals("+define", StringComparison.OrdinalIgnoreCase) ? 0
+            : option.Equals("-limit", StringComparison.OrdinalIgnoreCase) ? 2 : 1;
 
     internal static bool IsKnown(string option)
     {
@@ -82,6 +84,13 @@ internal static class SettingParser
         {
             s.Options.Remove(Argument(rest, option));
             return 1;
+        }
+        if (!plus && name is "limit" or "debug" or "log" or "cache")
+        {
+            // Nothing here has these limits, and there is no log.
+            int count = CountArguments(option);
+            if (rest.Length >= count && name is "limit" or "debug") OptionNames.Check("magick", option, rest[0]);
+            return count;
         }
         string v = plus ? "" : Argument(rest, option);
         // Text escapes see every setting as an option of the same name.
