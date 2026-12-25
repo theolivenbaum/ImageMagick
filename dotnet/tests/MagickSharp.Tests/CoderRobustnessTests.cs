@@ -98,7 +98,8 @@ public class CoderRobustnessTests
         catch (Exception e) { Assert.Fail($"{seed.Name}, {what}: {e}"); }
         allocated = GC.GetTotalAllocatedBytes() - allocated;
         Assert.True(Stopwatch.GetElapsedTime(time).TotalSeconds < 10, $"{seed.Name}, {what}: took {Stopwatch.GetElapsedTime(time)}");
-        Assert.True(allocated < 256L << 20, $"{seed.Name}, {what}: allocated {allocated >> 20} MB for {data.Length} bytes");
+        // The checked pools never use an array again, so the total says nothing then.
+        Assert.True(PoolCheck.Enabled || allocated < 256L << 20, $"{seed.Name}, {what}: allocated {allocated >> 20} MB for {data.Length} bytes");
     }
 
     [Theory, MemberData(nameof(Names))]
