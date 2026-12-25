@@ -102,3 +102,7 @@ op | sbix-size | photo:123x77:rgb | -font {repo}/dotnet/tests/data/fonts/sbix-no
 op | cbdt-19-2 | photo:123x77:rgb | -font {repo}/dotnet/tests/data/fonts/cbdt-format19-index2.ttf -pointsize 10 -annotate +5+30 'abc' | tol=0
 op | cbdt-19-5 | photo:123x77:rgb | -font {repo}/dotnet/tests/data/fonts/cbdt-format19-index5.ttf -pointsize 10 -annotate +5+30 'abc' | tol=0
 op | colr | photo:123x77:rgb | -font {repo}/dotnet/tests/data/fonts/chromacheck-colr.ttf -pointsize 40 -annotate +5+50 'x' | tol=0
+
+# The rule of a decoration takes a colour that was rounded to 8 bits.
+op | decorate-half-alpha | photo:123x77:rgb | -font {repo}/PerlMagick/t/Generic.ttf -pointsize 30 -fill 'rgba(10,20,250,0.5)' -draw 'decorate underline text 10.3,40.6 "Halves"' | tol=0
+op | decorate-hsl | photo:123x77:rgb | -font {repo}/PerlMagick/t/Generic.ttf -pointsize 30 -fill 'hsla(100,30%,40%,0.33)' -draw 'decorate overline text 10.3,40.6 "Hue"' | tol=0

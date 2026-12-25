@@ -71,9 +71,18 @@ internal static class AnnotatePainter
                 DrawInfo rule = info.Clone();
                 rule.Affine.Tx = offset.X;
                 rule.Affine.Ty = offset.Y - up;
-                PixelColor color = info.Stroke.Alpha != 0 ? info.Stroke : info.Fill;
+                PixelColor color = Written(info.Stroke.Alpha != 0 ? info.Stroke : info.Fill);
                 rule.Stroke = rule.StrokeAlpha != Quantum.Range ? color with { Alpha = rule.StrokeAlpha } : color;
                 Draw(rule, $"stroke-width {MvgReader.FormatG(m.UnderlineThickness)} line 0,0 {MvgReader.FormatG(m.Width)},0");
+            }
+
+            // The original passes the colour as "#RRGGBBAA" with as many bits as it was given in. That number is not known
+            // here: it is 8 for a colour that fits into 8 bits, but also for rgb() with percentages.
+            static PixelColor Written(in PixelColor c)
+            {
+                double unit = c.Red % 257.0 == 0 && c.Green % 257.0 == 0 && c.Blue % 257.0 == 0 ? 257.0 : 1.0;
+                return c with { Red = Round(c.Red), Green = Round(c.Green), Blue = Round(c.Blue), Alpha = Round(c.Alpha) };
+                double Round(double v) => Math.Floor(Math.Clamp(v, 0.0, Quantum.Range) / unit + 0.5) * unit;
             }
 
             void Draw(DrawInfo what, string text)
