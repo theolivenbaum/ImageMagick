@@ -26,17 +26,20 @@ namespace MagickSharp.Coders.Lossy
             List<Image> images = [];
             try
             {
+                bool bigEndian = false;
                 foreach (TiffDirectory d in TiffDirectory.ReadAll(data))
                 {
                     // Directories without an image, such as C2PA manifests, are skipped.
                     if (images.Count > 0 && !d.Has(TiffTag.ImageWidth) && !d.Has(TiffTag.ImageLength)) continue;
                     Image image = TiffDecoder.Decode(data, d, settings);
+                    bigEndian = d.BigEndian;
                     images.Add(image);
                     image.Attributes.Scene = images.Count - 1;
                     SetAttributes(d, image.Attributes);
                     TiffSubdirectory.ReadProperties(d, image.Attributes.Properties, settings);
                 }
                 if (images.Count == 0) throw new MagickException("cannot read TIFF directory");
+                MagickSharp.Coders.Formats.PsdDecoder.AppendTiffLayers(images, settings, bigEndian);
                 return images;
             }
             catch

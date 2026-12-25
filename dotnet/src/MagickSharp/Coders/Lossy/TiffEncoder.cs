@@ -13,7 +13,7 @@ internal sealed class TiffPlan
     internal int Extra = -1;
     /// <summary>What the JPEGTables field holds instead of the strips: 1 quantisation tables, 2 Huffman tables.</summary>
     internal int JpegTablesMode = 3;
-    internal bool Real, Separate, Tiled, BigEndian, LsbFirst;
+    internal bool Real, Signed, Separate, Tiled, BigEndian, LsbFirst;
     internal TiffCompression Compression;
     internal TiffPhotometric Photometric;
     internal ushort[]? Indexes;
@@ -214,6 +214,8 @@ internal sealed class TiffEncoder(Image image, TiffPlan plan)
                 // libtiff chooses the distance of the delta filter before it knows the size of the samples.
                 n = LzmaEncoder.Encode(raw.Span, target, plan.Level, 1);
                 break;
+            case TiffCompression.Lerc:
+                return EncodeLerc(raw.Span, rows);
             case TiffCompression.WebP:
             {
                 using PooledBufferWriter w = new();
@@ -250,6 +252,64 @@ internal sealed class TiffEncoder(Image image, TiffPlan plan)
         }
         if (plan.LsbFirst) Reverse(target.AsSpan(0, n));
         return target.AsMemory(0, n);
+    }
+
+    private ReadOnlyMemory<byte> EncodeLerc(ReadOnlySpan<byte> raw, int rows)
+    {
+        int pixels = checked(plan.ChunkWidth * rows), samples = plan.SamplesPerPlane, size = plan.Bits / 8;
+        Lerc.DataType type = (plan.Bits, plan.Real) switch
+        {
+            (8, false) => plan.Signed ? Lerc.DataType.Char : Lerc.DataType.Byte,
+            (16, false) => plan.Signed ? Lerc.DataType.Short : Lerc.DataType.UShort,
+            (32, false) => plan.Signed ? Lerc.DataType.Int : Lerc.DataType.UInt,
+            (32, true) => Lerc.DataType.Float,
+            _ => Lerc.DataType.Double,
+        };
+        // libtiff gives up when the result is larger than this.
+        byte[] target = Rent(CoderSupport.Size(Math.Max(Lerc.MaxBytes((long)pixels * samples, size, samples, pixels), 100 + raw.Length + raw.Length / 3L)));
+        byte[] mask = ArrayPool<byte>.Shared.Rent((pixels + 7) / 8);
+        byte[]? colors = null;
+        try
+        {
+            Span<byte> valid = mask.AsSpan(0, (pixels + 7) / 8);
+            valid.Fill(255);
+            bool masked = false;
+            if (!plan.Separate && plan.Extra == 2 && type == Lerc.DataType.Byte)
+            {
+                // Alpha that is on or off everywhere becomes the mask of the pixels that exist.
+                masked = true;
+                for (int i = 0, p = samples - 1; i < pixels; i++, p += samples)
+                {
+                    if (raw[p] == 0) valid[i >> 3] &= (byte)~(0x80 >> (i & 7));
+                    else if (raw[p] != 255) { masked = false; break; }
+                }
+                if (masked)
+                {
+                    int kept = --samples;
+                    colors = ArrayPool<byte>.Shared.Rent(pixels * kept);
+                    for (int i = 0; i < pixels; i++) raw.Slice(i * (kept + 1), kept).CopyTo(colors.AsSpan(i * kept));
+                    raw = colors.AsSpan(0, pixels * kept);
+                }
+            }
+            else if (samples == 1 && plan.Real)
+            {
+                for (int i = 0; i < pixels; i++)
+                {
+                    bool nan = size == 4 ? float.IsNaN(BinaryPrimitives.ReadSingleLittleEndian(raw[(4 * i)..])) : double.IsNaN(BinaryPrimitives.ReadDoubleLittleEndian(raw[(8 * i)..]));
+                    if (!nan) continue;
+                    masked = true;
+                    valid[i >> 3] &= (byte)~(0x80 >> (i & 7));
+                }
+            }
+            int n = Lerc.Encode(raw, target, type, samples, plan.ChunkWidth, rows, masked ? valid : default);
+            if (plan.LsbFirst) Reverse(target.AsSpan(0, n));
+            return target.AsMemory(0, n);
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(mask);
+            if (colors is not null) ArrayPool<byte>.Shared.Return(colors);
+        }
     }
 
     private static int PackBits(ReadOnlySpan<byte> source, int rowBytes, Span<byte> d)

@@ -1,3 +1,5 @@
+// Port of the AA&N transforms of libjpeg-turbo 2.1.5 (jidctflt.c, jidctfst.c, jfdctflt.c, jfdctfst.c). Copyright 1991-2020 Thomas G. Lane, Guido
+// Vollbeding and the libjpeg-turbo project. See licenses/libjpeg-turbo.txt.
 using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 

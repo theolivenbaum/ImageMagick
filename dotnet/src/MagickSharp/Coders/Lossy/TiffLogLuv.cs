@@ -239,6 +239,8 @@ internal static class TiffRunCodes
     internal static bool DecodeNext(ReadOnlySpan<byte> s, Span<byte> d, int width, int rowBytes)
     {
         d.Fill(255);
+        // It counts in rows of the image, in tiles too.
+        if (d.Length % rowBytes != 0) return false;
         for (; s.Length > 0 && d.Length > 0; d = d[rowBytes..])
         {
             Span<byte> row = d[..rowBytes];
@@ -295,8 +297,10 @@ internal static class TiffRunCodes
                     case 0:
                     {
                         int run = n & 63;
-                        // An overlong run is damage, found below.
-                        for (int i = x; i < Math.Min(x + run, width); i++) Set(row, i, last);
+                        // libtiff does not store a run up to the end of the row, except for the second half of a byte. An
+                        // overlong run is damage, found below.
+                        int stored = x + run < width ? run : run > 0 && (x & 1) != 0 ? 1 : 0;
+                        for (int i = x; i < Math.Min(x + stored, width); i++) Set(row, i, last);
                         x += run;
                         break;
                     }

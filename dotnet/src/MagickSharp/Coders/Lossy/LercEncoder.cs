@@ -20,7 +20,10 @@ internal static partial class Lerc
     /// </summary>
     internal static int Encode(ReadOnlySpan<byte> source, Span<byte> target, DataType type, int depth, int columns, int rows, ReadOnlySpan<byte> mask) => type switch
     {
-        DataType.Byte => Encode(source, target, type, depth, columns, rows, mask),
+        DataType.Char => EncodeWide<sbyte>(source, target, type, depth, columns, rows, mask),
+        DataType.Short => EncodeWide<short>(source, target, type, depth, columns, rows, mask),
+        DataType.Int => EncodeWide<int>(source, target, type, depth, columns, rows, mask),
+        DataType.Byte => Encode<byte>(source, target, type, depth, columns, rows, mask),
         DataType.UShort => EncodeWide<ushort>(source, target, type, depth, columns, rows, mask),
         DataType.UInt => EncodeWide<uint>(source, target, type, depth, columns, rows, mask),
         DataType.Float => EncodeWide<float>(source, target, type, depth, columns, rows, mask),
@@ -246,7 +249,9 @@ internal static partial class Lerc
             if (most > 0)
             {
                 levels = levels[..n];
-                for (int i = 0; i < n; i++) levels[i] = uint.CreateTruncating(tile[i] - low);
+                // Differences of small signed samples wrap around.
+                uint significant = bytes >= 4 ? uint.MaxValue : (1u << 8 * bytes) - 1;
+                for (int i = 0; i < n; i++) levels[i] = uint.CreateTruncating(tile[i] - low) & significant;
                 int bits = 32 - BitOperations.LeadingZeroCount(most), simple = 1 + CountBytes(n) + (n * bits + 7 >> 3), packed = simple;
                 if (n > 4 && range > 1.5 && 2 * same > n)
                 {
@@ -321,6 +326,8 @@ internal static partial class Lerc
         bool b = z is >= 0 and <= 255 && z == Math.Floor(z), s = z is >= short.MinValue and <= short.MaxValue && z == Math.Floor(z);
         switch (type)
         {
+            case DataType.Short: code = z is >= sbyte.MinValue and <= sbyte.MaxValue ? 2 : b ? 1 : 0; return type - code;
+            case DataType.Int: code = b ? 3 : s ? 2 : z is >= 0 and <= ushort.MaxValue ? 1 : 0; return type - code;
             case DataType.UShort: code = b ? 1 : 0; return type - 2 * code;
             case DataType.UInt: code = b ? 2 : z <= ushort.MaxValue ? 1 : 0; return type - 2 * code;
             case DataType.Float: code = b ? 2 : s ? 1 : 0; return code == 0 ? type : code == 1 ? DataType.Short : DataType.Byte;
@@ -335,6 +342,7 @@ internal static partial class Lerc
     {
         switch (type)
         {
+            case DataType.Char: d[0] = (byte)(sbyte)z; break;
             case DataType.Byte: d[0] = (byte)z; break;
             case DataType.Short: BinaryPrimitives.WriteInt16LittleEndian(d, (short)z); break;
             case DataType.UShort: BinaryPrimitives.WriteUInt16LittleEndian(d, (ushort)z); break;
@@ -368,7 +376,7 @@ internal static partial class Lerc
 
     private static void Count<T>(ReadOnlySpan<T> s, in Header h, ReadOnlySpan<byte> mask, Span<int> plain, Span<int> delta) where T : unmanaged, INumber<T>
     {
-        int depth = h.Depth, columns = h.Columns, stride = columns * depth;
+        int depth = h.Depth, columns = h.Columns, stride = columns * depth, sign = h.Type == DataType.Char ? 128 : 0;
         for (int z = 0; z < depth; z++)
         {
             int previous = 0;
@@ -380,8 +388,8 @@ internal static partial class Lerc
                     if (!mask.IsEmpty && !IsValid(mask, k)) continue;
                     int v = byte.CreateTruncating(s[m]);
                     int left = x > 0 && (mask.IsEmpty || IsValid(mask, k - 1)) || y == 0 || !mask.IsEmpty && !IsValid(mask, k - columns) ? previous : byte.CreateTruncating(s[m - stride]);
-                    plain[v]++;
-                    delta[v - left & 255]++;
+                    plain[v ^ sign]++;
+                    delta[(v - left & 255) ^ sign]++;
                     previous = v;
                 }
             }
@@ -502,11 +510,11 @@ internal static partial class Lerc
         int have = 0;
         for (int i = from; i < to; i++) if (lengths[i & 255] != 0) Put(d, i & 255, lengths, codes, ref acc, ref have, ref o);
         Flush(d, ref acc, ref have, ref o);
-        int depth = h.Depth, columns = h.Columns, stride = columns * depth;
+        int depth = h.Depth, columns = h.Columns, stride = columns * depth, sign = h.Type == DataType.Char ? 128 : 0;
         if (!delta)
         {
             for (int k = 0; s.Length >= depth; k++, s = s[depth..])
-                if (mask.IsEmpty || IsValid(mask, k)) for (int z = 0; z < depth; z++) Put(d, byte.CreateTruncating(s[z]), lengths, codes, ref acc, ref have, ref o);
+                if (mask.IsEmpty || IsValid(mask, k)) for (int z = 0; z < depth; z++) Put(d, byte.CreateTruncating(s[z]) ^ sign, lengths, codes, ref acc, ref have, ref o);
         }
         else
         {
@@ -521,7 +529,7 @@ internal static partial class Lerc
                         if (!mask.IsEmpty && !IsValid(mask, k)) continue;
                         int v = byte.CreateTruncating(s[m]);
                         int left = x > 0 && (mask.IsEmpty || IsValid(mask, k - 1)) || y == 0 || !mask.IsEmpty && !IsValid(mask, k - columns) ? previous : byte.CreateTruncating(s[m - stride]);
-                        Put(d, v - left & 255, lengths, codes, ref acc, ref have, ref o);
+                        Put(d, (v - left & 255) ^ sign, lengths, codes, ref acc, ref have, ref o);
                         previous = v;
                     }
                 }

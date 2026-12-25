@@ -235,7 +235,7 @@ internal sealed class TiffCodec : IDisposable
                     break;
                 }
                 case TiffCompression.PixarLog: good = DecodePixarLog(source, target); break;
-                case TiffCompression.Next: good = TiffRunCodes.DecodeNext(source, target, _layout.ChunkWidth, (int)_layout.RowBytes); break;
+                case TiffCompression.Next: good = TiffRunCodes.DecodeNext(source, target, _layout.ChunkWidth, (_layout.Width * _layout.SamplesPerPlane * 2 + 7) / 8); break;
                 case TiffCompression.ThunderScan: good = TiffRunCodes.DecodeThunder(source, target, _layout.Width, (int)_layout.RowBytes); break;
                 case TiffCompression.Zstd:
                 {
