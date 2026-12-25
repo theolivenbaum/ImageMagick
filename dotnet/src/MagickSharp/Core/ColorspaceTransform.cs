@@ -95,15 +95,11 @@ public static class ColorspaceTransform
             image.ReplacePixels(result);
         }
         image.Attributes.Type = type;
-        SetGamma(image);
+        image.Attributes.Describe(image.Colorspace);
     }
 
     /// <summary>The option name of a colorspace.</summary>
     internal static string Name(Colorspace colorspace) => colorspace == Colorspace.Lab ? "CIELab" : colorspace.ToString();
-
-    private static void SetGamma(Image image)
-        => image.Attributes.Gamma = image.Colorspace is Colorspace.LinearGray or Colorspace.RGB or Colorspace.scRGB
-            or Colorspace.XYZ or Colorspace.xyY ? 1.0 : 1.0 / 2.2;
 
     /// <summary>TransformsRGBImage: any colorspace to sRGB.</summary>
     private static void ToSrgb(Image image)
@@ -140,7 +136,7 @@ public static class ColorspaceTransform
                 PixelMap.Apply(image, result, kernel, cost);
                 image.ReplacePixels(result);
             }
-            SetGamma(image);
+            image.Attributes.Describe(image.Colorspace);
         }
     }
 

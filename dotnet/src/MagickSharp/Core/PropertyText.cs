@@ -226,7 +226,7 @@ public static class PropertyText
             case "gamma": return Precise(a.Gamma);
             case "height": return Text(a.SourceHeight != 0 ? a.SourceHeight : 256);
             case "input": return a.FileName;
-            case "interlace": return a.Interlace == Interlace.Undefined ? "None" : a.Interlace.ToString();
+            case "interlace": return a.Interlace.ToString();
             case "kurtosis": return Precise(ImageStatistics.Composite(image).Kurtosis);
             case "magick": return a.FormatName;
             case "max" or "maxima": return Precise(ImageStatistics.Composite(image).Maximum);

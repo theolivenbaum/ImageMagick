@@ -15,8 +15,19 @@ internal static class SettingParser
         "precision",
     };
 
+    /// <summary>What "+NAME" sets. The other options are removed by it.</summary>
+    private static readonly Dictionary<string, string> PlusValues = new()
+    {
+        ["blue-primary"] = "0.0", ["green-primary"] = "0.0", ["red-primary"] = "0.0", ["white-point"] = "0.0", ["attenuate"] = "1.0",
+        ["delay"] = "0", ["direction"] = "undefined", ["dispose"] = "undefined", ["dither"] = "none", ["encoding"] = "undefined",
+        ["endian"] = "undefined", ["fill"] = "none", ["filter"] = "undefined", ["fuzz"] = "0", ["gravity"] = "none",
+        ["intensity"] = "undefined", ["intent"] = "undefined", ["interlace"] = "undefined", ["interpolate"] = "undefined",
+        ["loop"] = "0", ["precision"] = "-1", ["quality"] = "0", ["quantize"] = "undefined", ["stretch"] = "undefined",
+        ["stroke"] = "none", ["style"] = "undefined", ["tile-offset"] = "0",
+    };
+
     private static readonly HashSet<string> Flags = new(StringComparer.OrdinalIgnoreCase)
-        { "antialias", "adjoin", "taint", "verbose", "quiet", "regard-warnings", "respect-parenthesis", "noop", "synchronize", "ping" };
+        { "antialias", "adjoin", "taint", "verbose", "quiet", "regard-warnings", "respect-parenthesis", "respect-parentheses", "noop", "synchronize", "ping" };
 
     /// <summary>
     /// -fill and -stroke take a colour or else an image to tile, which leaves the colour as it was. The plus form means
@@ -50,6 +61,13 @@ internal static class SettingParser
             return 1;
         }
         string v = plus ? "" : Argument(rest, option);
+        // Text escapes see every setting as an option of the same name.
+        if (name is not ("define" or "page"))
+        {
+            if (!plus) s.Options[name] = v;
+            else if (PlusValues.TryGetValue(name, out string? none)) s.Options[name] = none;
+            else s.Options.Remove(name);
+        }
         switch (name)
         {
             case "background": s.Background = plus ? null : ColorParser.Parse(v); break;
@@ -60,23 +78,23 @@ internal static class SettingParser
             case "stroke": s.Stroke = Paint(s, name, plus ? "none" : v, s.Stroke); break;
             case "channel": s.ChannelMask = plus ? ChannelMask.Default : OptionParser.Channels(v); break;
             case "fuzz": s.Fuzz = plus ? 0 : OptionParser.NumberOrPercent(v, Quantum.Range + 1.0); break;
-            case "filter": s.Filter = plus ? null : OptionParser.Enum<FilterType>(v); break;
-            case "interpolate": s.Interpolate = plus ? null : OptionParser.Enum<InterpolateMethod>(v); break;
+            case "filter": s.Filter = plus ? FilterType.Undefined : OptionParser.Enum<FilterType>(v); break;
+            case "interpolate": s.Interpolate = plus ? InterpolateMethod.Undefined : OptionParser.Enum<InterpolateMethod>(v); break;
             case "virtual-pixel": s.VirtualPixel = plus ? null : OptionParser.Enum<VirtualPixelMethod>(v); break;
-            case "intensity": s.Intensity = plus ? null : OptionParser.Enum<PixelIntensity>(v); break;
-            case "gravity": s.Gravity = plus ? null : OptionParser.Enum<Gravity>(v); break;
+            case "intensity": s.Intensity = plus ? PixelIntensity.Undefined : OptionParser.Enum<PixelIntensity>(v); break;
+            case "gravity": s.Gravity = plus ? Gravity.Undefined : OptionParser.Enum<Gravity>(v); break;
             case "compose": s.Compose = plus ? null : v; break;
             case "size": s.Size = plus ? null : v; break;
             case "depth": s.Depth = plus ? null : OptionParser.Integer(v); break;
-            case "quality": s.Quality = plus ? null : OptionParser.Integer(v); break;
+            case "quality": s.Quality = plus ? 0 : OptionParser.Integer(v); break;
             case "density": s.Density = plus ? null : v; break;
             case "units": s.Units = plus ? null : OptionParser.Enum<ResolutionUnits>(v); break;
-            case "interlace": s.Interlace = plus ? null : OptionParser.Enum<Interlace>(v); break;
+            case "interlace": s.Interlace = plus ? Interlace.Undefined : OptionParser.Enum<Interlace>(v); break;
             case "compress": s.Compression = plus ? null : v; break;
             case "sampling-factor": s.SamplingFactor = plus ? null : v; break;
             case "delay": s.Delay = plus ? "0" : v; break;
             case "dispose": s.Dispose = plus ? DisposeMethod.Undefined : OptionParser.Enum<DisposeMethod>(v); break;
-            case "loop": s.Loop = plus ? null : OptionParser.Integer(v); break;
+            case "loop": s.Loop = plus ? 0 : OptionParser.Integer(v); break;
             case "page":
                 if (plus)
                 {
@@ -110,7 +128,6 @@ internal static class SettingParser
                 break;
             default:
                 if (!Stored.Contains(name)) return -1;
-                if (plus) s.Options.Remove(name); else s.Options[name] = v;
                 break;
         }
         return plus ? 0 : 1;

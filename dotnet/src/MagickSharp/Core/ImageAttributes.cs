@@ -44,7 +44,7 @@ public sealed class ImageAttributes
     public double ResolutionX { get; set; }
     public double ResolutionY { get; set; }
     public ResolutionUnits Units { get; set; }
-    public Interlace Interlace { get; set; }
+    public Interlace Interlace { get; set; } = Interlace.None;
     public Orientation Orientation { get; set; }
     public DisposeMethod Dispose { get; set; }
     public int Delay { get; set; }
@@ -67,6 +67,17 @@ public sealed class ImageAttributes
     /// <summary>Compression by its -compress name, of the file read or for the file to write. Null is undefined.</summary>
     public string? Compression { get; set; }
     public RenderingIntent RenderingIntent { get; set; } = RenderingIntent.Perceptual;
+    public Chromaticity Chromaticity { get; set; } = Chromaticity.Srgb;
+
+    /// <summary>What SetImageColorspace() sets besides the colorspace: gamma, rendering intent and primaries.</summary>
+    internal void Describe(Colorspace colorspace)
+    {
+        bool gray = colorspace is Colorspace.Gray or Colorspace.LinearGray;
+        bool linear = colorspace is Colorspace.LinearGray or Colorspace.RGB or Colorspace.scRGB or Colorspace.XYZ or Colorspace.xyY;
+        Gamma = linear ? 1.0 : 1.0 / 2.2;
+        RenderingIntent = gray || linear ? RenderingIntent.Undefined : RenderingIntent.Perceptual;
+        Chromaticity = gray || linear ? default : Chromaticity.Srgb;
+    }
     /// <summary>Saved metadata ("comment", "date:create", "exif:*", "png:*" ...).</summary>
     public Dictionary<string, string> Properties { get; private set; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Operator tuning values from -define / -set option: (not saved).</summary>
@@ -100,4 +111,10 @@ public sealed class ImageAttributes
         c.Profiles = new(Profiles, Profiles.Comparer);
         return c;
     }
+}
+
+/// <summary>CIE xy coordinates of the primaries and the white point; all zero when unknown.</summary>
+public readonly record struct Chromaticity(double RedX, double RedY, double GreenX, double GreenY, double BlueX, double BlueY, double WhiteX, double WhiteY)
+{
+    public static Chromaticity Srgb { get; } = new(0.64, 0.33, 0.30, 0.60, 0.15, 0.06, 0.3127, 0.3290);
 }

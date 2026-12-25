@@ -167,10 +167,20 @@ internal sealed class MiffCoder : IImageCoder
             case "ticks-per-second": a.TicksPerSecond = Integer(v); break;
             case "units": if (OptionParser.TryEnum(v, out ResolutionUnits units)) a.Units = units; break;
             case "version": h.Versioned = OptionParser.Number(v) != 0; break;
+            case "red-primary": a.Chromaticity = a.Chromaticity with { RedX = Point(v).X, RedY = Point(v).Y }; break;
+            case "green-primary": a.Chromaticity = a.Chromaticity with { GreenX = Point(v).X, GreenY = Point(v).Y }; break;
+            case "blue-primary": a.Chromaticity = a.Chromaticity with { BlueX = Point(v).X, BlueY = Point(v).Y }; break;
+            case "white-point": a.Chromaticity = a.Chromaticity with { WhiteX = Point(v).X, WhiteY = Point(v).Y }; break;
+            case "rendering-intent": if (OptionParser.TryEnum(v, out RenderingIntent intent)) a.RenderingIntent = intent; break;
             // Known to the original, but without a counterpart here.
-            case "red-primary" or "green-primary" or "blue-primary" or "white-point" or "rendering-intent" or "endian"
-                or "tile-offset" or "channel-mask" or "number-channels": break;
+            case "endian" or "tile-offset" or "channel-mask" or "number-channels": break;
             default: a.Properties[key] = v; break;
+        }
+
+        static (double X, double Y) Point(string s)
+        {
+            GeometryFlags f = Geometry.Parse(s, out GeometryInfo g);
+            return (g.Rho, (f & GeometryFlags.Sigma) != 0 ? g.Sigma : g.Rho);
         }
 
         static int Integer(string s) => (int)Math.Clamp(OptionParser.Number(s), 0, int.MaxValue);
@@ -439,27 +449,34 @@ internal sealed class MiffCoder : IImageCoder
         b.Append(c, $"id=ImageMagick version=1.0\nclass={(indexed is null ? "DirectClass" : "PseudoClass")} colors={indexed?.Count ?? 0} alpha-trait={(image.HasAlpha ? "Blend" : "Undefined")}\n");
         b.Append(c, $"number-channels={image.Channels + (indexed is null ? 0 : 1)} number-meta-channels=0 channel-mask=0x{(long)a.ChannelMask:x16}\n");
         if (image.HasAlpha) b.Append("matte=True\n");
-        b.Append(c, $"columns={image.Width} rows={image.Height} depth={depth}\n{(a.Type == ImageType.Undefined ? "" : $"type={a.Type}\n")}colorspace={image.Colorspace}\n");
+        b.Append(c, $"columns={image.Width} rows={image.Height} depth={depth}\n{(a.Type == ImageType.Undefined ? "" : $"type={Operators.ImageTypes.Name(a.Type)}\n")}colorspace={ColorspaceTransform.Name(image.Colorspace)}\n");
         if (a.Intensity != PixelIntensity.Undefined) b.Append(c, $"pixel-intensity={a.Intensity}\n");
         if (compression.Length > 0) b.Append(c, $"compression={compression}  quality={a.Quality}\n");
         if (a.Units != ResolutionUnits.Undefined) b.Append(c, $"units={a.Units}\n");
-        if (a.ResolutionX != 0 || a.ResolutionY != 0) b.Append(c, $"resolution={a.ResolutionX:g6}x{a.ResolutionY:g6}\n");
+        if (a.ResolutionX != 0 || a.ResolutionY != 0) b.Append(c, $"resolution={CFormat.G(a.ResolutionX)}x{CFormat.G(a.ResolutionY)}\n");
         Rect p = a.Page;
         if (p.Width != 0 || p.Height != 0) b.Append(c, $"page={p.Width}x{p.Height}{p.X:+0;-0;+0}{p.Y:+0;-0;+0}\n");
         else if (p.X != 0 || p.Y != 0) b.Append(c, $"page={p.X:+0;-0;+0}{p.Y:+0;-0;+0}\n");
-        if (a.Scene != 0) b.Append(c, $"scene={a.Scene}\n");
-        if (sequence || a.Iterations != 0) b.Append(c, $"iterations={a.Iterations}\n");
-        if (sequence || a.Delay != 0) b.Append(c, $"delay={a.Delay}\n");
-        if (sequence || a.TicksPerSecond != 0) b.Append(c, $"ticks-per-second={a.TicksPerSecond}\n");
+        if (sequence) b.Append(c, $"{(a.Scene == 0 ? "" : $"scene={a.Scene}  ")}iterations={a.Iterations} delay={a.Delay} ticks-per-second={a.TicksPerSecond}\n");
+        else
+        {
+            if (a.Scene != 0) b.Append(c, $"scene={a.Scene}\n");
+            if (a.Iterations != 0) b.Append(c, $"iterations={a.Iterations}\n");
+            if (a.Delay != 0) b.Append(c, $"delay={a.Delay}\n");
+            if (a.TicksPerSecond != 100) b.Append(c, $"ticks-per-second={a.TicksPerSecond}\n");
+        }
         if (a.Gravity != Gravity.Undefined) b.Append(c, $"gravity={a.Gravity}\n");
         if (a.Dispose != DisposeMethod.Undefined) b.Append(c, $"dispose={a.Dispose}\n");
-        if (image.Colorspace is Colorspace.sRGB or Colorspace.Gray) b.Append("rendering-intent=Perceptual\n");
-        if (a.Gamma != 0) b.Append(c, $"gamma={a.Gamma:g6}\n");
-        b.Append("red-primary=0.64,0.33 green-primary=0.3,0.6 blue-primary=0.15,0.06\nwhite-point=0.3127,0.329\n");
+        if (a.RenderingIntent != RenderingIntent.Undefined) b.Append(c, $"rendering-intent={a.RenderingIntent}\n");
+        if (a.Gamma != 0) b.Append(c, $"gamma={CFormat.G(a.Gamma)}\n");
+        Chromaticity q = a.Chromaticity;
+        if (q.WhiteX != 0)
+            b.Append($"red-primary={CFormat.G(q.RedX)},{CFormat.G(q.RedY)} green-primary={CFormat.G(q.GreenX)},{CFormat.G(q.GreenY)} blue-primary={CFormat.G(q.BlueX)},{CFormat.G(q.BlueY)}\n")
+                .Append($"white-point={CFormat.G(q.WhiteX)},{CFormat.G(q.WhiteY)}\n");
         if (a.Orientation != Orientation.Undefined) b.Append(c, $"orientation={a.Orientation}\n");
         foreach (string name in a.Profiles.Keys) b.Append(c, $"profile={name}\n");
         if (floating) b.Append("quantum:format=floating-point\n");
-        foreach ((string key, string value) in a.Properties)
+        foreach ((string key, string value) in a.Properties.OrderBy(static p => p.Key, StringComparer.OrdinalIgnoreCase))
         {
             if (key.Equals("quantum:format", StringComparison.OrdinalIgnoreCase) || key.Length == 0 || !char.IsAsciiLetterOrDigit(key[0]) || key.Contains('=')) continue;
             b.Append(key).Append('=');
