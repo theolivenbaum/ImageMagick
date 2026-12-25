@@ -59,8 +59,8 @@ public static class ConnectedComponents
             if (ids) s.Append(CultureInfo.InvariantCulture, $"{o.Id}: ");
             s.Append(CultureInfo.InvariantCulture, $"{o.Bounds.Width}x{o.Bounds.Height}+{o.Bounds.X}+{o.Bounds.Y} ");
             s.Append(CFormat.Fixed(o.CentroidX, 1)).Append(',').Append(CFormat.Fixed(o.CentroidY, 1)).Append(' ');
-            s.Append(CFormat.General(o.Area, precision)).Append(' ').Append(ColorTuple.Format(o.Color, precision));
-            foreach ((_, double value) in o.Metrics) s.Append(' ').Append(CFormat.General(value, precision));
+            s.Append(CFormat.G(o.Area, precision)).Append(' ').Append(ColorTuple.Format(o.Color, precision));
+            foreach ((_, double value) in o.Metrics) s.Append(' ').Append(CFormat.G(value, precision));
             s.Append('\n');
         }
         output.Write(s);
@@ -539,17 +539,18 @@ public static class ConnectedComponents
     {
         int n = image.Channels, width = image.Width;
         float[] colors = new float[items.Length * n];
+        PixelColor[] map = new PixelColor[items.Length];
         for (int i = 0; i < items.Length; i++)
         {
             Span<float> c = colors.AsSpan(i * n, n);
-            PixelColor p = mean ? Mean(image, items[i]) : new(i, i, i);
+            PixelColor p = map[i] = mean ? Mean(image, items[i]) : new(i, i, i, Colorspace: image.Colorspace, HasAlpha: image.HasAlpha);
             c[0] = Quantum.FromDouble(image.ColorChannels == 1 ? p.Blue : p.Red);
             if (image.ColorChannels > 1) (c[1], c[2]) = (Quantum.FromDouble(p.Green), Quantum.FromDouble(p.Blue));
             if (image.ColorChannels == 4) c[3] = Quantum.FromDouble(p.Black);
             if (image.HasAlpha) c[image.ColorChannels] = mean ? Quantum.FromDouble(p.Alpha) : Quantum.Opaque;
         }
         _ = image.MutablePixels;
-        image.Attributes.Depth = 16;
+        (image.Attributes.Depth, image.Attributes.StorageClass, image.Attributes.Colormap) = (16, StorageClass.Pseudo, map);
         RowParallel.For(image.Height, image.Stride * 2L, y =>
         {
             ReadOnlySpan<int> s = labels.AsSpan(y * width, width);

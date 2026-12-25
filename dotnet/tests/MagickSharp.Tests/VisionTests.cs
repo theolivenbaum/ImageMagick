@@ -60,7 +60,7 @@ public class VisionTests
     [InlineData(0.0001234, "0.0001234")]
     [InlineData(-999999.9, "-1e+06")]
     [InlineData(65535.0, "65535")]
-    public void GeneralFormatMatchesC(double value, string expected) => Assert.Equal(expected, CFormat.General(value));
+    public void GeneralFormatMatchesC(double value, string expected) => Assert.Equal(expected, CFormat.G(value));
 
     [Theory]
     [InlineData(0.25, "0.2")]
