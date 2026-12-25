@@ -40,8 +40,18 @@ internal sealed class FilterRandom
         return new FilterRandom(state);
     }
 
+    public FilterRandom Clone() => (FilterRandom)MemberwiseClone();
+
     /// <summary>GetPseudoRandomValue(): uniform in [0, 1).</summary>
-    public double Next()
+    public double Next() => (Advance() >> 11) * (1.0 / (1UL << 53));
+
+    /// <summary>Discards values.</summary>
+    public void Skip(long count)
+    {
+        for (; count > 0; count--) Advance();
+    }
+
+    private ulong Advance()
     {
         ulong shifted = _s1 << 17, value = _s0 + _s3;
         _s2 ^= _s0;
@@ -50,6 +60,6 @@ internal sealed class FilterRandom
         _s0 ^= _s3;
         _s2 ^= shifted;
         _s3 = ulong.RotateLeft(_s3, 45);
-        return (value >> 11) * (1.0 / (1UL << 53));
+        return value;
     }
 }

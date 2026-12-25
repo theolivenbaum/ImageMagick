@@ -39,6 +39,27 @@ internal static class FilterSimd
             : Vector512.Shuffle(v.AsDouble(), Vector512.Create(3L, 3, 3, 3, 7, 7, 7, 7))).As<double, T>();
     }
 
+    /// <summary>Repeats one value per channel over as many vectors as there are channels, for use along interleaved rows.</summary>
+    public static float[] Pattern(ReadOnlySpan<double> channels)
+    {
+        float[] pattern = new float[Vector512<float>.Count * channels.Length];
+        for (int i = 0; i < pattern.Length; i++) pattern[i] = (float)channels[i % channels.Length];
+        return pattern;
+    }
+
+    /// <summary>row = row * factor + offset, with patterns from <see cref="Pattern"/>.</summary>
+    public static void Linear(Span<float> row, ReadOnlySpan<float> factor, ReadOnlySpan<float> offset)
+    {
+        int at = 0;
+        for (; row.Length >= 16; row = row[16..])
+        {
+            Vector512<float> v = Vector512.Create<float>(row);
+            Vector512.FusedMultiplyAdd(v, Vector512.Create(factor[at..]), Vector512.Create(offset[at..])).CopyTo(row);
+            at = at + 16 == factor.Length ? 0 : at + 16;
+        }
+        for (int i = 0; i < row.Length; i++) row[i] = row[i] * factor[at + i] + offset[at + i];
+    }
+
     /// <summary>Converts float to double.</summary>
     public static void Widen(ReadOnlySpan<float> source, Span<double> target)
     {

@@ -56,9 +56,24 @@ public static class Visual
     {
         int ch = image.Channels;
         bool gray = image.IsGray;
-        RowParallel.For(image.Height, image.Stride * 2, y =>
+        RowParallel.For(image.Height, image.Stride, y =>
         {
-            for (Span<float> row = image.MutableRow(y); row.Length >= ch; row = row[ch..])
+            Span<float> row = image.MutableRow(y);
+            if (!gray)
+            {
+                // The fourth lane, alpha or black or the next pixel's red, is written back as it was.
+                Vector128<float> low = Vector128.Create((float)(0.25 * factor)), high = Vector128.Create((float)(0.5 * factor)),
+                    quarter = Vector128.Create(0.25f), color = Vector128.Create(-1, -1, -1, 0).AsSingle();
+                for (; row.Length > ch; row = row[ch..])
+                {
+                    Vector128<float> v = Vector128.Create<float>(row), g = Vector128.Shuffle(v, Vector128.Create(1, 2, 0, 3)),
+                        b = Vector128.Shuffle(v, Vector128.Create(2, 0, 1, 3));
+                    Vector128<float> r = quarter * v + low * Vector128.MinNative(Vector128.MinNative(v, g), b)
+                        + high * Vector128.MaxNative(Vector128.MaxNative(v, g), b);
+                    Vector128.ConditionalSelect(color, r, v).CopyTo(row);
+                }
+            }
+            for (; row.Length >= ch; row = row[ch..])
             {
                 if (gray)
                 {
@@ -152,18 +167,25 @@ public static class Visual
         int count = cmyk ? ch : Math.Min(ch, cc == 1 ? 2 : 3);
         bool[] update = new bool[ch];
         image.GetUpdateFlags(update);
-        RowParallel.For(image.Height, image.Stride * 2, y =>
+        double[] factor = new double[ch], offset = new double[ch];
+        Array.Fill(factor, 1.0);
+        for (int c = 0; c < count; c++)
+            if (update[c]) (factor[c], offset[c]) = ((100.0 - percent[c]) / 100.0, target[c] * percent[c] / 100.0);
+        if (cc == 1 && ch == 2)
         {
-            for (Span<float> row = image.MutableRow(y); row.Length >= ch; row = row[ch..])
+            // Likewise position 1 of a gray image with alpha is "green", an alias of its only colour channel, so the blended
+            // alpha ends up as the gray value.
+            if (!update[0]) return;
+            (double keep, double add) = ((100.0 - percent[1]) / 100.0, target[1] * percent[1] / 100.0);
+            RowParallel.For(image.Height, image.Stride, y =>
             {
-                for (int c = 0; c < count; c++)
-                {
-                    // Likewise position 1 of a gray image with alpha is "green", an alias of its only colour channel.
-                    int o = cc == 1 ? 0 : c;
-                    if (update[o]) row[o] = Quantum.FromDouble((row[c] * (100.0 - percent[c]) + target[c] * percent[c]) / 100.0);
-                }
-            }
-        });
+                for (Span<float> row = image.MutableRow(y); row.Length >= 2; row = row[2..])
+                    row[0] = Quantum.FromDouble(row[1] * keep + add);
+            });
+            return;
+        }
+        float[] factors = FilterSimd.Pattern(factor), offsets = FilterSimd.Pattern(offset);
+        RowParallel.For(image.Height, image.Stride, y => FilterSimd.Linear(image.MutableRow(y), factors, offsets));
     }
 
     /// <summary>TintImage(): adds a colour, most strongly to the midtones.</summary>
@@ -175,19 +197,27 @@ public static class Visual
         double red = g.Rho, green = (flags & GeometryFlags.Sigma) != 0 ? g.Sigma : g.Rho,
             blue = (flags & GeometryFlags.Xi) != 0 ? g.Xi : g.Rho, black = (flags & GeometryFlags.Psi) != 0 ? g.Psi : g.Rho;
         double[] vector = [red * color.Red / 100.0 - intensity, green * color.Green / 100.0 - intensity,
-            blue * color.Blue / 100.0 - intensity, black * color.Black / 100.0 - intensity];
+            blue * color.Blue / 100.0 - intensity, black * color.Black / 100.0 - intensity, 0.0];
         // In a gray image the blue result is written last.
         if (image.IsGray) vector[0] = vector[2];
-        int ch = image.Channels, cc = image.ColorChannels;
-        RowParallel.For(image.Height, image.Stride * 2, y =>
+        if (image.HasAlpha) vector[image.AlphaIndex] = 0.0;
+        float[] add = FilterSimd.Pattern(vector.AsSpan(0, image.Channels));
+        RowParallel.For(image.Height, image.Stride, y =>
         {
-            for (Span<float> row = image.MutableRow(y); row.Length >= ch; row = row[ch..])
+            Span<float> row = image.MutableRow(y);
+            Vector512<float> scale = Vector512.Create((float)Quantum.Scale), half = Vector512.Create(0.5f),
+                four = Vector512.Create(4f), one = Vector512<float>.One;
+            int at = 0;
+            for (; row.Length >= 16; row = row[16..])
             {
-                for (int c = 0; c < cc; c++)
-                {
-                    double weight = Quantum.Scale * row[c] - 0.5;
-                    row[c] = Quantum.FromDouble(row[c] + vector[c] * (1.0 - 4.0 * (weight * weight)));
-                }
+                Vector512<float> v = Vector512.Create<float>(row), weight = v * scale - half;
+                (v + Vector512.Create(add.AsSpan(at)) * (one - four * weight * weight)).CopyTo(row);
+                at = at + 16 == add.Length ? 0 : at + 16;
+            }
+            for (int i = 0; i < row.Length; i++)
+            {
+                float weight = row[i] * (float)Quantum.Scale - 0.5f;
+                row[i] += add[at + i] * (1f - 4f * weight * weight);
             }
         });
     }
@@ -297,27 +327,53 @@ public static class Visual
     }
 
     /// <summary>
-    /// AddNoiseImage(). With -seed the image is processed in order from one generator, which is what the original does on
-    /// one thread; without it, rows are free to run in parallel.
+    /// AddNoiseImage(). With -seed the samples use one generator in order, which is what the original does on one thread (on
+    /// several, each of its threads repeats the same sequence).
     /// </summary>
     internal static void AddNoise(Image image, NoiseType type, double attenuate, MagickSettings settings)
     {
         bool[] update = new bool[image.Channels];
         image.GetUpdateFlags(update);
-        if (settings.Option("seed") is not null) Rows(0, image.Height);
-        else RowParallel.ForRange(image.Height, image.Stride * 16L, Rows);
-
-        void Rows(int from, int to)
+        // Samples take a fixed number of values from the generator, except for Poisson noise.
+        int perSample = type is NoiseType.Gaussian or NoiseType.Multiplicative ? 2 : 1;
+        long cost = image.Stride * (type is NoiseType.Gaussian or NoiseType.Multiplicative or NoiseType.Laplacian ? 16L : 2L);
+        FilterRandom random = FilterRandom.FromSettings(settings);
+        if (settings.Option("seed") is null)
         {
-            FilterRandom random = FilterRandom.FromSettings(settings);
-            for (int y = from; y < to; y++)
+            RowParallel.ForRange(image.Height, cost, (from, to) =>
             {
-                Span<float> row = image.MutableRow(y);
-                for (int i = 0, c = 0; i < row.Length; i++)
-                {
-                    if (update[c]) row[i] = Quantum.FromDouble(Noise(random, row[i], type, attenuate));
-                    if (++c == update.Length) c = 0;
-                }
+                FilterRandom own = FilterRandom.FromSettings(settings);
+                for (int y = from; y < to; y++) Row(own, y);
+            });
+        }
+        else if (type == NoiseType.Poisson || RowParallel.ThreadCount(image.Height, cost) == 1)
+        {
+            for (int y = 0; y < image.Height; y++) Row(random, y);
+        }
+        else
+        {
+            // Run the generator ahead to find its state at the start of each block of rows; the maths is the slow part.
+            const int block = 16;
+            FilterRandom[] states = new FilterRandom[(image.Height + block - 1) / block];
+            long draws = (long)update.Count(static u => u) * image.Width * perSample * block;
+            for (int i = 0; i < states.Length; i++)
+            {
+                states[i] = random.Clone();
+                if (i + 1 < states.Length) random.Skip(draws);
+            }
+            RowParallel.For(states.Length, cost * block, i =>
+            {
+                for (int y = i * block; y < Math.Min((i + 1) * block, image.Height); y++) Row(states[i], y);
+            });
+        }
+
+        void Row(FilterRandom source, int y)
+        {
+            Span<float> row = image.MutableRow(y);
+            for (int i = 0, c = 0; i < row.Length; i++)
+            {
+                if (update[c]) row[i] = Quantum.FromDouble(Noise(source, row[i], type, attenuate));
+                if (++c == update.Length) c = 0;
             }
         }
     }
