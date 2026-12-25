@@ -81,6 +81,7 @@ public sealed class MagickSettings
         a.Filter = Filter ?? a.Filter;
         a.Interpolate = Interpolate ?? a.Interpolate;
         a.VirtualPixel = VirtualPixel ?? a.VirtualPixel;
+        a.Seed = Option("seed");
         a.Intensity = Intensity ?? a.Intensity;
         a.Gravity = Gravity ?? a.Gravity;
         a.Compose = Compose ?? a.Compose;

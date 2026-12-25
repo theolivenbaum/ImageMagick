@@ -103,7 +103,16 @@ public sealed class OperatorTable
                 inner(context, args);
             };
         }
-        _entries.Add(signedName, new(argumentCount, run));
+        _entries.Add(signedName, new(argumentCount, (context, args) =>
+        {
+            foreach (Image image in context.Images)
+                if (image.Attributes.VirtualPixel == VirtualPixelMethod.Random)
+                {
+                    RowParallel.InOrder(() => run(context, args));
+                    return;
+                }
+            run(context, args);
+        }));
     }
 
     internal bool TryGet(string signedName, out Entry entry) => _entries.TryGetValue(signedName, out entry);

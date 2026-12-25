@@ -23,10 +23,12 @@ internal sealed class FilterRandom
     }
 
     /// <summary>A generator for the -seed setting, or a randomly seeded one without it.</summary>
-    public static FilterRandom FromSettings(MagickSettings settings)
+    public static FilterRandom FromSettings(MagickSettings settings) => FromSeed(settings.Option("seed"));
+
+    public static FilterRandom FromSeed(string? seed)
     {
         Span<byte> state = stackalloc byte[32];
-        if (settings.Option("seed") is { } seed && ulong.TryParse(seed, NumberStyles.None, CultureInfo.InvariantCulture, out ulong key)
+        if (seed is not null && ulong.TryParse(seed, NumberStyles.None, CultureInfo.InvariantCulture, out ulong key)
             && key != ulong.MaxValue)
         {
             Span<byte> bytes = stackalloc byte[8];
@@ -38,6 +40,34 @@ internal sealed class FilterRandom
             RandomNumberGenerator.Fill(state);
         }
         return new FilterRandom(state);
+    }
+
+    /// <summary>
+    /// Runs <paramref name="body"/> on ranges of rows, with generators that give a seeded run the same values whatever the
+    /// number of threads. <paramref name="drawsPerRow"/> is the number of values a row takes, or -1 when that varies.
+    /// </summary>
+    public static void Rows(MagickSettings settings, int rows, long costPerRow, long drawsPerRow, Action<FilterRandom, int, int> body)
+    {
+        if (settings.Option("seed") is null)
+        {
+            RowParallel.ForRange(rows, costPerRow, (from, to) => body(FromSettings(settings), from, to));
+            return;
+        }
+        FilterRandom random = FromSettings(settings);
+        if (drawsPerRow < 0 || RowParallel.ThreadCount(rows, costPerRow) == 1)
+        {
+            body(random, 0, rows);
+            return;
+        }
+        // Run the generator ahead to find its state at the start of each block of rows; the maths is the slow part.
+        const int block = 16;
+        FilterRandom[] states = new FilterRandom[(rows + block - 1) / block];
+        for (int i = 0; i < states.Length; i++)
+        {
+            states[i] = random.Clone();
+            if (i + 1 < states.Length) random.Skip(drawsPerRow * block);
+        }
+        RowParallel.For(states.Length, costPerRow * block, i => body(states[i], i * block, Math.Min((i + 1) * block, rows)));
     }
 
     public FilterRandom Clone() => (FilterRandom)MemberwiseClone();

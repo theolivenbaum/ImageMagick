@@ -74,7 +74,7 @@ public static class Warp
         if (!(height < int.MaxValue / 2)) throw new MagickException("wave amplitude too large");
         using Image canvas = image.Clone();
         canvas.Attributes.VirtualPixel = VirtualPixelMethod.Background;
-        Image result = image.CloneEmpty(image.Width, (int)height);
+        Image result = Transform.NewCanvas(image, image.Width, (int)height);
         float[] sines = ArrayPool<float>.Shared.Rent(image.Width);
         for (int i = 0; i < image.Width; i++)
         {
@@ -88,6 +88,6 @@ public static class Warp
             for (int x = 0; x < canvas.Width; x++) Interpolation.SampleChannels(canvas, InterpolateMethod.Undefined, x, y - (double)sines[x], d.Slice(x * ch, ch));
         });
         ArrayPool<float>.Shared.Return(sines);
-        image.ReplacePixels(result);
+        Transform.Adopt(image, result);
     }
 }

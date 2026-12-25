@@ -28,11 +28,13 @@ internal sealed class GuideRows : IDisposable
     private readonly Mode _mode;
     private readonly double[] _ring;
     private readonly float[] _line;
+    private readonly bool _random;
     private int _next = int.MinValue;
 
     public GuideRows(Image image, int windowWidth, int windowHeight, int offsetX, int offsetY, Mode mode)
     {
         _image = image;
+        _random = image.Attributes.VirtualPixel == VirtualPixelMethod.Random;
         (_windowHeight, _offsetX, _offsetY, _mode) = (windowHeight, offsetX, offsetY, mode);
         _width = checked(image.Width + windowWidth - 1);
         _ring = ArrayPool<double>.Shared.Rent(checked((_width + Slack) * windowHeight));
@@ -44,6 +46,8 @@ internal sealed class GuideRows : IDisposable
     public void MoveTo(int y)
     {
         int first = y - _offsetY, end = first + _windowHeight;
+        // The original fetches the whole window for each row, so random pixels differ from one to the next.
+        if (_random) _next = first;
         for (int r = Math.Max(first, _next); r < end; r++)
         {
             VirtualPixels.CopyRow(_image, -_offsetX, r, _width, _line);

@@ -50,6 +50,8 @@ public sealed class ImageAttributes
     public PixelIntensity Intensity { get; set; }
     public InterpolateMethod Interpolate { get; set; }
     public VirtualPixelMethod VirtualPixel { get; set; }
+    /// <summary>The -seed setting, for random virtual pixels.</summary>
+    internal string? Seed { get; set; }
     public FilterType Filter { get; set; }
     public Gravity Gravity { get; set; }
     public string? Compose { get; set; }

@@ -70,6 +70,8 @@ public sealed class Image : IDisposable
     /// <summary>Whether a write would first have to copy the pixels; if so, writing to a new image saves a pass.</summary>
     internal bool IsShared => _buffer.IsShared;
 
+    internal (int X, int Y) RandomPosition() => _buffer.RandomPosition(Attributes.Seed, Width, Height);
+
     /// <summary>All samples, read-only.</summary>
     public ReadOnlySpan<float> Pixels => _buffer.Data.AsSpan(0, _buffer.Length);
 

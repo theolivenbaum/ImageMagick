@@ -73,7 +73,7 @@ public static class Statistic
     {
         const int lanes = 16;
         int ch = image.Channels, stride = image.Stride, padded = stride + (width - 1) * ch + lanes;
-        using KernelRows<float> rows = new(image, width, height, width / 2, height / 2);
+        using KernelRows<float> rows = new(image, width + 1, height, width / 2, height / 2);
         float[] scratch = ArrayPool<float>.Shared.Rent(2 * padded);
         Span<float> low = scratch.AsSpan(0, padded), high = scratch.AsSpan(padded, padded);
         for (int y = from; y < to; y++)
@@ -140,7 +140,7 @@ public static class Statistic
         const int lanes = 8;
         int ch = image.Channels, stride = image.Stride, padded = stride + (width - 1) * ch + lanes;
         bool squares = type is StatisticType.RootMeanSquare or StatisticType.StandardDeviation;
-        using KernelRows<double> rows = new(image, width, height, width / 2, height / 2);
+        using KernelRows<double> rows = new(image, width + 1, height, width / 2, height / 2);
         double[] scratch = ArrayPool<double>.Shared.Rent(2 * padded);
         Span<double> sums = scratch.AsSpan(0, padded), powers = scratch.AsSpan(padded, padded);
         Vector512<double> area = Vector512.Create((double)width * height);
@@ -199,8 +199,10 @@ public static class Statistic
         float[] line = ArrayPool<float>.Shared.Rent(rowLength);
         if (!Windows.TryTake(out RankWindow? window)) window = new();
         int next = from - height / 2;
+        bool random = image.Attributes.VirtualPixel == VirtualPixelMethod.Random;
         for (int y = from; y < to; y++)
         {
+            if (random) next = y - height / 2; // every window gets pixels of its own
             for (int last = y - height / 2 + height; next < last; next++)
             {
                 VirtualPixels.CopyRow(image, -(width / 2), next, padded, line);

@@ -17,11 +17,13 @@ internal sealed class PlanarRows<T> : IDisposable where T : unmanaged, INumber<T
     private readonly int _windowHeight, _offsetX, _offsetY, _width, _plane;
     private readonly T[] _ring;
     private readonly float[] _line;
+    private readonly bool _random;
     private int _next = int.MinValue;
 
     public PlanarRows(Image image, int windowWidth, int windowHeight, int offsetX, int offsetY)
     {
         _image = image;
+        _random = image.Attributes.VirtualPixel == VirtualPixelMethod.Random;
         (_windowHeight, _offsetX, _offsetY) = (windowHeight, offsetX, offsetY);
         _width = checked(image.Width + windowWidth - 1);
         _plane = _width + Slack;
@@ -35,6 +37,8 @@ internal sealed class PlanarRows<T> : IDisposable where T : unmanaged, INumber<T
     public void MoveTo(int y)
     {
         int first = y - _offsetY, end = first + _windowHeight;
+        // The original fetches the whole window for each row, so random pixels differ from one to the next.
+        if (_random) _next = first;
         for (int r = Math.Max(first, _next); r < end; r++) Load(r);
         _next = end;
     }
