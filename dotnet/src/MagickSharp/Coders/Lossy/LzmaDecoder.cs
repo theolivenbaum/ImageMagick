@@ -4,7 +4,7 @@ using System.IO.Compression;
 
 namespace MagickSharp.Coders.Lossy;
 
-/// <summary>Reads .xz streams with the LZMA2 and delta filters, as LZMA-compressed TIFF files hold them.</summary>
+/// <summary>Reads .xz streams with the LZMA2 and delta filters, as LZMA-compressed TIFF and MIFF files hold them.</summary>
 internal static class LzmaDecoder
 {
     internal static ReadOnlySpan<byte> Magic => [0xFD, (byte)'7', (byte)'z', (byte)'X', (byte)'Z', 0];
@@ -16,7 +16,7 @@ internal static class LzmaDecoder
     internal static bool Decode(ReadOnlySpan<byte> source, Span<byte> target)
     {
         if (source.Length < 12 || !source.StartsWith(Magic) || source[6] != 0 || source[7] > 15) return false;
-        int check = source[7] switch { 0 => 0, <= 3 => 4, <= 6 => 8, <= 9 => 16, <= 12 => 32, _ => 64 }, done = 0;
+        int check = CheckSize(source[7]), done = 0;
         source = source[12..];
         ushort[] model = ArrayPool<ushort>.Shared.Rent(LzmaModel.Size);
         try
@@ -41,6 +41,59 @@ internal static class LzmaDecoder
         }
         finally { ArrayPool<ushort>.Shared.Return(model); }
     }
+
+    /// <summary>Follows the parts of a stream that arrives in pieces.</summary>
+    internal struct Extent
+    {
+        private int _at;
+        private long _size;
+        private bool _inBlock;
+
+        /// <summary>Whether <paramref name="s"/>, which begins with what it was before, holds that many bytes when expanded, or is damaged.</summary>
+        internal bool Covers(ReadOnlySpan<byte> s, long wanted)
+        {
+            if (_at == 0)
+            {
+                if (s.Length < 12) return false;
+                _at = 12;
+            }
+            while (_size < wanted)
+            {
+                if (_at >= s.Length) return false;
+                int first = s[_at], next;
+                if (!_inBlock)
+                {
+                    if (first == 0) return true;
+                    next = _at + (first + 1) * 4;
+                }
+                else if (first == 0) next = (_at + 4 & ~3) + CheckSize(s[7]);
+                else if (_at + 6 > s.Length) return false;
+                else if (first < 0x80)
+                {
+                    int n = BinaryPrimitives.ReadUInt16BigEndian(s[(_at + 1)..]) + 1;
+                    next = _at + 3 + n;
+                    if (next <= s.Length) _size += n;
+                }
+                else
+                {
+                    int n = ((first & 0x1F) << 16 | BinaryPrimitives.ReadUInt16BigEndian(s[(_at + 1)..])) + 1, packed = BinaryPrimitives.ReadUInt16BigEndian(s[(_at + 3)..]) + 1;
+                    // The longest match takes a third of a bit at least.
+                    if (n > 8192L * packed) return true;
+                    next = _at + (first >= 0xC0 ? 6 : 5) + packed;
+                    if (next <= s.Length) _size += n;
+                }
+                if (next > s.Length) return false;
+                if (!_inBlock || first == 0) _inBlock = !_inBlock;
+                _at = next;
+            }
+            return true;
+        }
+
+        /// <summary>Whether all is there: false after damage.</summary>
+        internal readonly bool Holds(long wanted) => _size >= wanted;
+    }
+
+    private static int CheckSize(int kind) => kind switch { 0 => 0, <= 3 => 4, <= 6 => 8, <= 9 => 16, <= 12 => 32, _ => 64 };
 
     private static bool ReadHeader(ReadOnlySpan<byte> h, ref int delta)
     {
@@ -74,7 +127,7 @@ internal static class LzmaDecoder
         bool dictionary = false, properties = false, state = false;
         while (true)
         {
-            if (at >= s.Length) return -1;
+            if (at >= s.Length) return written == target.Length ? at : -1;
             int control = s[at++];
             if (control == 0) return at;
             if (written == target.Length) return at;

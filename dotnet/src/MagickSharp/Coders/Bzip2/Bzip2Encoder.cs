@@ -12,7 +12,6 @@ internal static class Bzip2Encoder
     /// <summary>The blocks of a row, not yet aligned to bytes.</summary>
     private struct Row
     {
-        public byte[] Bytes;
         public long Bits;
         public int Blocks, LastCode;
         public uint Checksum;
@@ -26,21 +25,29 @@ internal static class Bzip2Encoder
     public static void Compress(ReadOnlyMemory<byte> data, int rowBytes, int level, IBufferWriter<byte> output)
     {
         int count = data.Length / rowBytes;
-        Row[] rows = new Row[count];
+        // Some rows at a time, so that the memory for the worst case stays small.
+        int room = Block.MaxBytes(rowBytes, level), batch = (int)Math.Min(Math.Max((8L << 20) / room, 4 * RowParallel.MaxThreads), count);
+        batch = Math.Min(batch, Math.Max(1, Array.MaxLength / room));
+        Row[] rows = new Row[batch];
+        byte[] packed = ArrayPool<byte>.Shared.Rent(batch * room);
         try
         {
-            RowParallel.ForRange(count, rowBytes * 200L, (from, to) =>
-            {
-                using Block block = new(level, rowBytes);
-                for (int y = from; y < to; y++) rows[y] = block.Compress(data.Span.Slice(y * rowBytes, rowBytes));
-            });
             // Bits that do not fill a byte yet, at the top.
             ulong pending = 0;
             int live = 0;
             uint checksum = 0;
             for (int y = 0; y < count; y++)
             {
-                ref Row row = ref rows[y];
+                if (y % batch == 0)
+                {
+                    int begin = y;
+                    RowParallel.ForRange(Math.Min(batch, count - y), rowBytes * 200L, (from, to) =>
+                    {
+                        using Block block = new(level, rowBytes);
+                        for (int i = from; i < to; i++) rows[i] = block.Compress(data.Span.Slice((begin + i) * rowBytes, rowBytes), packed.AsSpan(i * room, room));
+                    });
+                }
+                ref Row row = ref rows[y % batch];
                 checksum = uint.RotateLeft(checksum, row.Blocks) ^ row.Checksum;
                 // The original's bit writer holds the last code it was given back.
                 long header = y == 0 ? 32 : 0, whole = (live + header + row.Bits - row.LastCode) / 8;
@@ -53,7 +60,7 @@ internal static class Bzip2Encoder
                     live = 32;
                 }
                 for (; live >= 8 && !body.IsEmpty; body = body[1..], live -= 8, pending <<= 8) body[0] = (byte)(pending >> 56);
-                ReadOnlySpan<byte> s = row.Bytes.AsSpan(0, (int)((row.Bits + 7) / 8));
+                ReadOnlySpan<byte> s = packed.AsSpan(y % batch * room, (int)((row.Bits + 7) / 8));
                 while (body.Length >= 8 && s.Length > 8)
                 {
                     ulong v = BinaryPrimitives.ReadUInt64BigEndian(s);
@@ -72,8 +79,6 @@ internal static class Bzip2Encoder
                     for (; live >= 8 && !body.IsEmpty; body = body[1..], live -= 8, pending <<= 8) body[0] = (byte)(pending >> 56);
                 }
                 output.Advance((int)whole + 4);
-                ArrayPool<byte>.Shared.Return(row.Bytes);
-                row.Bytes = null!;
             }
             Span<byte> end = stackalloc byte[24];
             end.Clear();
@@ -91,7 +96,7 @@ internal static class Bzip2Encoder
         }
         finally
         {
-            foreach (Row row in rows) if (row.Bytes is not null) ArrayPool<byte>.Shared.Return(row.Bytes);
+            ArrayPool<byte>.Shared.Return(packed);
         }
     }
 
@@ -164,11 +169,13 @@ internal static class Bzip2Encoder
             ArrayPool<ushort>.Shared.Return(_symbols);
         }
 
-        public Row Compress(ReadOnlySpan<byte> s)
+        /// <summary>Codes are 17 bits at most, but never take more than plain bytes on average; tables add less than 1300 bytes per block.</summary>
+        public static int MaxBytes(int length, int level) => CoderSupport.Size(length + length / 4L + 1600L * (length / Math.Min(100000 * level - 19, 80000) + 2));
+
+        public Row Compress(ReadOnlySpan<byte> s, Span<byte> target)
         {
-            // Codes are 17 bits at most, but never take more than plain bytes on average; tables add less than 1300 bytes per block.
-            Row row = new() { Bytes = ArrayPool<byte>.Shared.Rent(CoderSupport.Size(s.Length + s.Length / 4L + 1600L * (s.Length / Math.Min(_limit, 80000) + 2))) };
-            BitWriter w = new(row.Bytes);
+            Row row = default;
+            BitWriter w = new(target);
             _used.AsSpan().Clear();
             _count = 0;
             int begin = 0;

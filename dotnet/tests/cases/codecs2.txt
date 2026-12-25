@@ -142,3 +142,30 @@ cli | layers-cmyk | photo:60x40:cmyk | {in} ( {in} -crop 31x17+5+6 ) -depth 8 -d
 cli | layers-single | photo:60x40:rgb | {in} -define tiff:write-layers=true {out}/a.tif | tol=0
 cli | layers-ignored | - | -define tiff:ignore-layers=true {repo}/dotnet/tests/data/tiff/layers-rgba-msb-zip-16.tif -format %s:%wx%h\n info:
 cli | layers-listed | - | {repo}/dotnet/tests/data/tiff/layers-rgba-msb-zip-16.tif -format %s:%wx%h%O:%[label]\n info:
+
+# MIFF with LZMA
+read | miff-lzma-read | photo:213x111:rgb | MIFF -compress lzma | tol=0 bench
+read | miff-lzma-read-gray | photo:37x211:graya | MIFF -compress lzma -quality 80 -depth 8 | tol=0
+read | miff-lzma-read-list | photo:213x111:rgba+flat:55x33:rgb | MIFF -compress lzma -quality 60 | tol=0
+read | miff-lzma-read-noise | noise:213x111:cmyk | MIFF -compress lzma -quality 10 | tol=0
+write | miff-lzma | photo:213x111:rgb | MIFF -compress lzma | tol=0 size=1.001 bench
+write | miff-lzma-75 | photo:213x111:rgba | MIFF -compress lzma -quality 75 | tol=0 size=1.001 bench
+write | miff-lzma-flat | flat:213x111:rgb | MIFF -compress lzma -depth 8 -quality 90 | tol=0 size=1.001
+write | miff-lzma-tiny | photo:300x1:gray | MIFF -compress lzma -depth 8 | tol=0
+write | miff-lzma-list | photo:213x111:rgba+flat:55x33:rgb+noise:44x55:gray | MIFF -compress lzma -quality 60 | tol=0
+write | miff-lzma-float | photo:213x111:rgb | MIFF -compress lzma -depth 32 -define quantum:format=floating-point | tol=0
+
+# TIFF with LZMA: the streams are those of liblzma
+write | tiff-lzma-0 | photo:213x111:rgb | TIFF -compress lzma -quality 5 | tol=0 size=1
+write | tiff-lzma-2 | photo:213x111:rgb | TIFF -compress lzma -quality 25 | tol=0 size=1
+write | tiff-lzma-4 | photo:213x111:rgb | TIFF -compress lzma -quality 45 | tol=0 size=1
+write | tiff-lzma-6 | photo:213x111:rgb | TIFF -compress lzma -quality 65 | tol=0 size=1 bench
+write | tiff-lzma-strip | photo:613x511:rgb | TIFF -compress lzma -define tiff:rows-per-strip=5000 | tol=0 size=1
+
+# WebP animations: which frames are parts and which are whole pictures, as WebPAnimEncoder decides it
+cli | webp-animation-lossy | photo:90x70:rgb | {in} ( +clone -region 13x9+5+6 -negate +region ) ( -clone 0 -region 11x17+50+36 -negate +region ) -duplicate 6 -set delay 7 -quality 75 {out}/o.webp | tol=0 bytes
+cli | webp-animation-rough | photo:90x70:rgb | {in} ( +clone -modulate 101 ) ( +clone -modulate 101 ) ( +clone -modulate 102 ) ( +clone -modulate 103 ) ( +clone -modulate 110 ) ( +clone -modulate 101 ) ( +clone -modulate 101 ) -set delay 20 -quality 20 {out}/o.webp | tol=0 bytes
+cli | webp-animation-alpha | photo:90x70:rgba | {in} ( +clone -region 13x9+5+6 -negate +region ) ( -clone 0 -region 11x17+50+36 -negate +region ) -duplicate 3 -set delay 7 -quality 60 -write {out}/a.webp -delete 0--1 {out}/a.webp -format %wx%h%O:%T:%D\n info: | tol=0
+cli | webp-animation-lossless | photo:90x70:rgb | {in} ( +clone -region 13x9+5+6 -negate +region ) ( -clone 0 -region 11x17+50+36 -negate +region ) -duplicate 7 -set delay 7 -define webp:lossless=true -write {out}/a.webp -delete 0--1 {out}/a.webp -format %wx%h%O:%T:%D:%[webp:mux-blend]\n info: | tol=0
+cli | webp-animation-exact | flat:90x70:rgba | {in} ( +clone -roll +21+3 ) ( +clone -roll +21+3 ) ( +clone -roll +21+33 ) -duplicate 4 -set delay 7 -define webp:lossless=true -define webp:exact=true -write {out}/a.webp -delete 0--1 {out}/a.webp -format %wx%h%O:%T:%D:%[webp:mux-blend]\n info: | tol=0
+cli | webp-animation-same | photo:90x70:rgb | {in} -duplicate 2 -set delay 7 -quality 75 {out}/o.webp | tol=0 bytes

@@ -96,7 +96,7 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
         bool indexed = ImageTypes.IsIndexed(image);
         PsdDecoder d = new(data, settings, bigEndian)
         {
-            _at = i, _depth = a.Depth, _mode = indexed ? PsdMode.Indexed : PsdMode.Tiff,
+            _at = i, _depth = a.Depth <= 1 ? 1 : a.Depth <= 8 ? 8 : a.Depth <= 16 ? 16 : 32, _mode = indexed ? PsdMode.Indexed : PsdMode.Tiff,
             _channels = indexed ? 1 : image.Channels, _minimum = indexed ? 1 : Math.Min(3, image.ColorChannels),
         };
         d._palette = indexed ? new(a.Colormap!) : null;

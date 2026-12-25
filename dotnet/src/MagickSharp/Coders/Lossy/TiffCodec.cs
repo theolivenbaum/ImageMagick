@@ -97,6 +97,21 @@ internal sealed class TiffCodec : IDisposable
         _ => null,
     };
 
+    /// <summary>One Zstandard frame. False unless it ends within the target.</summary>
+    private static bool Unpack(ReadOnlySpan<byte> source, Span<byte> target, out int written)
+    {
+        using ZstandardDecoder z = new();
+        written = 0;
+        try
+        {
+            OperationStatus status = z.Decompress(source, target, out _, out int n);
+            if (status != OperationStatus.InvalidData) written = n;
+            return status == OperationStatus.Done;
+        }
+        // A window that is too large, as damage makes them.
+        catch (IOException) { return false; }
+    }
+
     private void DecodeLerc(ReadOnlySpan<byte> source, int rows, Span<byte> target)
     {
         int size = target.Length, samples = _layout.SamplesPerPlane, width = _layout.ChunkWidth, pixels = checked(width * rows);
@@ -115,8 +130,7 @@ internal sealed class TiffCodec : IDisposable
                 }
                 else if (extra == 2)
                 {
-                    using ZstandardDecoder z = new();
-                    if (z.Decompress(source, unpacked.AsSpan(0, room), out _, out n) != OperationStatus.Done) throw new MagickException("damaged LERC data");
+                    if (!Unpack(source, unpacked.AsSpan(0, room), out n)) throw new MagickException("damaged LERC data");
                 }
                 else throw new MagickException("unhandled additional compression");
                 source = unpacked.AsSpan(0, n);
@@ -238,11 +252,9 @@ internal sealed class TiffCodec : IDisposable
                 case TiffCompression.Next: good = TiffRunCodes.DecodeNext(source, target, _layout.ChunkWidth, (_layout.Width * _layout.SamplesPerPlane * 2 + 7) / 8); break;
                 case TiffCompression.ThunderScan: good = TiffRunCodes.DecodeThunder(source, target, _layout.Width, (int)_layout.RowBytes); break;
                 case TiffCompression.Zstd:
-                {
-                    using ZstandardDecoder z = new();
-                    good = z.Decompress(source, target, out _, out int written) != OperationStatus.InvalidData && written == target.Length;
+                    Unpack(source, target, out int filled);
+                    good = filled == target.Length;
                     break;
-                }
                 default:
                 {
                     using ZLibDecoder z = new();

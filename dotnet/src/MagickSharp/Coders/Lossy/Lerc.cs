@@ -170,7 +170,7 @@ internal static partial class Lerc
     }
 
     /// <summary>Fletcher's checksum over big-endian words.</summary>
-    private static uint Checksum(ReadOnlySpan<byte> s)
+    internal static uint Checksum(ReadOnlySpan<byte> s)
     {
         uint a = 0xFFFF, b = 0xFFFF;
         while (s.Length >= 2)

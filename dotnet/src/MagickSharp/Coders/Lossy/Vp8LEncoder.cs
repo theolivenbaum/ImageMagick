@@ -167,6 +167,7 @@ internal static class Vp8LEncoder
                     EncodeSmall(writer, map, tilesX, options.Quality, lowEffort);
                 }
                 StoreTokens(writer, tokens.Items, width, tileBits, symbols, StoreCodes(writer, groups, bits));
+                foreach (Vp8LHistogram h in groups) h.Dispose();
                 tokens.Dispose();
                 KeepSmallest(writer, start, ref smallest);
             }
@@ -181,7 +182,7 @@ internal static class Vp8LEncoder
         uint[] matches = Vp8LReferences.FindMatches(argb, width, quality, lowEffort);
         Vp8LTokens tokens = Vp8LReferences.Find(argb, width, quality, lowEffort, false, 0, false, matches)[0].Tokens;
         ArrayPool<uint>.Shared.Return(matches);
-        Vp8LHistogram histogram = new(0);
+        using Vp8LHistogram histogram = new(0);
         histogram.Add(tokens.Items);
         writer.Put(0, 1);
         StoreTokens(writer, tokens.Items, width, 0, [], StoreCodes(writer, [histogram], 0));
@@ -249,6 +250,7 @@ internal static class Vp8LEncoder
                 y++;
             }
         }
+        foreach (Vp8LHuffman c in codes) c.Dispose();
     }
 
     // ---- Palette ----
@@ -368,18 +370,24 @@ internal static class Vp8LEncoder
     {
         redBlueZero = true;
         if (palette is { Length: <= 16 }) return Tools.Palette;
-        uint[] h = new uint[HistogramCount * 256];
+        uint[] rented = ArrayPool<uint>.Shared.Rent(HistogramCount * 256);
+        Memory<uint> all = rented.AsMemory(0, HistogramCount * 256);
+        all.Span.Clear();
         object gate = new();
         RowParallel.ForRange(height, width * 12L, (from, to) =>
         {
-            uint[] part = new uint[HistogramCount * 256];
+            uint[] counts = ArrayPool<uint>.Shared.Rent(HistogramCount * 256);
+            Span<uint> part = counts.AsSpan(0, HistogramCount * 256);
+            part.Clear();
             CountPixels(argb.Span, width, from, to, part);
-            lock (gate) System.Numerics.Tensors.TensorPrimitives.Add<uint>(h, part, h);
+            lock (gate) System.Numerics.Tensors.TensorPrimitives.Add(all.Span, part, all.Span);
+            ArrayPool<uint>.Shared.Return(counts);
         });
+        Span<uint> h = all.Span;
         // The first difference is always 0.
         foreach (int k in (ReadOnlySpan<int>)[RedDiffLessGreen, BlueDiffLessGreen, RedDiff, GreenDiff, BlueDiff, AlphaDiff]) h[k * 256]++;
         float[] e = new float[HistogramCount];
-        for (int k = 0; k < e.Length; k++) e[k] = Vp8LEntropy.Entropy(h.AsSpan(k * 256, 256));
+        for (int k = 0; k < e.Length; k++) e[k] = Vp8LEntropy.Entropy(h.Slice(k * 256, 256));
         int tiles = Vp8LTransforms.Tiles(width, transformBits) * Vp8LTransforms.Tiles(height, transformBits);
         (Tools Tools, float Cost, int Red, int Blue)[] options =
         [
@@ -391,7 +399,8 @@ internal static class Vp8LEncoder
         ];
         (Tools Tools, float Cost, int Red, int Blue) best = options[0];
         foreach ((Tools Tools, float Cost, int Red, int Blue) o in options) if (o.Cost < best.Cost) best = o;
-        redBlueZero = !h.AsSpan(best.Red * 256 + 1, 255).ContainsAnyExcept(0u) && !h.AsSpan(best.Blue * 256 + 1, 255).ContainsAnyExcept(0u);
+        redBlueZero = !h.Slice(best.Red * 256 + 1, 255).ContainsAnyExcept(0u) && !h.Slice(best.Blue * 256 + 1, 255).ContainsAnyExcept(0u);
+        ArrayPool<uint>.Shared.Return(rented);
         return best.Tools;
     }
 

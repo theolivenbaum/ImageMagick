@@ -15,6 +15,15 @@ internal sealed class WebPConfig
     internal float QMin = 0, QMax = 100;
     internal bool Lossless, AutoFilter, Exact, SharpYuv, LowMemory, EmulateJpegSize;
 
+    /// <summary>For frames that are blended, whose edges the loop filter would show.</summary>
+    internal WebPConfig WithoutFilter()
+    {
+        WebPConfig c = (WebPConfig)MemberwiseClone();
+        c.AutoFilter = false;
+        c.FilterStrength = 0;
+        return c;
+    }
+
     internal static WebPConfig Create(Image image, MagickSettings settings)
     {
         WebPConfig c = new();
@@ -77,6 +86,8 @@ internal sealed partial class WebPCoder
         internal int Size => Padded(data) + (alpha == null ? 0 : Padded(alpha));
         /// <summary>Whether the VP8X header may be left out.</summary>
         internal bool Simple => alpha == null;
+        /// <summary>Of a file with nothing else.</summary>
+        internal int FileSize => 12 + Size + (Simple ? 0 : 18);
 
         internal void Write(IBufferWriter<byte> output)
         {
@@ -85,7 +96,7 @@ internal sealed partial class WebPCoder
         }
     }
 
-    private readonly record struct AnimationFrame(Encoded Image, int X, int Y, int Width, int Height, int Duration, bool Blend);
+    private record struct AnimationFrame(Encoded Image, int X, int Y, int Width, int Height, int Duration, bool Blend, bool Dispose);
 
     public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings)
     {
@@ -99,14 +110,24 @@ internal sealed partial class WebPCoder
 
         int width = first.Width, height = first.Height;
         List<AnimationFrame> frames = [];
-        if (animated) frames = EncodeAnimation(images, config, out width, out height);
+        if (animated)
+        {
+            frames = EncodeAnimation(images, config, out width, out height, out bool still);
+            animated = !still;
+        }
         else
         {
             uint[] argb = ToArgb(first);
-            frames.Add(new AnimationFrame(Encode(argb, width, height, config), 0, 0, width, height, 0, false));
+            frames.Add(new AnimationFrame(Encode(argb, width, height, config), 0, 0, width, height, 0, false, false));
             ArrayPool<uint>.Shared.Return(argb);
         }
 
+        WriteFile(output, frames, animated, width, height, (int)Math.Clamp((long)a.Iterations, 0, 65535), icc, exif, xmp);
+    }
+
+    /// <summary>WebPMuxAssemble()</summary>
+    private static void WriteFile(IBufferWriter<byte> output, List<AnimationFrame> frames, bool animated, int width, int height, int iterations, byte[]? icc, byte[]? exif, byte[]? xmp)
+    {
         long size = 4;
         foreach (AnimationFrame f in frames) size += f.Image.Size + (animated ? 24 : 0);
         bool extended = animated || !frames[0].Image.Simple || icc != null || exif != null || xmp != null;
@@ -133,7 +154,7 @@ internal sealed partial class WebPCoder
             output.Write("ANIM");
             output.WriteU32LE(6);
             output.WriteU32LE(0xFFFFFFFF);
-            output.WriteU16LE((int)Math.Clamp((long)a.Iterations, 0, 65535));
+            output.WriteU16LE(iterations);
         }
         foreach (AnimationFrame f in frames)
         {
@@ -146,7 +167,7 @@ internal sealed partial class WebPCoder
                 WriteU24(output, f.Width - 1);
                 WriteU24(output, f.Height - 1);
                 WriteU24(output, f.Duration);
-                output.WriteByte(f.Blend ? 0 : 2);
+                output.WriteByte((f.Blend ? 0 : 2) | (f.Dispose ? 1 : 0));
             }
             f.Image.Write(output);
         }
@@ -281,154 +302,5 @@ internal sealed partial class WebPCoder
         // The planes do not depend on each other, but the alpha plane has threads of its own.
         if (picture.Alpha != null) alphaData = WebPAlphaEncoder.Encode(picture.Alpha, width, height, config);
         return new Encoded(Vp8Encoder.Encode(picture, config), alphaData, false, alpha);
-    }
-
-    // ---- Animation ----
-
-    private static List<AnimationFrame> EncodeAnimation(IReadOnlyList<Image> images, WebPConfig config, out int width, out int height)
-    {
-        List<uint[]> canvases = Coalesce(images, out width, out height);
-        if (width > MaxSize || height > MaxSize) throw new MagickException("width or height exceeds limit");
-        int stride = width;
-        List<AnimationFrame> frames = [];
-        for (int i = 0; i < canvases.Count; i++)
-        {
-            uint[] current = canvases[i];
-            Rect area = i == 0 ? new Rect(0, 0, width, height) : Changed(canvases[i - 1], current, width, height);
-            int duration = Duration(images, i);
-            if (area.Width == 0)
-            {
-                frames[^1] = frames[^1] with { Duration = Math.Min(frames[^1].Duration + duration, 0xFFFFFF) };
-                continue;
-            }
-            uint[] part = ArrayPool<uint>.Shared.Rent(area.Width * area.Height);
-            Crop(current, null);
-            Encoded encoded = Encode(part, area.Width, area.Height, config);
-            bool blend = false;
-            if (i > 0 && config.Lossless && !encoded.HasAlpha)
-            {
-                // Unchanged pixels can be transparent, which often codes better.
-                Crop(current, canvases[i - 1]);
-                Encoded other = Encode(part, area.Width, area.Height, config);
-                if (other.Size < encoded.Size) (encoded, blend) = (other, true);
-            }
-            ArrayPool<uint>.Shared.Return(part);
-            frames.Add(new AnimationFrame(encoded, area.X, area.Y, area.Width, area.Height, duration, blend));
-
-            void Crop(uint[] canvas, uint[]? before)
-            {
-                for (int y = 0; y < area.Height; y++)
-                {
-                    int at = (area.Y + y) * stride + area.X;
-                    Span<uint> row = part.AsSpan(y * area.Width, area.Width);
-                    canvas.AsSpan(at, area.Width).CopyTo(row);
-                    if (before == null) continue;
-                    for (int x = 0; x < row.Length; x++) if (row[x] == before[at + x]) row[x] = 0;
-                }
-            }
-        }
-        foreach (uint[] c in canvases) ArrayPool<uint>.Shared.Return(c);
-        return frames;
-    }
-
-    private static int Duration(IReadOnlyList<Image> images, int i)
-    {
-        long duration = Milliseconds(images[i]);
-        if (duration < 10)
-        {
-            duration = 100;
-            if (images[i].Attributes.Delay == 0 && i > 0 && Milliseconds(images[i - 1]) is >= 10 and var before) duration = before;
-        }
-        return (int)Math.Min(duration, 0xFFFFFF);
-
-        static long Milliseconds(Image image) => image.Attributes.TicksPerSecond == 0 ? 0
-            : (long)((double)image.Attributes.Delay * 1000 / image.Attributes.TicksPerSecond);
-    }
-
-    /// <summary>The area that differs, at an even position; empty when nothing does.</summary>
-    private static Rect Changed(uint[] before, uint[] after, int width, int height)
-    {
-        int left = width, right = -1, top = -1, bottom = -1;
-        for (int y = 0; y < height; y++)
-        {
-            ReadOnlySpan<uint> a = before.AsSpan(y * width, width), b = after.AsSpan(y * width, width);
-            int start = a.CommonPrefixLength(b);
-            if (start == width) continue;
-            int end = width - 1;
-            while (a[end] == b[end]) end--;
-            if (top < 0) top = y;
-            bottom = y;
-            left = Math.Min(left, start);
-            right = Math.Max(right, end);
-        }
-        if (top < 0) return new Rect(0, 0, 0, 0);
-        left &= ~1;
-        top &= ~1;
-        return new Rect(left, top, right + 1 - left, bottom + 1 - top);
-    }
-
-    /// <summary>CoalesceImages(), when the frames are not whole pictures already.</summary>
-    private static List<uint[]> Coalesce(IReadOnlyList<Image> images, out int width, out int height)
-    {
-        Image first = images[0];
-        List<uint[]> frames = [];
-        width = first.Width;
-        height = first.Height;
-        foreach (Image image in images) frames.Add(ToArgb(image));
-        bool whole = true;
-        for (int i = 1; i < images.Count && whole; i++)
-        {
-            Rect p = images[i].Attributes.Page, q = first.Attributes.Page;
-            whole = images[i].Width == width && images[i].Height == height && p.X == q.X && p.Y == q.Y
-                && !IsOverlay(images[i - 1], images[i], frames[i - 1], frames[i]);
-        }
-        if (whole) return frames;
-
-        if (first.Attributes.Page.Width > 0 && first.Attributes.Page.Height > 0) (width, height) = (first.Attributes.Page.Width, first.Attributes.Page.Height);
-        int size = CoderSupport.Size((long)width * height * 4) / 4;
-        uint[] canvas = ArrayPool<uint>.Shared.Rent(size);
-        canvas.AsSpan(0, size).Clear();
-        for (int i = 0; i < images.Count; i++)
-        {
-            Image image = images[i];
-            Rect page = image.Attributes.Page;
-            uint[] shown = ArrayPool<uint>.Shared.Rent(size), pixels = frames[i];
-            canvas.AsSpan(0, size).CopyTo(shown);
-            int left = Math.Max(page.X, 0), right = (int)Math.Clamp((long)page.X + image.Width, left, Math.Max(width, left));
-            int top = Math.Max(page.Y, 0), bottom = (int)Math.Clamp((long)page.Y + image.Height, top, Math.Max(height, top));
-            for (int y = top; y < bottom; y++)
-                for (int x = left; x < right; x++)
-                {
-                    ref uint target = ref shown[y * width + x];
-                    target = Over(pixels[(y - page.Y) * image.Width + x - page.X], target);
-                }
-            if (image.Attributes.Dispose != DisposeMethod.Previous) shown.AsSpan(0, size).CopyTo(canvas);
-            if (image.Attributes.Dispose == DisposeMethod.Background)
-                for (int y = top; y < bottom; y++) canvas.AsSpan(y * width + left, right - left).Clear();
-            ArrayPool<uint>.Shared.Return(pixels);
-            frames[i] = shown;
-        }
-        ArrayPool<uint>.Shared.Return(canvas);
-        return frames;
-    }
-
-    private static bool IsOverlay(Image previous, Image image, uint[] before, uint[] after)
-    {
-        if (previous.Attributes.Dispose == DisposeMethod.Previous) return true;
-        if (previous.Attributes.Dispose != DisposeMethod.None && (previous.Attributes.Dispose != DisposeMethod.Undefined || image.Attributes.Format != "GIF")) return false;
-        if (!image.HasAlpha) return false;
-        for (int i = image.Width * image.Height - 1; i >= 0; i--) if (before[i] >> 24 >= 128 && after[i] >> 24 == 0) return true;
-        return false;
-    }
-
-    private static uint Over(uint source, uint target)
-    {
-        uint alpha = source >> 24, below = target >> 24;
-        if (alpha == 255 || below == 0) return source;
-        if (alpha == 0) return target;
-        float a = alpha / 255f, b = below / 255f * (1 - a), sum = a + b;
-        uint result = (uint)(sum * 255 + 0.5f) << 24;
-        for (int k = 0; k < 24; k += 8) result |= (uint)(((source >> k & 255) * a + (target >> k & 255) * b) / sum + 0.5f) << k;
-        return result;
     }
 }
