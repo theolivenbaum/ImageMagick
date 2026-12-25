@@ -14,10 +14,7 @@ internal static class Cropper
             || (long)page.X - box.X > image.Width || (long)page.Y - box.Y > image.Height)
         {
             // Nothing in common: one transparent pixel parked outside the canvas.
-            Image empty = new(1, 1, image.Colorspace, hasAlpha: true);
-            Image shell = image.CloneEmpty(1, 1);
-            shell.ReplacePixels(empty);
-            shell.SetPixel(shell.MutableRow(0), image.Attributes.Background with { Alpha = 0, HasAlpha = true });
+            Image shell = Canvas.Create(image, 1, 1, image.Attributes.Background with { Alpha = 0, HasAlpha = true });
             shell.Attributes.Page = box with { X = -1, Y = -1 };
             if (shell.Attributes.Dispose == DisposeMethod.Background) shell.Attributes.Dispose = DisposeMethod.None;
             return shell;

@@ -112,7 +112,11 @@ public static partial class Compositor
             Vector512<float> rest = da * (one - sa), alpha = sa + rest;
             // Coverage below MagickEpsilon only happens with (almost) transparent inputs, whose colour becomes 0.
             Vector512<float> covered = Vector512.GreaterThanOrEqual(alpha, tiny);
-            Vector512<float> c = covered & ((sa * sv + rest * dv) / alpha);
+            Vector512<float> c = (sa * sv + rest * dv) / alpha;
+            // Where only one side counts its colour passes exactly, as in the double precision original: -layers
+            // optimize-transparency relies on finding equal pixels again.
+            c = Vector512.ConditionalSelect(Vector512.Equals(sa, Vector512<float>.Zero), dv, c);
+            c = covered & Vector512.ConditionalSelect(Vector512.Equals(rest, Vector512<float>.Zero), sv, c);
             Clamp(Vector512.ConditionalSelect(LayoutConverter.AlphaSlots4, FullRange * alpha, c)).CopyTo(o);
             s = s[16..];
             d = d[16..];
