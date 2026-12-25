@@ -18,6 +18,36 @@ read | tiff-tiles | photo:61x47:rgba/2 | TIFF -define tiff:tile-geometry=16x16 |
 read | tiff-palette | flat:61x47:rgb/2 | TIFF -type palette | tol=0
 read | tiff-white | photo:61x47:gray/2 | TIFF -define quantum:polarity=min-is-white | tol=0
 read | tiff-many | photo:61x47:rgb/40 | TIFF | tol=0
+write | tiff-write-rgb | photo:61x47:rgb/2 | TIFF
+write | tiff-write-rgba | photo:61x47:rgba/3 | TIFF
+write | tiff-write-gray | photo:61x47:gray/1 | TIFF
+write | tiff-write-graya | photo:61x47:graya/2 | TIFF
+write | tiff-write-cmyk | photo:61x47:cmyk/2 | TIFF -compress LZW
+write | tiff-write-associated | photo:61x47:rgba/2 | TIFF -define tiff:alpha=associated
+write | tiff-write-depth4 | photo:61x47:rgb/2 | TIFF -depth 4
+write | tiff-write-depth16 | photo:61x47:rgb/2 | TIFF -depth 16 -compress Zip
+write | tiff-write-depth12 | photo:61x47:rgba/2 | TIFF -depth 12
+write | tiff-write-float | photo:61x47:rgb/2 | TIFF -define quantum:format=floating-point -depth 32
+write | tiff-write-planes-rgba | photo:61x47:rgba/3 | TIFF -interlace plane
+write | tiff-write-planes-associated | photo:61x47:rgba/3 | TIFF -interlace plane -define tiff:alpha=associated
+write | tiff-write-planes-gray | photo:61x47:graya/3 | TIFF -interlace plane
+write | tiff-write-planes-cmyk | photo:61x47:cmyk/3 | TIFF -interlace plane
+write | tiff-write-tiles | photo:61x47:rgba/2 | TIFF -define tiff:tile-geometry=16x16
+write | tiff-write-palette | flat:61x47:rgb/2 | TIFF -type palette
+write | tiff-write-white | photo:61x47:gray/2 | TIFF -define quantum:polarity=min-is-white
+write | tiff-write-gray-content | photo:61x47:rgb/2 | TIFF -colorspace gray -colorspace sRGB
+write | tiff-write-lab | photo:61x47:rgb/2 | TIFF -colorspace Lab
+write | tiff-write-bilevel | photo:61x47:bilevel/2 | TIFF -depth 1
+write | tiff-write-lerc | photo:61x47:rgba/2 | TIFF -compress LERC
+write | tiff-write-jpeg | photo:61x47:rgb/1 | TIFF -compress JPEG
+write | tiff-write-webp | photo:61x47:rgb/1 | TIFF -depth 8 -compress WebP -quality 100
+write | tiff-write-group4 | photo:61x47:gray/2 | TIFF -compress Group4
+write | tiff-write-associated-no-alpha | photo:61x47:rgb/2 | TIFF -define tiff:alpha=associated
+write | tiff-write-planes-no-alpha-associated | photo:61x47:rgb/3 | TIFF -interlace plane -define tiff:alpha=associated
+write | tiff-write-hdr | photo:61x47:rgb/2 | TIFF -depth 32 -channel All -evaluate multiply 1.7
+write | tiff-write-zip-real | photo:61x47:rgba/2 | TIFF -depth 32 -define quantum:format=floating-point -compress Zip
+write | tiff-write-channel | photo:61x47:rgba/3 | TIFF -channel RG
+write | tiff-write-tiles-zip | photo:61x47:cmyka/2 | TIFF -define tiff:tile-geometry=16x32 -compress Zip
 read | psd-rgb | photo:61x47:rgb/2 | PSD | tol=0
 read | psd-rgba | photo:61x47:rgba/2 | PSD
 read | psd-gray | photo:61x47:gray/2 | PSD | tol=0
@@ -72,3 +102,4 @@ write | fl32-rgb1 | photo:23x17:rgb/1 | FL32 | tol=0 bytes
 write | fl32-rgba1 | photo:23x17:rgba/1 | FL32 | tol=0 bytes
 write | fl32-cmyk1 | photo:23x17:cmyk/1 | FL32
 file | fl32-meta | dotnet/tests/data/meta5.fl32 |  | tol=0
+cli | tiff-planes-no-alpha | - | {repo}/dotnet/tests/data/tiff/planes-meta-no-alpha.tif {out}/b.miff | errors

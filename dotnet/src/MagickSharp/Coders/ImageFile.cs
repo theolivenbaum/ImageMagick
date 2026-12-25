@@ -143,7 +143,11 @@ public static class ImageFile
                 reader.FirstScene = range.First;
                 reader.SceneCount = range.Count;
             }
-            try { images = Read(data, format, reader); }
+            try
+            {
+                images = Read(data, format, reader);
+                settings.Session.NameFile(path);
+            }
             // Coders do not know the name of the file, but some messages of the original contain it.
             catch (MagickException error) when (error.Message.EndsWith(" `'", StringComparison.Ordinal)) { throw new MagickException($"{error.Message[..^1]}{path}'"); }
         }

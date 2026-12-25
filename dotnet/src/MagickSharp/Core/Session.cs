@@ -68,6 +68,13 @@ internal sealed class Session
         HasError = true;
     }
 
+    /// <summary>Completes messages of coders, which end in " `'" where the name of the file belongs.</summary>
+    internal void NameFile(string path)
+    {
+        for (int i = _messages.Count - 1; i >= 0 && _messages[i].Text.EndsWith(" `'", StringComparison.Ordinal); i--)
+            _messages[i] = (_messages[i].IsError, $"{_messages[i].Text[..^1]}{path}'");
+    }
+
     /// <summary>The messages since the last call.</summary>
     public (bool IsError, string Text)[] Drain()
     {

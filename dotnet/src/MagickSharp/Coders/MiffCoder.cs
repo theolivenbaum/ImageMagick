@@ -338,7 +338,7 @@ internal sealed class MiffCoder : IImageCoder
     }
 
     /// <summary>GetImageChannels(): the channels that the channel mask selects.</summary>
-    private static int CountSelected(Image image)
+    internal static int CountSelected(Image image)
     {
         Span<bool> update = stackalloc bool[5];
         image.GetUpdateFlags(update);

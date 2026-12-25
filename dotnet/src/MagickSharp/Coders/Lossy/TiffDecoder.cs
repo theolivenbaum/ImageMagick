@@ -80,8 +80,9 @@ internal sealed class TiffDecoder
             TiffDecoder decoder = new(file, t, image, associated);
             decoder.Run(photometric);
             // The original goes on without the plane that it takes for alpha.
-            if (decoder._missesAlpha) settings.Session.Error("image does not have an alpha channel");
+            if (decoder._missesAlpha) settings.Session.Error("ImageDoesNotHaveAnAlphaChannel `'");
             if (photometric is TiffPhotometric.MinIsBlack or TiffPhotometric.MinIsWhite or TiffPhotometric.LogL) a.Type = t.Bits == 1 ? ImageType.Bilevel : ImageType.Grayscale;
+            if (meta > 0 && a.StorageClass != StorageClass.Pseudo) a.Type = ImageType.ColorSeparation;
             return image;
         }
         catch { image.Dispose(); throw; }
