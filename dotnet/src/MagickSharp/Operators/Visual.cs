@@ -30,6 +30,13 @@ internal static partial class BuiltinOperators
             Visual.Shadow(image, g.Rho, g.Sigma, (int)Math.Ceiling(((f & GeometryFlags.Xi) != 0 ? g.Xi : 4.0) - 0.5),
                 (int)Math.Ceiling(((f & GeometryFlags.Psi) != 0 ? g.Psi : 4.0) - 0.5));
         });
+        table.Each("-sketch", 1, static (image, a) =>
+        {
+            GeometryInfo g = RadiusSigma(a[0], out _);
+            Visual.Sketch(image, g.Rho, g.Sigma, g.Xi, a.Settings);
+        });
+        table.Each("-polaroid", 1, static (image, a) => Polaroid(image, a, Angle(a[0])));
+        table.Each("+polaroid", 0, static (image, a) => Polaroid(image, a, 22.5 * (FilterRandom.FromSettings(a.Settings).Next() - 0.5)));
         table.Each("-swirl", 1, static (image, a) => Warp.Swirl(image, Angle(a[0])));
         table.Each("-implode", 1, static (image, a) => Warp.Implode(image, Angle(a[0])));
         table.Each("-wave", 1, static (image, a) =>
@@ -70,10 +77,13 @@ internal static partial class BuiltinOperators
             Visual.AddNoise(image, OptionParser.Enum<NoiseType>(a[0]), attenuate, a.Settings);
         });
     }
+
+    private static void Polaroid(Image image, OperatorArguments a, double angle)
+        => Visual.Polaroid(image, CreateDrawInfo(a.Settings), image.Attributes.Properties.GetValueOrDefault("caption"), angle);
 }
 
 /// <summary>Per-pixel effects of MagickCore/visual-effects.c.</summary>
-public static class Visual
+public static partial class Visual
 {
     /// <summary>BlueShiftImage(): the colours of a moonlit scene. Alpha and the channel mask play no part.</summary>
     public static void BlueShift(Image image, double factor)
@@ -325,11 +335,17 @@ public static class Visual
         mask.Attributes.ChannelMask = ChannelMask.All;
         mask.Attributes.VirtualPixel = VirtualPixelMethod.Edge;
         int ch = image.Channels, a = image.AlphaIndex;
+        // The original composites the image on its border, which clamps.
+        bool clamp = !image.Attributes.Artifacts.TryGetValue("compose:clamp", out string? text) || Compositor.IsTrue(text);
         RowParallel.For(image.Height, image.Stride, y =>
         {
             ReadOnlySpan<float> s = image.Row(y);
             Span<float> d = mask.MutableRow(y + border).Slice(border, image.Width);
-            for (int x = 0; x < d.Length; x++) d[x] = (float)((a < 0 ? Quantum.Opaque : s[x * ch + a]) * alpha / 100.0);
+            for (int x = 0; x < d.Length; x++) 
+            {
+                double v = a < 0 ? Quantum.Opaque : s[x * ch + a];
+                d[x] = (float)((clamp ? Quantum.ClampPixel(v) : v) * alpha / 100.0);
+            }
         });
         Effect.Blur(mask, 0.0, sigma);
         Image shadow = image.CloneEmpty(width, height, colorspace, hasAlpha: true);

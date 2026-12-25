@@ -174,3 +174,63 @@ op | plasma-tiny | photo:1x1:rgb | -delete 0 -seed 7 -size 2x2 plasma:tomato
 op | plasma-alpha | photo:1x1:rgb | -delete 0 -seed 7 -size 40x300 plasma:red-none
 op | plasma-gray | photo:1x1:rgb | -delete 0 -seed 7 -size 256x256 plasma:gray20-gray80
 op | plasma-fractal | photo:1x1:rgb | -delete 0 -seed 7 -size 73x40 plasma:fractal
+
+# Every interpolation method.
+op | swirl-Average | photo:61x47:gray | -interpolate Average -virtual-pixel edge -swirl 40
+op | implode-Average | photo:61x47:cmyk | -interpolate Average -virtual-pixel edge -implode -1.3
+op | wave-Average | photo:53x47:graya | -interpolate Average -background '#40c0ffff' -wave 6x25
+op | swirl-Average9 | photo:61x47:cmyk | -interpolate Average9 -virtual-pixel edge -swirl 70
+op | implode-Average9 | photo:61x47:graya | -interpolate Average9 -virtual-pixel edge -implode -1.1
+op | wave-Average9 | photo:54x47:rgb | -interpolate Average9 -background '#40c0ff80' -wave 6x25
+op | swirl-Average16 | photo:61x47:graya | -interpolate Average16 -virtual-pixel edge -swirl 100
+op | implode-Average16 | photo:61x47:rgb | -interpolate Average16 -virtual-pixel edge -implode -0.9
+op | wave-Average16 | photo:55x47:rgba | -interpolate Average16 -background '#40c0ffff' -wave 6x25
+op | swirl-Background | photo:61x47:rgb | -interpolate Background -virtual-pixel edge -swirl 130
+op | implode-Background | photo:61x47:rgba | -interpolate Background -virtual-pixel edge -implode -0.7
+op | wave-Background | photo:56x47:gray | -interpolate Background -background '#40c0ff80' -wave 6x25
+op | swirl-Blend | photo:61x47:rgba | -interpolate Blend -virtual-pixel edge -swirl 160
+op | implode-Blend | photo:61x47:gray | -interpolate Blend -virtual-pixel edge -implode -0.5
+op | wave-Blend | photo:57x47:cmyk | -interpolate Blend -background '#40c0ffff' -wave 6x25
+op | swirl-Catrom | photo:61x47:gray | -interpolate Catrom -virtual-pixel edge -swirl 190
+op | implode-Catrom | photo:61x47:cmyk | -interpolate Catrom -virtual-pixel edge -implode -0.3
+op | wave-Catrom | photo:58x47:cmyk | -interpolate Catrom -background '#40c0ffff' -wave 6x25
+op | swirl-Integer | photo:61x47:cmyk | -interpolate Integer -virtual-pixel edge -swirl 220
+op | implode-Integer | photo:61x47:graya | -interpolate Integer -virtual-pixel edge -implode -0.1
+op | wave-Integer | photo:59x47:rgb | -interpolate Integer -background '#40c0ffff' -wave 6x25
+op | swirl-Mesh | photo:61x47:graya | -interpolate Mesh -virtual-pixel edge -swirl 250
+op | implode-Mesh | photo:61x47:rgb | -interpolate Mesh -virtual-pixel edge -implode 0.1
+op | wave-Mesh | photo:60x47:rgb | -interpolate Mesh -background '#40c0ffff' -wave 6x25
+op | swirl-Nearest | photo:61x47:rgb | -interpolate Nearest -virtual-pixel edge -swirl 280
+op | implode-Nearest | photo:61x47:rgba | -interpolate Nearest -virtual-pixel edge -implode 0.3
+op | wave-Nearest | photo:61x47:gray | -interpolate Nearest -background '#40c0ffff' -wave 6x25
+op | swirl-Spline | photo:61x47:rgba | -interpolate Spline -virtual-pixel edge -swirl 310
+op | implode-Spline | photo:61x47:gray | -interpolate Spline -virtual-pixel edge -implode 0.5
+op | wave-Spline | photo:62x47:cmyk | -interpolate Spline -background '#40c0ff80' -wave 6x25
+op | shadow-overshoot | photo:13x17:rgba | -resize 38x50! -background #0008 -shadow 60x4+3+5
+op | shadow-overshoot-hdr | photo:13x17:rgba | -resize 38x50! -background #0008 -define compose:clamp=off -shadow 60x4+3+5
+
+# -sketch and -polaroid combine operators that are validated on their own. The noise of -sketch is the seeded sequence.
+# Rotation divides by alpha, so rounding shows in the enormous colours of nearly transparent pixels unless they are clamped.
+# ColorDodge divides by the distance to white, which amplifies rounding of the strokes; hence the tolerance of 2.
+op | sketch-rgb | photo:61x47:rgb | -seed 5 -sketch 0x5+60 | tol=2
+op | polaroid-rgb | photo:61x47:rgb | -polaroid 7 -clamp
+op | sketch-rgba | photo:61x47:rgba | -seed 5 -sketch 0x5+60
+op | polaroid-rgba | photo:61x47:rgba | -polaroid 7 -clamp
+op | sketch-gray | photo:61x47:gray | -seed 5 -sketch 0x5+60
+op | polaroid-gray | photo:61x47:gray | -polaroid 7 -clamp
+op | sketch-graya | photo:61x47:graya | -seed 5 -sketch 0x5+60
+op | polaroid-graya | photo:61x47:graya | -polaroid 7 -clamp
+op | sketch-cmyk | photo:61x47:cmyk | -seed 5 -sketch 0x5+60 | tol=2
+op | polaroid-cmyk | photo:61x47:cmyk | -polaroid 7 -clamp
+op | sketch-small-radius | photo:61x47:rgb | -seed 5 -sketch 3x2-120 | bench
+op | sketch-1 | photo:33x20:rgb | -seed 9 -sketch 0
+op | sketch-args | photo:33x20:rgb | -seed 9 -define compose:args=30x50 -sketch 0x4
+op | polaroid-0 | photo:300x211:rgb | -polaroid 0 -clamp | bench
+op | polaroid-angle | photo:61x47:rgb | -background blue -bordercolor #ffe -polaroid -33.5 -clamp | bench
+op | polaroid-90 | photo:61x47:rgb | -polaroid 90 -clamp
+op | polaroid-random | photo:61x47:rgb | -seed 77 +polaroid -clamp
+op | polaroid-border-alpha | photo:61x47:rgb | -bordercolor #ff000080 -polaroid 5 -clamp
+op | polaroid-caption | photo:161x97:rgb | -font {repo}/PerlMagick/t/Generic.ttf -set caption 'A day out' -polaroid 5 -clamp
+op | polaroid-caption-lines | photo:161x97:rgba | -font {repo}/PerlMagick/t/Generic.ttf -pointsize 15 -fill blue -set caption 'A long day out at the sea with a verylongwordthatmustbesplitsomewhere in it' -polaroid -5 -clamp
+op | polaroid-caption-gravity | photo:161x97:rgb | -font {repo}/PerlMagick/t/Generic.ttf -gravity center -set caption 'Summer\nof %wx%h days and quite a few nights' -polaroid 3 -clamp
+op | polaroid-caption-gray | photo:161x97:gray | -font {repo}/PerlMagick/t/Generic.ttf -stroke red -set caption 'One  two   three four five six seven' -polaroid 3 -clamp

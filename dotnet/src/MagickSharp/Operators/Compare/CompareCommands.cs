@@ -1,9 +1,24 @@
+using System.Globalization;
+
 namespace MagickSharp.Operators;
 
 internal static partial class BuiltinOperators
 {
     static partial void RegisterCompare(OperatorTable table)
     {
+        table.List("-subimage", 0, (context, args) =>
+        {
+            List<Image> images = context.Images;
+            if (images.Count < 2) throw new MagickException("no such image '-subimage'");
+            Metric metric = args.Settings.Option("metric") is { } name ? OptionParser.Enum<Metric>(name) : Metric.Undefined;
+            if (ImageComparison.Search(images[0], images[1], metric, out Rect offset, out double similarity) is not { } map) return;
+            Dictionary<string, string> properties = map.Attributes.Properties;
+            properties["subimage:similarity"] = similarity.ToString("G6", CultureInfo.InvariantCulture).ToLowerInvariant();
+            properties["subimage:x"] = $"+{offset.X}";
+            properties["subimage:y"] = $"+{offset.Y}";
+            properties["subimage:offset"] = $"{offset.Width}x{offset.Height}+{offset.X}+{offset.Y}";
+            context.ReplaceImages([map]);
+        });
         table.List("-compare", 0, (context, args) =>
         {
             List<Image> images = context.Images;

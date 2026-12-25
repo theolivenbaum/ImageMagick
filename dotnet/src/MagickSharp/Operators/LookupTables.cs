@@ -20,7 +20,7 @@ public static class LookupTables
         {
             for (int i = from; i < to; i++)
             {
-                V p = PixelInterpolation.Sample(clut, method, (double)i * ((double)clut.Width - adjust) / 65535.0,
+                V p = Interpolation.SampleColor(clut, method, (double)i * ((double)clut.Width - adjust) / 65535.0,
                     (double)i * ((double)clut.Height - adjust) / 65535.0);
                 for (int c = 0; c < n; c++) maps[c * Bins + i] = Quantum.FromDouble(p[c == image.AlphaIndex ? 4 : c]);
             }
@@ -77,7 +77,7 @@ public static class LookupTables
         V At(double offset)
         {
             double line = Math.Floor(offset / width);
-            return PixelInterpolation.Sample(hald, method, offset - line * width, line);
+            return Interpolation.SampleColor(hald, method, offset - line * width, line);
         }
     }
 

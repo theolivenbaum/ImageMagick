@@ -214,3 +214,25 @@ op | guided-channel-alpha | photo:123x77:rgba | -channel A -guided-filter 5x0.1
 op | guided-guide | file:PerlMagick/t/input.miff | -define guided-filter:guide={repo}/PerlMagick/t/input.miff -guided-filter 5x0.1
 op | guided-guide-channel | file:PerlMagick/t/input.miff | -define guided-filter:guide={repo}/PerlMagick/t/input.miff -define guided-filter:mode=channel -guided-filter 5x0.1
 op | guided-linear | photo:123x77:rgb | -colorspace RGB -define guided-filter:mode=gray -guided-filter 4x0.02
+
+# Every interpolation method, for the operators that move pixels.
+op | spread-Average | photo:53x47:rgb | -interpolate Average -seed 3 -spread 3
+op | kuwahara-Average | photo:61x47:rgba | -interpolate Average -kuwahara 1.5x1
+op | spread-Average9 | photo:54x47:rgba | -interpolate Average9 -seed 4 -spread 3
+op | kuwahara-Average9 | photo:61x47:gray | -interpolate Average9 -kuwahara 2.5x1
+op | spread-Average16 | photo:55x47:gray | -interpolate Average16 -seed 5 -spread 3
+op | kuwahara-Average16 | photo:61x47:cmyk | -interpolate Average16 -kuwahara 3.5x1
+op | spread-Background | photo:56x47:cmyk | -interpolate Background -seed 6 -spread 3
+op | kuwahara-Background | photo:61x47:graya | -interpolate Background -kuwahara 1.5x1
+op | spread-Blend | photo:57x47:graya | -interpolate Blend -seed 7 -spread 3
+op | kuwahara-Blend | photo:61x47:rgb | -interpolate Blend -kuwahara 2.5x1
+op | spread-Catrom | photo:58x47:rgb | -interpolate Catrom -seed 8 -spread 3
+op | kuwahara-Catrom | photo:61x47:rgba | -interpolate Catrom -kuwahara 3.5x1
+op | spread-Integer | photo:59x47:rgba | -interpolate Integer -seed 9 -spread 3
+op | kuwahara-Integer | photo:61x47:gray | -interpolate Integer -kuwahara 1.5x1
+op | spread-Mesh | photo:60x47:gray | -interpolate Mesh -seed 10 -spread 3
+op | kuwahara-Mesh | photo:61x47:cmyk | -interpolate Mesh -kuwahara 2.5x1
+op | spread-Nearest | photo:61x47:cmyk | -interpolate Nearest -seed 11 -spread 3
+op | kuwahara-Nearest | photo:61x47:graya | -interpolate Nearest -kuwahara 3.5x1
+op | spread-Spline | photo:62x47:graya | -interpolate Spline -seed 12 -spread 3
+op | kuwahara-Spline | photo:61x47:rgb | -interpolate Spline -kuwahara 1.5x1

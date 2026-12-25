@@ -28,6 +28,11 @@ internal static partial class BuiltinOperators
             ImageGeometry.ParseRegion(image, args[0], out Rect r);
             Resize.Scale(image, r.Width, r.Height);
         });
+        table.Each("-liquid-rescale", 1, (image, args) =>
+        {
+            GeometryFlags flags = ImageGeometry.ParseRegion(image, args[0], out Rect r);
+            LiquidRescale.Apply(image, r.Width, r.Height, (flags & GeometryFlags.X) != 0 ? r.X : 1, (flags & GeometryFlags.Y) != 0 ? r.Y : 0);
+        });
         table.Each("-adaptive-resize", 1, static (image, args) =>
         {
             ImageGeometry.ParseRegion(image, args[0], out Rect r);
