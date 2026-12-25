@@ -241,7 +241,11 @@ internal sealed class TileDecoder
         {
             decoder.ChooseWindow();
             decoder.ReadPackets();
-            for (int c = 0; c < decoder._components.Length; c++) decoder.DecodeComponent(c);
+            for (int c = 0; c < decoder._components.Length; c++)
+            {
+                decoder.DecodeComponent(c);
+                if (!decoder._whole) Crop(decoder._components[c]);
+            }
             decoder.Finish();
             for (int c = 0; c < decoder._components.Length; c++)
             {
@@ -687,7 +691,6 @@ internal sealed class TileDecoder
         {
             if (comp.Reals is not null) ArrayPool<float>.Shared.Return(comp.Reals);
             comp.Reals = null;
-            if (!_whole) Crop(comp);
         }
 
         static int Size(Component c) => checked(c.Result.Width * c.Result.Height);
@@ -733,15 +736,17 @@ internal sealed class TileDecoder
         J2kRect w = comp.Window, all = comp.Result;
         var window = new J2kRect((int)J2k.CeilDivPow2((uint)w.X0, level), (int)J2k.CeilDivPow2((uint)w.Y0, level),
             (int)J2k.CeilDivPow2((uint)w.X1, level), (int)J2k.CeilDivPow2((uint)w.Y1, level));
-        int[] source = comp.Integers!;
-        comp.Integers = null;
         comp.Result = window;
-        if (window.Width > 0 && window.Height > 0)
+        if (comp.Integers is not null) comp.Integers = Cut(comp.Integers);
+        if (comp.Reals is not null) comp.Reals = Cut(comp.Reals);
+
+        T[] Cut<T>(T[] source)
         {
-            comp.Integers = ArrayPool<int>.Shared.Rent(window.Width * window.Height);
+            T[] target = ArrayPool<T>.Shared.Rent(window.Width * window.Height);
             for (int y = 0; y < window.Height; y++)
-                source.AsSpan((window.Y0 - all.Y0 + y) * all.Width + window.X0 - all.X0, window.Width).CopyTo(comp.Integers.AsSpan(y * window.Width));
+                source.AsSpan((window.Y0 - all.Y0 + y) * all.Width + window.X0 - all.X0, window.Width).CopyTo(target.AsSpan(y * window.Width));
+            ArrayPool<T>.Shared.Return(source);
+            return target;
         }
-        ArrayPool<int>.Shared.Return(source);
     }
 }

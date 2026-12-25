@@ -169,7 +169,7 @@ internal static class InverseDwt
                 T[] result = direct ? destination : other!;
                 int resultStride = direct ? stride : levels[r].Width;
                 J2kRect from = levels[r - 1], to = levels[r];
-                if (to.Width == 0 || to.Height == 0) return;
+                if (to.Width == 0 || to.Height == 0) continue;
                 T[] source = low;
                 int sourceStride = lowStride;
                 RowParallel.ForRange(to.Height, to.Width * 6L, (y0, y1) =>

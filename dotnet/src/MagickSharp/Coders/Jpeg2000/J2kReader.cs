@@ -300,7 +300,7 @@ internal sealed class J2kReader(ReadOnlyMemory<byte> data, int position, int red
         t.Progression = s[1] > 4 ? J2kProgression.Unknown : (J2kProgression)s[1];
         t.Layers = Number(s[2..], 2);
         if (t.Layers == 0) throw Error("invalid number of layers in COD marker");
-        t.LayersToDecode = layers != 0 ? layers : t.Layers;
+        t.LayersToDecode = layers > 0 ? layers : t.Layers;
         t.ComponentTransform = s[4];
         if (s[4] > 1) throw Error("invalid multiple component transformation");
         J2kTileComponentParams[] all = t.Own();
