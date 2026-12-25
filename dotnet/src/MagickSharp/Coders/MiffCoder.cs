@@ -25,7 +25,7 @@ internal sealed class MiffCoder : IImageCoder
 
     private sealed class Header
     {
-        public readonly ImageAttributes Attributes = new() { Depth = 8, Orientation = Orientation.Undefined };
+        public readonly ImageAttributes Attributes = new() { Compression = "None", Depth = 8, Orientation = Orientation.Undefined };
         public string Id = "", Compression = "none";
         public bool Pseudo, Alpha, Floating, Versioned, Montage;
         public Colorspace Colorspace = Colorspace.sRGB;
@@ -134,7 +134,10 @@ internal sealed class MiffCoder : IImageCoder
                 break;
             case "columns": h.Columns = Size(v); break;
             case "rows": h.Rows = Size(v); break;
-            case "compression": h.Compression = v.ToLowerInvariant(); break;
+            case "compression":
+                h.Compression = v.ToLowerInvariant();
+                a.Compression = v;
+                break;
             case "delay": a.Delay = Integer(v); break;
             case "type": if (OptionParser.TryEnum(v, out ImageType type)) a.Type = type; break;
             case "depth": a.Depth = Integer(v); break;
@@ -234,6 +237,9 @@ internal sealed class MiffCoder : IImageCoder
                     else SampleConversion.UnpackRow(s, layout, bytes == 1 ? SampleFormat.UInt8 : SampleFormat.UInt16BigEndian, image, y);
                 }
             });
+            // SetQuantumImageType() goes by the layout of the samples, whatever the header says.
+            a.Type = h.Pseudo ? ImageType.Palette : image.Colorspace == Colorspace.CMYK ? ImageType.ColorSeparation
+                : image.IsGray ? a.Depth == 1 ? ImageType.Bilevel : ImageType.Grayscale : ImageType.TrueColor;
             return image;
         }
         catch { image.Dispose(); throw; }

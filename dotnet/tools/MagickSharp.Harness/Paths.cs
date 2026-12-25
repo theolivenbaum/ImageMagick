@@ -10,6 +10,9 @@ public static class Paths
     public static string OracleExecutable =>
         Path.Combine(Environment.GetEnvironmentVariable("IMREF_HOME") ?? "/opt/im-ref", "imref");
 
+    /// <summary>The original's command-line program.</summary>
+    public static string MagickExecutable => Path.Combine(Path.GetDirectoryName(OracleExecutable)!, "install", "bin", "magick");
+
     private static string FindRoot()
     {
         for (string? d = AppContext.BaseDirectory; d is not null; d = Path.GetDirectoryName(d))

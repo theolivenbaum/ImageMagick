@@ -35,6 +35,8 @@ public enum ImageType
     ColorSeparationMatte = ColorSeparationAlpha, PaletteBilevelMatte = PaletteBilevelAlpha,
 }
 
+public enum RenderingIntent { Undefined, Saturation, Perceptual, Absolute, Relative }
+
 public enum StorageClass { Undefined, Direct, Pseudo }
 
 public enum PixelIntensity
