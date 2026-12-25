@@ -20,7 +20,8 @@ internal static class AdaptiveBlur
         using Image edge = image.Clone();
         Effect.Edge(edge, radius);
         FilterTone.AutoLevel(edge);
-        Effect.Blur(edge, radius, sigma);
+        // Precise, because a rounding difference can change the window size picked for a pixel.
+        Effect.Blur(edge, radius, sigma, precise: true);
         FilterTone.AutoLevel(edge);
 
         int width = Kernel.OptimalWidth(radius, sigma, twoDimensional: true);

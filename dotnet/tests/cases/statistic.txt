@@ -34,3 +34,5 @@ op | deviation | photo:131x77:rgb | -statistic StandardDeviation 5x5 | bench
 op | deviation-flat | flat:61x47:rgb | -statistic StandardDeviation 7x7
 op | deviation-gray | noise:61x47:graya | -statistic StandardDeviation 2x3
 op | statistic-tiny | noise:2x1:rgb | -statistic Median 5x5
+op | median-size | photo:517x389:rgb | -statistic Median 7x5
+op | deviation-size | photo:517x389:rgba | -statistic StandardDeviation 3x5

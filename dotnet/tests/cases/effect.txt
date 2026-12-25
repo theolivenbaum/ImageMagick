@@ -75,3 +75,11 @@ op | shade-channel | photo:61x47:rgba | -channel RA -shade 200x-20
 op | spread | photo:131x77:rgb | -seed 42 -spread 3 | bench
 op | spread-rgba | photo:61x47:rgba | -seed 7 -spread 5
 op | spread-nearest | photo:62x47:rgb | -interpolate Nearest -seed 123456789 -spread 2
+# Larger, to run on several threads and to catch rare differences in per-pixel choices.
+op | adaptive-blur-size | photo:517x389:rgb | -adaptive-blur 0x2
+op | adaptive-sharpen-size | photo:517x389:rgba | -adaptive-sharpen 0x1.5
+op | kuwahara-size | photo:517x389:rgba | -kuwahara 3
+op | canny-size | photo:517x389:rgb | -canny 0x1.3+8%+25%
+op | selective-blur-size | photo:253x389:rgb | -selective-blur 0x2+7%
+op | emboss-size | photo:517x389:rgb | -emboss 0x1.2
+op | motion-blur-size | photo:253x389:rgba | -motion-blur 0x4-30

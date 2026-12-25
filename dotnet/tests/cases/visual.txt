@@ -50,3 +50,9 @@ op | noise-laplacian | photo:61x47:gray | -seed 1 +noise Laplacian
 op | noise-multiplicative | photo:61x47:rgb | -seed 99 +noise Multiplicative
 op | noise-poisson | photo:61x47:rgb | -seed 3 -attenuate 0.5 +noise Poisson
 op | noise-random | photo:61x47:rgba | -seed 3 -channel RG +noise Random
+# Larger, to run on several threads.
+op | charcoal-size | photo:517x389:rgb | -charcoal 0x1.3
+op | sepia-tone-size | photo:517x389:rgb | -sepia-tone 75%
+op | wavelet-denoise-size | noise:517x389:rgb | -wavelet-denoise 7%x0.1
+op | noise-size | photo:517x389:rgba | -channel RB -seed 5 +noise Gaussian
+op | swirl-size | photo:389x517:rgba | -swirl 400
