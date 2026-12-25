@@ -1212,3 +1212,6 @@ cli | mng-write-density | - | -size 30x20 gradient:red-blue ( -size 12x9 gradien
 cli | mng-write-intent | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -intent absolute -gamma 1.2 -set gamma 0.6 {out}/a.mng | errors
 cli | mng-write-page | - | -page 40x40+2+2 -size 30x20 gradient:red-blue -page 20x20 -size 12x9 gradient: -set dispose background -depth 8 {out}/a.mng
 cli | jng-write-offset | - | -size 30x20 gradient:red-blue -repage 50x40+5+6 -density 100 {out}/a.jng
+
+# The layout of a montage survives in MIFF files.
+cli | montage-miff | photo:40x31:rgb | montage -label '' {in} {in} -geometry +2+3 {out}/a.miff

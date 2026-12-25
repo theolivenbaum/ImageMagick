@@ -28,7 +28,7 @@ internal sealed class MiffCoder : IImageCoder
     {
         public readonly ImageAttributes Attributes = new() { Compression = "None", Depth = 8, Orientation = Orientation.Undefined };
         public string Id = "", Compression = "none";
-        public bool Pseudo, Alpha, Floating, Versioned, Montage, LittleEndian;
+        public bool Pseudo, Alpha, Floating, Versioned, LittleEndian;
         public Colorspace Colorspace = Colorspace.sRGB;
         public double Columns, Rows, Colors, MetaChannels;
         public readonly List<string> Profiles = [];
@@ -148,7 +148,7 @@ internal sealed class MiffCoder : IImageCoder
             case "gravity": if (OptionParser.TryEnum(v, out Gravity gravity)) a.Gravity = gravity; break;
             case "id": h.Id = h.Id.Length == 0 ? v : throw CoderSupport.Corrupt("improper image header"); break;
             case "iterations": a.Iterations = Integer(v); break;
-            case "montage": h.Montage = true; break;
+            case "montage": a.Montage = v; break;
             case "number-meta-channels": h.MetaChannels = Size(v); break;
             case "orientation": if (OptionParser.TryEnum(v, out Orientation orientation)) a.Orientation = orientation; break;
             case "page":
@@ -195,7 +195,16 @@ internal sealed class MiffCoder : IImageCoder
         if (!h.Id.Equals("ImageMagick", StringComparison.OrdinalIgnoreCase) || a.Depth is < 1 or > 64 || h.Columns < 1 || h.Rows < 1)
             throw CoderSupport.Corrupt("improper image header");
         if (h.MetaChannels > 0) throw new MagickException("MIFF meta channels are not supported");
-        if (h.Montage) while (r.Byte() != 0) { }
+        if (a.Montage is not null)
+        {
+            int length = data.Span[r.Position..].IndexOf((byte)0);
+            if (length < 0) throw CoderSupport.Truncated();
+            StringBuilder names = new();
+            ReadOnlySpan<byte> s = r.Take(length);
+            foreach (Range part in s.Split((byte)0xff)) names.Append(names.Length > 0 ? "\u00ff" : "").Append(Encoding.UTF8.GetString(s[part]));
+            a.MontageDirectory = names.ToString();
+            r.Skip(1);
+        }
         foreach (string name in h.Profiles)
         {
             uint length = r.U32BE();
@@ -386,6 +395,16 @@ internal sealed class MiffCoder : IImageCoder
             _ => "None",
         };
         WriteHeader(image, output, depth, indexed, floating, compression, sequence);
+        if (a.Montage is not null)
+        {
+            string[] names = a.MontageDirectory?.Split('\u00ff') ?? [];
+            for (int i = 0; i < names.Length; i++)
+            {
+                if (i > 0) output.WriteByte(0xff);
+                output.Write(Encoding.UTF8.GetBytes(names[i]));
+            }
+            output.WriteByte(0);
+        }
         foreach (byte[] profile in a.Profiles.Values)
         {
             output.WriteU32BE((uint)profile.Length);
@@ -560,6 +579,7 @@ internal sealed class MiffCoder : IImageCoder
                 .Append($"white-point={CFormat.G(q.WhiteX)},{CFormat.G(q.WhiteY)}\n");
         if (a.Orientation != Orientation.Undefined) b.Append(c, $"orientation={a.Orientation}\n");
         foreach (string name in a.Profiles.Keys) b.Append(c, $"profile={name}\n");
+        if (a.Montage is not null) b.Append(c, $"montage={a.Montage}\n");
         if (floating) b.Append("quantum:format=floating-point\n");
         foreach ((string key, string value) in a.Properties.OrderBy(static p => p.Key, StringComparer.OrdinalIgnoreCase))
         {

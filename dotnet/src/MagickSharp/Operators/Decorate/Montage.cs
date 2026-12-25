@@ -215,6 +215,9 @@ public static class Montage
             _settings.Drawing.ApplyTo(blank);
             Image page = Transform.NewBackground(blank, right, bottom, ref background);
             page.Attributes.Page = default;
+            double tileHeight = _extent.Height + (_extent.Y + _border) * 2 + (LabelLine * _lines + ShadowHeight);
+            page.Attributes.Montage = $"{Advance(_extent.Width)}x{CFormat.G(tileHeight, 17)}{CFormat.Signed(_origin.X)}{CFormat.Signed(_origin.Y + _titleHeight)}";
+            page.Attributes.MontageDirectory = string.Concat(_tiles.Skip(first).Take(TilesPerPage).Select(t => t.Attributes.FileName + "\u00ff"));
             return page;
         }
 

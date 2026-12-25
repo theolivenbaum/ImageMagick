@@ -15,8 +15,8 @@ against the original and its benchmarks are within 2x.
 - [~] effect.c, local-contrast, guided-filter: validated, also on CMYK, Lab and linear input; final benchmark pending
 - [~] morphology.c: validated; final benchmark pending
 - [~] statistic.c: validated; final benchmark pending; to do: noise operators in -evaluate-sequence
-- [~] colorspace.c: all colorspaces, validated; final benchmark pending; to do: `hsl()`, `lab()` and similar colour syntax,
-  `color:illuminant` for -color-threshold colours, the rest of gem.c
+- [~] colorspace.c, color syntax: validated; final benchmark pending; to do: `color:illuminant` for -color-threshold colours, the
+  rest of gem.c
 - [~] enhance.c: validated; final benchmark pending
 - [~] threshold.c: validated; final benchmark pending
 - [~] composite.c: all operators, validated; final benchmark pending
@@ -31,8 +31,9 @@ against the original and its benchmarks are within 2x.
   of histogram.c
 - [~] visual-effects.c: validated; final benchmark pending; to do: wavelet denoise differs below 32 pixels
 - [~] fx.c: validated; to do: colour functions other than rgb, gray and cmyk; `%[fx:]` escapes
-- [~] draw.c, annotate.c: MVG, strokes, gradients, patterns, clip paths and text, text bit-exact; to do: `+antialias` text, colour bitmap
-  fonts, default font and lookup by name, family, style and weight
+- [~] draw.c, annotate.c, type.c: drawing, text, font lookup, colour and bitmap glyphs validated; to do: `+antialias` text (waits for
+  HarfBuzz.Net, see dotnet/patches), partial image after a drawing error
+- [ ] Image masks: many operators differ on a masked image (list in OperatorTable.RunMasked); -canny does not finish on one
 - [~] property.c, identify, command line: escapes, -set, -write, -identify, reading modifiers, multi-file output validated through
   whole command lines (570 `cli` cases); to do: `%[fx:]`, `-identify -verbose`, EXIF/IPTC/XMP, `registry:`, warnings of -set
 - [~] profile.c: managed ICC engine (port of Little CMS) validated; to do: floating-point tags, named colours, 2 or 5+ channels
@@ -46,5 +47,7 @@ against the original and its benchmarks are within 2x.
 - [~] TIFF: strips, tiles, BigTIFF, 1-32 bit, None/LZW/Deflate/PackBits/JPEG/Zstd/CCITT validated; final benchmark pending; to do:
   old-style JPEG, LZMA, LogLuv, JBIG, WebP in TIFF, EXIF directories, layers, chromaticity, -type Palette, PTIF test
 - [~] WebP: lossy, lossless, alpha and animation validated; final benchmark pending; to do: keyframe spacing of animations
-- [~] Pseudo formats: xc, canvas, gradients, pattern, tile, plasma, `null:`, `mpr:`, `info:` validated; to do: built-in images
-- [ ] Long tail: PSD, HDR, EXR, DPX, SVG, PDF, HEIC/AVIF, JPEG XL, JPEG 2000 ...
+- [~] Pseudo formats: xc, canvas, gradients, pattern, tile, plasma, label, caption, text, inline, `null:`, `mpr:`, `info:` validated;
+  to do: built-in images
+- [~] SVG (the original's internal renderer) and MVG: validated; external references are never allowed
+- [ ] Long tail: PSD, HDR, DPX, DDS ...; EXR, JPEG XL, JPEG 2000 and HEIC/AVIF need a reference built with their libraries; PDF

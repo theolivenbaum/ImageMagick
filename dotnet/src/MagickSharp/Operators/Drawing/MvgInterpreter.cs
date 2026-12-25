@@ -172,7 +172,7 @@ internal sealed class MvgInterpreter
             case "decorate": c.Decorate = Option<TextDecoration>(r.Next()); break;
             case "density": c.Density = r.Next(); break;
             case "direction": c.Direction = Option<TextDirection>(r.Next()); break;
-            case "encoding" or "font-family": r.Next(); break;
+            case "encoding": r.Next(); break;
             case "fill":
             {
                 string t = r.Next();
@@ -225,18 +225,22 @@ internal sealed class MvgInterpreter
             case "font":
             {
                 string t = r.Next();
+                if (c.Untrusted && t.AsSpan().ContainsAny("@/\\") || c.Untrusted && File.Exists(t)) throw new MagickException($"external references are not allowed `{t}'");
                 c.Font = Is(t, "none") ? null : t;
                 break;
             }
             case "font-size": c.PointSize = r.Number(); break;
-            case "font-stretch" or "font-style" or "font-weight": r.Next(); break;
+            case "font-family": c.Family = r.Next(); break;
+            case "font-stretch": c.Stretch = Option<FontStretch>(r.Next()); break;
+            case "font-style": c.Style = Option<FontStyle>(r.Next()); break;
+            case "font-weight": c.Weight = TypeCatalog.Weight(r.Next()); break;
             case "gravity": c.Gravity = GravityOption(r.Next()); break;
             case "interline-spacing": c.InterlineSpacing = r.Number(); break;
             case "interword-spacing" or "word-spacing": c.InterwordSpacing = r.Number(); break;
             case "kerning": c.Kerning = r.Number(); break;
             case "letter-spacing":
             {
-                if (!r.AtNumber)
+                if (!new MvgReader(r.Peek()).AtNumber)
                 {
                     r.Next();
                     break;
