@@ -247,9 +247,9 @@ internal sealed class HeifReader(HeifFile file, ChromaUpsampling upsampling, boo
         bool wide = (r.Byte() & 1) != 0;
         HeifItem[] sources = Sources(item);
         int bits = DepthOf(item);
-        float unit = Quantum.Range / ((1 << bits) - 1);
+        double unit = (double)Quantum.Range / ((1 << bits) - 1);
         // The fourth value is an opacity, which the original ignores.
-        float red = (r.U16BE() >> 16 - bits) * unit, green = (r.U16BE() >> 16 - bits) * unit, blue = (r.U16BE() >> 16 - bits) * unit;
+        float red = (float)((r.U16BE() >> 16 - bits) * unit), green = (float)((r.U16BE() >> 16 - bits) * unit), blue = (float)((r.U16BE() >> 16 - bits) * unit);
         r.Skip(2);
         long width = wide ? r.U32BE() : r.U16BE(), height = wide ? r.U32BE() : r.U16BE();
         HeifCodecs.CheckSize(width, height, long.MaxValue);
@@ -276,11 +276,11 @@ internal sealed class HeifReader(HeifFile file, ChromaUpsampling upsampling, boo
         catch { canvas.Dispose(); throw; }
     }
 
-    private static void Blend(Image layer, Image canvas, int x, int y, float unit)
+    private static void Blend(Image layer, Image canvas, int x, int y, double unit)
     {
         int left = Math.Max(0, -x), right = Math.Min(layer.Width, canvas.Width - x), n = layer.Channels, m = canvas.Channels;
         if (left >= right) return;
-        int max = (int)MathF.Round(Quantum.Range / unit);
+        int max = (int)Math.Round(Quantum.Range / unit);
         for (int i = Math.Max(0, -y); i < layer.Height && y + i < canvas.Height; i++)
         {
             ReadOnlySpan<float> s = layer.Row(i)[(left * n)..(right * n)];
@@ -289,9 +289,9 @@ internal sealed class HeifReader(HeifFile file, ChromaUpsampling upsampling, boo
             for (; s.Length >= 4 && d.Length >= 3; s = s[4..], d = d[3..])
             {
                 // In whole samples of the depth of the image, rounded down, as the original does.
-                int a = (int)MathF.Round(s[3] / unit);
+                int a = (int)Math.Round(s[3] / unit);
                 for (int c = 0; c < 3; c++)
-                    d[c] = (int)(((long)MathF.Round(s[c] / unit) * a + (long)MathF.Round(d[c] / unit) * (max - a)) / max) * unit;
+                    d[c] = (float)((((long)Math.Round(s[c] / unit) * a + (long)Math.Round(d[c] / unit) * (max - a)) / max) * unit);
             }
         }
     }

@@ -19,7 +19,7 @@ internal sealed class YuvToRgb
     private readonly YuvPicture _picture;
     private readonly bool _identity;
     private readonly ChromaUpsampling _upsampling;
-    private readonly float _offset, _scale, _center, _scaleC, _red, _greenU, _greenV, _blue, _max, _quantum;
+    private readonly float _offset, _scale, _center, _scaleC, _red, _greenU, _greenV, _blue, _max, _quantum, _quantumLow;
 
     public YuvToRgb(YuvPicture picture, NclxColor color, ChromaUpsampling upsampling)
     {
@@ -27,7 +27,9 @@ internal sealed class YuvToRgb
         _upsampling = upsampling;
         int depth = picture.LumaDepth;
         _max = (1 << depth) - 1;
-        _quantum = Quantum.Range / _max;
+        // The original scales in double precision; the second part makes a fused multiplication round to the same float.
+        double quantum = (double)Quantum.Range / _max;
+        (_quantum, _quantumLow) = ((float)quantum, (float)(quantum - (float)quantum));
         if (picture.IsMonochrome) return;
         bool limited = !color.FullRange;
         _offset = limited ? 16 << depth - 8 : 0;
@@ -149,10 +151,10 @@ internal sealed class YuvToRgb
         {
             (Vector256<uint> a, Vector256<uint> b) = Vector256.Widen(Vector256.Create(source.Slice(i, 16)));
             Span<float> t = target.Slice(i, 16);
-            (Vector256.ConvertToSingle(a.AsInt32()) * _quantum).CopyTo(t);
-            (Vector256.ConvertToSingle(b.AsInt32()) * _quantum).CopyTo(t[8..]);
+            ToQuantum(Vector256.ConvertToSingle(a.AsInt32())).CopyTo(t);
+            ToQuantum(Vector256.ConvertToSingle(b.AsInt32())).CopyTo(t[8..]);
         }
-        for (; i < source.Length; i++) target[i] = source[i] * _quantum;
+        for (; i < source.Length; i++) target[i] = ToQuantum(source[i]);
     }
 
     private void Matrix(ReadOnlySpan<ushort> luma, ReadOnlySpan<ushort> u, ReadOnlySpan<ushort> v, Span<float> r, Span<float> g, Span<float> b)
@@ -199,9 +201,14 @@ internal sealed class YuvToRgb
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private Vector256<float> Finish(Vector256<float> v)
-        => Vector256.Min(Vector256.Max(Vector256.Floor(v + Vector256.Create(0.5f)), Vector256<float>.Zero), Vector256.Create(_max)) * _quantum;
+        => ToQuantum(Vector256.Min(Vector256.Max(Vector256.Floor(v + Vector256.Create(0.5f)), Vector256<float>.Zero), Vector256.Create(_max)));
 
-    private float Finish(float v) => MathF.Min(MathF.Max(MathF.Floor(v + 0.5f), 0), _max) * _quantum;
+    private float Finish(float v) => ToQuantum(MathF.Min(MathF.Max(MathF.Floor(v + 0.5f), 0), _max));
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private Vector256<float> ToQuantum(Vector256<float> v) => Vector256.FusedMultiplyAdd(v, Vector256.Create(_quantum), v * _quantumLow);
+
+    private float ToQuantum(float v) => MathF.FusedMultiplyAdd(v, _quantum, v * _quantumLow);
 
     /// <summary>A row of chroma at the full width of the picture.</summary>
     private ReadOnlySpan<ushort> ChromaRow(int plane, int y, Span<ushort> scratch)
