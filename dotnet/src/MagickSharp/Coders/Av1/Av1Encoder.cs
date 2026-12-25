@@ -12,7 +12,6 @@ namespace MagickSharp.Coders.Av1;
 /// </summary>
 internal sealed class Av1Encoder : IDisposable
 {
-    internal static Action<Av1Picture>? DebugCoded;
     private const int MaxTileArea = 4096 * 2304;
 
     private static readonly ConcurrentBag<Av1SuperblockEncoder> s_idle = [];
@@ -387,7 +386,6 @@ internal sealed class Av1Encoder : IDisposable
         bool screen = Av1Palette.IsGraphic(source);
         using var encoder = new Av1Encoder(source, layout, baseQ, effort, screen, columns, leastRows);
         encoder.Run();
-        DebugCoded?.Invoke(encoder._coded);
 
         Span<byte> sequence = stackalloc byte[64], frame = stackalloc byte[64], obu = stackalloc byte[16];
         sequence.Clear();
