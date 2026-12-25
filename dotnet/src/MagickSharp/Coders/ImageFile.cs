@@ -260,7 +260,12 @@ public static class ImageFile
                 foreach (Image i in images) MetadataSync.BeforeWrite(i);
                 Encoding.UTF8.GetBytes(Describe(images, all.Count, name, spec, settings), w);
             }
-            else Write(images, w, format, settings);
+            else
+            {
+                // Formats made of C source name their variables after the file; others store the name.
+                foreach (Image i in images) i.Attributes.FileName = name;
+                Write(images, w, format, settings);
+            }
             if (name is "" or "-")
             {
                 settings.StandardOutput.Write(w.WrittenSpan);

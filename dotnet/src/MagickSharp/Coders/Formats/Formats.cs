@@ -11,6 +11,19 @@ namespace MagickSharp.Coders
             coders.Add(new DpxCoder());
             coders.Add(new CineonCoder());
             coders.Add(new DdsCoder());
+            coders.Add(new SunCoder());
+            coders.Add(new XbmCoder());
+            coders.Add(new XpmCoder());
+            coders.Add(new DuneCoder());
+            coders.Add(new MtvCoder());
+            coders.Add(new HrzCoder());
+            coders.Add(new WbmpCoder());
+            coders.Add(new OtbCoder());
+            coders.Add(new MonoCoder());
+            coders.Add(new ArtCoder());
+            coders.Add(new MapCoder());
+            coders.Add(new UyvyCoder());
+            coders.Add(new YuvCoder());
         }
     }
 }

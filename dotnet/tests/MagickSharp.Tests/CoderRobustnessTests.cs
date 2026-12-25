@@ -68,6 +68,25 @@ public class CoderRobustnessTests
         yield return Encode("cin", "CIN", Rgb, "-depth 10");
         yield return Encode("dds-dxt5", "DDS", Rgba);
         foreach (string f in (string[])["bc7", "ati2", "cube", "rgba4444"]) yield return FromFile($"dotnet/tests/data/dds/{f}.dds", "DDS");
+        foreach (string f in (string[])["SUN", "AAI", "AVS", "MTV"])
+        {
+            yield return Encode(f.ToLowerInvariant(), f, Rgba);
+            yield return Encode(f.ToLowerInvariant() + "-bilevel", f, Bilevel);
+        }
+        yield return Encode("sun-palette", "SUN", Flat, "-type Palette");
+        yield return Encode("sun-rle", "SUN", Flat, "-compress RLE");
+        yield return Encode("xbm", "XBM", Bilevel);
+        yield return Encode("xpm", "XPM", Flat);
+        yield return Encode("xpm-wide", "XPM", Rgba);
+        yield return Encode("wbmp", "WBMP", Bilevel);
+        yield return Encode("otb", "OTB", Bilevel);
+        yield return Encode("art", "ART", Bilevel);
+        yield return Encode("hrz", "HRZ", Rgb);
+        yield return Encode("mono", "MONO", Bilevel, "-size 23x17");
+        yield return Encode("map", "MAP", Flat, "-size 23x17+8 -depth 8 -colors 8");
+        yield return Encode("uyvy", "UYVY", Rgb, "-size 24x17");
+        yield return Encode("yuv", "YUV", "photo:24x18:rgb", "-size 24x18 -depth 8");
+        yield return Encode("yuv-422", "YUV", "photo:24x18:rgb", "-size 24x18 -depth 16 -sampling-factor 2x1");
         yield return Encode("qoi", "QOI", Rgba);
         yield return Encode("farbfeld", "FARBFELD", Rgba);
         yield return Encode("tga", "TGA", Rgba);
