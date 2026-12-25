@@ -33,19 +33,23 @@ against the original and its benchmarks are within 2x.
 - [~] draw.c, annotate.c, type.c: drawing, text, font lookup, colour and bitmap glyphs validated; to do: `+antialias` text (waits for
   HarfBuzz.Net PR 4, see dotnet/patches), partial image after a drawing error
 - [ ] Image masks: many operators differ on a masked image (list in OperatorTable.RunMasked); -canny does not finish on one
-- [~] property.c, identify (plain, verbose, JSON, YAML), command line and the programs convert, mogrify, composite, compare, montage:
-  validated through whole command lines; to do: EXIF/IPTC/XMP, conjure, stream, usage texts
+- [~] property.c, EXIF/IPTC/XMP, identify (plain, verbose, JSON, YAML), command line and the programs convert, mogrify, composite,
+  compare, montage: validated through whole command lines; to do: conjure, stream, usage texts, `xmp:validate`
 - [~] profile.c: managed ICC engine (port of Little CMS) validated; to do: floating-point tags, named colours, 2 or 5+ channels
 - [~] fourier.c, vision.c (connected components), feature.c (texture, Hough lines, mean shift): validated; final benchmark pending
 
 ## Coders
 - [~] PNM family, PNG, MNG, JNG, BMP, GIF, QOI, farbfeld, TGA, PCX, SGI, MIFF, ICO, raw: read and write validated; to do: MIFF LZMA,
   when PNG writes tIME
-- [~] JPEG: baseline and progressive, bit-exact reading, byte-identical writing; final benchmark pending; to do: arithmetic coding,
-  12-bit and lossless JPEG, `jpeg:size`, `jpeg:q-table`, EXIF re-sync
-- [~] TIFF: strips, tiles, BigTIFF, 1-32 bit, None/LZW/Deflate/PackBits/JPEG/Zstd/CCITT validated; final benchmark pending; to do:
-  old-style JPEG, LZMA, LogLuv, JBIG, WebP in TIFF, EXIF directories, layers, chromaticity, -type Palette, PTIF test
+- [~] JPEG: baseline, progressive and arithmetic, bit-exact reading, byte-identical writing; final benchmark pending; to do:
+  12-bit and lossless JPEG, float DCT, `jpeg:dct-method` on read, MPO, JPS
+- [~] TIFF: strips, tiles, BigTIFF, 1-32 bit, None/LZW/Deflate/PackBits/JPEG/old-style JPEG/Zstd/LZMA/WebP/CCITT/JBIG, PTIF, EXIF
+  directories validated; final benchmark pending; to do: LERC, LogLuv, old-style JPEG in tiles or planes, Photoshop layers
 - [~] WebP: lossy, lossless, alpha and animation validated; final benchmark pending; to do: keyframe spacing of animations
 - [~] Pseudo formats: xc, canvas, gradients, pattern, tile, plasma, label, caption, text, inline, `null:`, `mpr:`, `info:` and built-in images validated
 - [~] SVG (the original's internal renderer) and MVG: validated; external references are never allowed
-- [ ] Long tail: PSD, HDR, DPX, DDS ...; EXR, JPEG XL, JPEG 2000 and HEIC/AVIF need a reference built with their libraries; PDF
+- [~] PSD, HDR, DPX, CIN, DDS, SUN, XBM, XPM, WBMP, PICT, VIFF, VICAR, FITS, PCD, PALM, SIXEL, XCF, MAT, IPL, JNX, JBIG, TXT, YUV and
+  about 25 smaller formats: validated; final benchmark pending; to do: PICON writer, IPL float output, CUT palette file
+- [ ] XWD (needs a reference with X11); EXR, JPEG XL, JPEG 2000 and HEIC/AVIF (need a reference with their libraries); PDF
+- [ ] `benchread` in imref.c: accept a format, to benchmark formats without a magic number
+- [ ] Pixel model: meta channels (5-component files lose a channel)

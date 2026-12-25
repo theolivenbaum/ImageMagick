@@ -368,12 +368,12 @@ read | tiff-jpeg-tables-3 | photo:123x77:rgb | TIFF -compress JPEG -define tiff:
 write | tiff-write-jpeg-tables-3 | photo:123x77:rgb | TIFF -compress JPEG -define tiff:jpeg-tables-mode=3 | tol=0 size=1.0
 
 # The name of the compression, and what other writers make of it. Tolerance 2 for the JPEG case: two generations of JPEG in TIFF.
-cli | compression-None | photo:71x47:gray | {in} -compress None -write {out}/a.tif -delete 0--1 +compress {out}/a.tif -define tiff:preserve-compression=true -write {out}/b.tif {out}/b.tif -format '%C\n' -write info: {out}/c.psd | tol=2
-cli | compression-LZW | photo:71x47:gray | {in} -compress LZW -write {out}/a.tif -delete 0--1 +compress {out}/a.tif -define tiff:preserve-compression=true -write {out}/b.tif {out}/b.tif -format '%C\n' -write info: {out}/c.psd | tol=2
-cli | compression-Zip | photo:71x47:gray | {in} -compress Zip -write {out}/a.tif -delete 0--1 +compress {out}/a.tif -define tiff:preserve-compression=true -write {out}/b.tif {out}/b.tif -format '%C\n' -write info: {out}/c.psd | tol=2
-cli | compression-RLE | photo:71x47:gray | {in} -compress RLE -write {out}/a.tif -delete 0--1 +compress {out}/a.tif -define tiff:preserve-compression=true -write {out}/b.tif {out}/b.tif -format '%C\n' -write info: {out}/c.psd | tol=2
+cli | compression-None | photo:71x47:gray | {in} -compress None -write {out}/a.tif -delete 0--1 +compress {out}/a.tif -define tiff:preserve-compression=true -write {out}/b.tif {out}/b.tif -format '%C\n' -write info: {out}/c.psd | tol=0
+cli | compression-LZW | photo:71x47:gray | {in} -compress LZW -write {out}/a.tif -delete 0--1 +compress {out}/a.tif -define tiff:preserve-compression=true -write {out}/b.tif {out}/b.tif -format '%C\n' -write info: {out}/c.psd | tol=0
+cli | compression-Zip | photo:71x47:gray | {in} -compress Zip -write {out}/a.tif -delete 0--1 +compress {out}/a.tif -define tiff:preserve-compression=true -write {out}/b.tif {out}/b.tif -format '%C\n' -write info: {out}/c.psd | tol=0
+cli | compression-RLE | photo:71x47:gray | {in} -compress RLE -write {out}/a.tif -delete 0--1 +compress {out}/a.tif -define tiff:preserve-compression=true -write {out}/b.tif {out}/b.tif -format '%C\n' -write info: {out}/c.psd | tol=0
 cli | compression-JPEG | photo:71x47:gray | {in} -compress JPEG -write {out}/a.tif -delete 0--1 +compress {out}/a.tif -define tiff:preserve-compression=true -write {out}/b.tif {out}/b.tif -format '%C\n' -write info: {out}/c.psd | tol=2
-cli | compression-Zstd | photo:71x47:gray | {in} -compress Zstd -write {out}/a.tif -delete 0--1 +compress {out}/a.tif -define tiff:preserve-compression=true -write {out}/b.tif {out}/b.tif -format '%C\n' -write info: {out}/c.psd | tol=2
+cli | compression-Zstd | photo:71x47:gray | {in} -compress Zstd -write {out}/a.tif -delete 0--1 +compress {out}/a.tif -define tiff:preserve-compression=true -write {out}/b.tif {out}/b.tif -format '%C\n' -write info: {out}/c.psd | tol=0
 cli | type-names | photo:71x47:graya | {in} -write {out}/a.tif -alpha off -write {out}/b.tif -monochrome -write {out}/c.tif -delete 0 {out}/a.tif {out}/b.tif {out}/c.tif -format '%[type] %z\n' info:
 cli | type-after | photo:71x47:gray | {in} -monochrome -write {out}/c.tif -delete 0 {out}/c.tif -blur 0x1 -format '%[type] %z\n' -write info: {out}/d.png {out}/d.png info:
 cli | type-tint | photo:71x47:gray | {in} -write {out}/c.tif -delete 0 {out}/c.tif -fill red -tint 50 -format '%[type] %z\n' info:
