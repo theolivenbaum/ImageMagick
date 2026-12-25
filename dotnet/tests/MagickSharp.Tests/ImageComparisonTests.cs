@@ -1,0 +1,156 @@
+using System.Buffers.Binary;
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.RegularExpressions;
+using MagickSharp.Harness;
+using MagickSharp.Operators;
+using Xunit;
+
+namespace MagickSharp.Tests;
+
+/// <summary>Checks the numbers of <see cref="ImageComparison"/> against the original "magick compare".</summary>
+public partial class ImageComparisonTests
+{
+    private static readonly string Magick = Path.Combine(Path.GetDirectoryName(Paths.OracleExecutable)!, "install", "bin", "magick");
+
+    public static TheoryData<Metric, string, string, string> Inputs()
+    {
+        TheoryData<Metric, string, string, string> data = [];
+        foreach (Metric metric in Enum.GetValues<Metric>().Where(m => m != Metric.Undefined))
+        {
+            foreach (string kind in (string[])["rgb", "rgba", "gray", "graya", "cmyk"])
+            {
+                data.Add(metric, $"photo:61x43:{kind}", $"flat:61x43:{kind}", "");
+                data.Add(metric, $"photo:61x43:{kind}", $"near:61x43:{kind}", "");
+                data.Add(metric, $"photo:61x43:{kind}", $"near:61x43:{kind}", "-fuzz 5%");
+                data.Add(metric, $"photo:61x43:{kind}", $"photo:61x43:{kind}", "");
+            }
+            data.Add(metric, "photo:61x43:rgba", "flat:61x43:rgba", "-channel RA");
+            data.Add(metric, "photo:61x43:rgb", "flat:61x43:rgb", "-channel GB -fuzz 10%");
+            data.Add(metric, "photo:61x43:rgb", "flat:61x43:rgba", "");
+            data.Add(metric, "photo:61x43:rgba", "flat:61x43:rgb", "");
+            data.Add(metric, "photo:61x43:rgb", "flat:61x43:gray", "");
+            data.Add(metric, "photo:61x43:gray", "flat:61x43:rgb", "");
+            data.Add(metric, "photo:61x43:rgb", "flat:40x50:rgb", "");
+            data.Add(metric, "photo:61x43:rgb", "flat:40x50:rgb", "-define compare:virtual-pixels=true");
+            data.Add(metric, "photo:5x4:rgba", "noise:5x4:rgba", "");
+        }
+        data.Add(Metric.SSIM, "photo:61x43:rgb", "near:61x43:rgb", "-define compare:ssim-radius=2 -define compare:ssim-sigma=0.8 -define compare:ssim-k1=0.05");
+        data.Add(Metric.SSIM, "photo:61x43:rgb", "near:61x43:rgb", "-define compare:ssim-radius=0 -define compare:ssim-k2=0");
+        data.Add(Metric.PHASH, "photo:61x43:rgb", "near:61x43:rgb", "-define phash:normalize=true -define phash:colorspaces=sRGB,HCLp");
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(Inputs))]
+    public void DistortionMatches(Metric metric, string first, string second, string options)
+    {
+        using Image a = Load(first), b = Load(second);
+        string[] tokens = options.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        for (int i = 0; i < tokens.Length; i += 2)
+        {
+            string value = tokens[i + 1];
+            foreach (Image image in (Image[])[a, b])
+            {
+                if (tokens[i] == "-fuzz") image.Attributes.Fuzz = OptionParser.NumberOrPercent(value, Quantum.Range + 1.0);
+                else if (tokens[i] == "-channel") image.Attributes.ChannelMask = OptionParser.Channels(value);
+                else image.Attributes.Artifacts[value[..value.IndexOf('=')]] = value[(value.IndexOf('=') + 1)..];
+            }
+        }
+        double actual;
+        double[] channels;
+        try
+        {
+            actual = ImageComparison.GetDistortion(a, b, metric);
+            channels = ImageComparison.GetChannelDistortions(a, b, metric);
+        }
+        catch (NotSupportedException e)
+        {
+            Assert.Skip($"{metric} needs an operator that is not ported yet: {e.Message}");
+            return;
+        }
+        string[] input = [.. Arguments(first, a), .. Arguments(second, b)];
+        // The number in parentheses is the value itself; the one before is scaled for display.
+        Match match = Parentheses().Match(Run(["compare", "-precision", "15", "-metric", metric.ToString(), .. tokens, .. input, "null:"]));
+        AssertClose(Parse(match.Groups[1].Value), actual, metric);
+
+        string report = Run(["compare", "-verbose", "-precision", "15", "-metric", metric.ToString(), .. tokens, .. input, "null:"]);
+        string[] names = a.IsGray ? ["gray"] : a.ColorChannels == 4 ? ["cyan", "magenta", "yellow", "black"] : ["red", "green", "blue"];
+        // The original stores distortions by sample offset but prints them by channel number. For alpha these agree in CMYK only;
+        // elsewhere it is covered by the overall value.
+        if (a.HasAlpha && a.ColorChannels == 4) names = [.. names, "alpha"];
+        double scale = metric is Metric.AE or Metric.PDC
+            ? options.Contains("virtual", StringComparison.Ordinal) ? Math.Max(a.Width, b.Width) * (double)Math.Max(a.Height, b.Height) : Math.Min(a.Width, b.Width) * (double)Math.Min(a.Height, b.Height) : 1.0;
+        for (int c = 0; c < names.Length; c++)
+        {
+            Match line = Regex.Match(report, $@"^ +{names[c]}: (\S+)(?: \((\S+)\))?", RegexOptions.Multiline);
+            if (!line.Success) continue; // MEPP and DPC print no channels.
+            AssertClose(Parse(line.Groups[line.Groups[2].Success ? 2 : 1].Value) / scale, channels[c], metric);
+        }
+    }
+
+    private static void AssertClose(double expected, double actual, Metric metric)
+    {
+        // Hashes are logarithms of tiny differences of moments, which amplify rounding in the blur and the conversions.
+        double tolerance = metric == Metric.PHASH ? 1e-3 : 1e-9;
+        Assert.True(Math.Abs(expected - actual) <= tolerance * Math.Max(1.0, Math.Abs(expected)), $"expected {expected:R}, got {actual:R}");
+    }
+
+    [Fact]
+    public void EqualityIgnoresFuzz()
+    {
+        using Image a = Load("photo:20x10:rgb"), b = Load("photo:20x10:rgb");
+        Assert.True(ImageComparison.AreEqual(a, b));
+        b.MutableRow(9)[^1] += 1;
+        a.Attributes.Fuzz = b.Attributes.Fuzz = 1000;
+        Assert.False(ImageComparison.AreEqual(a, b));
+        Assert.Equal(0.0, ImageComparison.GetDistortion(a, b, Metric.PDC));
+    }
+
+    /// <summary>Loads a test image rounded to 16 bits, so that both sides see exactly the same samples.</summary>
+    private static Image Load(string spec)
+    {
+        bool near = spec.StartsWith("near", StringComparison.Ordinal);
+        Image image = TestImages.Generate(near ? "photo" + spec[4..] : spec);
+        Span<float> samples = image.MutablePixels;
+        for (int i = 0; i < samples.Length; i++)
+        {
+            if (near) samples[i] *= i % 7 == 0 ? 0.8f : 1.0f - i % 5 * 0.01f;
+            samples[i] = MathF.Round(Math.Clamp(samples[i], 0f, Quantum.Range));
+        }
+        return image;
+    }
+
+    private static string[] Arguments(string spec, Image image)
+    {
+        string kind = spec.Split(':')[2];
+        string path = Path.Combine(Directory.CreateDirectory(Path.Combine(Paths.Artifacts, "compare")).FullName,
+            spec.Replace(':', '_') + "." + kind);
+        byte[] bytes = new byte[image.Pixels.Length * 2];
+        for (int i = 0; i < image.Pixels.Length; i++) BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(2 * i), (ushort)image.Pixels[i]);
+        string temporary = Path.GetRandomFileName();
+        temporary = Path.Combine(Path.GetDirectoryName(path)!, temporary);
+        File.WriteAllBytes(temporary, bytes);
+        File.Move(temporary, path, overwrite: true);
+        return ["(", "-size", $"{image.Width}x{image.Height}", "-depth", "16", $"{kind}:{path}", ")"];
+    }
+
+    private static string Run(string[] arguments)
+    {
+        using Process process = Process.Start(new ProcessStartInfo(Magick, arguments) { RedirectStandardError = true, RedirectStandardOutput = true })!;
+        Task<string> error = process.StandardError.ReadToEndAsync();
+        string output = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        return error.Result + output;
+    }
+
+    private static double Parse(string text) => text switch
+    {
+        "inf" => double.PositiveInfinity,
+        "nan" or "-nan" => double.NaN,
+        _ => double.Parse(text, CultureInfo.InvariantCulture),
+    };
+
+    [GeneratedRegex(@"\(([^,)]+)[,)]")]
+    private static partial Regex Parentheses();
+}
