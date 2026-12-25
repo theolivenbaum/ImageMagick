@@ -66,6 +66,8 @@ public class CoderRobustnessTests
         yield return Encode("dpx-10", "DPX", Rgb, "-depth 10");
         yield return Encode("dpx-gray", "DPX", Gray, "-depth 12");
         yield return Encode("cin", "CIN", Rgb, "-depth 10");
+        yield return Encode("dds-dxt5", "DDS", Rgba);
+        foreach (string f in (string[])["bc7", "ati2", "cube", "rgba4444"]) yield return FromFile($"dotnet/tests/data/dds/{f}.dds", "DDS");
         yield return Encode("qoi", "QOI", Rgba);
         yield return Encode("farbfeld", "FARBFELD", Rgba);
         yield return Encode("tga", "TGA", Rgba);

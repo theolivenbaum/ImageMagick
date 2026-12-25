@@ -10,6 +10,7 @@ namespace MagickSharp.Coders
             coders.Add(new HdrCoder());
             coders.Add(new DpxCoder());
             coders.Add(new CineonCoder());
+            coders.Add(new DdsCoder());
         }
     }
 }
