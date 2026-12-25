@@ -10,6 +10,7 @@
     <PackageReference Include="System.Numerics.Tensors" Version="11.0.1" />
     <EmbeddedResource Include="Coders/BuiltIn/*" LogicalName="%(Filename)" />
     <EmbeddedResource Include="Operators/Drawing/Text/GlyphNames.txt" LogicalName="GlyphNames.txt" />
+    <EmbeddedResource Include="Cli/*.txt" LogicalName="%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="MagickSharp.Tests" />
     <InternalsVisibleTo Include="MagickSharp.Harness" />
   </ItemGroup>

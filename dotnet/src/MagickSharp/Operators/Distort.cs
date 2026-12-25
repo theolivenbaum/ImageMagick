@@ -66,7 +66,7 @@ public static class Distort
                 (int)(scaling * canvas.Width + 0.5), (int)(scaling * canvas.Height + 0.5));
             scaling = 1 / scaling;
         }
-        if (canvas.Width <= 0 || canvas.Height <= 0) throw new MagickException("negative or zero image size");
+        if (canvas.Width <= 0 || canvas.Height <= 0) throw new MagickException($"negative or zero image size `{image.Attributes.FileName}'");
 
         PixelColor background = image.Attributes.Background;
         Colorspace space = image.IsGray && !background.IsGray ? Colorspace.sRGB : image.Colorspace;
@@ -170,7 +170,7 @@ public static class Distort
     /// </summary>
     public static void ResizeTo(Image image, int width, int height)
     {
-        if (width <= 0 || height <= 0) throw new MagickException("negative or zero image size");
+        if (width <= 0 || height <= 0) throw new MagickException($"negative or zero image size `{image.Attributes.FileName}'");
         double[] corners = [0, 0, 0, 0, image.Width, 0, width, 0, 0, image.Height, 0, height];
         ImageAttributes saved = image.Attributes;
         VirtualPixelMethod outside = saved.VirtualPixel;

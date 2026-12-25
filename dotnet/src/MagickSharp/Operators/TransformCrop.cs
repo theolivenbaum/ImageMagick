@@ -17,6 +17,7 @@ public static partial class Transform
         long h = geometry.Height != 0 ? geometry.Height : canvas.Height;
         if (bx - x >= w || by - y >= h || x - bx > image.Width || y - by > image.Height)
         {
+            Session.Notify($"geometry does not contain image (\"{geometry.Width}x{geometry.Height}{CFormat.Signed(geometry.X)}{CFormat.Signed(geometry.Y)}\") `{image.Attributes.FileName}'");
             ReplaceWithTransparentPixel(image);
             image.Attributes.Page = canvas with { X = -1, Y = -1 };
             if (image.Attributes.Dispose == DisposeMethod.Background) image.Attributes.Dispose = DisposeMethod.None;

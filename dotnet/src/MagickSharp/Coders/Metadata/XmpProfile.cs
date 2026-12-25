@@ -41,6 +41,36 @@ internal static class XmpProfile
         }
     }
 
+    /// <summary>ValidateXMPProfile(): with "-define xmp:validate=true" a profile that is not well-formed is dropped with a warning.</summary>
+    internal static void Validate(ImageAttributes a, MagickSettings settings, string file)
+    {
+        if (!Operators.Compositor.IsTrue(settings.Option("xmp:validate")) || !a.Profiles.TryGetValue("xmp", out byte[]? profile)) return;
+        ReadOnlySpan<byte> text = profile.AsSpan().TrimEnd((byte)0);
+        WellFormed check = new();
+        if (!text.Contains((byte)0)) MslParser.Parse(text, check, expandAttributes: false);
+        if (check.Seen && !check.Wrong) return;
+        a.Profiles.Remove("xmp");
+        settings.Session.Warn($"CorruptImageProfile `{file}' (XMP)");
+    }
+
+    /// <summary>Only looks whether the parser finds an error.</summary>
+    private sealed class WellFormed : IMslSink
+    {
+        private int _depth;
+        public bool Seen { get; private set; }
+        public bool Wrong { get; private set; }
+        public bool HasError => Wrong;
+        public bool HasMessage => Wrong;
+        public void Start(string name, List<(string Name, string Value)> attributes)
+        {
+            Seen = true;
+            if (++_depth > MaxDepth) Wrong = true;
+        }
+        public void End(string name) => _depth--;
+        public void Text(string text) { }
+        public void Malformed(string message) => Wrong = true;
+    }
+
     private const int MaxDepth = 256;
 
     private static Node? Parse(string text)

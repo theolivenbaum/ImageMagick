@@ -58,6 +58,12 @@ public class CoderRobustnessTests
         yield return Encode("bmp-565", "BMP", Rgb, "-define bmp:subtype=RGB565");
         yield return Encode("dib", "DIB", Rgb);
         yield return Encode("ico", "ICO", Rgba);
+        foreach (string name in (string[])["none", "rle", "zip", "piz", "pxr24", "b44a", "dwaa"]) yield return Encode("exr-" + name, "EXR", Rgba, "-compress " + name);
+        yield return Encode("exr-luma", "EXR", "photo:24x18:rgba", "-compress dwab -define exr:color-type=YCA");
+        yield return Encode("xwd", "XWD", Rgb);
+        foreach (string name in (string[])["bits-01", "planes-10", "z12", "mapped"]) yield return FromFile($"dotnet/tests/data/xwd/{name}.xwd", "XWD") with { Name = "xwd-" + name };
+        yield return FromFile("dotnet/tests/data/exr/tiles-random.exr", "EXR") with { Name = "exr-tiles" };
+        yield return FromFile("dotnet/tests/data/exr/odd-b44.exr", "EXR") with { Name = "exr-odd" };
         yield return Encode("ico-palette", "ICO", Flat, "-type Palette");
         yield return Encode("gif", "GIF", Flat);
         yield return Encode("gif-interlace", "GIF", Flat, "-interlace GIF");
@@ -108,6 +114,7 @@ public class CoderRobustnessTests
         yield return Encode("ipl", "IPL", Rgb);
         yield return Encode("fl32", "FL32", Rgba);
         yield return new("inline", "INLINE", "data:image/gif;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQBADs="u8.ToArray(), new());
+        yield return new("msl", "MSL", MslTests.Script, new());
         yield return Encode("viff", "VIFF", Rgba);
         yield return Encode("qoi", "QOI", Rgba);
         yield return Encode("farbfeld", "FARBFELD", Rgba);

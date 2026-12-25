@@ -161,7 +161,7 @@ public static class Decorator
     public static void Raise(Image image, int width, int height, bool raise)
     {
         if (image.Width <= width * 2L || image.Height <= height * 2L)
-            throw new MagickException("image size must exceed bevel width");
+            throw new MagickException($"size must exceed bevel width `{image.Attributes.FileName}'");
         const int highlight = 190 * 257, accentuate = 135 * 257, shadow = 190 * 257, trough = 135 * 257;
         float light = raise ? Quantum.Range : 0f, dark = raise ? 0f : Quantum.Range;
         int columns = image.Width, rows = image.Height, ch = image.Channels;

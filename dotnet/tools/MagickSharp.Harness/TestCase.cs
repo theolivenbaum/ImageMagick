@@ -11,6 +11,8 @@ namespace MagickSharp.Harness;
 /// identical (but for the dates in PDF and PostScript). The kind "cli" runs the whole command line in both programs: {in} is the
 /// input as a MIFF file ("-" for none), {out} a folder for output. Printed text and written files must agree;
 /// with the flag "errors" also the exit code and the messages, up to the place in the C sources that the original names.
+/// An argument "{script:XML}" becomes the name of a file with that script, "{edit:XML}" one that reads {in}, does XML and
+/// writes {out}/out.miff.
 /// The flag "digits=N" compares printed numbers to N significant digits and ignores pixel signatures.
 /// </summary>
 public sealed record TestCase(string Area, string Kind, string Name, string Input, string[] Arguments,
