@@ -46,6 +46,40 @@ raw | heic-preserve-5 | photo:123x77:rgb | HEIC -depth 8 -orient LeftTop -- -def
 read | heic-multiple | photo:123x77:rgb+photo:64x90:rgba+flat:77x55:gray | HEIC -depth 8 -quality 80 | tol=0
 raw | heic-multiple-primary | photo:123x77:rgb+photo:64x90:rgba | HEIC -depth 8 -quality 80 -- -define heic:primary-image=true | tol=0
 
+# Lossy encoding is not deterministic by the standard: size and error against the original's at the same quality.
+write | heic-write-default | photo:123x77:rgb | HEIC -depth 8 | lossy size=1.1 bench
+write | heic-write-q10 | photo:323x277:rgb | HEIC -depth 8 -quality 10 | lossy size=1.1
+write | heic-write-q50 | photo:323x277:rgb | HEIC -depth 8 -quality 50 | lossy size=1.1 bench
+write | heic-write-q75 | photo:323x277:rgb | HEIC -depth 8 -quality 75 | lossy size=1.1
+write | heic-write-q90 | photo:201x133:rgb | HEIC -depth 8 -quality 90 | lossy size=1.1 bench
+write | heic-write-lossless | photo:201x133:rgb | HEIC -depth 8 -quality 100 | lossy size=1.05 bench
+write | heic-write-444-lossless | photo:201x133:rgb | HEIC -depth 8 -quality 100 -define heic:chroma=444 | tol=0 size=1.05
+write | heic-write-identity-lossless | photo:201x133:rgb | HEIC -depth 8 -quality 100 -define heic:cicp=1/13/0/1 | tol=0 size=1.05
+write | heic-write-gray-lossless | photo:201x133:gray | HEIC -depth 8 -quality 100 | tol=0 size=1.05
+write | heic-write-444 | photo:201x133:rgb | HEIC -depth 8 -quality 60 -define heic:chroma=444 | lossy size=1.1 bench
+write | heic-write-422 | photo:201x133:rgb | HEIC -depth 8 -quality 60 -define heic:chroma=422 | lossy size=1.1
+write | heic-write-10bit | photo:201x133:rgb | HEIC -depth 10 -quality 60 | lossy size=1.1 bench
+write | heic-write-10bit-422 | photo:201x133:rgb | HEIC -depth 10 -quality 60 -define heic:chroma=422 | lossy size=1.1
+write | heic-write-12bit | photo:201x133:rgb | HEIC -depth 12 -quality 60 | lossy size=1.1
+write | heic-write-12bit-444 | photo:201x133:rgb | HEIC -depth 12 -quality 80 -define heic:chroma=444 | lossy size=1.1
+write | heic-write-12bit-lossless | photo:201x133:rgb | HEIC -depth 12 -quality 100 -define heic:chroma=444 | tol=0 size=1.05
+write | heic-write-rgba | photo:197x141:rgba | HEIC -depth 8 -quality 70 | lossy size=1.1 bench
+write | heic-write-gray | photo:175x191:gray | HEIC -depth 8 -quality 70 | lossy size=1.1 bench
+write | heic-write-graya | photo:175x191:graya | HEIC -depth 8 -quality 70 | lossy size=1.1
+write | heic-write-cmyk | photo:175x191:cmyk | HEIC -depth 8 -quality 100 -define heic:chroma=444 | tol=0 size=1.05
+write | heic-write-bilevel | photo:175x191:bilevel | HEIC -depth 8 -quality 70 | lossy size=1.1
+write | heic-write-noise | noise:131x167:rgb | HEIC -depth 8 -quality 60 | lossy size=1.1
+write | heic-write-flat | flat:200x120:rgb | HEIC -depth 8 -quality 40 | lossy size=1.1
+write | heic-write-1x1 | photo:1x1:rgb | HEIC -depth 8 -quality 80 | lossy size=1.1
+write | heic-write-3x2 | photo:3x2:rgba | HEIC -depth 8 -quality 80 | lossy size=1.1
+write | heic-write-65x1 | photo:65x1:rgb | HEIC -depth 8 -quality 80 | lossy size=1.1
+write | heic-write-1x65 | photo:1x65:rgb | HEIC -depth 8 -quality 80 | lossy size=1.1
+write | heic-write-large | photo:1201x803:rgb | HEIC -depth 8 -quality 85 | lossy size=1.1
+write | heic-write-limited | photo:201x133:rgb | HEIC -depth 8 -quality 60 -define heic:cicp=1/1/1/0 | lossy size=1.1
+write | heic-write-orient-6 | photo:201x133:rgb | HEIC -depth 8 -quality 100 -define heic:chroma=444 -orient RightTop | tol=0 size=1.05
+write | heic-write-orient-5 | photo:201x133:rgb | HEIC -depth 8 -quality 100 -define heic:chroma=444 -orient LeftTop | tol=0 size=1.05
+write | heic-write-multiple | photo:123x77:rgb+photo:64x90:rgba+flat:77x55:gray | HEIC -depth 8 -quality 60 | lossy size=1.1
+
 # Made by tests/data/make-heif.py: what the original never writes itself.
 file | heic-alpha-premultiplied | dotnet/tests/data/heif/alpha-premultiplied.heic |  | tol=0
 file | heic-alpha-small | dotnet/tests/data/heif/alpha-small.heic |  | tol=0

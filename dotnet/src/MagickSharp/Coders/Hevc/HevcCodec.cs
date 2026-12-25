@@ -11,7 +11,7 @@ internal sealed class HevcCodec : IHeifCodec
     public string ConfigType => "hvcC";
     public string Brand => "heic";
     public string AlphaUrn => "urn:mpeg:hevc:2015:auxid:1";
-    public bool CanEncode => false;
+    public bool CanEncode => true;
 
     public CodecInfo Inspect(ReadOnlySpan<byte> config)
     {
@@ -21,5 +21,5 @@ internal sealed class HevcCodec : IHeifCodec
 
     public YuvPicture Decode(ReadOnlyMemory<byte> config, ReadOnlyMemory<byte> data) => HevcDecoder.Decode(config.Span, data.Span);
 
-    public EncodedPicture Encode(YuvPicture picture, HeifEncodeOptions options) => throw new NotSupportedException();
+    public EncodedPicture Encode(YuvPicture picture, HeifEncodeOptions options) => HevcEncoder.Encode(picture, options);
 }
