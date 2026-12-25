@@ -1,0 +1,82 @@
+# area threshold (MagickCore/threshold.c)
+op | threshold | photo:123x77:rgb | -threshold 50% | tol=0 bench
+op | threshold-rgba | photo:123x77:rgba | -threshold 30000 | tol=0 bench
+op | threshold-gray | photo:123x77:gray | -threshold 40% | tol=0 bench
+op | threshold-graya | noise:41x23:graya | -threshold 40% | tol=0
+op | threshold-cmyk | photo:41x23:cmyk | -threshold 40% | tol=0
+op | threshold-lab | photo:41x23:rgb | -colorspace Lab -threshold 40% | tol=0
+op | threshold-chan | photo:123x77:rgb | -channel RGB -threshold 60% | tol=0 bench
+op | threshold-chan2 | photo:41x23:rgba | -channel GA -threshold 60% | tol=0
+op | threshold-plus | photo:41x23:rgb | +threshold | tol=0
+op | threshold-rgb | photo:41x23:rgb | -colorspace RGB -set colorspace RGB -threshold 40% | tol=0
+op | threshold-intensity | photo:41x23:rgb | -intensity Rec709Luminance -threshold 40% | tol=0
+op | threshold-average | photo:41x23:rgb | -intensity Average -threshold 40% | tol=0
+op | threshold-hdri | photo:41x23:rgb | -evaluate subtract 60% -threshold -10% | tol=0
+op | black-threshold | photo:123x77:rgb | -black-threshold 40% | tol=0 bench
+op | black-threshold-3 | photo:123x77:rgb | -black-threshold 40%,50%,60% | tol=0
+op | black-threshold-chan | photo:123x77:rgb | -channel RGB -black-threshold 40%,50%,60% | tol=0 bench
+op | black-threshold-rgba | photo:41x23:rgba | -channel RGBA -black-threshold 40%,50%,60%,70% | tol=0
+op | black-threshold-cmyk | photo:41x23:rgba | -colorspace CMYK -channel CMYKA -black-threshold 10%,20%,30%,40%,50%
+op | black-threshold-gray | photo:41x23:gray | -black-threshold 30000 | tol=0
+op | black-threshold-graya | photo:41x23:graya | -black-threshold 30000 | tol=0
+op | white-threshold | photo:123x77:rgb | -white-threshold 60% | tol=0 bench
+op | white-threshold-chan | photo:123x77:rgb | -channel RGB -white-threshold 40%,50%,60% | tol=0
+op | white-threshold-rgba | photo:41x23:rgba | -white-threshold 40%,50%,60% | tol=0
+op | white-threshold-cmyk | photo:41x23:cmyk | -channel CMYK -white-threshold 10%,20%,30%,40% | tol=0
+op | range-threshold | photo:123x77:rgb | -range-threshold 20%,40%,60%,80% | bench
+op | range-threshold-chan | photo:123x77:rgba | -channel RGA -range-threshold 20%,40%,60%,80%
+op | range-threshold-one | photo:41x23:rgb | -range-threshold 50%
+op | range-threshold-two | photo:41x23:gray | -range-threshold 30%,60%
+op | range-threshold-three | photo:41x23:rgb | -range-threshold 10000,20000,30000
+op | range-threshold-odd | photo:41x23:rgb | -range-threshold 60%,30%,70%,20%
+op | lat | photo:123x77:rgb | -lat 15x15+5% | tol=0 bench
+op | lat-gray | photo:123x77:gray | -lat 25x25-3% | tol=0 bench
+op | lat-even | noise:101x67:rgba | -lat 8x6+0 | tol=0
+op | lat-one | photo:41x23:rgb | -lat 5 | tol=0
+op | lat-flat | flat:41x23:rgb | -lat 7x7+0 | tol=0
+op | lat-chan | photo:41x23:rgba | -channel GA -lat 7x3+100 | tol=0
+op | lat-big | photo:41x23:rgb | -lat 61x51+1000 | tol=0
+# Own input size: the oracle keeps the virtual-pixel method in the pixel cache that its cached inputs share.
+op | lat-tile | photo:43x29:rgb | -virtual-pixel tile -lat 9x9+2% | tol=0
+op | lat-frac | photo:41x23:rgb | -evaluate multiply 0.37 -lat 9x9+0 | tol=0
+op | auto-threshold-otsu | photo:123x77:rgb | -auto-threshold OTSU | tol=0 bench
+op | auto-threshold-kapur | photo:123x77:rgb | -auto-threshold Kapur | tol=0 bench
+op | auto-threshold-triangle | photo:123x77:rgb | -auto-threshold Triangle | tol=0 bench
+op | auto-threshold-gray | noise:123x77:gray | -auto-threshold OTSU | tol=0
+op | auto-threshold-gray2 | photo:123x77:graya | -auto-threshold Triangle | tol=0
+op | auto-threshold-kapur2 | noise:41x23:rgba | -auto-threshold Kapur | tol=0
+op | auto-threshold-flat | flat:41x23:rgb | -auto-threshold Triangle | tol=0
+op | ordered-dither | photo:123x77:rgb | -ordered-dither o8x8 | tol=0 bench
+op | ordered-dither-6 | photo:123x77:rgb | -ordered-dither o8x8,6 | bench
+op | ordered-dither-3 | photo:41x23:rgb | -ordered-dither o4x4,3,5,7
+op | ordered-dither-6s | photo:41x23:rgba | -ordered-dither h6x6a,8,8,4,2
+op | ordered-dither-threshold | photo:41x23:gray | -ordered-dither threshold | tol=0
+op | ordered-dither-checks | photo:41x23:gray | -ordered-dither checks | tol=0
+op | ordered-dither-2x2 | photo:41x23:graya | -ordered-dither 2x2 | tol=0
+op | ordered-dither-3x3 | photo:41x23:rgb | -ordered-dither o3x3 | tol=0
+op | ordered-dither-h4a | photo:41x23:rgb | -ordered-dither h4x4a | tol=0
+op | ordered-dither-h8a | photo:41x23:rgb | -ordered-dither h8x8a | tol=0
+op | ordered-dither-h4o | photo:41x23:rgb | -ordered-dither h4x4o | tol=0
+op | ordered-dither-h6o | photo:41x23:rgb | -ordered-dither h6x6o | tol=0
+op | ordered-dither-h8o | photo:41x23:rgb | -ordered-dither h8x8o | tol=0
+op | ordered-dither-h16o | photo:41x23:cmyk | -ordered-dither h16x16o,4
+op | ordered-dither-c5b | photo:41x23:rgb | -ordered-dither c5x5 | tol=0
+op | ordered-dither-c5w | photo:41x23:rgb | -ordered-dither c5x5w | tol=0
+op | ordered-dither-c6b | photo:41x23:rgb | -ordered-dither c6x6b | tol=0
+op | ordered-dither-c6w | photo:41x23:rgb | -ordered-dither c6x6w | tol=0
+op | ordered-dither-c7b | photo:41x23:rgb | -ordered-dither c7x7b | tol=0
+op | ordered-dither-c7w | photo:41x23:rgb | -ordered-dither c7x7w | tol=0
+op | ordered-dither-chan | photo:41x23:rgba | -channel GA -ordered-dither o4x4,4,9
+op | ordered-dither-hdri | photo:41x23:rgb | -evaluate multiply 2 -evaluate subtract 40% -ordered-dither o4x4,4
+op | ordered-dither-zero | photo:41x23:rgb | -ordered-dither o4x4,0
+op | ordered-dither-one | photo:41x23:rgb | -ordered-dither o4x4,3,1,2
+op | color-threshold | photo:123x77:rgb | -color-threshold gray20-gray70 | tol=0 bench
+op | color-threshold-rgb | photo:41x23:rgb | -color-threshold rgb(20,30,40)-rgb(180,250,190) | tol=0
+op | color-threshold-rgba | photo:41x23:rgba | -channel RGB -color-threshold gray20-gray70 | tol=0
+op | color-threshold-rgba2 | photo:41x23:rgba | -color-threshold gray20-gray70 | tol=0
+op | color-threshold-gray | photo:41x23:gray | -color-threshold gray20-gray70 | tol=0
+op | color-threshold-hsl | photo:41x23:rgb | -colorspace HSL -color-threshold rgb(20,30,40)-rgb(180,190,250) | tol=0
+op | color-threshold-lab | photo:41x23:rgb | -colorspace Lab -color-threshold rgb(20,30,40)-rgb(250,190,180) | tol=0
+op | color-threshold-hsv | photo:41x23:rgb | -colorspace HSV -color-threshold black-rgb(250,190,250) | tol=0
+op | perceptible | photo:41x23:rgb | -evaluate subtract 50% -perceptible 3000 | tol=0
+op | clamp | photo:41x23:rgba | -evaluate multiply 2 -evaluate subtract 50% -clamp

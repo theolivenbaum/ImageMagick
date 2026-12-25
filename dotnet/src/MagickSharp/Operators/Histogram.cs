@@ -23,6 +23,27 @@ public static class HistogramOperations
         foreach (float v in values) c[Bin(v)]++;
     });
 
+    /// <summary>Intensity counts in 256 bins, rounded as ScaleQuantumToChar does.</summary>
+    internal static uint[] IntensityHistogram256(Image image)
+    {
+        uint[] total = new uint[256];
+        Lock gate = new();
+        RowParallel.ForRange(image.Height, (long)image.Stride * 2, (from, to) =>
+        {
+            uint[] counts = new uint[256];
+            float[] values = ArrayPool<float>.Shared.Rent(image.Width + PixelLanes.Pixels);
+            for (int y = from; y < to; y++)
+            {
+                Intensity.Row(image, image.Row(y), values);
+                foreach (float v in values.AsSpan(0, image.Width)) counts[Quantum.ToByte(v)]++;
+            }
+            ArrayPool<float>.Shared.Return(values);
+            lock (gate)
+                for (int i = 0; i < 256; i++) total[i] += counts[i];
+        });
+        return total;
+    }
+
     /// <summary>Counts each channel on its own; channel c occupies bins [c*65536, (c+1)*65536).</summary>
     internal static uint[] ChannelHistograms(Image image) => Count(image, image.Channels, static (image, y, counts, _) =>
     {
