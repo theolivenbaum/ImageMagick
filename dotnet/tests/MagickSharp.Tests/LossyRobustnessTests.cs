@@ -10,6 +10,17 @@ public class LossyRobustnessTests
 {
     private static byte[] Encode(Oracle oracle, string input, string format, params string[] options)
     {
+        if (format == "TIFF")
+        {
+            // Our writer puts the directory first, so that a truncated file still has one.
+            List<Image> images = TestImages.Load(input);
+            MagickSettings settings = new();
+            images = CommandLine.Apply(images, options, settings);
+            using PooledBufferWriter w = new();
+            ImageFile.Write(images, w, format, settings);
+            Dispose(images);
+            return w.WrittenSpan.ToArray();
+        }
         string file = Path.Combine(Path.GetTempPath(), $"msharp-{Guid.NewGuid():N}.{format.ToLowerInvariant()}");
         try
         {
@@ -51,6 +62,14 @@ public class LossyRobustnessTests
         { "JPEG", "photo:123x77:rgb", "-quality 85 -interlace JPEG -sampling-factor 2x2" },
         { "JPEG", "photo:75x91:cmyk", "-quality 60" },
         { "JPEG", "photo:75x91:gray", "-quality 60 -interlace JPEG" },
+        { "TIFF", "photo:123x77:rgb", "-define tiff:rows-per-strip=8" },
+        { "TIFF", "photo:123x77:rgba", "-define tiff:rows-per-strip=8 -compress LZW" },
+        { "TIFF", "photo:123x77:rgb", "-define tiff:rows-per-strip=8 -compress Zip -interlace Plane" },
+        { "TIFF", "photo:123x77:cmyk", "-define tiff:rows-per-strip=16 -compress RLE" },
+        { "TIFF", "photo:123x77:rgb", "-define tiff:rows-per-strip=16 -compress JPEG" },
+        { "TIFF", "photo:123x77:gray", "-compress ZSTD -define tiff:tile-geometry=32x32" },
+        { "TIFF", "photo:123x77:bilevel", "-compress Group4" },
+        { "TIFF", "photo:123x77:bilevel", "-compress Fax -define tiff:rows-per-strip=16" },
     };
 
     [Theory]
@@ -88,7 +107,32 @@ public class LossyRobustnessTests
             if (problem is not null) failures.Add($"{bad.Length} of {good.Length} bytes: {problem}");
         }
         Assert.True(failures.Count == 0, string.Join('\n', failures));
-        Assert.True(decoded > 0, "the original decoded none of the truncated files");
+        // The original treats most truncated TIFF files as an error.
+        Assert.True(decoded > 0 || format == "TIFF", "the original decoded none of the truncated files");
+    }
+
+    /// <summary>Not a test of correctness: set MAGICKSHARP_MUTATIONS to list how decoders differ on damaged files.</summary>
+    [Theory]
+    [MemberData(nameof(Variants))]
+    public void CompareDamagedFiles(string format, string input, string options)
+    {
+        if (!int.TryParse(Environment.GetEnvironmentVariable("MAGICKSHARP_MUTATIONS"), out int n)) return;
+        Oracle oracle = new(1);
+        byte[] good = Encode(oracle, input, format, TestCase.Tokenize(options));
+        Random random = new(777);
+        List<string> failures = [];
+        for (int i = 0; i < n; i++)
+        {
+            byte[] bad = (byte[])good.Clone();
+            int at = random.Next(i % 2 == 0 ? Math.Min(400, bad.Length) : bad.Length);
+            bad[at] = (byte)random.Next(256);
+            List<Image>? expected;
+            try { expected = Reference(oracle, bad, format); }
+            catch (InvalidOperationException) { oracle = new(1); continue; }
+            if (Compare(Ours(bad, format), expected) is { } p) failures.Add($"byte {at}: {good[at]} -> {bad[at]}: {p}");
+        }
+        oracle.Dispose();
+        Assert.True(failures.Count == 0, $"{failures.Count} of {n}\n" + string.Join('\n', failures.Take(25)));
     }
 
     private static string? Compare(List<Image>? actual, List<Image>? expected)

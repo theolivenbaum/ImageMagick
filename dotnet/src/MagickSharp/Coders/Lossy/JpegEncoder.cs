@@ -26,14 +26,15 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
 
     internal delegate void RowSource(int y, Span<byte> interleaved);
 
-    internal Component[] Components { get; } = Build(input);
+    internal Component[] Components { get; } = Build(input, step);
     internal ushort[]?[] QuantTables { get; } = new ushort[4][];
+    /// <summary>TIFF keeps the tables, see <see cref="WriteTables"/>, apart from its strips.</summary>
+    internal bool Abbreviated { get; set; }
     internal bool Progressive { get; set; }
     internal bool Optimize { get; set; } = true;
     internal bool FastDct { get; set; }
     internal int RestartInterval { get; set; }
-    /// <summary>TIFF wants the tables in the file header and none of the JFIF markers.</summary>
-    internal bool WriteJfif { get; set; } = input != JpegColorSpace.Cmyk;
+    internal bool WriteJfif { get; set; } = input is not (JpegColorSpace.Cmyk or JpegColorSpace.Unknown);
     internal int DensityUnit { get; set; }
     internal int DensityX { get; set; } = 1;
     internal int DensityY { get; set; } = 1;
@@ -42,8 +43,10 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
     private readonly JpegFdct?[] _transforms = new JpegFdct?[4];
     private int _maxH, _maxV, _mcusWide, _mcusHigh;
 
-    private static Component[] Build(JpegColorSpace space) => space switch
+    private static Component[] Build(JpegColorSpace space, int samples) => space switch
     {
+        // Any samples, stored as they are.
+        JpegColorSpace.Unknown => [.. Enumerable.Range(0, samples).Select(i => new Component { Id = (byte)i, Index = i })],
         JpegColorSpace.Grayscale => [new() { Id = 1 }],
         JpegColorSpace.Cmyk =>
         [
@@ -127,12 +130,26 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
         _mcusHigh = (height + _maxV * 8 - 1) / (_maxV * 8);
     }
 
-    private void WriteFrameHeader(IBufferWriter<byte> output)
+    /// <summary>A stream with nothing but the tables that abbreviated images refer to.</summary>
+    internal void WriteTables(IBufferWriter<byte> output)
+    {
+        output.Write<byte>([0xFF, 0xD8]);
+        WriteQuantTables(output);
+        for (int t = 0; t < 2; t++)
+        {
+            if (!Array.Exists(Components, c => c.Table == t)) continue;
+            WriteTable(output, t, HuffmanCode.Standard(t, ac: false));
+            WriteTable(output, t | 0x10, HuffmanCode.Standard(t, ac: true));
+        }
+        output.Write<byte>([0xFF, 0xD9]);
+    }
+
+    private void WriteQuantTables(IBufferWriter<byte> output)
     {
         Span<byte> dqt = stackalloc byte[69];
         for (int t = 0; t < 4; t++)
         {
-            if (_transforms[t] is null) continue;
+            if (!Array.Exists(Components, c => c.Table == t)) continue;
             dqt[0] = 0xFF;
             dqt[1] = 0xDB;
             dqt[3] = 67;
@@ -140,6 +157,11 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
             for (int i = 0; i < 64; i++) dqt[5 + i] = (byte)QuantTables[t]![JpegDecoder.Natural[i]];
             output.Write(dqt);
         }
+    }
+
+    private void WriteFrameHeader(IBufferWriter<byte> output)
+    {
+        if (!Abbreviated) WriteQuantTables(output);
         int n = Components.Length;
         Span<byte> sof = stackalloc byte[10 + 3 * n];
         sof[0] = 0xFF;
@@ -232,9 +254,14 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
                 else JpegDownsampler.Split1(row, step, a, width);
                 continue;
             }
+            if (input == JpegColorSpace.Unknown && n != 3)
+            {
+                for (int i = 0; i < n; i++) JpegDownsampler.Split1(row[i..], step, p.Full.AsSpan(i * size + y * p.Stride, p.Stride), width);
+                continue;
+            }
             Span<byte> b = p.Full.AsSpan(size + y * p.Stride, p.Stride), c = p.Full.AsSpan(2 * size + y * p.Stride, p.Stride);
             JpegDownsampler.Split3(row, step, a, b, c, width);
-            if (input != JpegColorSpace.YCbCr)
+            if (input is not (JpegColorSpace.YCbCr or JpegColorSpace.Unknown))
             {
                 // CMYK arrives inverted: YCCK carries the YCbCr of 255-C etc.
                 if (n == 4)
@@ -418,8 +445,11 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
                 if (!Array.Exists(Components, c => c.Table == t)) continue;
                 HuffmanCode dc = Optimize ? HuffmanCode.Optimal(histogram.AsSpan(t << 8, 256)) : HuffmanCode.Standard(t, ac: false);
                 HuffmanCode ac = Optimize ? HuffmanCode.Optimal(histogram.AsSpan((t + 2) << 8, 256)) : HuffmanCode.Standard(t, ac: true);
-                WriteTable(output, t, dc);
-                WriteTable(output, t | 0x10, ac);
+                if (!Abbreviated)
+                {
+                    WriteTable(output, t, dc);
+                    WriteTable(output, t | 0x10, ac);
+                }
                 dc.Assign(codes.AsSpan(t << 8, 256));
                 ac.Assign(codes.AsSpan((t + 2) << 8, 256));
             }

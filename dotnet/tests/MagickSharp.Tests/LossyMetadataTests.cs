@@ -60,4 +60,39 @@ public class LossyMetadataTests
         Assert.Equal((int)check.Quality, a.Quality);
         Assert.Equal(6, (int)a.Orientation);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TiffMetadataIsReadByTheOriginal(bool bigEndian)
+    {
+        using Image image = new(16, 16);
+        ImageAttributes a = image.Attributes;
+        a.Properties["comment"] = "a comment";
+        a.Properties["label"] = "a label";
+        byte[] icc = Blob(150_001, 1), iptc = [0x1c, 2, 5, 0, 3, .. "abc"u8];
+        (a.Profiles["icc"], a.Profiles["iptc"], a.Profiles["xmp"]) = (icc, iptc, Xmp);
+        (a.ResolutionX, a.ResolutionY, a.Units, a.Orientation) = (118.11, 300, ResolutionUnits.PixelsPerCentimeter, Orientation.LeftBottom);
+        MagickSettings settings = new();
+        settings.Options["tiff:endian"] = bigEndian ? "msb" : "lsb";
+        settings.Options["tiff:artist"] = "someone";
+        using PooledBufferWriter w = new();
+        ImageFile.Write([image], w, "TIFF", settings);
+
+        using MagickImage check = new(w.WrittenSpan);
+        Assert.Equal("a comment", check.Comment);
+        Assert.Equal("a label", check.Label);
+        Assert.Equal("someone", check.GetAttribute("tiff:artist"));
+        Assert.Equal(icc, check.GetProfile("icc")!.ToByteArray());
+        Assert.Equal(Xmp, check.GetProfile("xmp")!.ToByteArray());
+        using Image back = ImageFile.Read(w.WrittenMemory)[0];
+        a = back.Attributes;
+        foreach (string name in check.ProfileNames) Assert.Equal(check.GetProfile(name)!.ToByteArray(), a.Profiles[name]);
+        Assert.Equal(check.ProfileNames.Order(), a.Profiles.Keys.Order());
+        Assert.Equal((int)check.Orientation, (int)a.Orientation);
+        Assert.Equal((check.Density.X, check.Density.Y), (a.ResolutionX, a.ResolutionY));
+        Assert.Equal((int)check.Density.Units, (int)a.Units);
+        foreach (string name in check.AttributeNames.Where(n => n.StartsWith("tiff:") && n != "tiff:strip-offsets"))
+            Assert.Equal((name, check.GetAttribute(name)), (name, a.Properties.GetValueOrDefault(name)));
+    }
 }

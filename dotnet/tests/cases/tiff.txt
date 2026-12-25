@@ -1,0 +1,347 @@
+# kind | name | input | arguments | flags
+read | tiff-rgb | photo:123x77:rgb | TIFF | tol=0 bench
+read | tiff-rgba | photo:123x77:rgba | TIFF | tol=0 bench
+read | tiff-gray | photo:123x77:gray | TIFF | tol=0 bench
+read | tiff-graya | photo:123x77:graya | TIFF | tol=0
+read | tiff-cmyk | photo:123x77:cmyk | TIFF | tol=0 bench
+read | tiff-bilevel | photo:123x77:bilevel | TIFF | tol=0 bench
+read | tiff-lzw-rgb | photo:123x77:rgb | TIFF -compress LZW | tol=0 bench
+read | tiff-lzw-rgba | photo:123x77:rgba | TIFF -compress LZW | tol=0
+read | tiff-lzw-gray | photo:123x77:gray | TIFF -compress LZW | tol=0
+read | tiff-lzw-cmyk | photo:123x77:cmyk | TIFF -compress LZW | tol=0
+read | tiff-lzw-bilevel | photo:123x77:bilevel | TIFF -compress LZW | tol=0
+read | tiff-lzw-flat | flat:301x277:rgb | TIFF -compress LZW | tol=0
+read | tiff-lzw-noise | noise:301x277:rgb | TIFF -compress LZW | tol=0
+read | tiff-lzw-msb | photo:123x77:rgb | TIFF -compress LZW -endian MSB | tol=0
+read | tiff-lzw-16-msb | photo:123x77:rgb | TIFF -compress LZW -endian MSB -depth 16 | tol=0
+read | tiff-lzw-16-rgba | photo:123x77:rgba | TIFF -compress LZW -depth 16 | tol=0
+read | tiff-lzw-16-gray | photo:123x77:gray | TIFF -compress LZW -depth 16 | tol=0
+read | tiff-lzw-palette | flat:123x77:rgb | TIFF -compress LZW -type Palette | tol=0
+read | tiff-zip-rgb | photo:123x77:rgb | TIFF -compress Zip | tol=0 bench
+read | tiff-zip-rgba | photo:123x77:rgba | TIFF -compress Zip | tol=0
+read | tiff-zip-gray | photo:123x77:gray | TIFF -compress Zip | tol=0
+read | tiff-zip-cmyk | photo:123x77:cmyk | TIFF -compress Zip | tol=0
+read | tiff-zip-bilevel | photo:123x77:bilevel | TIFF -compress Zip | tol=0
+read | tiff-zip-flat | flat:301x277:rgb | TIFF -compress Zip | tol=0
+read | tiff-zip-noise | noise:301x277:rgb | TIFF -compress Zip | tol=0
+read | tiff-zip-msb | photo:123x77:rgb | TIFF -compress Zip -endian MSB | tol=0
+read | tiff-zip-16-msb | photo:123x77:rgb | TIFF -compress Zip -endian MSB -depth 16 | tol=0
+read | tiff-zip-16-rgba | photo:123x77:rgba | TIFF -compress Zip -depth 16 | tol=0
+read | tiff-zip-16-gray | photo:123x77:gray | TIFF -compress Zip -depth 16 | tol=0
+read | tiff-zip-palette | flat:123x77:rgb | TIFF -compress Zip -type Palette | tol=0
+read | tiff-rle-rgb | photo:123x77:rgb | TIFF -compress RLE | tol=0 bench
+read | tiff-rle-rgba | photo:123x77:rgba | TIFF -compress RLE | tol=0
+read | tiff-rle-gray | photo:123x77:gray | TIFF -compress RLE | tol=0
+read | tiff-rle-cmyk | photo:123x77:cmyk | TIFF -compress RLE | tol=0
+read | tiff-rle-bilevel | photo:123x77:bilevel | TIFF -compress RLE | tol=0
+read | tiff-rle-flat | flat:301x277:rgb | TIFF -compress RLE | tol=0
+read | tiff-rle-noise | noise:301x277:rgb | TIFF -compress RLE | tol=0
+read | tiff-rle-msb | photo:123x77:rgb | TIFF -compress RLE -endian MSB | tol=0
+read | tiff-rle-16-msb | photo:123x77:rgb | TIFF -compress RLE -endian MSB -depth 16 | tol=0
+read | tiff-rle-16-rgba | photo:123x77:rgba | TIFF -compress RLE -depth 16 | tol=0
+read | tiff-rle-16-gray | photo:123x77:gray | TIFF -compress RLE -depth 16 | tol=0
+read | tiff-rle-palette | flat:123x77:rgb | TIFF -compress RLE -type Palette | tol=0
+read | tiff-zstd-rgb | photo:123x77:rgb | TIFF -compress ZSTD | tol=0 bench
+read | tiff-zstd-rgba | photo:123x77:rgba | TIFF -compress ZSTD | tol=0
+read | tiff-zstd-gray | photo:123x77:gray | TIFF -compress ZSTD | tol=0
+read | tiff-zstd-cmyk | photo:123x77:cmyk | TIFF -compress ZSTD | tol=0
+read | tiff-zstd-bilevel | photo:123x77:bilevel | TIFF -compress ZSTD | tol=0
+read | tiff-zstd-flat | flat:301x277:rgb | TIFF -compress ZSTD | tol=0
+read | tiff-zstd-noise | noise:301x277:rgb | TIFF -compress ZSTD | tol=0
+read | tiff-zstd-msb | photo:123x77:rgb | TIFF -compress ZSTD -endian MSB | tol=0
+read | tiff-zstd-16-msb | photo:123x77:rgb | TIFF -compress ZSTD -endian MSB -depth 16 | tol=0
+read | tiff-zstd-16-rgba | photo:123x77:rgba | TIFF -compress ZSTD -depth 16 | tol=0
+read | tiff-zstd-16-gray | photo:123x77:gray | TIFF -compress ZSTD -depth 16 | tol=0
+read | tiff-zstd-palette | flat:123x77:rgb | TIFF -compress ZSTD -type Palette | tol=0
+read | tiff-depth1-rgb | photo:123x77:rgb | TIFF -depth 1 | tol=0
+read | tiff-depth1-gray | photo:123x77:gray | TIFF -depth 1 | tol=0
+read | tiff-depth1-rgba-msb | photo:123x77:rgba | TIFF -depth 1 -endian MSB | tol=0
+read | tiff-depth2-rgb | photo:123x77:rgb | TIFF -depth 2 | tol=0
+read | tiff-depth2-gray | photo:123x77:gray | TIFF -depth 2 | tol=0
+read | tiff-depth2-rgba-msb | photo:123x77:rgba | TIFF -depth 2 -endian MSB | tol=0
+read | tiff-depth3-rgb | photo:123x77:rgb | TIFF -depth 3 | tol=0
+read | tiff-depth3-gray | photo:123x77:gray | TIFF -depth 3 | tol=0
+read | tiff-depth3-rgba-msb | photo:123x77:rgba | TIFF -depth 3 -endian MSB | tol=0
+read | tiff-depth4-rgb | photo:123x77:rgb | TIFF -depth 4 | tol=0
+read | tiff-depth4-gray | photo:123x77:gray | TIFF -depth 4 | tol=0
+read | tiff-depth4-rgba-msb | photo:123x77:rgba | TIFF -depth 4 -endian MSB | tol=0
+read | tiff-depth5-rgb | photo:123x77:rgb | TIFF -depth 5 | tol=0
+read | tiff-depth5-gray | photo:123x77:gray | TIFF -depth 5 | tol=0
+read | tiff-depth5-rgba-msb | photo:123x77:rgba | TIFF -depth 5 -endian MSB | tol=0
+read | tiff-depth6-rgb | photo:123x77:rgb | TIFF -depth 6 | tol=0
+read | tiff-depth6-gray | photo:123x77:gray | TIFF -depth 6 | tol=0
+read | tiff-depth6-rgba-msb | photo:123x77:rgba | TIFF -depth 6 -endian MSB | tol=0
+read | tiff-depth7-rgb | photo:123x77:rgb | TIFF -depth 7 | tol=0
+read | tiff-depth7-gray | photo:123x77:gray | TIFF -depth 7 | tol=0
+read | tiff-depth7-rgba-msb | photo:123x77:rgba | TIFF -depth 7 -endian MSB | tol=0
+read | tiff-depth8-rgb | photo:123x77:rgb | TIFF -depth 8 | tol=0
+read | tiff-depth8-gray | photo:123x77:gray | TIFF -depth 8 | tol=0
+read | tiff-depth8-rgba-msb | photo:123x77:rgba | TIFF -depth 8 -endian MSB | tol=0
+read | tiff-depth10-rgb | photo:123x77:rgb | TIFF -depth 10 | tol=0
+read | tiff-depth10-gray | photo:123x77:gray | TIFF -depth 10 | tol=0
+read | tiff-depth10-rgba-msb | photo:123x77:rgba | TIFF -depth 10 -endian MSB | tol=0
+read | tiff-depth12-rgb | photo:123x77:rgb | TIFF -depth 12 | tol=0
+read | tiff-depth12-gray | photo:123x77:gray | TIFF -depth 12 | tol=0
+read | tiff-depth12-rgba-msb | photo:123x77:rgba | TIFF -depth 12 -endian MSB | tol=0
+read | tiff-depth14-rgb | photo:123x77:rgb | TIFF -depth 14 | tol=0
+read | tiff-depth14-gray | photo:123x77:gray | TIFF -depth 14 | tol=0
+read | tiff-depth14-rgba-msb | photo:123x77:rgba | TIFF -depth 14 -endian MSB | tol=0
+read | tiff-depth16-rgb | photo:123x77:rgb | TIFF -depth 16 | tol=0 bench
+read | tiff-depth16-gray | photo:123x77:gray | TIFF -depth 16 | tol=0
+read | tiff-depth16-rgba-msb | photo:123x77:rgba | TIFF -depth 16 -endian MSB | tol=0
+read | tiff-depth20-rgb | photo:123x77:rgb | TIFF -depth 20 | tol=0
+read | tiff-depth20-gray | photo:123x77:gray | TIFF -depth 20 | tol=0
+read | tiff-depth20-rgba-msb | photo:123x77:rgba | TIFF -depth 20 -endian MSB | tol=0
+read | tiff-depth24-rgb | photo:123x77:rgb | TIFF -depth 24 | tol=0
+read | tiff-depth24-gray | photo:123x77:gray | TIFF -depth 24 | tol=0
+read | tiff-depth24-rgba-msb | photo:123x77:rgba | TIFF -depth 24 -endian MSB | tol=0
+read | tiff-depth32-rgb | photo:123x77:rgb | TIFF -depth 32 | tol=0
+read | tiff-depth32-gray | photo:123x77:gray | TIFF -depth 32 | tol=0
+read | tiff-depth32-rgba-msb | photo:123x77:rgba | TIFF -depth 32 -endian MSB | tol=0
+read | tiff-float16-lsb | photo:123x77:rgb | TIFF -depth 16 -endian LSB -define quantum:format=floating-point | tol=0
+read | tiff-float16-zip-lsb | photo:123x77:rgba | TIFF -depth 16 -endian LSB -compress Zip -define quantum:format=floating-point | tol=0
+read | tiff-float16-lzw-lsb | photo:123x77:rgba | TIFF -depth 16 -endian LSB -compress LZW -define quantum:format=floating-point | tol=0
+read | tiff-float16-msb | photo:123x77:rgb | TIFF -depth 16 -endian MSB -define quantum:format=floating-point | tol=0
+read | tiff-float16-zip-msb | photo:123x77:rgba | TIFF -depth 16 -endian MSB -compress Zip -define quantum:format=floating-point | tol=0
+read | tiff-float16-lzw-msb | photo:123x77:rgba | TIFF -depth 16 -endian MSB -compress LZW -define quantum:format=floating-point | tol=0
+read | tiff-float24-lsb | photo:123x77:rgb | TIFF -depth 24 -endian LSB -define quantum:format=floating-point | tol=0
+read | tiff-float24-zip-lsb | photo:123x77:rgba | TIFF -depth 24 -endian LSB -compress Zip -define quantum:format=floating-point | tol=0
+read | tiff-float24-lzw-lsb | photo:123x77:rgba | TIFF -depth 24 -endian LSB -compress LZW -define quantum:format=floating-point | tol=0
+read | tiff-float24-msb | photo:123x77:rgb | TIFF -depth 24 -endian MSB -define quantum:format=floating-point | tol=0
+read | tiff-float24-zip-msb | photo:123x77:rgba | TIFF -depth 24 -endian MSB -compress Zip -define quantum:format=floating-point | tol=0
+read | tiff-float24-lzw-msb | photo:123x77:rgba | TIFF -depth 24 -endian MSB -compress LZW -define quantum:format=floating-point | tol=0
+read | tiff-float32-lsb | photo:123x77:rgb | TIFF -depth 32 -endian LSB -define quantum:format=floating-point | tol=0 bench
+read | tiff-float32-zip-lsb | photo:123x77:rgba | TIFF -depth 32 -endian LSB -compress Zip -define quantum:format=floating-point | tol=0
+read | tiff-float32-lzw-lsb | photo:123x77:rgba | TIFF -depth 32 -endian LSB -compress LZW -define quantum:format=floating-point | tol=0
+read | tiff-float32-msb | photo:123x77:rgb | TIFF -depth 32 -endian MSB -define quantum:format=floating-point | tol=0
+read | tiff-float32-zip-msb | photo:123x77:rgba | TIFF -depth 32 -endian MSB -compress Zip -define quantum:format=floating-point | tol=0
+read | tiff-float32-lzw-msb | photo:123x77:rgba | TIFF -depth 32 -endian MSB -compress LZW -define quantum:format=floating-point | tol=0
+read | tiff-float64-lsb | photo:123x77:rgb | TIFF -depth 64 -endian LSB -define quantum:format=floating-point | tol=0
+read | tiff-float64-zip-lsb | photo:123x77:rgba | TIFF -depth 64 -endian LSB -compress Zip -define quantum:format=floating-point | tol=0
+read | tiff-float64-lzw-lsb | photo:123x77:rgba | TIFF -depth 64 -endian LSB -compress LZW -define quantum:format=floating-point | tol=0
+read | tiff-float64-msb | photo:123x77:rgb | TIFF -depth 64 -endian MSB -define quantum:format=floating-point | tol=0
+read | tiff-float64-zip-msb | photo:123x77:rgba | TIFF -depth 64 -endian MSB -compress Zip -define quantum:format=floating-point | tol=0
+read | tiff-float64-lzw-msb | photo:123x77:rgba | TIFF -depth 64 -endian MSB -compress LZW -define quantum:format=floating-point | tol=0
+read | tiff-float32-predictor2 | photo:123x77:rgb | TIFF -depth 32 -compress LZW -define quantum:format=floating-point -define tiff:predictor=2 | tol=0
+read | tiff-int32-predictor2 | photo:123x77:rgb | TIFF -depth 32 -compress LZW -define tiff:predictor=2 | tol=0
+read | tiff-no-predictor | photo:123x77:rgb | TIFF -compress LZW -define tiff:predictor=1 | tol=0
+read | tiff-jpeg-q50 | photo:123x77:rgb | TIFF -compress JPEG -quality 50 | tol=0
+read | tiff-jpeg-q75 | photo:123x77:rgb | TIFF -compress JPEG -quality 75 | tol=0 bench
+read | tiff-jpeg-q95 | photo:123x77:rgb | TIFF -compress JPEG -quality 95 | tol=0
+read | tiff-jpeg-gray | photo:123x77:gray | TIFF -compress JPEG | tol=0
+read | tiff-jpeg-cmyk | photo:123x77:cmyk | TIFF -compress JPEG | tol=0
+read | tiff-jpeg-rgba | photo:123x77:rgba | TIFF -compress JPEG | tol=0
+read | tiff-jpeg-bilevel | photo:123x77:bilevel | TIFF -compress JPEG | tol=0
+read | tiff-jpeg-strips | photo:301x277:rgb | TIFF -compress JPEG -define tiff:rows-per-strip=16 | tol=0
+read | tiff-jpeg-tables-mode | photo:123x77:rgb | TIFF -compress JPEG -define tiff:jpeg-tables-mode=0 | tol=0
+read | tiff-jpeg-tiled | photo:301x277:rgb | TIFF -compress JPEG -define tiff:tile-geometry=64x64 | tol=0
+read | tiff-jpeg-planar | photo:123x77:rgb | TIFF -compress JPEG -interlace Plane | tol=0
+read | tiff-fax3 | photo:123x77:bilevel | TIFF -compress Fax | tol=0 bench
+read | tiff-fax4 | photo:123x77:bilevel | TIFF -compress Group4 | tol=0 bench
+read | tiff-fax3-gray | photo:123x77:gray | TIFF -compress Fax | tol=0
+read | tiff-fax4-gray | noise:301x277:gray | TIFF -compress Group4 | tol=0
+read | tiff-fax4-white | photo:123x77:bilevel | TIFF -compress Group4 -define quantum:polarity=min-is-white | tol=0
+read | tiff-fax4-lsb | photo:123x77:bilevel | TIFF -compress Group4 -define tiff:fill-order=lsb | tol=0
+read | tiff-fax3-lsb | photo:123x77:bilevel | TIFF -compress Fax -define tiff:fill-order=lsb | tol=0
+read | tiff-lzw-lsb | photo:123x77:rgb | TIFF -compress LZW -define tiff:fill-order=lsb | tol=0
+read | tiff-raw-lsb | photo:123x77:bilevel | TIFF -define tiff:fill-order=lsb | tol=0
+read | tiff-planar-rgb | photo:123x77:rgb | TIFF -interlace Plane | tol=0 bench
+read | tiff-planar-lzw-rgb | photo:123x77:rgb | TIFF -interlace Plane -compress LZW | tol=0
+read | tiff-planar-16-zip-rgb | photo:123x77:rgb | TIFF -interlace Plane -compress Zip -depth 16 | tol=0
+read | tiff-planar-rgba | photo:123x77:rgba | TIFF -interlace Plane | tol=0
+read | tiff-planar-lzw-rgba | photo:123x77:rgba | TIFF -interlace Plane -compress LZW | tol=0
+read | tiff-planar-16-zip-rgba | photo:123x77:rgba | TIFF -interlace Plane -compress Zip -depth 16 | tol=0
+read | tiff-tiled-rgb | photo:301x277:rgb | TIFF -define tiff:tile-geometry=64x48 | tol=0 bench
+read | tiff-tiled-zip-rgb | photo:301x277:rgb | TIFF -compress Zip -define tiff:tile-geometry=128x128 | tol=0
+read | tiff-tiled-rgba | photo:301x277:rgba | TIFF -define tiff:tile-geometry=64x48 | tol=0
+read | tiff-tiled-zip-rgba | photo:301x277:rgba | TIFF -compress Zip -define tiff:tile-geometry=128x128 | tol=0
+read | tiff-tiled-gray | photo:301x277:gray | TIFF -define tiff:tile-geometry=64x48 | tol=0
+read | tiff-tiled-zip-gray | photo:301x277:gray | TIFF -compress Zip -define tiff:tile-geometry=128x128 | tol=0
+read | tiff-tiled-cmyk | photo:301x277:cmyk | TIFF -define tiff:tile-geometry=64x48 | tol=0
+read | tiff-tiled-zip-cmyk | photo:301x277:cmyk | TIFF -compress Zip -define tiff:tile-geometry=128x128 | tol=0
+read | tiff-tiled-16 | photo:301x277:rgb | TIFF -depth 16 -define tiff:tile-geometry=128x128 | tol=0
+read | tiff-tiled-planar | photo:301x277:rgb | TIFF -interlace Plane -define tiff:tile-geometry=64x64 | tol=0
+read | tiff-min-is-white | photo:123x77:gray | TIFF -define quantum:polarity=min-is-white | tol=0
+read | tiff-min-is-white-16 | photo:123x77:gray | TIFF -depth 16 -define quantum:polarity=min-is-white | tol=0
+read | tiff-min-is-white-bilevel | photo:123x77:bilevel | TIFF -depth 1 -define quantum:polarity=min-is-white | tol=0
+read | tiff-palette | flat:123x77:rgb | TIFF -type Palette | tol=0 bench
+read | tiff-palette-photo | photo:123x77:rgb | TIFF -type Palette | tol=0
+read | tiff-palette-few | flat:123x77:rgb | TIFF -colors 3 -type Palette | tol=0
+read | tiff-associated | photo:123x77:rgba | TIFF -define tiff:alpha=associated | tol=0
+read | tiff-associated-16 | photo:123x77:rgba | TIFF -depth 16 -define tiff:alpha=associated | tol=0
+read | tiff-associated-gray | photo:123x77:graya | TIFF -define tiff:alpha=associated | tol=0
+read | tiff-associated-planar | photo:123x77:rgba | TIFF -interlace Plane -define tiff:alpha=associated | tol=0
+read | tiff-unspecified | photo:123x77:rgba | TIFF -define tiff:alpha=unspecified | tol=0
+read | tiff-big | photo:123x77:rgb | TIFF64 | tol=0
+read | tiff-big-msb | photo:123x77:rgb | TIFF64 -endian MSB -compress LZW | tol=0
+read | tiff-rows-per-strip | photo:123x77:rgb | TIFF -define tiff:rows-per-strip=7 | tol=0
+read | tiff-multipage | photo:123x77:rgb+photo:33x41:gray+photo:51x20:rgba | TIFF -compress LZW | tol=0
+read | tiff-ptif | photo:301x277:rgb | PTIF | tol=0
+read | tiff-page | photo:33x17:rgb | TIFF -density 72 -units PixelsPerInch -repage 100x90+5+7 | tol=0
+read | tiff-orientation-topright | photo:123x77:rgb | TIFF -orient TopRight | tol=0
+read | tiff-orientation-bottomright | photo:123x77:rgb | TIFF -orient BottomRight | tol=0
+read | tiff-orientation-leftbottom | photo:123x77:rgb | TIFF -orient LeftBottom | tol=0
+read | tiff-truecolor-gray | photo:123x77:gray | TIFF -type TrueColor | tol=0
+read | tiff-1x1 | photo:1x1:rgb | TIFF | tol=0
+read | tiff-1x1-lzw | photo:1x1:rgb | TIFF -compress LZW | tol=0
+read | tiff-ycbcr | photo:123x77:rgb | TIFF -colorspace YCbCr | tol=0
+read | tiff-ycbcr-lzw | photo:123x77:rgb | TIFF -colorspace YCbCr -compress LZW | tol=0
+read | tiff-ycbcr-jpeg | photo:123x77:rgb | TIFF -colorspace YCbCr -compress JPEG | tol=0
+# tiff-lab needs the CIELab colorspace name from port/color: read | tiff-lab | photo:123x77:rgb | TIFF -colorspace Lab | tol=0
+
+write | tiff-write-rgb | photo:123x77:rgb | TIFF | tol=0 bench
+write | tiff-write-rgba | photo:123x77:rgba | TIFF | tol=0 bench
+write | tiff-write-gray | photo:123x77:gray | TIFF | tol=0 bench
+write | tiff-write-graya | photo:123x77:graya | TIFF | tol=0
+write | tiff-write-cmyk | photo:123x77:cmyk | TIFF | tol=0 bench
+write | tiff-write-bilevel | photo:123x77:bilevel | TIFF | tol=0 bench
+write | tiff-write-lzw-rgb | photo:123x77:rgb | TIFF -compress LZW | tol=0 bench
+write | tiff-write-lzw-rgba | photo:123x77:rgba | TIFF -compress LZW | tol=0
+write | tiff-write-lzw-gray | photo:123x77:gray | TIFF -compress LZW | tol=0
+write | tiff-write-lzw-cmyk | photo:123x77:cmyk | TIFF -compress LZW | tol=0
+write | tiff-write-lzw-bilevel | photo:123x77:bilevel | TIFF -compress LZW | tol=0
+write | tiff-write-lzw-flat | flat:301x277:rgb | TIFF -compress LZW | tol=0
+write | tiff-write-lzw-noise | noise:301x277:rgb | TIFF -compress LZW | tol=0
+write | tiff-write-lzw-msb | photo:123x77:rgb | TIFF -compress LZW -endian MSB | tol=0
+write | tiff-write-lzw-16-msb | photo:123x77:rgb | TIFF -compress LZW -endian MSB -depth 16 | tol=0
+write | tiff-write-lzw-16-rgba | photo:123x77:rgba | TIFF -compress LZW -depth 16 | tol=0
+write | tiff-write-lzw-16-gray | photo:123x77:gray | TIFF -compress LZW -depth 16 | tol=0
+write | tiff-write-zip-rgb | photo:123x77:rgb | TIFF -compress Zip | tol=0 bench
+write | tiff-write-zip-rgba | photo:123x77:rgba | TIFF -compress Zip | tol=0
+write | tiff-write-zip-gray | photo:123x77:gray | TIFF -compress Zip | tol=0
+write | tiff-write-zip-cmyk | photo:123x77:cmyk | TIFF -compress Zip | tol=0
+write | tiff-write-zip-bilevel | photo:123x77:bilevel | TIFF -compress Zip | tol=0
+write | tiff-write-zip-flat | flat:301x277:rgb | TIFF -compress Zip | tol=0
+write | tiff-write-zip-noise | noise:301x277:rgb | TIFF -compress Zip | tol=0
+write | tiff-write-zip-msb | photo:123x77:rgb | TIFF -compress Zip -endian MSB | tol=0
+write | tiff-write-zip-16-msb | photo:123x77:rgb | TIFF -compress Zip -endian MSB -depth 16 | tol=0
+write | tiff-write-zip-16-rgba | photo:123x77:rgba | TIFF -compress Zip -depth 16 | tol=0
+write | tiff-write-zip-16-gray | photo:123x77:gray | TIFF -compress Zip -depth 16 | tol=0
+write | tiff-write-rle-rgb | photo:123x77:rgb | TIFF -compress RLE | tol=0 bench
+write | tiff-write-rle-rgba | photo:123x77:rgba | TIFF -compress RLE | tol=0
+write | tiff-write-rle-gray | photo:123x77:gray | TIFF -compress RLE | tol=0
+write | tiff-write-rle-cmyk | photo:123x77:cmyk | TIFF -compress RLE | tol=0
+write | tiff-write-rle-bilevel | photo:123x77:bilevel | TIFF -compress RLE | tol=0
+write | tiff-write-rle-flat | flat:301x277:rgb | TIFF -compress RLE | tol=0
+write | tiff-write-rle-noise | noise:301x277:rgb | TIFF -compress RLE | tol=0
+write | tiff-write-rle-msb | photo:123x77:rgb | TIFF -compress RLE -endian MSB | tol=0
+write | tiff-write-rle-16-msb | photo:123x77:rgb | TIFF -compress RLE -endian MSB -depth 16 | tol=0
+write | tiff-write-rle-16-rgba | photo:123x77:rgba | TIFF -compress RLE -depth 16 | tol=0
+write | tiff-write-rle-16-gray | photo:123x77:gray | TIFF -compress RLE -depth 16 | tol=0
+write | tiff-write-depth1-rgb | photo:123x77:rgb | TIFF -depth 1 | tol=0
+write | tiff-write-depth1-gray | photo:123x77:gray | TIFF -depth 1 | tol=0
+write | tiff-write-depth1-rgba-msb | photo:123x77:rgba | TIFF -depth 1 -endian MSB | tol=0
+write | tiff-write-depth2-rgb | photo:123x77:rgb | TIFF -depth 2 | tol=0
+write | tiff-write-depth2-gray | photo:123x77:gray | TIFF -depth 2 | tol=0
+write | tiff-write-depth2-rgba-msb | photo:123x77:rgba | TIFF -depth 2 -endian MSB | tol=0
+write | tiff-write-depth3-rgb | photo:123x77:rgb | TIFF -depth 3 | tol=0
+write | tiff-write-depth3-gray | photo:123x77:gray | TIFF -depth 3 | tol=0
+write | tiff-write-depth3-rgba-msb | photo:123x77:rgba | TIFF -depth 3 -endian MSB | tol=0
+write | tiff-write-depth4-rgb | photo:123x77:rgb | TIFF -depth 4 | tol=0
+write | tiff-write-depth4-gray | photo:123x77:gray | TIFF -depth 4 | tol=0
+write | tiff-write-depth4-rgba-msb | photo:123x77:rgba | TIFF -depth 4 -endian MSB | tol=0
+write | tiff-write-depth5-rgb | photo:123x77:rgb | TIFF -depth 5 | tol=0
+write | tiff-write-depth5-gray | photo:123x77:gray | TIFF -depth 5 | tol=0
+write | tiff-write-depth5-rgba-msb | photo:123x77:rgba | TIFF -depth 5 -endian MSB | tol=0
+write | tiff-write-depth6-rgb | photo:123x77:rgb | TIFF -depth 6 | tol=0
+write | tiff-write-depth6-gray | photo:123x77:gray | TIFF -depth 6 | tol=0
+write | tiff-write-depth6-rgba-msb | photo:123x77:rgba | TIFF -depth 6 -endian MSB | tol=0
+write | tiff-write-depth7-rgb | photo:123x77:rgb | TIFF -depth 7 | tol=0
+write | tiff-write-depth7-gray | photo:123x77:gray | TIFF -depth 7 | tol=0
+write | tiff-write-depth7-rgba-msb | photo:123x77:rgba | TIFF -depth 7 -endian MSB | tol=0
+write | tiff-write-depth8-rgb | photo:123x77:rgb | TIFF -depth 8 | tol=0
+write | tiff-write-depth8-gray | photo:123x77:gray | TIFF -depth 8 | tol=0
+write | tiff-write-depth8-rgba-msb | photo:123x77:rgba | TIFF -depth 8 -endian MSB | tol=0
+write | tiff-write-depth10-rgb | photo:123x77:rgb | TIFF -depth 10 | tol=0
+write | tiff-write-depth10-gray | photo:123x77:gray | TIFF -depth 10 | tol=0
+write | tiff-write-depth10-rgba-msb | photo:123x77:rgba | TIFF -depth 10 -endian MSB | tol=0
+write | tiff-write-depth12-rgb | photo:123x77:rgb | TIFF -depth 12 | tol=0
+write | tiff-write-depth12-gray | photo:123x77:gray | TIFF -depth 12 | tol=0
+write | tiff-write-depth12-rgba-msb | photo:123x77:rgba | TIFF -depth 12 -endian MSB | tol=0
+write | tiff-write-depth14-rgb | photo:123x77:rgb | TIFF -depth 14 | tol=0
+write | tiff-write-depth14-gray | photo:123x77:gray | TIFF -depth 14 | tol=0
+write | tiff-write-depth14-rgba-msb | photo:123x77:rgba | TIFF -depth 14 -endian MSB | tol=0
+write | tiff-write-depth16-rgb | photo:123x77:rgb | TIFF -depth 16 | tol=0 bench
+write | tiff-write-depth16-gray | photo:123x77:gray | TIFF -depth 16 | tol=0
+write | tiff-write-depth16-rgba-msb | photo:123x77:rgba | TIFF -depth 16 -endian MSB | tol=0
+write | tiff-write-depth20-rgb | photo:123x77:rgb | TIFF -depth 20 | tol=0
+write | tiff-write-depth20-gray | photo:123x77:gray | TIFF -depth 20 | tol=0
+write | tiff-write-depth20-rgba-msb | photo:123x77:rgba | TIFF -depth 20 -endian MSB | tol=0
+write | tiff-write-depth24-rgb | photo:123x77:rgb | TIFF -depth 24 | tol=0
+write | tiff-write-depth24-gray | photo:123x77:gray | TIFF -depth 24 | tol=0
+write | tiff-write-depth24-rgba-msb | photo:123x77:rgba | TIFF -depth 24 -endian MSB | tol=0
+write | tiff-write-depth32-rgb | photo:123x77:rgb | TIFF -depth 32 | tol=0
+write | tiff-write-depth32-gray | photo:123x77:gray | TIFF -depth 32 | tol=0
+write | tiff-write-depth32-rgba-msb | photo:123x77:rgba | TIFF -depth 32 -endian MSB | tol=0
+write | tiff-write-float16-lsb | photo:123x77:rgb | TIFF -depth 16 -endian LSB -define quantum:format=floating-point | tol=0
+write | tiff-write-float16-zip-lsb | photo:123x77:rgba | TIFF -depth 16 -endian LSB -compress Zip -define quantum:format=floating-point | tol=0
+write | tiff-write-float16-lzw-lsb | photo:123x77:rgba | TIFF -depth 16 -endian LSB -compress LZW -define quantum:format=floating-point | tol=0
+write | tiff-write-float16-msb | photo:123x77:rgb | TIFF -depth 16 -endian MSB -define quantum:format=floating-point | tol=0
+write | tiff-write-float24-lsb | photo:123x77:rgb | TIFF -depth 24 -endian LSB -define quantum:format=floating-point | tol=0
+write | tiff-write-float24-zip-lsb | photo:123x77:rgba | TIFF -depth 24 -endian LSB -compress Zip -define quantum:format=floating-point | tol=0
+write | tiff-write-float24-lzw-lsb | photo:123x77:rgba | TIFF -depth 24 -endian LSB -compress LZW -define quantum:format=floating-point | tol=0
+write | tiff-write-float24-msb | photo:123x77:rgb | TIFF -depth 24 -endian MSB -define quantum:format=floating-point | tol=0
+write | tiff-write-float32-lsb | photo:123x77:rgb | TIFF -depth 32 -endian LSB -define quantum:format=floating-point | tol=0 bench
+write | tiff-write-float32-zip-lsb | photo:123x77:rgba | TIFF -depth 32 -endian LSB -compress Zip -define quantum:format=floating-point | tol=0
+write | tiff-write-float32-lzw-lsb | photo:123x77:rgba | TIFF -depth 32 -endian LSB -compress LZW -define quantum:format=floating-point | tol=0
+write | tiff-write-float32-msb | photo:123x77:rgb | TIFF -depth 32 -endian MSB -define quantum:format=floating-point | tol=0
+write | tiff-write-float64-lsb | photo:123x77:rgb | TIFF -depth 64 -endian LSB -define quantum:format=floating-point | tol=0
+write | tiff-write-float64-zip-lsb | photo:123x77:rgba | TIFF -depth 64 -endian LSB -compress Zip -define quantum:format=floating-point | tol=0
+write | tiff-write-float64-lzw-lsb | photo:123x77:rgba | TIFF -depth 64 -endian LSB -compress LZW -define quantum:format=floating-point | tol=0
+write | tiff-write-float64-msb | photo:123x77:rgb | TIFF -depth 64 -endian MSB -define quantum:format=floating-point | tol=0
+write | tiff-write-float32-predictor2 | photo:123x77:rgb | TIFF -depth 32 -compress LZW -define quantum:format=floating-point -define tiff:predictor=2 | tol=0
+write | tiff-write-int32-predictor2 | photo:123x77:rgb | TIFF -depth 32 -compress LZW -define tiff:predictor=2 | tol=0
+write | tiff-write-no-predictor | photo:123x77:rgb | TIFF -compress LZW -define tiff:predictor=1 | tol=0
+write | tiff-write-jpeg-q50 | photo:123x77:rgb | TIFF -compress JPEG -quality 50 | tol=0
+write | tiff-write-jpeg-q75 | photo:123x77:rgb | TIFF -compress JPEG -quality 75 | tol=0 bench
+write | tiff-write-jpeg-q95 | photo:123x77:rgb | TIFF -compress JPEG -quality 95 | tol=0
+write | tiff-write-jpeg-gray | photo:123x77:gray | TIFF -compress JPEG | tol=0
+write | tiff-write-jpeg-cmyk | photo:123x77:cmyk | TIFF -compress JPEG | tol=0
+write | tiff-write-jpeg-rgba | photo:123x77:rgba | TIFF -compress JPEG | tol=0
+write | tiff-write-jpeg-bilevel | photo:123x77:bilevel | TIFF -compress JPEG | tol=0
+write | tiff-write-jpeg-strips | photo:301x277:rgb | TIFF -compress JPEG -define tiff:rows-per-strip=16 | tol=0
+write | tiff-write-jpeg-tiled | photo:301x277:rgb | TIFF -compress JPEG -define tiff:tile-geometry=64x64 | tol=0
+write | tiff-write-jpeg-planar | photo:123x77:rgb | TIFF -compress JPEG -interlace Plane | tol=0
+write | tiff-write-fax3 | photo:123x77:bilevel | TIFF -compress Fax | tol=0 bench
+write | tiff-write-fax4 | photo:123x77:bilevel | TIFF -compress Group4 | tol=0 bench
+write | tiff-write-fax4-white | photo:123x77:bilevel | TIFF -compress Group4 -define quantum:polarity=min-is-white | tol=0
+write | tiff-write-fax4-lsb | photo:123x77:bilevel | TIFF -compress Group4 -define tiff:fill-order=lsb | tol=0
+write | tiff-write-fax3-lsb | photo:123x77:bilevel | TIFF -compress Fax -define tiff:fill-order=lsb | tol=0
+write | tiff-write-lzw-lsb | photo:123x77:rgb | TIFF -compress LZW -define tiff:fill-order=lsb | tol=0
+write | tiff-write-raw-lsb | photo:123x77:bilevel | TIFF -define tiff:fill-order=lsb | tol=0
+write | tiff-write-planar-rgb | photo:123x77:rgb | TIFF -interlace Plane | tol=0 bench
+write | tiff-write-planar-lzw-rgb | photo:123x77:rgb | TIFF -interlace Plane -compress LZW | tol=0
+write | tiff-write-planar-16-zip-rgb | photo:123x77:rgb | TIFF -interlace Plane -compress Zip -depth 16 | tol=0
+write | tiff-write-planar-rgba | photo:123x77:rgba | TIFF -interlace Plane | tol=0
+write | tiff-write-planar-lzw-rgba | photo:123x77:rgba | TIFF -interlace Plane -compress LZW | tol=0
+write | tiff-write-planar-16-zip-rgba | photo:123x77:rgba | TIFF -interlace Plane -compress Zip -depth 16 | tol=0
+write | tiff-write-tiled-rgb | photo:301x277:rgb | TIFF -define tiff:tile-geometry=64x48 | tol=0 bench
+write | tiff-write-tiled-zip-rgb | photo:301x277:rgb | TIFF -compress Zip -define tiff:tile-geometry=128x128 | tol=0
+write | tiff-write-tiled-rgba | photo:301x277:rgba | TIFF -define tiff:tile-geometry=64x48 | tol=0
+write | tiff-write-tiled-zip-rgba | photo:301x277:rgba | TIFF -compress Zip -define tiff:tile-geometry=128x128 | tol=0
+write | tiff-write-tiled-gray | photo:301x277:gray | TIFF -define tiff:tile-geometry=64x48 | tol=0
+write | tiff-write-tiled-zip-gray | photo:301x277:gray | TIFF -compress Zip -define tiff:tile-geometry=128x128 | tol=0
+write | tiff-write-tiled-cmyk | photo:301x277:cmyk | TIFF -define tiff:tile-geometry=64x48 | tol=0
+write | tiff-write-tiled-zip-cmyk | photo:301x277:cmyk | TIFF -compress Zip -define tiff:tile-geometry=128x128 | tol=0
+write | tiff-write-tiled-16 | photo:301x277:rgb | TIFF -depth 16 -define tiff:tile-geometry=128x128 | tol=0
+write | tiff-write-tiled-planar | photo:301x277:rgb | TIFF -interlace Plane -define tiff:tile-geometry=64x64 | tol=0
+write | tiff-write-min-is-white | photo:123x77:gray | TIFF -define quantum:polarity=min-is-white | tol=0
+write | tiff-write-min-is-white-16 | photo:123x77:gray | TIFF -depth 16 -define quantum:polarity=min-is-white | tol=0
+write | tiff-write-min-is-white-bilevel | photo:123x77:bilevel | TIFF -depth 1 -define quantum:polarity=min-is-white | tol=0
+write | tiff-write-associated | photo:123x77:rgba | TIFF -define tiff:alpha=associated | tol=0
+write | tiff-write-associated-16 | photo:123x77:rgba | TIFF -depth 16 -define tiff:alpha=associated | tol=0
+write | tiff-write-associated-gray | photo:123x77:graya | TIFF -define tiff:alpha=associated | tol=0
+write | tiff-write-associated-planar | photo:123x77:rgba | TIFF -interlace Plane -define tiff:alpha=associated | tol=0
+write | tiff-write-unspecified | photo:123x77:rgba | TIFF -define tiff:alpha=unspecified | tol=0
+write | tiff-write-big | photo:123x77:rgb | TIFF64 | tol=0
+write | tiff-write-big-msb | photo:123x77:rgb | TIFF64 -endian MSB -compress LZW | tol=0
+write | tiff-write-rows-per-strip | photo:123x77:rgb | TIFF -define tiff:rows-per-strip=7 | tol=0
+write | tiff-write-truecolor-gray | photo:123x77:gray | TIFF -type TrueColor | tol=0
+write | tiff-write-1x1 | photo:1x1:rgb | TIFF | tol=0
+write | tiff-write-1x1-lzw | photo:1x1:rgb | TIFF -compress LZW | tol=0
+write | tiff-write-page | photo:33x17:rgb | TIFF -density 72 -units PixelsPerInch -repage 100x90+5+7 | tol=0
+write | tiff-write-multipage | photo:123x77:rgb+photo:33x41:gray+photo:51x20:rgba | TIFF -compress LZW | tol=0
+write | tiff-write-orient | photo:123x77:rgb | TIFF -orient BottomRight | tol=0
+write | tiff-write-zstd | photo:123x77:rgb | TIFF -compress ZSTD | tol=0 bench
+# Not listed: floating point with a predictor and -endian MSB. libtiff corrupts the samples when it writes that
+# (the original cannot read back its own file); reading such files is covered above.
