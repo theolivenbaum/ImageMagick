@@ -65,6 +65,32 @@ internal static class Canvas
         return color;
     }
 
+    /// <summary>
+    /// The image part of ConformPixelInfo(): a gray image whose background colour is not gray becomes sRGB, and a colour
+    /// with alpha gives the image an alpha channel.
+    /// </summary>
+    public static void ConformImage(Image image, in PixelColor color)
+    {
+        if (image.IsGray && !image.Attributes.Background.IsGray)
+        {
+            if (image.Colorspace == Colorspace.Gray) RetagAsRgb(image);
+            else ColorspaceTransform.Convert(image, Colorspace.sRGB);
+        }
+        if (color.HasAlpha) image.AddAlpha();
+    }
+
+    /// <summary>SetImageColorspace(sRGB) on a gray image: the gray level is repeated, without any conversion.</summary>
+    public static void RetagAsRgb(Image image)
+    {
+        if (!image.IsGray) return;
+        Image rgb = image.CloneEmpty(image.Width, image.Height, Colorspace.sRGB);
+        RowParallel.ForRange(rgb.Height, rgb.Stride, (from, to) =>
+        {
+            for (int y = from; y < to; y++) LayoutConverter.Convert(image.Row(y), 1, image.HasAlpha, rgb.MutableRow(y), 3, image.HasAlpha);
+        });
+        image.ReplacePixels(rgb);
+    }
+
     /// <summary>Fills a span with copies of one pixel, doubling the filled part each time.</summary>
     public static void Repeat(ReadOnlySpan<float> pixel, Span<float> d)
     {

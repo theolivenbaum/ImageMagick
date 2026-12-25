@@ -43,7 +43,7 @@ internal static class FuzzyColor
     }
 
     /// <summary>IsHueCompatibleColorspace().</summary>
-    private static bool HasHue(Colorspace c) => c is Colorspace.HCL or Colorspace.HCLp or Colorspace.HSB
+    public static bool HasHue(Colorspace c) => c is Colorspace.HCL or Colorspace.HCLp or Colorspace.HSB
         or Colorspace.HSI or Colorspace.HSL or Colorspace.HSV;
 
     /// <summary>Squared fuzz of two images together (GetFuzzyColorDistance).</summary>

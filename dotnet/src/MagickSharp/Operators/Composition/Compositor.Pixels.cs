@@ -290,7 +290,7 @@ public static partial class Compositor
     /// <summary>
     /// GetPixelIntensity() over a row of <paramref name="source"/>, seen as an image of colorspace <paramref name="space"/>.
     /// </summary>
-    private static void IntensityRow(Image source, Colorspace space, ReadOnlySpan<float> s, Span<double> intensity)
+    internal static void IntensityRow(Image source, Colorspace space, ReadOnlySpan<float> s, Span<double> intensity)
     {
         int sc = source.Channels;
         bool gray = Image.ColorChannelCount(space) == 1, single = gray && !source.HasAlpha;
