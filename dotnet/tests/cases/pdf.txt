@@ -1,6 +1,6 @@
 # PDF, PostScript and EPS, read. The original lets Ghostscript draw the pages, we let X-Ray: sizes, pages, colour spaces and
-# frames must agree exactly, pixels cannot. The limits (rmse, of 65535) are the measured difference plus a tenth; every picture was
-# compared by eye. The documents are made by tests/data/documents/make-documents.py (soft-mask.pdf by the original, from a
+# frames must agree exactly, pixels cannot. The limits (rmse, of 65535) are the measured difference plus a tenth; those above
+# 2000 were also compared by eye. The documents are made by tests/data/documents/make-documents.py (soft-mask.pdf by the original, from a
 # gradient); those in x-ray/ show defects of X-Ray and are not used by cases.
 
 # Fills, transparency, images and form XObjects: colours differ by one or two of 255 (rounding of colours to 8 bits), and
@@ -94,11 +94,11 @@ read | made-ps3-mask | photo:61x43:rgba | EPS3 | tol=0
 read | made-pdf | photo:61x43:rgb+photo:40x30:gray+photo:50x20:bilevel | PDF | tol=0
 file | image-ps | dotnet/tests/data/documents/image.ps | {file} -background white -alpha remove | tol=0
 
-# Speed
-file | bench-pdf | www/magick++/tutorial/Magick++_tutorial.pdf | -density 150 {file}[0-7] -background white -alpha remove | tol=65535 rmse=9000 bench
-file | bench-pdf-vector | dotnet/tests/data/documents/shadings.pdf | -density 600 {file} | tol=65535 rmse=20000 bench
-file | bench-eps | logo/logo.eps | -density 200 {file} | tol=65535 rmse=20000 bench
-file | bench-ps | dotnet/tests/data/documents/pages.ps | -density 150 {file} | tol=65535 rmse=9000 bench
+# Speed; the differences are those of text, shadings, wizard and pages-ps above.
+file | bench-pdf | www/magick++/tutorial/Magick++_tutorial.pdf | -density 150 {file}[0-7] -background white -alpha remove | tol=65535 rmse=7700 bench
+file | bench-pdf-vector | dotnet/tests/data/documents/shadings.pdf | -density 600 {file} | tol=65535 rmse=7500 bench
+file | bench-eps | logo/logo.eps | -density 200 {file} | tol=65535 rmse=5200 bench
+file | bench-ps | dotnet/tests/data/documents/pages.ps | -density 150 {file} | tol=65535 rmse=2500 bench
 read | bench-image-pdf | photo:61x43:rgb | PDF | tol=0 bench
 read | bench-image-ps | photo:61x43:rgb | PS | tol=0 bench
 

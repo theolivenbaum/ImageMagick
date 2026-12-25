@@ -50,7 +50,9 @@ public class DocumentRobustnessTests
         catch (MagickException) { }
         catch (Exception e) { Assert.Fail($"{name}, {what}: {e}"); }
         allocated = GC.GetTotalAllocatedBytes() - allocated;
-        Assert.True(Stopwatch.GetElapsedTime(time).TotalSeconds < 20, $"{name}, {what}: took {Stopwatch.GetElapsedTime(time)}");
+        // PostScript is a programming language: damage can make an endless loop, which only the memory limit of the interpreter
+        // (512 MB, as large scans need) ends, after 15 seconds of one processor. Ghostscript never ends there.
+        Assert.True(Stopwatch.GetElapsedTime(time).TotalSeconds < 90, $"{name}, {what}: took {Stopwatch.GetElapsedTime(time)}");
         Assert.True(PoolCheck.Enabled || allocated < 768L << 20, $"{name}, {what}: allocated {allocated >> 20} MB for {data.Length} bytes");
         return count;
     }

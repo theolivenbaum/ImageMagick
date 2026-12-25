@@ -47,6 +47,9 @@ internal sealed class XRayRenderer : IDocumentRenderer
         byte[] data = request.CropToBoundingBox ? request.Data.ToArray() : [.. Encoding.ASCII.GetBytes(Control(request)), .. request.Data.Span];
         PsDocument document = PsDocument.FromBytes(data);
         byte[] pdf = document.ToPdf(options);
+        // A program that never ends must fail, not show the pages that it drew until it was stopped.
+        foreach (XRay.PS.ConversionWarning w in options.Warnings)
+            if (w.Message.EndsWith(" exceeded", StringComparison.Ordinal)) throw new MagickException($"PostscriptDelegateFailed `{w.Message}'");
         return pdf;
     }
 
