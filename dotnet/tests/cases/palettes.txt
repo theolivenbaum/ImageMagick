@@ -60,4 +60,5 @@ copy | psd-to-gif | photo:123x77:rgb | PSD -colors 200 -- GIF | tol=0
 copy | miff-to-bmp | photo:123x77:rgb | MIFF -colors 200 -- BMP | tol=0
 # Headerless: the files must be identical.
 copy | bmp-to-map | photo:123x77:rgb | BMP -colors 200 -- MAP | bytes bench
-copy | map-to-map | photo:123x77:rgb | MAP -colors 200 -- -size {size}+199 -depth 8 MAP | bytes bench
+copy | map-to-map | photo:123x77:rgb | MAP -colors 16 -- -size {size}+16 -depth 8 MAP | bytes bench
+copy | rgb-to-map | photo:123x77:rgb | BMP -- -colors 16 MAP | bytes bench
