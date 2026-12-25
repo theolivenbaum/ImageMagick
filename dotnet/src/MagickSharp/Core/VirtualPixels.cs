@@ -77,14 +77,13 @@ public static class VirtualPixels
     {
         float level = image.Attributes.VirtualPixel switch
         {
-            VirtualPixelMethod.Black or VirtualPixelMethod.Transparent or VirtualPixelMethod.Mask => 0f,
+            VirtualPixelMethod.Black or VirtualPixelMethod.Transparent => 0f,
             VirtualPixelMethod.Gray => Quantum.Range / 2f,
-            VirtualPixelMethod.White => Quantum.Range,
+            VirtualPixelMethod.White or VirtualPixelMethod.Mask => Quantum.Range,
             _ => float.NaN,
         };
         if (float.IsNaN(level)) { image.SetPixel(pixel, image.Attributes.Background); return; }
         pixel[..image.ColorChannels].Fill(level);
-        if (image.ColorChannels == 4) pixel[3] = 0f;
         if (image.HasAlpha)
             pixel[image.AlphaIndex] = image.Attributes.VirtualPixel == VirtualPixelMethod.Transparent ? 0f : Quantum.Range;
     }
