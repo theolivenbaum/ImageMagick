@@ -35,8 +35,18 @@ internal static partial class JxlDct
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void Inverse4(ref Vector256<float> a, ref Vector256<float> b, ref Vector256<float> c, ref Vector256<float> d)
     {
-        Vector256<float> e0 = a + c, e1 = a - c, o1 = d + b, o0 = b * Sqrt2;
-        Vector256<float> f0 = o0 + o1, f1 = o0 - o1, m0 = Vector256.Create(0.541196100146197f), m1 = Vector256.Create(1.3065629648763764f);
+        InverseTail4(ref a, ref b, ref c, ref d, a + c, a - c);
+    }
+
+    /// <summary>
+    /// The transform of 4, after its first step. The compiler of the original joins multiplications with the additions that
+    /// follow (GCC does so by default), and so the same is done here.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void InverseTail4(ref Vector256<float> a, ref Vector256<float> b, ref Vector256<float> c, ref Vector256<float> d, Vector256<float> e0, Vector256<float> e1)
+    {
+        Vector256<float> o1 = d + b, sqrt2 = Vector256.Create(Sqrt2);
+        Vector256<float> f0 = Fma(b, sqrt2, o1), f1 = Fma(b, sqrt2, -o1), m0 = Vector256.Create(0.541196100146197f), m1 = Vector256.Create(1.3065629648763764f);
         a = Fma(m0, f0, e0);
         d = Fma(-m0, f0, e0);
         b = Fma(m1, f1, e1);
@@ -49,8 +59,8 @@ internal static partial class JxlDct
     {
         Vector256<float> e0 = v0, e1 = v2, e2 = v4, e3 = v6;
         Inverse4(ref e0, ref e1, ref e2, ref e3);
-        Vector256<float> o3 = v7 + v5, o2 = v5 + v3, o1 = v3 + v1, o0 = v1 * Sqrt2;
-        Inverse4(ref o0, ref o1, ref o2, ref o3);
+        Vector256<float> o3 = v7 + v5, o2 = v5 + v3, o1 = v3 + v1, o0 = default, root = Vector256.Create(Sqrt2);
+        InverseTail4(ref o0, ref o1, ref o2, ref o3, Fma(v1, root, o2), Fma(v1, root, -o2));
         Vector256<float> m = Vector256.Create(0.5097955791041592f);
         v0 = Fma(m, o0, e0);
         v7 = Fma(-m, o0, e0);
@@ -225,8 +235,18 @@ internal static partial class JxlDct
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void Inverse4(ref Vector512<float> a, ref Vector512<float> b, ref Vector512<float> c, ref Vector512<float> d)
     {
-        Vector512<float> e0 = a + c, e1 = a - c, o1 = d + b, o0 = b * Sqrt2;
-        Vector512<float> f0 = o0 + o1, f1 = o0 - o1, m0 = Vector512.Create(0.541196100146197f), m1 = Vector512.Create(1.3065629648763764f);
+        InverseTail4(ref a, ref b, ref c, ref d, a + c, a - c);
+    }
+
+    /// <summary>
+    /// The transform of 4, after its first step. The compiler of the original joins multiplications with the additions that
+    /// follow (GCC does so by default), and so the same is done here.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void InverseTail4(ref Vector512<float> a, ref Vector512<float> b, ref Vector512<float> c, ref Vector512<float> d, Vector512<float> e0, Vector512<float> e1)
+    {
+        Vector512<float> o1 = d + b, sqrt2 = Vector512.Create(Sqrt2);
+        Vector512<float> f0 = Fma(b, sqrt2, o1), f1 = Fma(b, sqrt2, -o1), m0 = Vector512.Create(0.541196100146197f), m1 = Vector512.Create(1.3065629648763764f);
         a = Fma(m0, f0, e0);
         d = Fma(-m0, f0, e0);
         b = Fma(m1, f1, e1);
@@ -238,8 +258,8 @@ internal static partial class JxlDct
         v = v[..8];
         Vector512<float> e0 = v[0], e1 = v[2], e2 = v[4], e3 = v[6], v1 = v[1], v3 = v[3], v5 = v[5], v7 = v[7];
         Inverse4(ref e0, ref e1, ref e2, ref e3);
-        Vector512<float> o3 = v7 + v5, o2 = v5 + v3, o1 = v3 + v1, o0 = v1 * Sqrt2;
-        Inverse4(ref o0, ref o1, ref o2, ref o3);
+        Vector512<float> o3 = v7 + v5, o2 = v5 + v3, o1 = v3 + v1, o0 = default, root = Vector512.Create(Sqrt2);
+        InverseTail4(ref o0, ref o1, ref o2, ref o3, Fma(v1, root, o2), Fma(v1, root, -o2));
         Vector512<float> m = Vector512.Create(0.5097955791041592f);
         v[0] = Fma(m, o0, e0);
         v[7] = Fma(-m, o0, e0);
@@ -341,24 +361,39 @@ internal static partial class JxlDct
 
     // ---- Scalar forward transform, for the few low frequencies ----
 
-    internal static void Forward(Span<float> v, Span<float> tmp)
+    /// <summary>
+    /// DCT1DImpl. The input is still to be multiplied by <paramref name="factors"/> (if any): the compiler of the original joins
+    /// that multiplication with the additions that follow in some instances of the template (<paramref name="join"/>).
+    /// </summary>
+    internal static void Forward(Span<float> v, Span<float> tmp, bool join, ReadOnlySpan<float> factors = default)
     {
         int n = v.Length, half = n / 2;
         if (n <= 1) return;
-        if (n == 2)
-        {
-            (v[0], v[1]) = (v[0] + v[1], v[0] - v[1]);
-            return;
-        }
         Span<float> a = tmp[..half], b = tmp.Slice(half, half), rest = tmp[n..];
-        ReadOnlySpan<float> multipliers = MultipliersOf(n);
         for (int i = 0; i < half; i++)
         {
-            a[i] = v[i] + v[n - 1 - i];
-            b[i] = (v[i] - v[n - 1 - i]) * multipliers[i];
+            float x = v[i], y = v[n - 1 - i];
+            if (factors.IsEmpty) (a[i], b[i]) = (x + y, x - y);
+            else
+            {
+                y *= factors[n - 1 - i];
+                a[i] = MathF.FusedMultiplyAdd(x, factors[i], y);
+                b[i] = MathF.FusedMultiplyAdd(x, factors[i], -y);
+            }
         }
-        Forward(a, rest);
-        Forward(b, rest);
+        if (n == 2)
+        {
+            (v[0], v[1]) = (a[0], b[0]);
+            return;
+        }
+        Forward(a, rest, join);
+        ReadOnlySpan<float> multipliers = MultipliersOf(n);
+        if (join && n <= 8) Forward(b, rest, join, multipliers);
+        else
+        {
+            for (int i = 0; i < half; i++) b[i] *= multipliers[i];
+            Forward(b, rest, join);
+        }
         b[0] = MathF.FusedMultiplyAdd(b[0], Sqrt2, b[1]);
         for (int i = 1; i + 1 < half; i++) b[i] += b[i + 1];
         for (int i = 0; i < half; i++)
@@ -382,7 +417,7 @@ internal static partial class JxlDct
         for (int x = 0; x < columns; x++)
         {
             for (int y = 0; y < rows; y++) line[y] = dc[y * stride + x];
-            Forward(line[..rows], tmp);
+            Forward(line[..rows], tmp, columns >= 4);
             float scale = 1f / rows;
             for (int y = 0; y < rows; y++) block[y * 32 + x] = scale * line[y];
         }
@@ -391,7 +426,7 @@ internal static partial class JxlDct
         for (int y = 0; y < rows; y++)
         {
             Span<float> row = block.Slice(y * 32, columns);
-            Forward(row, tmp);
+            Forward(row, tmp, rows >= 4);
             float scale = 1f / columns;
             for (int x = 0; x < columns; x++)
             {

@@ -23,7 +23,7 @@ read | jxl-lossless-float | photo:200x111:rgb | JXL -define quantum:format=float
 read | jxl-lossless-orientation | photo:60x41:rgb | JXL -orient RightTop -quality 100 | tol=0
 read | jxl-lossless-animation | photo:60x41:rgba+noise:60x41:rgba+flat:60x41:rgba | JXL -set delay 20 -quality 100 | tol=0
 
-read | jxl-lossy-90 | photo:311x203:rgb | JXL -quality 90
+read | jxl-lossy-90 | photo:311x203:rgb | JXL -quality 90 | bench
 read | jxl-lossy-90-effort3 | photo:311x203:rgb | JXL -quality 90 -define jxl:effort=3
 read | jxl-lossy-50 | photo:311x203:rgb | JXL -quality 50
 read | jxl-lossy-10 | photo:311x203:rgb | JXL -quality 10
@@ -33,3 +33,23 @@ read | jxl-lossy-large | photo:1100x700:rgb | JXL -quality 85
 read | jxl-lossy-noise | noise:311x203:rgb | JXL -quality 95
 read | jxl-lossy-flat | flat:311x203:rgb | JXL -quality 75
 read | jxl-lossy-16 | photo:311x203:rgb | JXL -quality 90 -depth 16
+
+# Tools of the format that jxl.c does not use when it writes. Made with libjxl 0.7.0 itself; the transforms above 64x64, the
+# quantisation tables and the splines with a changed copy of its encoder, as it never makes them.
+file | jxl-corner-transforms | dotnet/tests/data/jxl/corner-transforms.jxl | JXL:
+file | jxl-gamma | dotnet/tests/data/jxl/gamma.jxl | JXL:
+file | jxl-hlg | dotnet/tests/data/jxl/hlg.jxl | JXL:
+file | jxl-jpeg-420 | dotnet/tests/data/jxl/jpeg-420.jxl | JXL:
+file | jxl-jpeg-422 | dotnet/tests/data/jxl/jpeg-422.jxl | JXL:
+file | jxl-large-transforms | dotnet/tests/data/jxl/large-transforms.jxl | JXL:
+file | jxl-lossy-palette | dotnet/tests/data/jxl/lossy-palette.jxl | JXL:
+file | jxl-modular-xyb | dotnet/tests/data/jxl/modular-xyb.jxl | JXL:
+file | jxl-noise-upsampled | dotnet/tests/data/jxl/noise-upsampled.jxl | JXL:
+file | jxl-noise | dotnet/tests/data/jxl/noise.jxl | JXL:
+file | jxl-patches-alpha | dotnet/tests/data/jxl/patches-alpha.jxl | JXL:
+file | jxl-premultiplied | dotnet/tests/data/jxl/premultiplied.jxl | JXL:
+file | jxl-progressive-ac | dotnet/tests/data/jxl/progressive-ac.jxl | JXL:
+file | jxl-progressive-dc | dotnet/tests/data/jxl/progressive-dc.jxl | JXL:
+file | jxl-quant-tables | dotnet/tests/data/jxl/quant-tables.jxl | JXL:
+file | jxl-splines | dotnet/tests/data/jxl/splines.jxl | JXL:
+file | jxl-upsampled8 | dotnet/tests/data/jxl/upsampled8.jxl | JXL:
