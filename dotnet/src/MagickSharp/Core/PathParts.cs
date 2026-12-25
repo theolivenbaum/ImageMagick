@@ -54,6 +54,23 @@ internal readonly struct PathParts
         return p > 0;
     }
 
+    /// <summary>The smallest range with all numbers of a selection, or null when it counts from the end.</summary>
+    internal static (int First, int Count)? SceneRange(string text)
+    {
+        int low = int.MaxValue, high = 0;
+        foreach (Range r in text.AsSpan().Split(','))
+        {
+            ReadOnlySpan<char> part = text.AsSpan(r).Trim();
+            int dash = part.IndexOf('-');
+            if (dash == 0 || !int.TryParse(dash < 0 ? part : part[..dash], out int first)) return null;
+            int last = first;
+            if (dash > 0 && !int.TryParse(part[(dash + 1)..], out last) || last < 0) return null;
+            low = Math.Min(low, Math.Min(first, last));
+            high = Math.Max(high, Math.Max(first, last));
+        }
+        return low == int.MaxValue ? null : (low, (int)Math.Min((long)high - low + 1, int.MaxValue));
+    }
+
     /// <summary>The positions that a scene list selects from a list of <paramref name="count"/> images (CloneImages).</summary>
     public static IEnumerable<int> Scenes(string text, int count, int step = 1)
     {

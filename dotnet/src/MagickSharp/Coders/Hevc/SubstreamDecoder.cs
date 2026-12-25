@@ -528,22 +528,25 @@ internal sealed class SubstreamDecoder
         Span<ushort> above = _above, left = _left;
         bool hasLeft = AvailableAt(lumaX - 1, lumaY, lumaX, lumaY), hasAbove = AvailableAt(lumaX, lumaY - 1, lumaX, lumaY);
         bool hasCorner = AvailableAt(lumaX - 1, lumaY - 1, lumaX, lumaY);
-        int right = hasAbove && AvailableAt(lumaX + (size << shiftX), lumaY - 1, lumaX, lumaY) ? Math.Min(size, p.PlaneWidth(c) - x - size) : 0;
+        // Where a slice begins, the block above can be missing and the one to its right be there.
+        int right = AvailableAt(lumaX + (size << shiftX), lumaY - 1, lumaX, lumaY) ? Math.Min(size, p.PlaneWidth(c) - x - size) : 0;
         int below = hasLeft && AvailableAt(lumaX - 1, lumaY + (size << shiftY), lumaX, lumaY) ? Math.Min(size, p.PlaneHeight(c) - y - size) : 0;
 
         // Samples that are there, then the substitution process (8.4.4.2.2): from the lower left end up and then right.
         int leftCount = hasLeft ? size + below : 0;
         for (int i = 0, k = at - 1; i < leftCount; i++, k += stride) left[1 + i] = plane[k];
-        if (hasAbove) plane.AsSpan(at - stride, size + right).CopyTo(above[1..]);
+        if (hasAbove) plane.AsSpan(at - stride, size).CopyTo(above[1..]);
+        if (right > 0) plane.AsSpan(at - stride + size, right).CopyTo(above[(1 + size)..]);
         int corner;
         if (hasCorner) corner = plane[at - stride - 1];
         else if (hasLeft) corner = left[1];
         else if (hasAbove) corner = above[1];
+        else if (right > 0) corner = above[1 + size];
         else corner = 1 << p.Depth(c) - 1;
         above[0] = left[0] = (ushort)corner;
         if (leftCount < 2 * size) left.Slice(1 + leftCount, 2 * size - leftCount).Fill(left[leftCount]);
-        if (!hasAbove) above.Slice(1, 2 * size).Fill((ushort)corner);
-        else if (right < size) above.Slice(1 + size + right, size - right).Fill(above[size + right]);
+        if (!hasAbove) above.Slice(1, size).Fill((ushort)corner);
+        if (right < size) above.Slice(1 + size + right, size - right).Fill(above[size + right]);
 
         bool full = c == 0 || _sps.Chroma == ChromaFormat.Yuv444;
         if (full && !_sps.SmoothingDisabled && size > 4 && mode != 1)

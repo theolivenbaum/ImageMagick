@@ -15,6 +15,8 @@ public interface IImageCoder
     bool Matches(ReadOnlySpan<byte> header);
     /// <summary>Name of the format of data that <see cref="Matches"/>, where a coder has several.</summary>
     string Name(ReadOnlySpan<byte> header) => Formats[0];
+    /// <summary>Whether a file with these bytes is still of the <see cref="Formats"/> that its extension names.</summary>
+    bool TrustsExtension(string format) => false;
     /// <param name="format">Requested format name, or the canonical one when sniffed.</param>
     List<Image> Read(ReadOnlyMemory<byte> data, string format, MagickSettings settings);
     void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings);

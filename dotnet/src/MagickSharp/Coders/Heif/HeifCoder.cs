@@ -127,11 +127,11 @@ namespace MagickSharp.Coders.Heif
             byte[]? icc = a.Profiles.GetValueOrDefault("icc");
             string? explicitColor = settings.Option("heic:cicp"), description = explicitColor;
             if (description is null && icc is null && !IsFalse(settings.Option("heic:preserve-cicp"))) description = a.Properties.GetValueOrDefault("heic:cicp");
-            NclxColor color = description is null ? NclxColor.Default : ParseColor(description);
+            NclxColor color = description is null ? NclxColor.Default : ParseColor(description, a.FileName);
 
             string? option = settings.Option("heic:chroma");
             if (explicitColor is not null && color.Matrix == 0 && option is "420" or "422")
-                throw new MagickException($"invalid argument `heic:chroma={option}' conflicts with identity matrix `heic:cicp={description}' for `{a.FileName}'; use heic:chroma=444, heic:preserve-cicp=false, or a non-identity heic:cicp value");
+                throw new MagickException($"invalid argument for option `heic:chroma={option}' conflicts with identity matrix `heic:cicp={description}' for `{a.FileName}'; use heic:chroma=444, heic:preserve-cicp=false, or a non-identity heic:cicp value");
             if (option is null && color.Matrix == 0) option = "444";
             ChromaFormat chroma = option switch { "444" => ChromaFormat.Yuv444, "422" => ChromaFormat.Yuv422, null or "420" => ChromaFormat.Yuv420, _ => throw new MagickException("Usage error: Invalid parameter value") };
             NclxColor described = color;
@@ -206,16 +206,16 @@ namespace MagickSharp.Coders.Heif
         private static bool IsRgbCompatible(Colorspace c) => ColorspaceTransform.IsRgbCompatible(c) || c == Colorspace.LinearGray;
 
         /// <summary>"primaries/transfer/matrix/range"; what is missing stays at its default.</summary>
-        private static NclxColor ParseColor(string text)
+        private static NclxColor ParseColor(string text, string? file)
         {
             GeometryFlags f = Geometry.Parse(text, out GeometryInfo g);
             NclxColor d = NclxColor.Default;
             int primaries = (f & GeometryFlags.Rho) != 0 ? (int)g.Rho : d.Primaries, transfer = (f & GeometryFlags.Sigma) != 0 ? (int)g.Sigma : d.Transfer;
             int matrix = (f & GeometryFlags.Xi) != 0 ? (int)g.Xi : d.Matrix;
             bool full = (f & GeometryFlags.Psi) != 0 ? g.Psi != 0 : d.FullRange;
-            if (primaries is not (1 or 2 or (>= 4 and <= 12) or 22)) throw new MagickException("Invalid input: Unknown NCLX color primaries");
-            if (transfer is < 1 or 3 or > 18) throw new MagickException("Invalid input: Unknown NCLX transfer characteristics");
-            if (matrix is < 0 or 3 or > 14) throw new MagickException("Invalid input: Unknown NCLX matrix coefficients");
+            if (primaries is not (1 or 2 or (>= 4 and <= 12) or 22)) throw new MagickException($"Unknown error (2.133) `{file}'");
+            if (transfer is < 1 or 3 or > 18) throw new MagickException($"Unknown error (2.134) `{file}'");
+            if (matrix is < 0 or 3 or > 14) throw new MagickException($"Unknown error (2.135) `{file}'");
             return new(primaries, transfer, matrix, full);
         }
     }

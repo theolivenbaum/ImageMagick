@@ -14,7 +14,8 @@ internal enum ChromaDownsampling
 /// <summary>Images to the planes that an encoder takes, with the formulas and the rounding of the original.</summary>
 internal static class RgbToYuv
 {
-    private const float LumaScale = 1.1689f, ChromaScale = 1.1429f;
+    /// <summary>Limited range, by measurement: not 219 / 255 and 224 / 255.</summary>
+    private const float LumaScale = 219 / 256f, ChromaScale = 224 / 256f;
 
     /// <summary>ScaleQuantumToChar(), or ScaleQuantumToShort() cut to the depth.</summary>
     private static void Quantize(ReadOnlySpan<float> source, Span<float> target, int depth)
@@ -83,7 +84,6 @@ internal static class RgbToYuv
         YuvPicture picture = new(image.Width, image.Height, chroma, depth, depth);
         int width = image.Width, height = image.Height, n = image.Channels, rowsPerStep = 1 << picture.ShiftY;
         (float kr, float kb) = YuvToRgb.Weights(color);
-        if (kr == 0) (kr, kb) = (0.299f, 0.114f);
         Kernel k = new(kr, kb, depth, color.FullRange);
         RowParallel.ForRange(picture.ChromaHeight, image.Stride * 6L * rowsPerStep, (from, to) =>
         {
@@ -110,8 +110,8 @@ internal static class RgbToYuv
                 Span<ushort> u = picture.Row(1, c), v = picture.Row(2, c);
                 if (color.Matrix == 0)
                 {
-                    Copy(Line(buffer, 0, 2, stride), u, k.LumaOffset, color.FullRange ? 1 : 1 / ChromaScale);
-                    Copy(Line(buffer, 0, 0, stride), v, k.LumaOffset, color.FullRange ? 1 : 1 / ChromaScale);
+                    Copy(Line(buffer, 0, 2, stride), u, k.LumaOffset, color.FullRange ? 1 : ChromaScale);
+                    Copy(Line(buffer, 0, 0, stride), v, k.LumaOffset, color.FullRange ? 1 : ChromaScale);
                 }
                 else if (chroma == ChromaFormat.Yuv444) k.Chroma(Line(buffer, 0, 0, stride), Line(buffer, 0, 1, stride), Line(buffer, 0, 2, stride), u, v);
                 else if (downsampling == ChromaDownsampling.Average) Average(buffer, stride, width, rowsPerStep, k, u, v);
@@ -173,52 +173,46 @@ internal static class RgbToYuv
         ArrayPool<ushort>.Shared.Return(full);
     }
 
-    private readonly struct Kernel(float kr, float kb, int depth, bool fullRange)
+    private readonly struct Kernel
     {
-        private readonly float _kr = kr, _kg = 1 - kr - kb, _kb = kb;
-        private readonly float _cb = 0.5f / (1 - kb), _cr = 0.5f / (1 - kr);
-        private readonly float _chromaUnit = fullRange ? 1 : 1 / ChromaScale;
-        private readonly float _center = 1 << depth - 1, _max = (1 << depth) - 1;
-        public readonly float LumaUnit = fullRange ? 1 : 1 / LumaScale, LumaOffset = fullRange ? 0 : 16 << depth - 8;
+        /// <summary>Weights of red, green and blue in Y', Cb and Cr.</summary>
+        private readonly float _yr, _yg, _yb, _ur, _ug, _ub, _vr, _vg, _vb;
+        private readonly float _chromaUnit, _center, _max;
+        public readonly float LumaUnit, LumaOffset;
+
+        public Kernel(float kr, float kb, int depth, bool fullRange)
+        {
+            if (kr == 0) (kr, kb) = (0.299f, 0.114f);
+            float kg = 1 - kr - kb;
+            (_yr, _yg, _yb) = (kr, kg, kb);
+            (_ur, _ug, _ub) = (-kr / (1 - kb) / 2, -kg / (1 - kb) / 2, 0.5f);
+            (_vr, _vg, _vb) = (0.5f, -kg / (1 - kr) / 2, -kb / (1 - kr) / 2);
+            (_center, _max) = (1 << depth - 1, (1 << depth) - 1);
+            (LumaUnit, _chromaUnit, LumaOffset) = fullRange ? (1, 1, 0) : (depth == 8 ? 0.85547f : LumaScale, ChromaScale, 16 << depth - 8);
+        }
 
         public void Luma(ReadOnlySpan<float> r, ReadOnlySpan<float> g, ReadOnlySpan<float> b, Span<ushort> target)
+            => Run(r, g, b, _yr, _yg, _yb, LumaUnit, LumaOffset, target);
+
+        public void Chroma(ReadOnlySpan<float> r, ReadOnlySpan<float> g, ReadOnlySpan<float> b, Span<ushort> u, Span<ushort> v)
+        {
+            Run(r, g, b, _ur, _ug, _ub, _chromaUnit, _center, u);
+            Run(r, g, b, _vr, _vg, _vb, _chromaUnit, _center, v);
+        }
+
+        private void Run(ReadOnlySpan<float> r, ReadOnlySpan<float> g, ReadOnlySpan<float> b, float red, float green, float blue, float unit, float offset, Span<ushort> target)
         {
             int i = 0;
             if (Vector256.IsHardwareAccelerated)
                 for (; i <= target.Length - 8; i += 8)
                 {
-                    Vector256<float> y = _kr * Vector256.Create(r.Slice(i, 8)) + _kg * Vector256.Create(g.Slice(i, 8)) + _kb * Vector256.Create(b.Slice(i, 8));
-                    Store(y * LumaUnit + Vector256.Create(LumaOffset + 0.5f), target.Slice(i, 8));
+                    Vector256<float> v = Vector256.Create(r.Slice(i, 8)) * red + Vector256.Create(g.Slice(i, 8)) * green + Vector256.Create(b.Slice(i, 8)) * blue;
+                    v = v * unit + Vector256.Create(offset) + Vector256.Create(0.5f);
+                    Vector256<int> w = Vector256.ConvertToInt32(Vector256.Min(Vector256.Max(v, Vector256<float>.Zero), Vector256.Create(_max)));
+                    Vector128.Narrow(w.GetLower(), w.GetUpper()).AsUInt16().CopyTo(target.Slice(i, 8));
                 }
-            for (; i < target.Length; i++) target[i] = Clamp((_kr * r[i] + _kg * g[i] + _kb * b[i]) * LumaUnit + (LumaOffset + 0.5f));
+            for (; i < target.Length; i++)
+                target[i] = (ushort)MathF.Min(MathF.Max((r[i] * red + g[i] * green + b[i] * blue) * unit + offset + 0.5f, 0), _max);
         }
-
-        public void Chroma(ReadOnlySpan<float> r, ReadOnlySpan<float> g, ReadOnlySpan<float> b, Span<ushort> u, Span<ushort> v)
-        {
-            int i = 0;
-            v = v[..u.Length];
-            if (Vector256.IsHardwareAccelerated)
-                for (; i <= u.Length - 8; i += 8)
-                {
-                    Vector256<float> red = Vector256.Create(r.Slice(i, 8)), blue = Vector256.Create(b.Slice(i, 8));
-                    Vector256<float> y = _kr * red + _kg * Vector256.Create(g.Slice(i, 8)) + _kb * blue, half = Vector256.Create(_center + 0.5f);
-                    Store((blue - y) * _cb * _chromaUnit + half, u.Slice(i, 8));
-                    Store((red - y) * _cr * _chromaUnit + half, v.Slice(i, 8));
-                }
-            for (; i < u.Length; i++)
-            {
-                float y = _kr * r[i] + _kg * g[i] + _kb * b[i];
-                u[i] = Clamp((b[i] - y) * _cb * _chromaUnit + (_center + 0.5f));
-                v[i] = Clamp((r[i] - y) * _cr * _chromaUnit + (_center + 0.5f));
-            }
-        }
-
-        private void Store(Vector256<float> v, Span<ushort> target)
-        {
-            Vector256<int> i = Vector256.ConvertToInt32(Vector256.Min(Vector256.Max(v, Vector256<float>.Zero), Vector256.Create(_max)));
-            Vector128.Narrow(i.GetLower(), i.GetUpper()).AsUInt16().CopyTo(target);
-        }
-
-        private ushort Clamp(float v) => (ushort)MathF.Min(MathF.Max(v, 0), _max);
     }
 }

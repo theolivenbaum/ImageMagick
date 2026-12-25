@@ -15,7 +15,9 @@ public enum ChannelMask
     None = 0, Red = 1, Gray = 1, Cyan = 1, L = 1, Green = 2, Magenta = 2, a = 2, Blue = 4, b = 4, Yellow = 4,
     Black = 8, Alpha = 16, Index = 32,
     RGB = Red | Green | Blue, RGBA = RGB | Alpha, CMYK = RGB | Black, CMYKA = CMYK | Alpha,
-    /// <summary>"User has not selected channels": operators treat channels as one unit.</summary>
+    /// <summary>The first meta channel; the others follow, up to bit 31. The default mask covers 17 of them.</summary>
+    Meta0 = 0x400,
+    /// <summary>"User has not selected channels": operators treat channels as one unit. It is also the bit of the eighth meta channel.</summary>
     Sync = 0x20000,
     All = 0x7FFFFFF, Default = All,
 }

@@ -4,16 +4,19 @@ using MagickSharp.Harness;
 
 // harness sysinfo
 // harness validate [area[,area]|all] [name-filter] [-v]
+//   --meta N runs the "op" cases with N meta channels added to generated inputs
 // MAGICKSHARP_CHECK_POOLS=1 fills rented buffers with NaN and reports misuse of the pools (see PoolCheck)
 // harness bench    [area[,area]|all] [name-filter] [--threads N] [--ms BUDGET]
 List<string> positional = [];
 int? threads = null;
 double budget = 300;
 bool verbose = false;
+int meta = 0;
 for (int i = 0; i < args.Length; i++)
 {
     if (args[i] == "--threads") threads = int.Parse(args[++i]);
     else if (args[i] == "--ms") budget = double.Parse(args[++i], CultureInfo.InvariantCulture);
+    else if (args[i] == "--meta") meta = int.Parse(args[++i]);
     else if (args[i] == "-v") verbose = true;
     else positional.Add(args[i]);
 }
@@ -28,6 +31,7 @@ if (command == "sysinfo")
 }
 List<TestCase> cases = [.. (area == "all" ? TestCase.Areas() : area.Split(',')).SelectMany(TestCase.Load)
     .Where(c => c.Name.Contains(filter, StringComparison.OrdinalIgnoreCase))];
+if (meta > 0) cases = [.. cases.Where(static c => c.Kind == "op" && !c.Input.Contains('/')).Select(c => c.WithMeta(meta))];
 
 if (command == "validate")
 {

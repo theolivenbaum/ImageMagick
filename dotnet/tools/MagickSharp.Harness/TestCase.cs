@@ -5,9 +5,10 @@ namespace MagickSharp.Harness;
 
 /// <summary>
 /// One line of tests/cases/&lt;area&gt;.txt: "kind | name | input | arguments | flags". See CLAUDE.md for the grammar.
+/// The arguments of a "file" case are a prefix ("FORMAT:"), or options with {file} for the name: "-density 144 {file}[0]".
 /// In arguments, {repo} stands for the repository folder. The "bytes" flag on a write case requires a file identical to
 /// the original's, for headerless formats; on a cli case all written files must be
-/// identical. The kind "cli" runs the whole command line in both programs: {in} is the
+/// identical (but for the dates in PDF and PostScript). The kind "cli" runs the whole command line in both programs: {in} is the
 /// input as a MIFF file ("-" for none), {out} a folder for output. Printed text and written files must agree;
 /// with the flag "errors" also the exit code and the messages, up to the place in the C sources that the original names.
 /// The flag "digits=N" compares printed numbers to N significant digits and ignores pixel signatures.
@@ -49,6 +50,12 @@ public sealed record TestCase(string Area, string Kind, string Name, string Inpu
 
     public double Flag(string name, double fallback)
         => Flags.TryGetValue(name, out string? v) ? double.Parse(v, CultureInfo.InvariantCulture) : fallback;
+
+    /// <summary>The same case on generated inputs with <paramref name="count"/> meta channels more.</summary>
+    public TestCase WithMeta(int count) => this with
+    {
+        Input = string.Join('+', Input.Split('+').Select(i => i.StartsWith("file:", StringComparison.Ordinal) ? i : $"{i}/{count}")),
+    };
 
     public static IEnumerable<string> Areas()
         => Directory.EnumerateFiles(Paths.Cases, "*.txt").Select(f => Path.GetFileNameWithoutExtension(f)).Order();

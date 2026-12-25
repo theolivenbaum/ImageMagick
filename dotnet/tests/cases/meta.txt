@@ -1,0 +1,28 @@
+# Meta channels: "/N" behind the channels of an input adds N of them. Operators are also checked in bulk by running the
+# other areas with "validate AREA --meta 2".
+read | tiff-rgb | photo:61x47:rgb/2 | TIFF | tol=0
+read | tiff-rgba | photo:61x47:rgba/3 | TIFF | tol=0
+read | tiff-gray | photo:61x47:gray/1 | TIFF | tol=0
+read | tiff-graya | photo:61x47:graya/2 | TIFF | tol=0
+read | tiff-cmyk | photo:61x47:cmyk/2 | TIFF -compress LZW | tol=0
+read | tiff-associated | photo:61x47:rgba/2 | TIFF -define tiff:alpha=associated | tol=0
+read | tiff-depth4 | photo:61x47:rgb/2 | TIFF -depth 4 | tol=0
+read | tiff-depth16 | photo:61x47:rgb/2 | TIFF -depth 16 -compress Zip | tol=0
+read | tiff-depth12 | photo:61x47:rgba/2 | TIFF -depth 12 | tol=0
+read | tiff-float | photo:61x47:rgb/2 | TIFF -define quantum:format=floating-point -depth 32 | tol=0
+read | tiff-planes-rgba | photo:61x47:rgba/3 | TIFF -interlace plane | tol=0
+read | tiff-planes-associated | photo:61x47:rgba/3 | TIFF -interlace plane -define tiff:alpha=associated | tol=0
+read | tiff-planes-gray | photo:61x47:graya/3 | TIFF -interlace plane | tol=0
+read | tiff-planes-cmyk | photo:61x47:cmyk/3 | TIFF -interlace plane | tol=0
+read | tiff-tiles | photo:61x47:rgba/2 | TIFF -define tiff:tile-geometry=16x16 | tol=0
+read | tiff-palette | flat:61x47:rgb/2 | TIFF -type palette | tol=0
+read | tiff-white | photo:61x47:gray/2 | TIFF -define quantum:polarity=min-is-white | tol=0
+read | tiff-many | photo:61x47:rgb/40 | TIFF | tol=0
+read | psd-rgb | photo:61x47:rgb/2 | PSD | tol=0
+read | psd-rgba | photo:61x47:rgba/2 | PSD
+read | psd-gray | photo:61x47:gray/2 | PSD | tol=0
+read | psd-cmyk | photo:61x47:cmyk/2 | PSD | tol=0
+read | psd-depth16 | photo:61x47:rgb/3 | PSD -depth 16 | tol=0
+read | psd-merged | photo:61x47:rgb/2 | PSD -define psd:write-layers=false -compress RLE | tol=0
+read | psd-merged-rgba | photo:61x47:rgba/2 | PSD -define psd:write-layers=false
+read | psd-layers | photo:61x47:rgba/2+flat:31x17:rgba/2 | PSD

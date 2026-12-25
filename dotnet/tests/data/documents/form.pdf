@@ -1,0 +1,77 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [ 7 0 R 8 0 R ] /DA (/H 0 Tf 0 g) >> >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 1 /Kids [ 13 0 R ] >>
+endobj
+3 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 60 16] /Resources << /Font << /H << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Length 100 >>
+stream
+0.9 0.95 1 rg 0 0 60 16 re f 0 G 0.5 0.5 59 15 re S /Tx BMC BT /H 10 Tf 0 g 3 4 Td (Field) Tj ET EMC
+endstream
+endobj
+4 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 14 14] /Length 56 >>
+stream
+0 G 0.5 0.5 13 13 re S 2 w 3 3 m 11 11 l 3 11 m 11 3 l S
+endstream
+endobj
+5 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 14 14] /Length 22 >>
+stream
+0 G 0.5 0.5 13 13 re S
+endstream
+endobj
+6 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Length 25 >>
+stream
+1 0.8 0 rg 0 0 20 20 re f
+endstream
+endobj
+7 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /V (Field) /DA (/H 10 Tf 0 g) /F 4 /Rect [10 50 70 66] /AP << /N 3 0 R >> >>
+endobj
+8 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Btn /T (check) /V /On /AS /On /F 4 /Rect [80 50 94 64] /AP << /N << /On 4 0 R /Off 5 0 R >> >> >>
+endobj
+9 0 obj
+<< /Type /Annot /Subtype /Stamp /F 4 /Rect [10 10 40 40] /AP << /N 6 0 R >> >>
+endobj
+10 0 obj
+<< /Type /Annot /Subtype /Stamp /F 0 /Rect [50 10 70 30] /AP << /N 6 0 R >> >>
+endobj
+11 0 obj
+<< /Type /Annot /Subtype /Stamp /F 6 /Rect [80 10 100 30] /AP << /N 6 0 R >> >>
+endobj
+12 0 obj
+<<  /Length 21 >>
+stream
+0.85 g 0 0 110 5 re f
+endstream
+endobj
+13 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 110 75] /Annots [ 7 0 R 8 0 R 9 0 R 10 0 R 11 0 R ] /Resources <<  >> /Contents 12 0 R >>
+endobj
+xref
+0 14
+0000000000 65535 f 
+0000000015 00000 n 
+0000000122 00000 n 
+0000000182 00000 n 
+0000000468 00000 n 
+0000000622 00000 n 
+0000000742 00000 n 
+0000000865 00000 n 
+0000001008 00000 n 
+0000001159 00000 n 
+0000001253 00000 n 
+0000001348 00000 n 
+0000001444 00000 n 
+0000001517 00000 n 
+trailer
+<< /Size 14 /Root 1 0 R >>
+startxref
+1667
+%%EOF
