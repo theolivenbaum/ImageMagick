@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Buffers.Binary;
 using System.Runtime.Intrinsics;
 using MagickSharp.Coders.Lossy;
+using MagickSharp.Coders.Metadata;
 
 namespace MagickSharp.Coders
 {
@@ -65,7 +66,6 @@ namespace MagickSharp.Coders.Lossy
                     AddProfile("icc", "ICCP"u8);
                     AddProfile("exif", "EXIF"u8);
                     AddProfile("xmp", "XMP "u8);
-                    ProfileReader.Finish(image);
 
                     void AddProfile(string name, ReadOnlySpan<byte> tag)
                     {

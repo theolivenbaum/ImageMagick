@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using MagickSharp.Coders.Metadata;
 
 namespace MagickSharp.Coders.Lossy;
 

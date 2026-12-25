@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Collections.Frozen;
 using System.Globalization;
 using System.Text;
+using MagickSharp.Coders.Metadata;
 using MagickSharp.Operators;
 
 namespace MagickSharp.Coders;
@@ -47,6 +48,7 @@ public static class ImageFile
         {
             ImageAttributes a = images[i].Attributes;
             if (a.Format.Length == 0) a.Format = format;
+            MetadataSync.AfterRead(images[i], settings);
             Finish(images[i], settings, "", i == images.Count - 1 ? data.Length : 0);
         }
         return images;
@@ -185,6 +187,7 @@ public static class ImageFile
     {
         IImageCoder? coder = Find(format);
         if (coder is not { CanWrite: true }) throw new MagickException($"no encode delegate for this image format '{format}'");
+        foreach (Image image in images) MetadataSync.BeforeWrite(image);
         coder.Write(images, output, format.ToUpperInvariant(), settings ?? new());
     }
 
@@ -250,7 +253,11 @@ public static class ImageFile
                 return;
             }
             using PooledBufferWriter w = new();
-            if (format == "INFO") Encoding.UTF8.GetBytes(Describe(images, all.Count, name, spec, settings), w);
+            if (format == "INFO")
+            {
+                foreach (Image i in images) MetadataSync.BeforeWrite(i);
+                Encoding.UTF8.GetBytes(Describe(images, all.Count, name, spec, settings), w);
+            }
             else Write(images, w, format, settings);
             if (name is "" or "-")
             {

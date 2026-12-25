@@ -144,6 +144,7 @@ public static partial class Transform
         box.X += image.Attributes.Page.X;
         box.Y += image.Attributes.Page.Y;
         if (!Crop(image, box)) return;
+        Coders.Metadata.PhotoshopResources.MoveClipPaths(image, columns, rows, box);
         Rect page = image.Attributes.Page;
         image.Attributes.Page = new(page.X == 0 ? box.X : page.X, page.Y == 0 ? box.Y : page.Y, columns, rows);
     }

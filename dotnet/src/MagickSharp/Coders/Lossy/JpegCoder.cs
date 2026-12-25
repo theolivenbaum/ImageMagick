@@ -1,5 +1,6 @@
 using System.Buffers;
 using MagickSharp.Coders.Lossy;
+using MagickSharp.Coders.Metadata;
 
 namespace MagickSharp.Coders
 {
@@ -27,7 +28,6 @@ namespace MagickSharp.Coders.Lossy
             try
             {
                 SetAttributes(decoder, data.Span, image.Attributes, settings);
-                ProfileReader.Finish(image);
                 return [image];
             }
             catch

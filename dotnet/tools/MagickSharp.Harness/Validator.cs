@@ -126,6 +126,7 @@ public static partial class Validator
         string detail = $"{names.Length} files, {actual.Length} characters";
         foreach (string name in names)
         {
+            if (c.Flags.ContainsKey("bytes") && CompareBytes(c, Path.Combine(ours, name), Path.Combine(theirs, name)) is { Passed: false } bad) return bad;
             string a = Path.Combine(ours, name + ".msf"), e = Path.Combine(theirs, name + ".msf");
             oracle.Send("read", Path.Combine(ours, name), a);
             oracle.Send("read", Path.Combine(theirs, name), e);
@@ -137,6 +138,13 @@ public static partial class Validator
 
         // Processing times differ from run to run.
         static string Normalize(string text, string folder) => Timing().Replace(text.Replace(folder, "{out}"), "TIME");
+    }
+
+    private static CaseResult CompareBytes(TestCase c, string ours, string theirs)
+    {
+        ReadOnlySpan<byte> x = File.ReadAllBytes(ours), y = File.ReadAllBytes(theirs);
+        int at = x.CommonPrefixLength(y);
+        return new(c, x.SequenceEqual(y), at == x.Length && at == y.Length ? "identical" : $"differs at byte {at}, size {x.Length} vs {y.Length}");
     }
 
     [GeneratedRegex(@"\d+\.\d+u \d+:\d+\.\d+")]
@@ -164,12 +172,7 @@ public static partial class Validator
         foreach (Image i in images) i.Dispose();
 
         // For headerless formats, which cannot be decoded without knowing their geometry: the files must be identical.
-        if (c.Flags.ContainsKey("bytes"))
-        {
-            ReadOnlySpan<byte> x = File.ReadAllBytes(ours), y = File.ReadAllBytes(reference);
-            int at = x.CommonPrefixLength(y);
-            return new(c, x.SequenceEqual(y), at == x.Length && at == y.Length ? "identical" : $"differs at byte {at}, size {x.Length} vs {y.Length}");
-        }
+        if (c.Flags.ContainsKey("bytes")) return CompareBytes(c, ours, reference);
 
         List<Image> Decode(string path)
         {

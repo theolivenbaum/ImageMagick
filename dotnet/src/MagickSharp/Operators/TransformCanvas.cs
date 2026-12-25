@@ -92,7 +92,9 @@ public static partial class Transform
                 }
             });
         }
+        int columns = image.Width, rows = image.Height;
         Adopt(image, canvas);
+        Coders.Metadata.PhotoshopResources.MoveClipPaths(image, columns, rows, r);
     }
 
     /// <summary>Copies pixels without alpha into a canvas that may be RGB instead of gray and may have alpha.</summary>

@@ -1,5 +1,6 @@
 using System.Buffers;
 using MagickSharp.Coders.Lossy;
+using MagickSharp.Coders.Metadata;
 
 namespace MagickSharp.Coders
 {
@@ -34,7 +35,6 @@ namespace MagickSharp.Coders.Lossy
                     image.Attributes.Scene = images.Count - 1;
                     SetAttributes(d, image.Attributes);
                     TiffSubdirectory.ReadProperties(d, image.Attributes.Properties, settings);
-                    ProfileReader.Finish(image);
                 }
                 if (images.Count == 0) throw new MagickException("cannot read TIFF directory");
                 return images;
@@ -67,7 +67,6 @@ namespace MagickSharp.Coders.Lossy
                 if (!TiffFax.Decode(data.Span, bits.AsSpan(0, size), width, row, TiffFax.Mode.Group4, false)) bits.AsSpan(0, size).Clear();
                 for (int y = 0; y < height; y++) TiffSamples.ToQuanta(bits.AsSpan(y * row, row), image.MutableRow(y), 1, false, false);
                 image.Attributes.Depth = 1;
-                ProfileReader.Finish(image);
                 return image;
             }
             catch { image.Dispose(); throw; }

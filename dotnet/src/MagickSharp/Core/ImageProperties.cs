@@ -9,7 +9,18 @@ public static class ImageProperties
         ["channels", "delay_units", "height", "kurtosis", "magick", "max", "mean", "min", "opaque", "size", "skewness", "scenes",
             "standard-deviation", "version", "width"], StringComparer.OrdinalIgnoreCase);
 
-    public static string? Get(Image image, string name) => image.Attributes.Properties.GetValueOrDefault(name);
+    /// <summary>
+    /// A property by name. Names such as "exif:Model", "iptc:2:120", "xmp:Lens", "icc:description" and "8bim:1999,2998:#1" come
+    /// from the embedded profiles; a pattern such as "exif:*" only makes all of a family available as properties.
+    /// </summary>
+    public static string? Get(Image image, string name)
+    {
+        Dictionary<string, string> properties = image.Attributes.Properties;
+        bool pattern = name.Length > 2 && name.EndsWith(":*", StringComparison.Ordinal);
+        if (!pattern && (properties.TryGetValue(name, out string? value) || !name.Contains(':'))) return value;
+        Coders.Metadata.MetadataSync.Load(image, name);
+        return pattern ? null : properties.GetValueOrDefault(name);
+    }
 
     /// <summary>
     /// -set: a value for an attribute such as "colorspace", "page" or "delay", or else a free-form property. Returns false,
