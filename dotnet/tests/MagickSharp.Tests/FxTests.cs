@@ -52,6 +52,7 @@ public class FxTests
             using Image ra = ImageFile.ReadFile(pa)[0], rb = ImageFile.ReadFile(pb)[0];
             string home = Environment.GetEnvironmentVariable("IMREF_HOME") ?? "/opt/im-ref";
             ProcessStartInfo info = new(Path.Combine(home, "install/bin/magick")) { RedirectStandardOutput = true };
+            info.Environment["MAGICK_DISK_LIMIT"] = "2GiB";
             foreach (string s in (string[])[pa, pb, "-precision", "12", "-format", string.Concat(expressions.Select(e => $"%[fx:{e}]\n")), "info:"])
                 info.ArgumentList.Add(s);
             using Process p = Process.Start(info)!;
