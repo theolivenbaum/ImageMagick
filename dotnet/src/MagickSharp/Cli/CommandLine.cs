@@ -172,7 +172,7 @@ public sealed class CommandLine
     }
 
     /// <summary>Parses "0,2-4,-1".</summary>
-    private static IEnumerable<int> SceneList(string text, int count)
+    internal static IEnumerable<int> SceneList(string text, int count)
     {
         foreach (string part in text.Split(',', StringSplitOptions.RemoveEmptyEntries))
         {

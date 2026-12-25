@@ -87,3 +87,5 @@ op | wave-Nearest | photo:61x47:gray | -interpolate Nearest -background '#40c0ff
 op | swirl-Spline | photo:61x47:rgba | -interpolate Spline -virtual-pixel edge -swirl 310
 op | implode-Spline | photo:61x47:gray | -interpolate Spline -virtual-pixel edge -implode 0.5
 op | wave-Spline | photo:62x47:cmyk | -interpolate Spline -background '#40c0ff80' -wave 6x25
+op | shadow-overshoot | photo:13x17:rgba | -resize 38x50! -background #0008 -shadow 60x4+3+5
+op | shadow-overshoot-hdr | photo:13x17:rgba | -resize 38x50! -background #0008 -define compose:clamp=off -shadow 60x4+3+5

@@ -50,6 +50,19 @@ internal static class TextEscapes
                     r.Append((next == 'w' ? image.Width : image.Height).ToString(CultureInfo.InvariantCulture));
                     p++;
                     break;
+                case '%' when next is 'f' or 't' or 'e' or 'i' or 'd' or 'm':
+                    string file = image.Attributes.FileName;
+                    r.Append(next switch
+                    {
+                        'f' => Path.GetFileName(file),
+                        't' => Path.GetFileNameWithoutExtension(file),
+                        'e' => Path.GetExtension(file).TrimStart('.'),
+                        'd' => Path.GetDirectoryName(file),
+                        'm' => image.Attributes.Format,
+                        _ => file,
+                    });
+                    p++;
+                    break;
                 case '%':
                     throw new NotSupportedException($"percent escape `%{next}' is not supported in annotations yet");
                 default:

@@ -20,13 +20,16 @@ internal static class AnnotatePainter
 
     [ThreadStatic] private static GlyphRasterizer? s_rasterizer;
 
-    public static void Annotate(Image image, DrawInfo info, double x, double y) => Annotate(image, null, info, x, y);
+    /// <param name="area">The size that gravity refers to (the size in DrawInfo.geometry), else that of the image.</param>
+    public static void Annotate(Image image, DrawInfo info, double x, double y, (int Width, int Height)? area = null)
+        => Annotate(image, null, info, x, y, area);
 
-    public static void Annotate(DrawSurface surface, DrawInfo info, double x, double y) => Annotate(surface.Image, surface, info, x, y);
+    public static void Annotate(DrawSurface surface, DrawInfo info, double x, double y) => Annotate(surface.Image, surface, info, x, y, null);
 
     /// <summary>The surface is created when something is painted, because empty text must not add an alpha channel.</summary>
-    private static void Annotate(Image image, DrawSurface? surface, DrawInfo info, double x, double y)
+    private static void Annotate(Image image, DrawSurface? surface, DrawInfo info, double x, double y, (int Width, int Height)? area)
     {
+        (int Width, int Height) size = area ?? (image.Width, image.Height);
         if (string.IsNullOrEmpty(info.Text)) return;
         CheckLength(info.Text);
         // The offset passes through a geometry string with six decimals.
@@ -49,7 +52,7 @@ internal static class AnnotatePainter
             double height = Math.Floor(m.Ascent - m.Descent + 0.5);
             if (height <= 0) height = Math.Floor(info.PointSize);
             height = Math.Max(Math.Floor(height + info.InterlineSpacing + 0.5), 0);
-            PointD offset = Offset(image, info, m, x, y, i, lines.Length, height);
+            PointD offset = Offset(size, info, m, x, y, i, lines.Length, height);
 
             if (info.Undercolor.Alpha != 0)
             {
@@ -106,10 +109,10 @@ internal static class AnnotatePainter
     private static string[] SplitLines(string text) => text.Replace("\r\n", "\n").Split('\n', '\r');
 
     /// <summary>Position of line i for the gravity or alignment.</summary>
-    private static PointD Offset(Image image, DrawInfo info, in TextMetrics m, double tx, double ty, int i, int lines, double height)
+    private static PointD Offset((int Width, int Height) size, DrawInfo info, in TextMetrics m, double tx, double ty, int i, int lines, double height)
     {
         Affine a = info.Affine;
-        double w = image.Width, h = image.Height, rise = m.Ascent + m.Descent, last = (lines - 1.0) * height;
+        double w = size.Width, h = size.Height, rise = m.Ascent + m.Descent, last = (lines - 1.0) * height;
         PointD o = new(tx + i * a.Ry * height, ty + i * a.Sy * height);
         double top = ty + (m.Bounds.Y2 - m.Ascent) + i * a.Sy * height + a.Sy * m.Ascent;
         double middle = ty + h / 2.0 + i * a.Sy * height;

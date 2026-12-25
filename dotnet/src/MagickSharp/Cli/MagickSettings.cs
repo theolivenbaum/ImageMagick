@@ -87,5 +87,7 @@ public sealed class MagickSettings
     {
         image.Attributes.Delay = Delay ?? image.Attributes.Delay;
         image.Attributes.Dispose = Dispose ?? image.Attributes.Dispose;
+        foreach (string key in (ReadOnlySpan<string>)["caption", "comment", "label"])
+            if (Option(key) is { } text) image.Attributes.Properties[key] = Operators.Drawing.TextEscapes.Interpret(image, text);
     }
 }

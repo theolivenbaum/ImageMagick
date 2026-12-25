@@ -301,11 +301,17 @@ public static class Visual
         mask.Attributes.ChannelMask = ChannelMask.All;
         mask.Attributes.VirtualPixel = VirtualPixelMethod.Edge;
         int ch = image.Channels, a = image.AlphaIndex;
+        // The original composites the image on its border, which clamps.
+        bool clamp = !image.Attributes.Artifacts.TryGetValue("compose:clamp", out string? text) || Compositor.IsTrue(text);
         RowParallel.For(image.Height, image.Stride, y =>
         {
             ReadOnlySpan<float> s = image.Row(y);
             Span<float> d = mask.MutableRow(y + border).Slice(border, image.Width);
-            for (int x = 0; x < d.Length; x++) d[x] = (float)((a < 0 ? Quantum.Opaque : s[x * ch + a]) * alpha / 100.0);
+            for (int x = 0; x < d.Length; x++) 
+            {
+                double v = a < 0 ? Quantum.Opaque : s[x * ch + a];
+                d[x] = (float)((clamp ? Quantum.ClampPixel(v) : v) * alpha / 100.0);
+            }
         });
         Effect.Blur(mask, 0.0, sigma);
         Image shadow = image.CloneEmpty(width, height, colorspace, hasAlpha: true);

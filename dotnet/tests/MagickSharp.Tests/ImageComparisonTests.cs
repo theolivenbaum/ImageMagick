@@ -12,7 +12,7 @@ namespace MagickSharp.Tests;
 /// <summary>Checks the numbers of <see cref="ImageComparison"/> against the original "magick compare".</summary>
 public partial class ImageComparisonTests
 {
-    private static readonly string Magick = Path.Combine(Path.GetDirectoryName(Paths.OracleExecutable)!, "install", "bin", "magick");
+    internal static readonly string Magick = Path.Combine(Path.GetDirectoryName(Paths.OracleExecutable)!, "install", "bin", "magick");
 
     public static TheoryData<Metric, string, string, string> Inputs()
     {

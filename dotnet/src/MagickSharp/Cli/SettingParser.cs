@@ -37,6 +37,10 @@ internal static class SettingParser
         s.Options[key + "-offset"] = s.Option("tile-offset") ?? "0";
     }
 
+    /// <summary>How many arguments an option takes that is not an operator.</summary>
+    internal static int CountArguments(string option)
+        => Flags.Contains(option[1..]) || option[0] == '+' && !option.Equals("+define", StringComparison.OrdinalIgnoreCase) ? 0 : 1;
+
     /// <summary>Returns the number of arguments consumed, or -1 when the option is unknown.</summary>
     internal static int Apply(MagickSettings s, string option, ReadOnlySpan<string> rest)
     {
