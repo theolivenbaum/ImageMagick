@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Makes metadata-le.jpg and metadata-be.jpg: small JPEG files with every kind of profile that MagickSharp reads.
+"""Makes metadata-le.jpg and metadata-be.jpg, small JPEG files with every kind of profile that MagickSharp reads,
+and exif-le.tif and exif-be.tif with EXIF and GPS directories.
 
 Usage: make-metadata.py PATH-OF-MAGICK (the original, only used to make the pixels)"""
 import os, struct, subprocess, sys
@@ -7,7 +8,7 @@ import os, struct, subprocess, sys
 here = os.path.dirname(os.path.abspath(__file__))
 
 
-def exif(e):
+def exif(e, tiff=False):
     p = lambda f, *v: struct.pack(e + f, *v)
     ascii_ = lambda s: (2, len(s) + 1, s.encode() + b"\0")
     u8 = lambda *v: (1, len(v), bytes(v))
@@ -38,6 +39,14 @@ def exif(e):
     ]
     interop = [(1, ascii_("R98")), (2, undefined(b"0100"))]
     thumb = [(0x103, u16(6)), (0x11a, rational(72, 1)), (0x11b, rational(72, 1)), (0x112, u16(3))]
+    if tiff:
+        pixels = bytes(range(0, 24 * 8, 3))
+        ifd0 = [(0x100, u16(8)), (0x101, u32(8)), (0x102, u16(8)), (0x103, u16(1)), (0x106, u16(1)), (0x10f, ascii_("Maker & Co")),
+                (0x111, None), (0x112, u16(1)), (0x115, u16(1)), (0x116, u16(8)), (0x117, u32(64)), (0x11a, rational(300, 2)),
+                (0x11b, rational(100, 1)), (0x128, u16(2)), (0x8769, None), (0x8825, None)]
+        # libtiff insists on the types of the standard.
+        sub = [e for e in sub if e[0] not in (0xa302, 0xa401, 0xa402, 0xa404, 0xa406, 0xa420)]
+        interop = [interop[0]]
     size = lambda d: 6 + 12 * len(d)
     order = [ifd0, sub, gps, interop, thumb]
     at, position = [], 8
@@ -46,6 +55,9 @@ def exif(e):
         position += size(d)
     links = {0x8769: at[1], 0x8825: at[2], 0xa005: at[3]}
     extra, out = b"", b""
+    if tiff:
+        links[0x111] = position
+        extra = pixels
     for i, d in enumerate(order):
         out += p("H", len(d))
         for tag, v in d:
@@ -55,7 +67,7 @@ def exif(e):
                 extra += data + b"\0" * (len(data) & 1)
                 data = p("I", offset)
             out += p("HHI", tag, kind, count) + data.ljust(4, b"\0")
-        out += p("I", at[4] if i == 0 else 0)
+        out += p("I", at[4] if i == 0 and not tiff else 0)
     return (b"II*\0" if e == "<" else b"MM\0*") + p("I", 8) + out + extra
 
 
@@ -135,3 +147,5 @@ for name, endian in (("le", "<"), ("be", ">")):
                 + segment(0xe2, b"ICC_PROFILE\0\1\1" + icc()) + segment(0xed, b"Photoshop 3.0\0" + photoshop))
     with open(os.path.join(here, f"metadata-{name}.jpg"), "wb") as f:
         f.write(jpeg[:2] + segments + jpeg[2:])
+    with open(os.path.join(here, f"exif-{name}.tif"), "wb") as f:
+        f.write(exif(endian, True))

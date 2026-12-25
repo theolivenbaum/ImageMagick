@@ -73,13 +73,15 @@ internal static class TiffSubdirectory
             foreach (TiffTag tag in d.Tags)
             {
                 (int, TiffType Type, string Name) field = Array.Find(fields, f => f.Tag == (int)tag);
+                // libtiff ignores tags of an unexpected type.
+                if (field.Name is not null && d.TypeOf(tag) != field.Type) continue;
                 (TiffType type, string name) = field.Name is null ? (d.TypeOf(tag), $"Tag {(int)tag}") : (field.Type, field.Name);
-                properties[prefix + name] = Format(d, tag, type);
+                properties[prefix + name] = Format(d, tag, type, fields == Gps);
             }
         }
     }
 
-    private static string Format(TiffDirectory d, TiffTag tag, TiffType type)
+    private static string Format(TiffDirectory d, TiffTag tag, TiffType type, bool precise)
     {
         if (type == TiffType.Ascii) return (d.Ascii(tag) ?? "").Trim();
         StringBuilder b = new();
@@ -87,7 +89,7 @@ internal static class TiffSubdirectory
         {
             if (i > 0) b.Append(',');
             if (type is TiffType.Rational or TiffType.SRational or TiffType.Float or TiffType.Double)
-                b.Append(d.Real(tag, 0, i).ToString("F6", CultureInfo.InvariantCulture));
+                b.Append((precise ? d.Precise(tag, 0, i) : d.Real(tag, 0, i)).ToString("F6", CultureInfo.InvariantCulture));
             else if (type is TiffType.Undefined or TiffType.Ifd or TiffType.Ifd8) b.Append("0x").Append((d.Integer(tag, i) ?? 0).ToString("x", CultureInfo.InvariantCulture));
             else if (d.Integer(tag, i) is { } v) b.Append(v);
             else b.Append(d.Real(tag, 0, i).ToString(CultureInfo.InvariantCulture));

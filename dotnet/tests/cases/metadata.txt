@@ -79,3 +79,9 @@ cli | be-webp | - | {repo}/dotnet/tests/data/metadata-be.jpg {out}/o.webp
 cli | be-webp-properties | - | {repo}/dotnet/tests/data/metadata-be.jpg -set density 50 -write {out}/o.webp -delete 0 {out}/o.webp -format '%[exif:*]%[xmp:*]%[dc:*]%[tiff:*]%[icc:*]%[iptc:2:120]%[jpeg:*]%[profiles] %[orientation] %x %y %U' info:
 cli | be-miff | - | {repo}/dotnet/tests/data/metadata-be.jpg {out}/o.miff
 cli | be-miff-properties | - | {repo}/dotnet/tests/data/metadata-be.jpg -set density 50 -write {out}/o.miff -delete 0 {out}/o.miff -format '%[exif:*]%[xmp:*]%[dc:*]%[tiff:*]%[icc:*]%[iptc:2:120]%[jpeg:*]%[profiles] %[orientation] %x %y %U' info:
+cli | tiff-directories-le | - | {repo}/dotnet/tests/data/exif-le.tif -format '%[exif:*]%[tiff:*] %[orientation] %x %y %U' info:
+cli | tiff-directories-off-le | - | -define tiff:exif-properties=false {repo}/dotnet/tests/data/exif-le.tif -format '%[exif:*]%[tiff:*]' info:
+cli | tiff-directories-write-le | - | {repo}/dotnet/tests/data/exif-le.tif {out}/o.tif
+cli | tiff-directories-be | - | {repo}/dotnet/tests/data/exif-be.tif -format '%[exif:*]%[tiff:*] %[orientation] %x %y %U' info:
+cli | tiff-directories-off-be | - | -define tiff:exif-properties=false {repo}/dotnet/tests/data/exif-be.tif -format '%[exif:*]%[tiff:*]' info:
+cli | tiff-directories-write-be | - | {repo}/dotnet/tests/data/exif-be.tif {out}/o.tif

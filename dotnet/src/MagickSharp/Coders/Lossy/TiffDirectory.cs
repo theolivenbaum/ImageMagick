@@ -165,7 +165,10 @@ internal sealed class TiffDirectory
     /// <summary>A small integer value, or the default when missing or out of range.</summary>
     internal int Int(TiffTag tag, int fallback, int index = 0) => Integer(tag, index) is { } v and <= int.MaxValue ? (int)v : fallback;
 
-    internal double Real(TiffTag tag, double fallback, int index = 0)
+    internal double Real(TiffTag tag, double fallback, int index = 0) => (float)Precise(tag, fallback, index);
+
+    /// <summary>The value in double precision, which libtiff only gives for GPS data.</summary>
+    internal double Precise(TiffTag tag, double fallback, int index)
     {
         if (!_entries.TryGetValue(tag, out Entry e) || (uint)index >= (uint)e.Count) return fallback;
         ReadOnlySpan<byte> v = _file.Span[(e.Offset + index * WidthOf(e.Type))..];
@@ -174,11 +177,10 @@ internal sealed class TiffDirectory
             case TiffType.Rational or TiffType.SRational:
             {
                 uint n = U32(v, BigEndian), d = U32(v[4..], BigEndian);
-                // libtiff keeps these as float.
-                return d == 0 ? 0 : e.Type == TiffType.SRational ? (float)((int)n / (double)(int)d) : (float)(n / (double)d);
+                return d == 0 ? 0 : e.Type == TiffType.SRational ? (int)n / (double)(int)d : n / (double)d;
             }
             case TiffType.Float: return BitConverter.UInt32BitsToSingle(U32(v, BigEndian));
-            case TiffType.Double: return (float)BitConverter.UInt64BitsToDouble(U64(v, BigEndian));
+            case TiffType.Double: return BitConverter.UInt64BitsToDouble(U64(v, BigEndian));
             default: return Integer(tag, index) ?? fallback;
         }
     }
