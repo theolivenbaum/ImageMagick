@@ -57,3 +57,8 @@ file | input-bilevel | tests/input_bilevel.miff |  | tol=0
 file | input-gray | tests/input_gray.miff |  | tol=0
 file | input-truecolor | tests/input_truecolor.miff |  | tol=0
 file | sequence-file | tests/sequence.miff |  | tol=0
+write | palette-photo | photo:123x77:rgb | MIFF -type Palette | tol=0 size=1.01
+write | palette-photo-8 | photo:123x77:rgb | MIFF -type Palette -depth 8 | tol=0 size=1.01
+write | palettealpha | photo:123x77:rgba | MIFF -type PaletteAlpha | tol=0 size=1.01
+write | colors-13-gray | photo:123x77:gray | MIFF -colors 13 | tol=0 size=1.01
+write | monochrome | photo:123x77:rgb | MIFF -monochrome | tol=0 size=1.01

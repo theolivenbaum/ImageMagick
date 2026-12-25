@@ -1,0 +1,65 @@
+# -type, -monochrome and -depth as operators (attribute.c). Both write 16-bit samples, so tolerance 0 is exact.
+op | bilevel | photo:123x77:rgb | -type Bilevel | tol=0 bench
+op | bilevel-rgba | photo:123x77:rgba | -type Bilevel | tol=0
+op | bilevel-gray | photo:123x77:gray | -type Bilevel | tol=0
+op | bilevel-graya | photo:123x77:graya | -type Bilevel | tol=0
+op | bilevel-cmyk | photo:123x77:cmyk | -type Bilevel | tol=0
+op | bilevel-bilevel | photo:123x77:bilevel | -type Bilevel | tol=0
+op | bilevel-flat | flat:41x23:rgb | -type bilevel | tol=0
+op | monochrome | photo:123x77:rgb | -monochrome | tol=0 bench
+op | monochrome-rgba | photo:123x77:rgba | -monochrome | tol=0
+op | monochrome-noise | noise:123x77:rgb | -dither FloydSteinberg -monochrome | tol=0
+op | monochrome-dark | photo:123x77:rgb | -evaluate multiply 0.1 -monochrome | tol=0
+op | monochrome-lab | photo:123x77:rgb | -colorspace Lab -monochrome | tol=0
+op | monochrome-twice | photo:123x77:rgb | -monochrome -modulate 100,50 -monochrome | tol=0
+op | grayscale | photo:123x77:rgb | -type Grayscale | tol=0 bench
+op | grayscale-rgba | photo:123x77:rgba | -type Grayscale | tol=0
+op | grayscale-cmyk | photo:123x77:cmyk | -type Grayscale | tol=0
+op | grayscalealpha | photo:123x77:rgb | -type GrayscaleAlpha | tol=0
+op | grayscalematte-rgba | photo:123x77:rgba | -type GrayscaleMatte | tol=0
+op | palette | photo:123x77:rgb | -type Palette | tol=0 bench
+op | palette-rgba | photo:123x77:rgba | -type Palette | tol=0
+op | palette-gray | photo:123x77:gray | -type Palette | tol=0
+op | palette-none | photo:123x77:rgb | +dither -type Palette | tol=0
+op | palette-fs | photo:123x77:rgb | -dither FloydSteinberg -type Palette | tol=0
+op | palette-cmyk | photo:123x77:cmyk | -type Palette
+op | palette-lab | photo:123x77:rgb | -colorspace Lab -type Palette
+op | palette-after-colors | photo:123x77:rgb | -colors 20 -type Palette | tol=0
+op | palettealpha | photo:123x77:rgba | -type PaletteAlpha | tol=0 bench
+op | palettealpha-rgb | photo:123x77:rgb | -type PaletteAlpha | tol=0
+op | palettealpha-graya | photo:123x77:graya | -type PaletteMatte | tol=0
+op | palettebilevelalpha | photo:123x77:rgba | -type PaletteBilevelAlpha | tol=0 bench
+op | palettebilevelalpha-rgb | photo:123x77:rgb | -type PaletteBilevelAlpha | tol=0
+op | palettebilevelalpha-none | photo:123x77:rgba | +dither -type PaletteBilevelAlpha | tol=0
+op | palettebilevelalpha-noise | noise:123x77:rgba | -type PaletteBilevelAlpha | tol=0
+op | palettebilevelalpha-graya | photo:123x77:graya | -type PaletteBilevelAlpha | tol=0
+op | truecolor | photo:123x77:rgba | -type TrueColor | tol=0
+op | truecolor-gray | photo:123x77:gray | -type TrueColor | tol=0
+op | truecolor-cmyk | photo:123x77:cmyk | -type TrueColor
+op | truecoloralpha | photo:123x77:rgb | -type TrueColorAlpha | tol=0
+op | truecolormatte | photo:123x77:gray | -type TrueColorMatte | tol=0
+op | colorseparation | photo:123x77:rgb | -type ColorSeparation | tol=0
+op | colorseparation-rgba | photo:123x77:rgba | -type ColorSeparation | tol=0
+op | colorseparationalpha | photo:123x77:rgb | -type ColorSeparationAlpha | tol=0
+op | optimize | photo:123x77:rgb | -type Optimize | tol=0
+op | twice | photo:123x77:rgb | -type Grayscale -type TrueColor | tol=0
+# An image known to be gray stays in sRGB when it is quantised, and keeps being taken for gray.
+op | gray-in-srgb-colors | photo:123x77:gray | -colorspace sRGB -colors 8 | tol=0
+op | gray-in-srgb-contrast | photo:123x77:gray | -colorspace sRGB -contrast-stretch 5%x5%
+op | gray-in-srgb-tinted | photo:123x77:gray | -colorspace sRGB -channel R -evaluate multiply 0.5 +channel -colors 8 | tol=0
+op | type-setting-colors | photo:123x77:rgb | -type Grayscale -colorspace sRGB -colors 8 | tol=0
+op | depth-8 | photo:123x77:rgb | -gamma 1.3 -depth 8 | tol=0 bench
+op | depth-1 | photo:123x77:rgb | -depth 1 | tol=0
+op | depth-3 | photo:123x77:rgba | -depth 3 | tol=0
+op | depth-5-cmyk | photo:123x77:cmyk | -depth 5 | tol=0
+op | depth-11-gray | photo:123x77:graya | -depth 11 | tol=0
+op | depth-16 | photo:123x77:rgb | -gamma 1.3 -depth 16 | tol=0
+op | depth-plus | photo:123x77:rgb | -gamma 1.3 +depth | tol=0
+op | depth-channel | photo:123x77:rgba | -channel GA -depth 2 | tol=0
+op | depth-hdri | photo:123x77:rgb | -evaluate multiply 2 -evaluate subtract 40% -depth 6 | tol=0
+op | depth-palette | photo:123x77:rgb | -colors 32 -depth 4 -colors 10 | tol=0
+op | depth-dither | photo:123x77:rgb | -dither FloydSteinberg -depth 2 | tol=0 bench
+op | depth-dither-rgba | photo:123x77:rgba | -dither FloydSteinberg -depth 1 | tol=0
+op | depth-dither-channel | photo:123x77:rgb | -dither FloydSteinberg -channel B -depth 1 | tol=0
+op | depth-dither-tiny | photo:1x9:gray | -dither FloydSteinberg -depth 1 | tol=0
+op | depth-riemersma | photo:123x77:rgb | -dither Riemersma -depth 2 | tol=0

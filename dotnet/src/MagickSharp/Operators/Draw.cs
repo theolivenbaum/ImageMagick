@@ -19,7 +19,7 @@ internal static partial class BuiltinOperators
             double rotate = PrimitiveTracer.Radians(g.Rho % 360.0);
             double slant = (flags & GeometryFlags.Sigma) != 0 ? PrimitiveTracer.Radians(g.Sigma % 360.0) : rotate;
             DrawInfo info = CreateDrawInfo(args.Settings);
-            info.Text = TextEscapes.Interpret(image, args[1]);
+            info.Text = PropertyText.Interpret(args[1], image, args.Settings);
             info.Affine = info.Affine with { Sx = Math.Cos(rotate), Rx = Math.Sin(rotate), Ry = -Math.Sin(slant), Sy = Math.Cos(slant) };
             AnnotatePainter.Annotate(image, info, g.Xi, g.Psi);
         });

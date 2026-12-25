@@ -16,3 +16,6 @@ read | palette1 | photo:47x31:bilevel | ICO -type Palette | tol=0
 write | palette4 | flat:33x31:rgb | ICO -type Palette | tol=0 size=1
 write | palette8 | photo:9x11:rgb | ICO -type Palette | tol=0 size=1
 write | palette1 | photo:47x31:bilevel | ICO -type Palette | tol=0 size=1
+write | palette-photo | photo:47x31:rgb | ICO -type Palette | tol=0 size=1
+write | colors-13 | photo:47x31:rgb | ICO -colors 13 | tol=0 size=1
+write | colors-13-rgba | photo:47x31:rgba | ICO -colors 13 | tol=0 size=1

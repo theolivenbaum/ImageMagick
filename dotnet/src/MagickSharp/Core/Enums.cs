@@ -26,6 +26,17 @@ public enum ChannelMask
 /// </summary>
 public enum AlphaTrait { Blend, Copy, Update }
 
+/// <summary>Image types, mirroring MagickCore's ImageType. "Matte" is the older name of "Alpha".</summary>
+public enum ImageType
+{
+    Undefined, Bilevel, Grayscale, GrayscaleAlpha, Palette, PaletteAlpha, TrueColor, TrueColorAlpha, ColorSeparation,
+    ColorSeparationAlpha, Optimize, PaletteBilevelAlpha,
+    GrayscaleMatte = GrayscaleAlpha, PaletteMatte = PaletteAlpha, TrueColorMatte = TrueColorAlpha,
+    ColorSeparationMatte = ColorSeparationAlpha, PaletteBilevelMatte = PaletteBilevelAlpha,
+}
+
+public enum RenderingIntent { Undefined, Saturation, Perceptual, Absolute, Relative }
+
 public enum StorageClass { Undefined, Direct, Pseudo }
 
 public enum PixelIntensity

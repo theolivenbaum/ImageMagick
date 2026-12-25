@@ -108,3 +108,12 @@ op | raw-read-plane | photo:1x1:rgb | -delete 0 -size 70x46 -depth 8 -interlace 
 op | raw-read-line | photo:1x1:rgb | -delete 0 -size 70x46 -depth 8 -interlace Line rgba:{repo}/PerlMagick/t/input_70x46.rgba | tol=0
 op | raw-read-offset | photo:1x1:rgb | -delete 0 -size 70x44+420 -depth 8 rgb:{repo}/PerlMagick/t/input_70x46.rgb | tol=0
 op | raw-read-frames | photo:1x1:rgb | -delete 0 -size 70x23 -depth 8 rgb:{repo}/PerlMagick/t/input_70x46.rgb | tol=0
+write | tga-palette-photo | photo:123x77:rgb | TGA -type Palette | tol=0 size=1
+write | tga-palette-photo-rle | photo:123x77:rgb | TGA +dither -type Palette -compress RLE | tol=0 size=1
+write | tga-palettealpha | photo:123x77:rgba | TGA -type PaletteAlpha | tol=0 size=1
+write | tga-colors | photo:123x77:rgb | TGA -colors 10 | tol=0 size=1
+write | tga-gray-colors | photo:123x77:gray | TGA -colors 10 | tol=0 size=1
+write | pcx-palette-photo | photo:123x77:rgb | PCX -type Palette | tol=0 size=1
+write | pcx-colors-13 | photo:123x77:rgb | PCX -colors 13 | tol=0 size=1
+write | pcx-monochrome | photo:123x77:rgb | PCX -monochrome | tol=0 size=1
+write | pcx-palettealpha | photo:123x77:rgba | PCX -type PaletteAlpha | tol=0 size=1
