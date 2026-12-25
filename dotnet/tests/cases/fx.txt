@@ -85,8 +85,11 @@ op | two-images-stats | photo:61x43:rgb+noise:61x43:rgb | -fx 'u.mean*0.4+v.mean
 op | three-images | photo:61x43:rgb+noise:61x43:rgb+flat:61x43:rgb | -fx '(u[0]+u[1]+u[2]+u[-1])/4'
 op | image-index | photo:61x43:rgb+noise:61x43:rgb+flat:61x43:rgb | -fx 'u[mod(i,3)]'
 op | image-index-p | photo:61x43:rgb+noise:61x43:rgb | -fx 'u[1].p[2,1]*0.5+u[i%2].g*0.5'
-# No for() or do() here: GCC 13 at -O3 drops parts of GetFunction() for them, so the reference runs their body once and
-# ignores the condition. FxTests compares both with the same loop written with while().
+# for() and do() need the reference to be built by build-reference.sh, which works around a compiler bug in fx.c.
+op | loop-for | photo:41x23:rgb | -fx 'aa=0; for(kk=0,kk<5,aa+=p[kk-2,0];kk++); aa/5'
+op | loop-do | photo:41x23:rgb | -fx 'aa=0; kk=0; do(kk<3,aa+=u*0.2; kk++); aa'
+op | loop-do-early | photo:41x23:rgb | -fx 'kk=0; do(kk++,kk<5); kk/10'
+op | mandelbrot-for | flat:61x43:rgb | -fx 'Xi=2.4*i/w-1.64; Yj=2.4*j/h-1.2; Xk=0; Yk=0; for(nn=0,nn<40&&(Xk*Xk+Yk*Yk)<4, tt=Xk*Xk-Yk*Yk+Xi; Yk=2*Xk*Yk+Yj; Xk=tt; nn++); nn/40'
 op | loop-while | photo:41x23:rgb | -fx 'aa=0; kk=0; while(kk<3,aa+=u[0].p[0,kk]; kk++); aa/3'
 op | mandelbrot | flat:61x43:rgb | -fx 'Xi=2.4*i/w-1.64; Yj=2.4*j/h-1.2; Xk=0; Yk=0; nn=0; while(nn<40&&(Xk*Xk+Yk*Yk)<4, tt=Xk*Xk-Yk*Yk+Xi; Yk=2*Xk*Yk+Yj; Xk=tt; nn++); nn/40' | bench=480x270
 op | in-place | photo:41x23:rgb | -fx 'aa=u; aa+=0.2; aa*=0.8; aa-=0.1; aa/=1.1; bb=aa++; aa--; bb*0.5+aa*0.5'
