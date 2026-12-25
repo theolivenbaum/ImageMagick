@@ -54,8 +54,8 @@ static int Failed(ExceptionInfo *e)
   return 0;
 }
 
-/* MSF frame: "MSF1 width height colorspace alpha pagew pageh pagex pagey\n" then native floats, interleaved
-   Gray|RGB [K] [A]. Frames are concatenated. */
+/* MSF frame: "MSF1 width height colorspace alpha pagew pageh pagex pagey[ meta]\n" then native floats, interleaved
+   Gray|RGB [K] [A] [meta channels]. Frames are concatenated. */
 static int WriteMsf(Image *images,const char *path,ExceptionInfo *e)
 {
   FILE *f=fopen(path,"wb");
@@ -65,10 +65,12 @@ static int WriteMsf(Image *images,const char *path,ExceptionInfo *e)
     int gray=image->number_channels < 3 || GetPixelGreenTraits(image) == UndefinedPixelTrait ||
       GetPixelChannelOffset(image,GreenPixelChannel) == GetPixelChannelOffset(image,RedPixelChannel);
     int alpha=image->alpha_trait != UndefinedPixelTrait, cmyk=image->colorspace == CMYKColorspace;
-    int n=(gray ? 1 : 3)+cmyk+alpha;
-    fprintf(f,"MSF1 %zu %zu %s %d %zu %zu %zd %zd\n",image->columns,image->rows,
+    int meta=(int) image->number_meta_channels, n=(gray ? 1 : 3)+cmyk+alpha+meta;
+    char count[16]="";
+    if (meta > 0) snprintf(count,sizeof(count)," %d",meta);
+    fprintf(f,"MSF1 %zu %zu %s %d %zu %zu %zd %zd%s\n",image->columns,image->rows,
       CommandOptionToMnemonic(MagickColorspaceOptions,image->colorspace),alpha,
-      image->page.width,image->page.height,image->page.x,image->page.y);
+      image->page.width,image->page.height,image->page.x,image->page.y,count);
     float *row=malloc(image->columns*n*sizeof(float));
     for (ssize_t y=0; y < (ssize_t) image->rows; y++)
     {
@@ -81,6 +83,7 @@ static int WriteMsf(Image *images,const char *path,ExceptionInfo *e)
         if (!gray) { *q++=GetPixelGreen(image,p); *q++=GetPixelBlue(image,p); }
         if (cmyk) *q++=GetPixelBlack(image,p);
         if (alpha) *q++=GetPixelAlpha(image,p);
+        for (int i=0; i < meta; i++) *q++=p[GetPixelChannelOffset(image,(PixelChannel) (MetaPixelChannels+i))];
       }
       fwrite(row,sizeof(float),image->columns*n,f);
     }
@@ -97,18 +100,19 @@ static Image *ReadMsf(const ImageInfo *info,const char *path,ExceptionInfo *e)
   char line[512],space[64];
   size_t w,h,pw,ph;
   ssize_t px,py;
-  int alpha;
+  int alpha,meta;
   if (f == NULL) return NULL;
-  while (fgets(line,sizeof(line),f) != NULL &&
-    sscanf(line,"MSF1 %zu %zu %63s %d %zu %zu %zd %zd",&w,&h,space,&alpha,&pw,&ph,&px,&py) == 8)
+  while (fgets(line,sizeof(line),f) != NULL && (meta=0,
+    sscanf(line,"MSF1 %zu %zu %63s %d %zu %zu %zd %zd %d",&w,&h,space,&alpha,&pw,&ph,&px,&py,&meta)) >= 8)
   {
     Image *image=AcquireImage(info,e);
     ColorspaceType c=(ColorspaceType) ParseCommandOption(MagickColorspaceOptions,MagickFalse,space);
     SetImageExtent(image,w,h,e);
     SetImageColorspace(image,c,e);
     if (alpha) SetImageAlphaChannel(image,OnAlphaChannel,e);
+    if (meta > 0) SetPixelMetaChannels(image,(size_t) meta,e);
     int gray=c == GRAYColorspace || c == LinearGRAYColorspace, cmyk=c == CMYKColorspace;
-    int n=(gray ? 1 : 3)+cmyk+alpha;
+    int n=(gray ? 1 : 3)+cmyk+alpha+meta;
     float *row=malloc(w*n*sizeof(float));
     for (size_t y=0; y < h; y++)
     {
@@ -121,6 +125,7 @@ static Image *ReadMsf(const ImageInfo *info,const char *path,ExceptionInfo *e)
         if (!gray) { SetPixelGreen(image,*p++,q); SetPixelBlue(image,*p++,q); }
         if (cmyk) SetPixelBlack(image,*p++,q);
         if (alpha) SetPixelAlpha(image,*p++,q);
+        for (int i=0; i < meta; i++) q[GetPixelChannelOffset(image,(PixelChannel) (MetaPixelChannels+i))]=*p++;
       }
       SyncAuthenticPixels(image,e);
     }
