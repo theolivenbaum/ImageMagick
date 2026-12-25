@@ -144,10 +144,12 @@ public static class Evaluation
         int width = best.Width, height = best.Height;
         foreach (Image i in images)
         {
-            if (i.Channels > best.Channels) best = i;
+            if (i.ChannelsWithMasks > best.ChannelsWithMasks) best = i;
             (width, height) = (Math.Max(width, i.Width), Math.Max(height, i.Height));
         }
-        return best.CloneEmpty(width, height, clear: true);
+        Image canvas = best.CloneEmpty(width, height, clear: true);
+        canvas.DropMasks();
+        return canvas;
     }
 
     /// <summary>Where each canvas channel finds its sample in a source image (-1: nowhere).</summary>

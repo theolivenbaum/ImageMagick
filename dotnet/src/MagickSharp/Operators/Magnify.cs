@@ -86,6 +86,9 @@ public static class Magnify
             "xbr2x" => (Xbr2X, 2, 5),
             _ => (Scale2X, 2, 3),
         };
+        // The original works on a copy that has no masks.
+        image.Synchronize();
+        image.DropMasks();
         if (image.Colorspace is not (Colorspace.sRGB or Colorspace.RGB or Colorspace.scRGB or Colorspace.Adobe98
             or Colorspace.ProPhoto or Colorspace.DisplayP3 or Colorspace.Transparent or Colorspace.Gray or Colorspace.LinearGray))
             ColorspaceTransform.Convert(image, Colorspace.sRGB);

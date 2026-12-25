@@ -26,6 +26,7 @@ internal static class Cropper
         box.Y += page.Y;
         if (page.Width <= 0 || page.Height <= 0) throw new MagickException("geometry does not contain image");
         Image crop = image.CloneEmpty(page.Width, page.Height);
+        crop.DropMasks();
         Rect canvas = image.Attributes.Page;
         if (box.X + box.Width > canvas.Width || box.Y + box.Height > canvas.Height) (canvas.Width, canvas.Height) = (box.Width, box.Height);
         crop.Attributes.Page = canvas with { X = box.X, Y = box.Y };
@@ -34,6 +35,7 @@ internal static class Cropper
         {
             for (int y = from; y < to; y++) image.Row(page.Y + y).Slice(page.X * ch, crop.Stride).CopyTo(crop.MutableRow(y));
         });
+        crop.Masks = image.Masks?.Map(mask => Crop(mask, page));
         return crop;
     }
 

@@ -2,7 +2,10 @@ using System.Runtime.Intrinsics;
 
 namespace MagickSharp.Operators.Drawing;
 
-/// <summary>Image being drawn on, with the facts the painters need: whether it is opaque, and its masks.</summary>
+/// <summary>
+/// Image being drawn on, with the facts the painters need: whether it is opaque, and its masks. Painters blend under the masks
+/// themselves, primitive by primitive, so <see cref="Image.Settle"/> has to follow before anything else looks at the image.
+/// </summary>
 internal sealed class DrawSurface
 {
     public readonly Image Image;
@@ -15,6 +18,7 @@ internal sealed class DrawSurface
     public float[]? CompositeMask => _masks.Composite;
 
     private PixelMasks _masks;
+    private static readonly bool[] _all = [true, true, true, true, true];
 
     public readonly PolygonRasterizer Rasterizer = new();
     public readonly StrokeTracer Stroker = new();
@@ -22,14 +26,12 @@ internal sealed class DrawSurface
     public DrawSurface(Image image)
     {
         Image = image;
-        _masks = image.Attributes.Masks is { } m && m.Width == image.Width && m.Height == image.Height ? m : new(image.Width, image.Height, null, null, false);
-        if (!image.HasAlpha)
-        {
-            image.AddAlpha();
-            Opaque = true;
-            return;
-        }
-        Opaque = true;
+        _masks = image.Masks ?? new(image.Width, image.Height, null, null, null, false);
+        bool added = !image.HasAlpha;
+        if (added) image.AddAlpha();
+        // Under a mask new alpha is not opaque everywhere.
+        Opaque = !Masked;
+        if (added) return;
         for (int y = 0; y < image.Height && Opaque; y++)
         {
             ReadOnlySpan<float> row = image.Row(y);
@@ -53,7 +55,9 @@ internal sealed class DrawSurface
     private void SetMasks(PixelMasks masks)
     {
         _masks = masks;
-        Image.Attributes.Masks = masks is { Write: null, Composite: null } ? null : masks;
+        if (Masked) Opaque = false;
+        Image.Settle();
+        Image.Masks = masks;
     }
 
     /// <summary>Gray images turn into sRGB before anything coloured is drawn on them.</summary>
@@ -61,6 +65,7 @@ internal sealed class DrawSurface
     {
         Image image = Image;
         if (!image.IsGray) return;
+        image.Settle();
         if (image.Colorspace != Colorspace.Gray)
         {
             ColorspaceTransform.Convert(image, Colorspace.sRGB);
@@ -91,7 +96,7 @@ internal sealed class DrawSurface
     public Vector256<double> Samples(in PixelColor c) => Vector256.Create(c.Red, c.Green, c.Blue, c.Black);
 
     /// <summary>Applies the masks to a part of a row that starts at column <paramref name="x"/>.</summary>
-    public void ApplyMasks(ReadOnlySpan<float> old, Span<float> row, int x, int y) => _masks.Apply(old, row, x, y, Image.Channels, Image.AlphaIndex);
+    public void ApplyMasks(ReadOnlySpan<float> old, Span<float> row, int x, int y) => _masks.Apply(old, row, x, y, Image.Channels, Image.AlphaIndex, _all.AsSpan(0, Image.Channels));
 
     internal static double RoundToUnity(double v) => v > 0.0 ? v < 1.0 ? v : 1.0 : 0.0;
 

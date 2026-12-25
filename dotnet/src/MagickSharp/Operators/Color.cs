@@ -29,7 +29,7 @@ internal static partial class BuiltinOperators
         if (context.Images.Count == 0) return;
         Image first = context.Images[0];
         context.ReplaceImages([ColorOperations.Combine(context.Images,
-            colorspace ?? (first.Channels < context.Images.Count ? Colorspace.sRGB : first.Colorspace))]);
+            colorspace ?? (first.ChannelsWithMasks < context.Images.Count ? Colorspace.sRGB : first.Colorspace))]);
     }
 }
 
@@ -71,6 +71,18 @@ public static class ColorOperations
                 for (int x = 0, i = channel; x < d.Length && i < s.Length; x++, i += n) d[x] = s[i];
             }
         });
+        if (image.Masks is not null)
+        {
+            // Written over the first channel, which is what remains of the clone when it becomes gray.
+            Image first = image.Clone();
+            first.RemoveAlphaChannel();
+            ColorspaceTransform.Assign(first, Colorspace.Gray);
+            gray.DropMasks();
+            first.ReplacePixels(gray);
+            first.LoseMaskSamples();
+            first.Attributes = gray.Attributes;
+            return first;
+        }
         return gray;
     }
 
@@ -144,6 +156,8 @@ public static class ColorOperations
         {
             Image result = image.CloneEmpty(image.Width, image.Height, target);
             PixelMap.Apply(image, result, kernel, 3);
+            // The gray values are written over red, which becomes the gray channel.
+            if (image.IsMasked) ColorspaceTransform.Assign(image, target);
             image.ReplacePixels(result);
         }
         ColorspaceTransform.Assign(image, target);

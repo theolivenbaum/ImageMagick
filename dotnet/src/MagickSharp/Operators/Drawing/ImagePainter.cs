@@ -33,6 +33,7 @@ internal static class ImagePainter
             // Other operators belong to the compositing code; -geometry stores the offset.
             context.Images = [source];
             Apply(context, "-geometry", $"{r.X:+0;-0;+0}{r.Y:+0;-0;+0}");
+            image.Settle();
             context.Images = [image, source];
             context.Settings.Compose = info.Compose;
             Apply(context, "-composite");

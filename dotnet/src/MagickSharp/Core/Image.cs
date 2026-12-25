@@ -72,9 +72,146 @@ public sealed class Image : IDisposable
 
     internal (int X, int Y) RandomPosition() => _buffer.RandomPosition(Attributes.Seed, Width, Height);
 
-    /// <summary>Whether nothing has been written to either image since one was cloned from the other.</summary>
-    internal bool SharesPixels(Image other) => ReferenceEquals(_buffer, other._buffer);
+    private PixelMasks? _masks;
 
+    /// <summary>
+    /// The pixels as they were before the current pass over the image, held only while a mask applies. Holding them makes
+    /// the buffer shared, so that the first write detaches it and leaves these alone: unmasked images pay nothing.
+    /// </summary>
+    private PixelBuffer? _before;
+
+    internal PixelMasks? Masks
+    {
+        get => _masks;
+        set
+        {
+            Synchronize();
+            _masks = value is { Read: null, Write: null, Composite: null } ? null : value;
+            if (_masks is { } m && (m.Width != Width || m.Height != Height)) throw new ArgumentException("mask of another size", nameof(value));
+            Settle();
+        }
+    }
+
+    /// <summary>Forgets the masks without looking at the pixels, which need not have been written yet.</summary>
+    internal void DropMasks()
+    {
+        _masks = null;
+        Settle();
+    }
+
+    /// <summary>
+    /// SyncAuthenticPixels() for all pixels written since the last call: masks blend the old pixels back in. The original
+    /// does it whenever it writes, so an operator that goes over an image several times calls this after each pass. The
+    /// end of an operator, <see cref="ReplacePixels"/> and <see cref="Clone"/> call it as well.
+    /// </summary>
+    internal void Synchronize()
+    {
+        if (_before is not null) SynchronizeMasked(new(0, 0, Width, Height));
+    }
+
+    /// <summary>The same for a pass that writes only part of the image back.</summary>
+    internal void Synchronize(Rect area)
+    {
+        if (_before is not null) SynchronizeMasked(area);
+    }
+
+    /// <summary>Number of samples per pixel as the original counts them, with the masks (Image.number_channels).</summary>
+    internal int ChannelsWithMasks => Channels + (_masks?.Count ?? 0);
+
+    private void SynchronizeMasked(Rect area)
+    {
+        PixelBuffer before = _before!;
+        if (ReferenceEquals(before, _buffer)) return;
+        PixelMasks masks = _masks!;
+        Span<bool> flags = stackalloc bool[Channels];
+        GetUpdateFlags(flags);
+        bool[] update = flags.ToArray();
+        _before = null;
+        Detach();
+        RowParallel.For(area.Height, area.Width * Channels * 4L, row =>
+        {
+            int y = area.Y + row, start = y * Stride + area.X * Channels, count = area.Width * Channels;
+            masks.Apply(before.Data.AsSpan(start, count), _buffer.Data.AsSpan(start, count), area.X, y, Channels, AlphaIndex, update);
+        });
+        before.Release();
+        Settle();
+    }
+
+    /// <summary>Whether alpha weights the colours, which MorphologyPrimitive() asks of the image and not of its channels.</summary>
+    internal bool Blends => HasAlpha && Attributes.AlphaTrait == AlphaTrait.Blend;
+
+    /// <summary>Takes the pixels of an image of the same layout, as one pass over this one.</summary>
+    internal void Overwrite(Image source)
+    {
+        source.Pixels.CopyTo(MutablePixels);
+        Synchronize();
+    }
+
+    /// <summary>Whether writing blends with a mask.</summary>
+    internal bool IsMasked => _masks is { Applies: true };
+
+    /// <summary>Ends an operator that queues rows but leaves mask samples out (<see cref="PixelMasks.Unwritten"/>).</summary>
+    internal void LoseMaskSamples()
+    {
+        Synchronize();
+        if (_masks is not null) Masks = _masks.Unwritten();
+    }
+
+    /// <summary>
+    /// A pass of the original that writes back the pixels it read, such as one that only sets colormap indexes. That
+    /// changes nothing except under a mask, where pixels with alpha are blended with themselves.
+    /// </summary>
+    internal void Rewrite()
+    {
+        if (!IsMasked) return;
+        Synchronize();
+        Detach();
+        Synchronize();
+    }
+
+    /// <summary>
+    /// <see cref="ReplacePixels"/> for operators of the original that finish one channel after the other: each of these
+    /// passes writes, and under a mask blends, whole pixels.
+    /// </summary>
+    internal void ReplaceChannels(Image result)
+    {
+        if (!IsMasked)
+        {
+            ReplacePixels(result);
+            return;
+        }
+        Synchronize();
+        Span<bool> update = stackalloc bool[5];
+        GetUpdateFlags(update);
+        for (int c = 0; c < Channels; c++)
+        {
+            if (!update[c]) continue;
+            Span<float> d = MutablePixels;
+            ReadOnlySpan<float> s = result.Pixels;
+            for (int i = c; i < d.Length && i < s.Length; i += Channels) d[i] = s[i];
+            Synchronize();
+        }
+    }
+
+    /// <summary>
+    /// The same for one row, given a copy of what was there. For operators whose rows depend on earlier ones; they call
+    /// <see cref="Settle"/> at the end.
+    /// </summary>
+    internal void SynchronizeRow(int y, ReadOnlySpan<float> before)
+    {
+        if (_masks is not { Applies: true } masks) return;
+        Span<bool> update = stackalloc bool[5];
+        GetUpdateFlags(update);
+        masks.Apply(before[..Stride], MutableRow(y), 0, y, Channels, AlphaIndex, update);
+    }
+
+    /// <summary>Takes the pixels as they are, as if written while no mask was in effect.</summary>
+    internal void Settle()
+    {
+        PixelBuffer? before = _before;
+        _before = _masks is { Applies: true } ? _buffer.AddReference() : null;
+        before?.Release();
+    }
 
     /// <summary>All samples, read-only.</summary>
     public ReadOnlySpan<float> Pixels => _buffer.Data.AsSpan(0, _buffer.Length);
@@ -123,18 +260,29 @@ public sealed class Image : IDisposable
     /// <summary>O(1) copy sharing pixel storage (copy-on-write); attributes are copied.</summary>
     public Image Clone()
     {
-        Image clone = (Image)MemberwiseCloneShell();
+        Synchronize();
+        Image clone = MemberwiseCloneShell();
         clone._buffer = _buffer.AddReference();
+        clone._masks = _masks;
+        clone.Settle();
         return clone;
     }
 
     /// <summary>
-    /// New image with uninitialised pixels but this image's attributes. Every sample must be written by the caller.
+    /// New image with uninitialised pixels but this image's attributes. Every sample must be written by the caller. One of the
+    /// same layout has the masks too and blends with this image's pixels under them, like one of CloneImage(image, 0, 0);
+    /// Transform.NewCanvas() makes one without masks. <see cref="Synchronize()"/> it before reading it.
     /// </summary>
     public Image CloneEmpty(int width, int height, Colorspace? colorspace = null, bool? hasAlpha = null, bool clear = false)
     {
         Image image = new(width, height, colorspace ?? Colorspace, hasAlpha ?? HasAlpha, clear) { Attributes = Attributes.Clone() };
         image.Attributes.FileMode = 0;
+        if (_masks is not null && width == Width && height == Height && image.Channels == Channels && image.HasAlpha == HasAlpha)
+        {
+            Synchronize();
+            image._masks = _masks;
+            if (_masks.Applies) image._before = _buffer.AddReference();
+        }
         return image;
     }
 
@@ -157,7 +305,8 @@ public sealed class Image : IDisposable
 
     /// <summary>
     /// Takes over the pixel storage, geometry and colorspace of <paramref name="result"/> (which is consumed), keeping
-    /// this instance's attributes. Lets out-of-place kernels back an in-place operation.
+    /// this instance's attributes. Lets out-of-place kernels back an in-place operation. Masks blend the old pixels in unless
+    /// the size or the number of channels changes; those of another size are dropped.
     /// </summary>
     public void ReplacePixels(Image result)
     {
@@ -167,6 +316,14 @@ public sealed class Image : IDisposable
         if (result.Width != Width || result.Height != Height || result.Channels == Channels) Attributes.FileMode = 0;
         if (result.Colorspace != Colorspace) Attributes.Describe(result.Colorspace);
         IsTainted = true;
+        result.Synchronize();
+        bool blends = false;
+        if (_masks is not null)
+        {
+            Synchronize();
+            if (result.Width != Width || result.Height != Height) Masks = null;
+            blends = result._masks is null && result.Channels == Channels;
+        }
         PixelBuffer old = _buffer;
         _buffer = result._buffer.AddReference();
         ColorChannels = 0;
@@ -175,6 +332,9 @@ public sealed class Image : IDisposable
             (result.Width, result.Height, result.Channels, result.ColorChannels, result.HasAlpha, result.Stride);
         old.Release();
         result.Dispose();
+        if (_masks is null) return;
+        if (blends) Synchronize();
+        else Settle();
     }
 
     /// <summary>Adds an alpha channel filled with <paramref name="alpha"/>; no-op when one exists.</summary>
@@ -195,6 +355,26 @@ public sealed class Image : IDisposable
             }
         });
         ReplacePixels(r);
+        // Only then are masks in the way: the original lays the pixels out anew with a clear channel and fills that.
+        if (_masks?.Write is not null && alpha != 0f)
+        {
+            Span<float> p = MutablePixels;
+            for (int i = cc; i < p.Length; i += Channels) p[i] = 0f;
+            FillAlphaUnderMask(alpha);
+        }
+    }
+
+    /// <summary>
+    /// SetImageAlpha() on an image with a mask, which needs not be active: only the pixels that the write mask protects
+    /// get the value, and no mask applies.
+    /// </summary>
+    internal void FillAlphaUnderMask(float alpha)
+    {
+        float[]? write = _masks?.Write;
+        Span<float> p = MutablePixels;
+        for (int i = AlphaIndex, k = 0; i < p.Length; i += Channels, k++)
+            if (PixelMasks.IsReadable(write, k)) p[i] = alpha;
+        Settle();
     }
 
     /// <summary>Drops the alpha channel without blending; no-op when there is none.</summary>
@@ -252,6 +432,7 @@ public sealed class Image : IDisposable
 
     public void Dispose()
     {
+        Interlocked.Exchange(ref _before, null)?.Release();
         PixelBuffer? b = Interlocked.Exchange(ref _buffer!, null);
         b?.Release();
     }

@@ -12,6 +12,7 @@ internal static class Canvas
     {
         Colorspace space = template.IsGray && !background.IsGray ? Colorspace.sRGB : template.Colorspace;
         Image canvas = template.CloneEmpty(width, height, space, template.HasAlpha || background.HasAlpha || alpha);
+        canvas.DropMasks();
         canvas.Attributes.Background = background;
         Fill(canvas, background);
         return canvas;

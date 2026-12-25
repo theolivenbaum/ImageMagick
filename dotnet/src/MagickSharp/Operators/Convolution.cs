@@ -40,7 +40,7 @@ internal static class Convolution
         }
         bool zeroSum = Math.Abs(sum) <= Quantum.Epsilon * Math.Max(magnitude, 1.0);
         // Single precision keeps the error well below one quantum unless weights are large or alpha weights can cancel.
-        bool wide = kernel.Precise || !(magnitude <= 8) || Math.Abs(bias) > 4 * Quantum.Range || (source.HasAlpha && (minimum < 0 || bias != 0));
+        bool wide = kernel.Precise || !(magnitude <= 8) || Math.Abs(bias) > 4 * Quantum.Range || (source.Blends && (minimum < 0 || bias != 0));
         return wide
             ? Run<double>(source, target, kernel, elements, bias, zeroSum, emptyWeight)
             : Run<float>(source, target, kernel, elements, bias, zeroSum, emptyWeight);
@@ -64,7 +64,7 @@ internal static class Convolution
             T[] weights = ArrayPool<T>.Shared.Rent(elements.Length);
             int[] offsets = ArrayPool<int>.Shared.Rent(Math.Max(elements.Length, 1));
             using KernelRows<T> rows = new(source, kernel.Width, kernel.Height, kernel.Width - kernel.X - 1,
-                kernel.Height - kernel.Y - 1, source.HasAlpha, byColumns: kernel.Width == 1);
+                kernel.Height - kernel.Y - 1, source.Blends, byColumns: kernel.Width == 1);
             for (int i = 0; i < elements.Length; i++) weights[i] = T.CreateTruncating(elements[i].Weight);
             for (int y = from; y < to; y++)
             {
@@ -81,7 +81,7 @@ internal static class Convolution
                 }
                 ReadOnlySpan<float> s = source.Row(y);
                 Span<float> d = target.MutableRow(y);
-                Finish(sums, length, d, ch, source.HasAlpha, T.CreateTruncating(bias), zeroSum,
+                Finish(sums, length, d, ch, source.Blends, T.CreateTruncating(bias), zeroSum,
                     T.CreateTruncating(emptyWeight));
                 if (!all) RestoreChannels(s, d, update);
                 different = different || !s.SequenceEqual(d);

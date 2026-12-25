@@ -20,12 +20,13 @@ internal static class WaveletDenoise
         // The sum of the kept detail, the current approximation, the next one, and rows filtered in one direction only.
         float[] kept = ArrayPool<float>.Shared.Rent(count), current = ArrayPool<float>.Shared.Rent(count),
             next = ArrayPool<float>.Shared.Rent(count), partial = ArrayPool<float>.Shared.Rent(count);
+        using Image original = image.Clone();
         for (int c = 0; c < Math.Min(image.ColorChannels, 3); c++)
         {
             int channel = c;
             RowParallel.For(height, width, y =>
             {
-                ReadOnlySpan<float> s = image.Row(y);
+                ReadOnlySpan<float> s = original.Row(y);
                 Span<float> d = current.AsSpan(y * width, width);
                 for (int x = 0, i = channel; x < d.Length && i < s.Length; x++, i += ch) d[x] = s[i];
                 kept.AsSpan(y * width, width).Clear();
@@ -52,6 +53,7 @@ internal static class WaveletDenoise
                 for (int x = 0, i = channel; x < k.Length && x < l.Length && i < d.Length; x++, i += ch)
                     d[i] = Quantum.FromDouble((double)k[x] + l[x]);
             });
+            image.Synchronize();
         }
         ArrayPool<float>.Shared.Return(kept);
         ArrayPool<float>.Shared.Return(current);

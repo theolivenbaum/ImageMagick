@@ -25,6 +25,7 @@ internal static class PixelMap
     {
         _ = image.MutablePixels; // Detach once, so that reads and writes below share storage.
         Apply(image, image, kernel, cost);
+        image.Synchronize();
     }
 
     /// <summary>

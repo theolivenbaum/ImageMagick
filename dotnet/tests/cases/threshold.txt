@@ -80,3 +80,6 @@ op | color-threshold-lab | photo:41x23:rgb | -colorspace Lab -color-threshold rg
 op | color-threshold-hsv | photo:41x23:rgb | -colorspace HSV -color-threshold black-rgb(250,190,250) | tol=0
 op | perceptible | photo:41x23:rgb | -evaluate subtract 50% -perceptible 3000 | tol=0
 op | clamp | photo:41x23:rgba | -evaluate multiply 2 -evaluate subtract 50% -clamp
+# A gray image has only the red limits to meet.
+op | color-threshold-gray | photo:53x37:gray | -color-threshold navy-gold
+op | color-threshold-graya | photo:53x37:graya | -color-threshold navy-gold

@@ -235,3 +235,18 @@ op | spread-Nearest | photo:61x47:cmyk | -interpolate Nearest -seed 11 -spread 3
 op | kuwahara-Nearest | photo:61x47:graya | -interpolate Nearest -kuwahara 3.5x1
 op | spread-Spline | photo:62x47:graya | -interpolate Spline -seed 12 -spread 3
 op | kuwahara-Spline | photo:61x47:rgb | -interpolate Spline -kuwahara 1.5x1
+# Alpha weights the colours only if the image blends, not after -alpha Copy or Associate.
+op | alpha-trait-1 | photo:53x37:gray | -alpha Copy -blur 0x1
+op | alpha-trait-2 | photo:53x37:rgb | -alpha Copy -blur 0x1
+op | alpha-trait-3 | photo:53x37:rgb | -alpha Associate -blur 0x1
+op | alpha-trait-4 | photo:53x37:rgba | -alpha Associate -blur 0x1
+op | alpha-trait-5 | photo:53x37:rgba | -alpha Discrete -blur 0x1
+op | alpha-trait-6 | photo:53x37:rgba | -alpha Associate -sharpen 0x1
+op | alpha-trait-7 | photo:53x37:rgba | -alpha Associate -morphology Convolve Disk:2
+# Gray with alpha has more than one channel, so its intensity goes through the luma formula.
+op | selective-graya | photo:53x37:graya | -selective-blur 0x2+20%
+op | selective-graya-noise | noise:53x37:graya | -selective-blur 0x2+20%
+# Squares of one colour each: only the last digit of the blur and of the mean decides.
+op | kuwahara-ties-gray | photo:53x37:gray | -kuwahara 1.5
+op | kuwahara-ties-flat | flat:153x137:rgb | -kuwahara 3
+op | canny-ties-flat | flat:153x137:rgb | -canny 0x1+10%+30%

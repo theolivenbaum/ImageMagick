@@ -73,6 +73,7 @@ public static class Painter
         try
         {
             plane.AsSpan(0, width * height).Clear();
+            if (image.IsMasked) MarkProtected(image, plane);
             FindArea(image, new ColorMatcher(image, target), plane, ref stack, x, y, invert);
             float[] color = FillSamples(image, fill);
             bool[] update = new bool[ch];
@@ -96,6 +97,21 @@ public static class Painter
             ArrayPool<byte>.Shared.Return(plane);
             ArrayPool<Segment>.Shared.Return(stack);
         }
+    }
+
+    /// <summary>
+    /// The original collects the area in the red channel of a clone after clearing that. The clone is masked, so what the mask
+    /// keeps there counts as part of the area.
+    /// </summary>
+    private static void MarkProtected(Image image, Span<byte> plane)
+    {
+        using Image clear = new(image.Width, image.Height, Colorspace.Gray, clear: true);
+        using Image red = image.Clone();
+        red.RemoveAlphaChannel();
+        ColorspaceTransform.Assign(red, Colorspace.Gray);
+        red.Overwrite(clear);
+        ReadOnlySpan<float> p = red.Pixels;
+        for (int i = 0; i < p.Length; i++) if (p[i] != 0f) plane[i] = 1;
     }
 
     /// <summary>Marks the area in <paramref name="plane"/>, segment by segment in the original's order.</summary>

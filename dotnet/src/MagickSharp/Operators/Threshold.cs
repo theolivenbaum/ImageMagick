@@ -502,9 +502,22 @@ public static class Thresholds
         }
         Span<bool> update = stackalloc bool[5];
         image.GetUpdateFlags(update);
+        if (image.IsGray)
+        {
+            // The only channel is compared with the red limits.
+            (start, stop) = (start with { Green = double.NegativeInfinity, Blue = double.NegativeInfinity },
+                stop with { Green = double.PositiveInfinity, Blue = double.PositiveInfinity });
+        }
         ColorRangeKernel kernel = new(start, stop, new(update, image));
         Image result = image.CloneEmpty(image.Width, image.Height, Colorspace.sRGB);
         PixelMap.Apply(image, result, kernel, 2);
+        if (image.IsMasked)
+        {
+            // One pass for the indexes, one for the colours.
+            result.DropMasks();
+            image.Rewrite();
+            ColorspaceTransform.Assign(image, Colorspace.sRGB);
+        }
         image.ReplacePixels(result);
     }
 

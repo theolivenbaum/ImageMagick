@@ -58,12 +58,12 @@ public sealed class FxExpression
     /// <summary>Evaluates for every pixel and channel of the current image (FxImage).</summary>
     public Image Apply()
     {
-        Image source = Images[ImageIndex], result = source.Clone();
+        Image source = Images[ImageIndex];
         int channels = source.Channels;
         bool[] update = new bool[5];
         source.GetUpdateFlags(update);
-        if (!update.AsSpan(0, channels).Contains(true)) return result;
-        if (source.IsShared) result.ReplacePixels(source.CloneEmpty(source.Width, source.Height));
+        if (!update.AsSpan(0, channels).Contains(true)) return source.Clone();
+        Image result = source.CloneEmpty(source.Width, source.Height);
         // Each channel of each pixel draws random virtual pixels of its own.
         bool random = Images.Any(static i => i.Attributes.VirtualPixel == VirtualPixelMethod.Random);
         FxPlan? plan = random ? null : FxPlan.TryCreate(this, update);

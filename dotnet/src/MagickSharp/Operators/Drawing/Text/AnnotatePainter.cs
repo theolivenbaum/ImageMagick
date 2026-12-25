@@ -66,6 +66,7 @@ internal static class AnnotatePainter
             if (info.Decorate is TextDecoration.Overline or TextDecoration.Underline) Decorate(shift);
             surface ??= new DrawSurface(image);
             RenderLine(surface, line, offset, out _);
+            image.Settle();
             if (info.Decorate == TextDecoration.LineThrough)
                 Decorate(info.Affine.Sy * (height + m.UnderlinePosition + m.Descent * 2) / 2.0);
 

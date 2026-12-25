@@ -26,6 +26,8 @@ internal static class DistancePasses
         for (int u = 0; u < right.Length; u++) right[u] = (float)values[kw * kernel.Y + kernel.X - 1 - u];
 
         Span<float> minimum = best.AsSpan(0, w * ch);
+        // Under a mask, the next row sees this one blended with what was there.
+        float[]? before = image.Masks is { Applies: true } ? new float[image.Stride] : null;
         for (int y = 0; y < image.Height; y++)
         {
             minimum.Fill(Quantum.Range);
@@ -33,6 +35,7 @@ internal static class DistancePasses
             for (int v = 0; v <= offsetY; v++)
                 Gather(image, y - offsetY + v, offsetX, window.AsSpan(0, padded), minimum, values, kernel.Values.Length - 1 - v * kw, kw);
             Span<float> q = image.MutableRow(y);
+            if (before is not null) q.CopyTo(before);
             for (int x = 0; x < w; x++)
                 for (int c = 0; c < ch; c++)
                 {
@@ -46,6 +49,7 @@ internal static class DistancePasses
                     }
                     q[i] = pixel;
                 }
+            if (before is not null) image.SynchronizeRow(y, before);
         }
         for (int y = image.Height - 1; y >= 0; y--)
         {
@@ -55,6 +59,7 @@ internal static class DistancePasses
                 Gather(image, y + v - offsetY, offsetX, window.AsSpan(0, padded), minimum, values,
                     kw * (kernel.Y + 1) - 1 - (v - offsetY) * kw, kw);
             Span<float> q = image.MutableRow(y);
+            if (before is not null) q.CopyTo(before);
             for (int x = w - 1; x >= 0; x--)
                 for (int c = 0; c < ch; c++)
                 {
@@ -68,7 +73,9 @@ internal static class DistancePasses
                     }
                     q[i] = pixel;
                 }
+            if (before is not null) image.SynchronizeRow(y, before);
         }
+        image.Settle();
         ArrayPool<float>.Shared.Return(window);
         ArrayPool<float>.Shared.Return(best);
         return image;

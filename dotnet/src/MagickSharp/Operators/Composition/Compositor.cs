@@ -15,6 +15,12 @@ public static partial class Compositor
     {
         x = Math.Clamp(x, -source.Width, image.Width);
         y = Math.Clamp(y, -source.Height, image.Height);
+        bool inside = compose is (ComposeOperator.Copy or ComposeOperator.Intensity) && Contains(image, source, x, y);
+        if (image.IsMasked || inside && source.Masks is not null)
+        {
+            CompositeMasked(image, source, compose, clipToSelf, x, y, inside);
+            return;
+        }
         bool clamp = !image.Attributes.Artifacts.TryGetValue("compose:clamp", out string? text) || IsTrue(text);
         bool sync = !image.Attributes.Artifacts.TryGetValue("compose:sync", out text) || IsTrue(text);
         string? args = image.Attributes.Artifacts.GetValueOrDefault("compose:args");
@@ -52,7 +58,49 @@ public static partial class Compositor
             if (IsWholePixel(compose)) CompositeWholePixels(image, source, compose, clipToSelf, x, y, clamp, a);
             else CompositeChannels(image, source, compose, clipToSelf, x, y, clamp, a);
         }
-        finally { mapped?.Dispose(); }
+        finally
+        {
+            image.Synchronize();
+            mapped?.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// The same under masks: composes a copy, then writes back what the original writes back, which is all of a row if the
+    /// overlay touches it, but only the overlay when copying within the image. Copying also skips what the source's read
+    /// mask hides.
+    /// </summary>
+    private static void CompositeMasked(Image image, Image source, ComposeOperator compose, bool clipToSelf, int x, int y, bool inside)
+    {
+        if (compose is ComposeOperator.CopyAlpha or ComposeOperator.ChangeMask) image.AddAlpha();
+        image.Synchronize();
+        using Image work = image.Clone();
+        work.DropMasks();
+        using Image overlay = source.Clone();
+        if (inside)
+        {
+            // New alpha of the source obeys the source's own mask.
+            if (compose == ComposeOperator.Copy && image.HasAlpha) overlay.AddAlpha();
+            overlay.DropMasks();
+        }
+        Composite(work, overlay, compose, clipToSelf, x, y);
+        int top = clipToSelf ? Math.Max(y, 0) : 0, bottom = clipToSelf ? Math.Min(y + source.Height, image.Height) : image.Height;
+        Rect area = inside ? new(x, y, source.Width, source.Height) : new(0, top, image.Width, Math.Max(bottom - top, 0));
+        float[]? read = inside ? source.Masks?.Read : null;
+        int ch = image.Channels;
+        _ = image.MutablePixels;
+        for (int row = 0; row < area.Height; row++)
+        {
+            ReadOnlySpan<float> s = work.Row(area.Y + row).Slice(area.X * ch, area.Width * ch);
+            Span<float> d = image.MutableRow(area.Y + row).Slice(area.X * ch, area.Width * ch);
+            if (read is null) s.CopyTo(d);
+            else
+            {
+                for (int i = 0; i < area.Width; i++)
+                    if (PixelMasks.IsReadable(read, row * source.Width + i)) s.Slice(i * ch, ch).CopyTo(d[(i * ch)..]);
+            }
+        }
+        image.Synchronize(area);
     }
 
     /// <summary>IsStringTrue().</summary>

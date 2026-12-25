@@ -130,6 +130,7 @@ public static class Morphology
                         work ??= image.CloneEmpty(image.Width, image.Height);
                         changed = ApplyPrimitive(current, work, primitive, selected, bias);
                         methodChanged |= changed;
+                        work.Synchronize();
                         (work, current) = (current, work);
                         if (work == image) work = null;
                     }

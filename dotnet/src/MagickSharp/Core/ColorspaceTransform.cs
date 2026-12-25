@@ -44,7 +44,7 @@ public static class ColorspaceTransform
             return;
         }
         // A gray image reads as r = g = b, so the widening pass can be skipped.
-        if (source is not (Colorspace.sRGB or Colorspace.Transparent or Colorspace.Gray)) ToSrgb(image);
+        if (source is not (Colorspace.sRGB or Colorspace.Transparent) && (source != Colorspace.Gray || image.Masks is not null)) ToSrgb(image);
         FromSrgb(image, target);
     }
 
@@ -200,6 +200,8 @@ public static class ColorspaceTransform
             {
                 Image result = image.CloneEmpty(image.Width, image.Height, target);
                 PixelMap.Apply(image, result, kernel, cost);
+                // A mask keeps the samples as they are; they only move to the new layout.
+                if (image.Masks is not null) Assign(image, target);
                 image.ReplacePixels(result);
             }
             image.Attributes.Describe(image.Colorspace);

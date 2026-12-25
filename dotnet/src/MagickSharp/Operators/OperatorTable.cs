@@ -53,10 +53,6 @@ public sealed class OperatorTable
         "level-colors", "modulate", "negate", "sigmoidal-contrast", "clamp", "perceptible", "solarize",
     ], StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Operators whose result is a new image without masks, even in the same size.</summary>
-    private static readonly HashSet<string> Rebuilds = new(StringComparer.OrdinalIgnoreCase)
-        { "-flip", "-flop", "-transpose", "-transverse", "-rotate", "-resize", "-scale", "-sample", "-extent", "-crop", "-distort", "-shear" };
-
     private readonly Dictionary<string, Entry> _entries = new(StringComparer.OrdinalIgnoreCase);
 
     public static OperatorTable Default { get; } = CreateDefault();
@@ -72,46 +68,14 @@ public sealed class OperatorTable
 
     /// <summary>
     /// Registers an operator that runs on each image. It edits the image in place, or builds a new one and hands it over
-    /// with <see cref="Image.ReplacePixels"/>.
+    /// with <see cref="Image.ReplacePixels"/>. An operator that goes over the pixels several times in place calls
+    /// <see cref="Image.Synchronize()"/> in between, for images with masks.
     /// </summary>
     public void Each(string signedName, int argumentCount, Action<Image, OperatorArguments> run)
         => List(signedName, argumentCount, (context, args) =>
         {
-            foreach (Image image in context.Images)
-            {
-                if (image.Attributes.Masks is { Applies: true } masks) RunMasked(image, masks, args, run);
-                else run(image, args);
-            }
+            foreach (Image image in context.Images) run(image, args);
         });
-
-    /// <summary>
-    /// The original blends the old pixels back in whenever it writes to a masked image. For operators that write once, that is
-    /// the same as doing it at the end.
-    /// </summary>
-    /// <remarks>
-    /// Known to differ, because they write several times or measure the image in between: -level, -level-colors, -grayscale,
-    /// -linear-stretch, -unsharp, -emboss, -kuwahara, -adaptive-blur, -adaptive-sharpen, -clahe, -white-balance, -color-threshold,
-    /// -posterize, -charcoal, -sepia-tone, -statistic, -depth, -blur along the edge of the mask, and the colour reductions.
-    /// </remarks>
-    private static void RunMasked(Image image, PixelMasks masks, OperatorArguments args, Action<Image, OperatorArguments> run)
-    {
-        if (args.Name is "-draw" or "-annotate")
-        {
-            // These know masks themselves, and may change them on the way.
-            run(image, args);
-            return;
-        }
-        using Image old = image.Clone();
-        run(image, args);
-        if (image.SharesPixels(old)) return;
-        if (image.Width != masks.Width || image.Height != masks.Height || Rebuilds.Contains(args.Name))
-        {
-            image.Attributes.Masks = null;
-            return;
-        }
-        if (image.Channels != old.Channels) return;
-        RowParallel.For(image.Height, image.Stride, y => masks.Apply(old.Row(y), image.MutableRow(y), 0, y, image.Channels, image.AlphaIndex));
-    }
 
     /// <summary>Registers an operator over the whole image list.</summary>
     public void List(string signedName, int argumentCount, Action<PipelineContext, OperatorArguments> run)
@@ -142,13 +106,9 @@ public sealed class OperatorTable
         }
         _entries.Add(signedName, new(argumentCount, (context, args) =>
         {
-            foreach (Image image in context.Images)
-                if (image.Attributes.VirtualPixel == VirtualPixelMethod.Random)
-                {
-                    RowParallel.InOrder(() => run(context, args));
-                    return;
-                }
-            run(context, args);
+            if (context.Images.Exists(static i => i.Attributes.VirtualPixel == VirtualPixelMethod.Random)) RowParallel.InOrder(() => run(context, args));
+            else run(context, args);
+            foreach (Image image in context.Images) image.Synchronize();
         }));
     }
 

@@ -44,7 +44,8 @@ internal sealed class MvgInterpreter
     {
         if (depth >= DrawInfo.MaxRecursionDepth) throw new MagickException("vector graphics nested too deeply");
         surface.Image.Attributes.Artifacts["mvg:vector-graphics"] = text;
-        new MvgInterpreter(surface, info, text, depth).Run();
+        try { new MvgInterpreter(surface, info, text, depth).Run(); }
+        finally { surface.Image.Settle(); }
     }
 
     private Dictionary<string, string> Artifacts => _surface.Image.Attributes.Artifacts;

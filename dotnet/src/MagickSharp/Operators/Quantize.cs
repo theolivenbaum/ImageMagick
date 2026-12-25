@@ -79,6 +79,9 @@ public static class Quantization
         {
             // SetGrayscaleImage(). An image known to be gray stays in the colorspace it has.
             if (image.Attributes.Type != ImageType.Grayscale) ColorspaceTransform.Convert(image, Colorspace.Gray);
+            // Two passes that set indexes, the first unless there are some.
+            if (image.IsMasked && !ImageTypes.IsIndexed(image)) image.Rewrite();
+            image.Rewrite();
             image.Attributes.StorageClass = StorageClass.Pseudo;
             image.Attributes.Type = ImageType.Grayscale;
             ImageTypes.TrySetMonochrome(image);
@@ -233,20 +236,54 @@ public static class Quantization
         tree.DefineColormap();
         S[] output = OutputColors(tree);
         using Image? before = settings.MeasureError ? image.Clone() : null;
-        _ = image.MutablePixels;
-        if (settings.Dither == DitherMethod.None) AssignClosest(image, tree, output);
-        else
-        {
-            tree.PrepareCache();
-            double diffusion = image.Attributes.Artifacts.TryGetValue("dither:diffusion-amount", out string? amount)
-                ? OptionParser.NumberOrPercent(amount, 1.0) : 1.0;
-            if (settings.Dither == DitherMethod.Riemersma) new RiemersmaDither(image, tree, output, diffusion).Run();
-            else FloydSteinberg(image, tree, output, diffusion);
-        }
+        if (settings.Dither != DitherMethod.None) tree.PrepareCache();
+        bool back = settings.Colorspace != Colorspace.Undefined && !AlphaChannel.IsSrgbCompatible(original);
+        if (image.IsMasked) AssignUnderMask(image, tree, output, back && image.Colorspace != original);
+        else AssignPixels(image, tree, output);
         SetColormap(image, output);
         if (before is not null) MeasureError(image, before);
-        if (settings.Colorspace != Colorspace.Undefined && !AlphaChannel.IsSrgbCompatible(original))
+        if (back)
             ColorspaceTransform.Convert(image, original);
+    }
+
+    private static void AssignPixels(Image image, ColorOctree tree, S[] output)
+    {
+        _ = image.MutablePixels;
+        if (tree.Settings.Dither == DitherMethod.None)
+        {
+            AssignClosest(image, tree, output);
+            return;
+        }
+        double diffusion = image.Attributes.Artifacts.TryGetValue("dither:diffusion-amount", out string? amount)
+            ? OptionParser.NumberOrPercent(amount, 1.0) : 1.0;
+        if (tree.Settings.Dither == DitherMethod.Riemersma) new RiemersmaDither(image, tree, output, diffusion).Run();
+        else FloydSteinberg(image, tree, output, diffusion);
+    }
+
+    /// <summary>
+    /// The original writes twice: with the indexes the plain colours, and then everything the colormap says (SyncImage()).
+    /// A mask blends both times.
+    /// </summary>
+    private static void AssignUnderMask(Image image, ColorOctree tree, S[] output, bool twice)
+    {
+        using Image last = image.Clone();
+        last.DropMasks();
+        if (tree.Settings.MeasureError) image.Rewrite();
+        else
+        {
+            using Image first = last.Clone();
+            AssignPixels(first, tree, tree.Colormap.AsSpan(0, tree.ColormapLength).ToArray());
+            // Alpha only if it took part, and never black.
+            ReadOnlySpan<float> s = first.Pixels;
+            Span<float> d = image.MutablePixels;
+            for (int i = 0; i < d.Length; i++)
+                if (i % image.Channels is int c && (c < Math.Min(image.ColorChannels, 3) || c == image.AlphaIndex && tree.AssociateAlpha)) d[i] = s[i];
+            image.Synchronize();
+        }
+        AssignPixels(last, tree, output);
+        image.Overwrite(last);
+        // A change of colorspace begins by writing the colours of the colormap once more.
+        if (twice) image.Overwrite(last);
     }
 
     /// <summary>GetImageQuantizeError(): how far the image is from what it was.</summary>
@@ -586,6 +623,7 @@ public static class Quantization
         for (int n = 0; n < iterations; n++)
         {
             double distortion = clusters.Iterate();
+            image.Rewrite(); // it stored indexes
             if (Math.Abs(distortion - previous) <= tolerance) break;
             previous = distortion;
         }

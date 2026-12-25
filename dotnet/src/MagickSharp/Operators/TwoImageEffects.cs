@@ -13,7 +13,7 @@ public static class TwoImageEffects
     {
         Colorspace space = image.Colorspace;
         using Image canvas = image.Clone();
-        canvas.AddAlpha();
+        canvas.AddAlpha(0f);
         using (Image oval = Canvas.Create(canvas, canvas.Width, canvas.Height, new PixelColor(0, 0, 0)))
         {
             PixelColor white = PixelColor.FromBytes(255, 255, 255);
@@ -33,6 +33,7 @@ public static class TwoImageEffects
         Image flat = ImageLayers.Merge([canvas], MergeMethod.Flatten)!;
         ColorspaceTransform.Convert(flat, space);
         image.Attributes.Page = flat.Attributes.Page;
+        image.DropMasks();
         image.ReplacePixels(flat);
     }
 

@@ -263,10 +263,29 @@ public static partial class ImageLayers
     private static Image PageCanvas(Image image)
     {
         Rect page = image.Attributes.Page;
+        if ((page.Width == 0 || page.Height == 0) && image.IsMasked) return MaskedCanvas(image);
         Image canvas = page.Width == 0 || page.Height == 0 ? TransparentCanvas(image, image.Width, image.Height)
             : TransparentCanvas(image, page.Width, page.Height);
         canvas.Attributes.Page = page with { X = 0, Y = 0 };
         canvas.Attributes.Dispose = DisposeMethod.None;
+        return canvas;
+    }
+
+    /// <summary>
+    /// Asked for a clone of 0x0 pixels the original makes one of the same size, but then with masks. They act on the
+    /// background and are empty after that.
+    /// </summary>
+    private static Image MaskedCanvas(Image image)
+    {
+        PixelColor background = image.Attributes.Background with { Alpha = 0, HasAlpha = true };
+        Image canvas = image.Clone();
+        canvas.AddAlpha();
+        if (canvas.IsGray && !background.IsGray) ColorspaceTransform.Convert(canvas, Colorspace.sRGB);
+        canvas.Attributes.Background = background;
+        canvas.Attributes.Page = image.Attributes.Page with { X = 0, Y = 0 };
+        canvas.Attributes.Dispose = DisposeMethod.None;
+        Canvas.Fill(canvas, background);
+        canvas.LoseMaskSamples();
         return canvas;
     }
 

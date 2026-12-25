@@ -82,8 +82,13 @@ public static class AlphaChannel
     public static void Set(Image image, float alpha)
     {
         image.Attributes.AlphaTrait = AlphaTrait.Blend;
-        if (image.HasAlpha) PointMap.Apply(image, new Constant(alpha), 1 << image.AlphaIndex, 1);
-        else image.AddAlpha(alpha);
+        if (!image.HasAlpha) image.AddAlpha(alpha);
+        else if (image.Masks is null) PointMap.Apply(image, new Constant(alpha), 1 << image.AlphaIndex, 1);
+        else
+        {
+            image.Synchronize();
+            image.FillAlphaUnderMask(alpha);
+        }
     }
 
     /// <summary>Whether every pixel is opaque; true without an alpha channel.</summary>
@@ -127,6 +132,11 @@ public static class AlphaChannel
     private static void CopyIntensity(Image image)
     {
         IntensityKernel intensity = IntensityKernel.For(image);
+        if (image.IsMasked)
+        {
+            image.AddAlpha(0f);
+            image.Attributes.AlphaTrait = AlphaTrait.Update;
+        }
         if (image.HasAlpha) PixelMap.Apply(image, new ShapeKernel(intensity, default, false, false, true), 3);
         else
         {
@@ -142,6 +152,7 @@ public static class AlphaChannel
     {
         PixelColor c = Conform(image, image.Attributes.Background);
         ShapeKernel kernel = new(IntensityKernel.For(image), c, true, image.IsGray, false);
+        if (image.IsMasked) image.AddAlpha(0f);
         Image result = image.CloneEmpty(image.Width, image.Height, hasAlpha: true);
         PixelMap.Apply(image, result, kernel, 3);
         image.ReplacePixels(result);
@@ -152,8 +163,15 @@ public static class AlphaChannel
     {
         Span<bool> update = stackalloc bool[5];
         image.GetUpdateFlags(update);
+        ExtractKernel kernel = new(new(update, image));
+        if (image.IsMasked)
+        {
+            PixelMap.Apply(image, kernel, 1);
+            image.RemoveAlphaChannel();
+            return;
+        }
         Image result = image.CloneEmpty(image.Width, image.Height, hasAlpha: false);
-        PixelMap.Apply(image, result, new ExtractKernel(new(update, image)), 1);
+        PixelMap.Apply(image, result, kernel, 1);
         image.ReplacePixels(result);
     }
 
@@ -162,9 +180,10 @@ public static class AlphaChannel
         PixelColor c = Conform(image, image.Attributes.Background);
         bool keepAlpha = image.Attributes.Background.HasAlpha;
         FlattenKernel kernel = new(c, image.IsGray);
-        if (keepAlpha)
+        if (keepAlpha || image.IsMasked)
         {
             PixelMap.Apply(image, kernel, 3);
+            if (!keepAlpha) image.RemoveAlphaChannel();
             return;
         }
         Image result = image.CloneEmpty(image.Width, image.Height, hasAlpha: false);
