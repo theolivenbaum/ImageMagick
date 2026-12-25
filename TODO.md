@@ -18,15 +18,18 @@ against the original and its benchmarks are within 2x.
 - [ ] colorspace.c, gem.c
 - [ ] enhance.c: level, gamma, contrast, sigmoidal, CLUT, equalize, normalize, modulate, negate, CLAHE, colour matrix
 - [ ] threshold.c: threshold, adaptive, auto, ordered dither, range, colour
-- [ ] composite.c: all operators
-- [ ] compare.c: metrics and compare
-- [ ] decorate.c, paint.c, channel.c
-- [ ] layer.c: flatten, merge, coalesce, optimise; append, montage
+- [~] composite.c: all operators, validated; final benchmark pending
+- [~] compare.c: all metrics and -compare; PHASH/PHASE tests skipped until blur, morphology and colorspaces are merged; to do: subimage search
+- [~] decorate.c, paint.c: validated; to do: tile patterns as floodfill fill
+- [ ] channel.c
+- [~] layer.c, append, smush: validated; to do: montage, `-layers composite` through `null:`
 - [ ] distort.c, resample.c, shear.c, deskew
 - [ ] quantize.c, segment.c, histogram.c, k-means, dithering
 - [ ] visual-effects.c: noise, charcoal, sepia, vignette, wave, swirl, implode, shadow, ...
 - [ ] fx.c
-- [ ] draw.c, annotate.c: MVG paths, gradients, text (FreeType replacement; shaping through the curiosity-ai/harfbuzz C# port)
+- [~] draw.c, annotate.c: MVG, strokes, gradients, patterns, clip paths and text, text bit-exact; to do: `+antialias` text, colour bitmap
+  fonts, default font and lookup by name, family, style and weight, most `%` escapes, 14 cases marked `#~` in draw.txt that need
+  other branches
 - [ ] profile.c (ICC), property.c (EXIF, format escapes), identify
 - [ ] fourier.c, feature.c, vision.c (connected components)
 
