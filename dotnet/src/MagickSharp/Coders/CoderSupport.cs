@@ -104,6 +104,7 @@ internal static class CoderSupport
     {
         Image copy = image.Clone();
         if (image.Colorspace is not (Colorspace.sRGB or Colorspace.RGB or Colorspace.scRGB or Colorspace.Transparent
+            or Colorspace.Adobe98 or Colorspace.ProPhoto or Colorspace.DisplayP3
             or Colorspace.Gray or Colorspace.LinearGray))
             ColorspaceTransform.Convert(copy, Colorspace.sRGB);
         return copy;
