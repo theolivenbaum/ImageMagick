@@ -656,9 +656,11 @@ public static class Quantization
     public static void UniqueColors(Image image)
     {
         using ColorSet set = new(image);
+        Rect page = ImageGeometry.ScalePage(image, set.Count, 1);
         Image result = image.CloneEmpty(set.Count, 1);
         set.CopyTo(result.MutableRow(0));
         image.ReplacePixels(result);
+        image.Attributes.Page = page;
         image.Attributes.StorageClass = StorageClass.Direct;
         image.Attributes.Colormap = null;
     }

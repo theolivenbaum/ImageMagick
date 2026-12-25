@@ -13,10 +13,8 @@ internal static class ImageCipher
 
     public static void Apply(Image image, string path, bool encipher)
     {
-        byte[] pass;
-        try { pass = BuiltinOperators.ReadWholeFile(path); }
-        catch (MagickException e) when (!encipher) { throw new MagickException(e.Message); }
-        if (pass.Length < 2) throw new MagickException($"PassphraseTooShort `{image.Attributes.SourceName}'");
+        byte[] pass = BuiltinOperators.ReadWholeFile(path);
+        if (pass.Length < 2) throw new MagickException($"PassphraseTooShort `{image.Attributes.FileName}'");
         ImageAttributes a = image.Attributes;
         a.StorageClass = StorageClass.Direct;
         // The first half of the file sets the counter, the second is the key.

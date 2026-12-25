@@ -434,12 +434,13 @@ public sealed partial class CommandLine
         ["-matte"] = "-alpha Set", ["+matte"] = "-alpha Off", ["-median"] = "-statistic Median", ["-mode"] = "-statistic Mode",
         ["-noise"] = "-statistic NonPeak", ["-recolor"] = "-color-matrix", ["-average"] = "-evaluate-sequence Mean",
         ["-deconstruct"] = "-layers CompareAny", ["-features"] = "-verbose -define identify:features=",
-        ["-moments"] = "-verbose -define identify:moments=",
+        ["-moments"] = "-verbose -define identify:moments=", ["-transform"] = "+distort AffineProjection",
+        ["+features"] = "-verbose -define identify:features=", ["+moments"] = "-verbose -define identify:moments=",
     };
 
     private static readonly Dictionary<string, string[]> Aliases = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["-gaussian"] = ["-gaussian-blur"], ["-map"] = ["-remap"], ["+map"] = ["+remap"], ["-matte"] = ["-alpha", "Set"], ["+matte"] = ["-alpha", "Off"],
+        ["-gaussian"] = ["-gaussian-blur"], ["-map"] = ["-remap"], ["+map"] = ["+remap"], ["-matte"] = ["-alpha", "Set"], ["+matte"] = ["-alpha", "Deactivate"],
         ["-average"] = ["-evaluate-sequence", "Mean"],
     };
 
@@ -562,6 +563,14 @@ public sealed partial class CommandLine
     }
 
     /// <summary>-set and +set (a null value).</summary>
+    /// <summary>Options that SyncImageSettings() applies to the images whichever way they were set.</summary>
+    private static readonly HashSet<string> Synchronized = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "background", "black-point-compensation", "blue-primary", "bordercolor", "compose", "compress", "depth", "endian", "filter", "fuzz",
+        "gravity", "green-primary", "intent", "intensity", "interlace", "interpolate", "loop", "mattecolor", "orient", "page", "quality",
+        "red-primary", "scene", "size", "tile-offset", "transparent-color", "type", "units", "virtual-pixel", "white-point",
+    };
+
     private void SetProperty(string key, string? value)
     {
         List<Image> images = _context.Images;
@@ -577,7 +586,16 @@ public sealed partial class CommandLine
         {
             foreach (Image image in images) image.Attributes.Artifacts.Remove(name);
             if (value is null) settings.Options.Remove(name);
-            else settings.Options[name] = PropertyText.Interpret(value, images.FirstOrDefault(), settings, images);
+            else
+            {
+                string text = PropertyText.Interpret(value, images.FirstOrDefault(), settings, images);
+                settings.Options[name] = text;
+                if (Synchronized.Contains(name))
+                {
+                    try { SettingParser.Apply(settings, "-" + name, (string[])[text]); }
+                    catch (MagickException) { settings.Options[name] = text; }
+                }
+            }
             return;
         }
         if (images.Count == 0) settings.Session.Warn(Error($"no image to apply a property '-set' '{key}'").Message);

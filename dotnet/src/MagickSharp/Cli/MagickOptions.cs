@@ -119,12 +119,14 @@ internal static class MagickOptions
     /// </summary>
     public static string? Check(string option, string shown, string[] arguments)
     {
+        if (option.Equals("+view", StringComparison.OrdinalIgnoreCase)) return $"unrecognized option `{option}'";
         if (arguments.Length == 0) return null;
         string first = arguments[0], last = arguments[^1];
         switch (option.ToLowerInvariant())
         {
             case "-view" or "-stretch": return $"unrecognized option `{option}'";
             case "-cache": return first.Equals("unlimited", StringComparison.OrdinalIgnoreCase) || StartsWithNumber(first) ? null : Invalid(first);
+            case "-affine": return null;
             case "-log": return first.Contains('%') ? null : Invalid(first);
             case "-poly": return IsNumberList(first) ? null : $"invalid list of numbers '{shown}' '{first}'";
             case "-delete": return first.StartsWith("registry:", StringComparison.OrdinalIgnoreCase) || PathParts.IsSceneList(first) ? null : $"invalid argument for option `{option}'";

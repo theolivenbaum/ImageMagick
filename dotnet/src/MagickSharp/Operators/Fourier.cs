@@ -97,7 +97,7 @@ internal static class Fourier
 
     public static Image Inverse(Image first, Image second, bool polar)
     {
-        if (first.Width != second.Width || first.Height != second.Height) throw new MagickException("-ift: image size differs");
+        if (first.Width != second.Width || first.Height != second.Height) throw new MagickException($"image size differs `{first.Attributes.FileName}'");
         int width = first.Width, height = first.Height, channels = first.Channels;
         Image result = first.CloneEmpty(width, height);
         bool scale = first.Attributes.Artifacts.TryGetValue(Normalize, out string? value) && value.Equals("inverse", StringComparison.OrdinalIgnoreCase);

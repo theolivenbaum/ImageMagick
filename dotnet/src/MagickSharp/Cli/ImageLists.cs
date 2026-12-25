@@ -95,7 +95,7 @@ internal static class ImageLists
 
         static int Compare((Image Image, int Index) a, (Image Image, int Index) b, int sign)
         {
-            int names = string.CompareOrdinal(a.Image.Attributes.SourceName.ToLowerInvariant(), b.Image.Attributes.SourceName.ToLowerInvariant());
+            int names = string.CompareOrdinal(a.Image.Attributes.FileName.ToLowerInvariant(), b.Image.Attributes.FileName.ToLowerInvariant());
             return names != 0 ? sign * names : a.Index.CompareTo(b.Index);
         }
     }

@@ -384,7 +384,7 @@ public static class ImageFile
         for (int i = 0; i < images.Count; i++)
         {
             string name = path;
-            if (!stored && (!adjoin || path.Contains('%')))
+            if (!stored && path is not ("" or "-") && (!adjoin || path.Contains('%')))
             {
                 name = PropertyText.FileName(path, scenes[i], images[i], settings);
                 if (name == path && images.Count > 1)

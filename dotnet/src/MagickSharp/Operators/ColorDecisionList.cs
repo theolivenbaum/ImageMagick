@@ -25,10 +25,12 @@ internal static class ColorDecisionList
             float[] map = maps[c] = new float[Levels + 1];
             for (int i = 0; i < map.Length; i++) map[i] = Clip(Levels * Math.Pow(slope[c] * i / Levels + offset[c], power[c]));
         });
-        Apply(image, maps[0], maps[1], maps[2], saturation[0]);
+        bool palette = image.Attributes is { StorageClass: StorageClass.Pseudo, Colormap: not null } && !image.IsGray;
+        Apply(image, maps[0], maps[1], maps[2], saturation[0], palette ? 1.0 : 0.0);
         if (image.Attributes is { StorageClass: StorageClass.Pseudo, Colormap: { } colormap })
         {
-            // Another formula than for the pixels.
+            // Another formula than for the pixels. The original then has other colours in the pixels than in the colormap, which
+            // is the one that files are written from; here the pixels follow it.
             PixelColor[] changed = new PixelColor[colormap.Length];
             for (int i = 0; i < changed.Length; i++)
             {
@@ -52,7 +54,7 @@ internal static class ColorDecisionList
         for (int i = 0; i < Math.Min(parts.Length, values.Length); i++) values[i] = OptionParser.Number(parts[i]);
     }
 
-    private static void Apply(Image image, float[] red, float[] green, float[] blue, double saturation)
+    private static void Apply(Image image, float[] red, float[] green, float[] blue, double saturation, double less)
     {
         int ch = image.Channels;
         bool gray = image.IsGray;
@@ -78,10 +80,10 @@ internal static class ColorDecisionList
                 }
                 for (; d.Length >= 3; d = d[Math.Min(ch, d.Length)..])
                 {
-                    double luma = Luma(d[0], d[1], d[2]);
-                    d[0] = (float)(luma + saturation * (r[Level(d[0])] - luma));
-                    d[1] = (float)(luma + saturation * (g[Level(d[1])] - luma));
-                    d[2] = (float)(luma + saturation * (b[Level(d[2])] - luma));
+                    double luma = Luma(d[0], d[1], d[2]), drop = luma * less, keep = luma - drop;
+                    d[0] = (float)(luma + saturation * (r[Level(d[0])] - keep) - drop);
+                    d[1] = (float)(luma + saturation * (g[Level(d[1])] - keep) - drop);
+                    d[2] = (float)(luma + saturation * (b[Level(d[2])] - keep) - drop);
                 }
             }
         });

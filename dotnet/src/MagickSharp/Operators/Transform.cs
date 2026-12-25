@@ -28,7 +28,7 @@ internal static partial class BuiltinOperators
         table.Each("-chop", 1, static (image, args) =>
         {
             ImageGeometry.ParseGravity(image, args[0], out Rect r);
-            Transform.Chop(image, r);
+            if (!Transform.Chop(image, r)) Session.Notify($"geometry does not contain image `{image.Attributes.FileName}'");
         });
         table.Each("-shave", 1, static (image, args) =>
         {

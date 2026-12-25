@@ -74,10 +74,9 @@ public static class Shear
         ComposeOperator compose = ComposeOperators.Parse(image.Attributes.Compose);
         // Opaque images only need the alpha channel that the original adds where alpha can make a difference.
         if (raw.HasAlpha || compose is not (ComposeOperator.Over or ComposeOperator.SrcOver or ComposeOperator.Copy)) image.AddAlpha();
-        PixelColor border = image.Attributes.BorderColor;
+        // It also stays the border colour, as it does in the original.
         image.Attributes.BorderColor = raw;
         Decorator.Border(image, (int)x, (int)y, compose);
-        image.Attributes.BorderColor = border;
         ShearRows(image, sx, width, height, (int)x, (image.Height - height) / 2, raw);
         ShearColumns(image, sy, (int)sheared, height, (image.Width - (int)sheared) / 2, (int)y, raw);
         CropToFit(image, sx, sy, width, height);

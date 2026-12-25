@@ -39,7 +39,7 @@ internal sealed class FxParser
     {
         ReadOnlySpan<char> rest = _text.AsSpan(Math.Min(_position, _text.Length));
         string at = rest.Length > 20 ? $"{rest[..20]}..." : rest.ToString();
-        return new($"fx: {message} at '{at}'");
+        return new($"{message} at '{at}'");
     }
 
     private char Current => _position < _text.Length ? _text[_position] : '\0';
@@ -241,17 +241,17 @@ internal sealed class FxParser
             if (_text[p] == '[') level++;
             else if (_text[p] == ']' && level-- == 0) break;
         }
-        if (p >= _text.Length) throw Error("expected ']' after '%['");
+        if (p >= _text.Length) throw Error("After '%[' expected ']'");
         string name = _text[_position..(p + 1)];
-        if (name.Length > MaxToken) throw Error("too much text between '%[' and ']'");
+        if (name.Length > MaxToken) throw Error("Too much text between '%[' and ']'");
         string? text = _properties?.Invoke(_image, name);
-        if (string.IsNullOrEmpty(text)) throw Error($"unknown property '{name}'");
+        if (string.IsNullOrEmpty(text)) throw Error($"Unknown property '{name}'");
         int used = 0;
         if (date)
         {
-            if (!TryDate(text, out value)) throw Error($"epoch() expected a date, found '{text}'");
+            if (!TryDate(text, out value)) throw Error($"Function 'epoch' expected date property, found  '{text}'");
         }
-        else if (!TryNumber(text, ref used, out value)) throw Error($"property '{name}' text '{text}' is not a number");
+        else if (!TryNumber(text, ref used, out value)) throw Error($"Property '{name}' text '{text}' is not a number");
         _position = p + 1;
         return true;
     }
@@ -345,7 +345,7 @@ internal sealed class FxParser
             && !space.StartsWith("device-", StringComparison.OrdinalIgnoreCase)) return false;
         int p = _position + _token.Length;
         while (p < _text.Length && char.IsWhiteSpace(_text[p])) p++;
-        if (p >= _text.Length || _text[p] != '(') throw Error("colorspace, but not a color with '(...)'");
+        if (p >= _text.Length || _text[p] != '(') throw Error("colorspace but not a valid color with '(...)'");
         int close = _text.IndexOf(')', p);
         if (close < 0) throw Error("constant color without ')'");
         if (close + 1 - _position > MaxToken) throw Error("constant color too long");
@@ -400,7 +400,7 @@ internal sealed class FxParser
         if (f == FxOp.Do) AddAddressing(FxOp.Goto, Unset);
         if (f == FxOp.Epoch)
         {
-            if (!TryProperty(date: true, out double seconds)) throw Error("epoch() expected a date property");
+            if (!TryProperty(date: true, out double seconds)) throw Error("Function 'epoch' expected date property");
             Add(seconds);
             Expect(')');
             PopOpen(open);
@@ -565,7 +565,7 @@ internal sealed class FxParser
                 char limit = '\0';
                 _operators.Push(op);
                 _position++;
-                if (!Expression(")", ref limit, ref clearStack)) throw Error("empty expression in parentheses");
+                if (!Expression(")", ref limit, ref clearStack)) throw Error("Empty expression in parentheses");
                 if (limit != ')') throw Error("'(' but no ')'");
                 if (!PopOpen(FxOp.OpenParen)) throw Error("unbalanced parentheses");
                 return true;
@@ -580,8 +580,8 @@ internal sealed class FxParser
                 _depth++;
                 bool ok = Operand(out isSymbol, out isNew, out symbol, ref clearStack);
                 _depth--;
-                if (!ok) throw Error("bad operand after a unary operator");
-                if (isNew) throw Error("unknown name after a unary operator");
+                if (!ok) throw Error("After unary, bad operand");
+                if (isNew) throw Error("After unary, NewUserSymbol");
                 if (isSymbol) AddAddressing(FxOp.CopyFrom, symbol);
                 (isSymbol, symbol) = (false, Unset);
                 return true;
@@ -597,7 +597,7 @@ internal sealed class FxParser
                 _elements.Add(new(FxOp.Null) { Value = number, Rounding = Rounding(_text.AsSpan(start, _position - start), number) });
                 return true;
             }
-            throw Error("expected an operand");
+            throw Error("Expected operand");
         }
         foreach ((string name, double value) in FxTables.Constants)
         {
@@ -609,8 +609,8 @@ internal sealed class FxParser
         for (FxOp f = FxOp.Abs; f < FxOp.FunctionEnd; f++)
         {
             if (!Same(FxTables.Functions[f - FxOp.Abs].Name, _token)) continue;
-            if (f == FxOp.V && _imageCount < 2) throw Error("symbol 'v' but fewer than two images");
-            if (f is FxOp.U0 or FxOp.UP or FxOp.SP or FxOp.VP) throw Error($"function '{_token}' is not permitted");
+            if (f == FxOp.V && _imageCount < 2) throw Error("Symbol 'v' but fewer than two images");
+            if (f is FxOp.U0 or FxOp.UP or FxOp.SP or FxOp.VP) throw Error($"Function '{_token}' not permitted");
             if (f is FxOp.Do or FxOp.For or FxOp.If or FxOp.While) clearStack = true;
             Function(f);
             return true;
@@ -622,7 +622,7 @@ internal sealed class FxParser
             if (FxTables.IsPerChannel(attribute) && ReadQualifierDot())
             {
                 int channel = ReadChannelQualifier(attribute);
-                if (channel == FxChannel.None) throw Error("bad channel qualifier");
+                if (channel == FxChannel.None) throw Error("Bad channel qualifier");
                 _elements[^1] = _elements[^1] with { Channel = channel };
             }
             return true;
@@ -642,12 +642,12 @@ internal sealed class FxParser
         if (_image.Attributes.Artifacts.TryGetValue(_token, out string? artifact))
         {
             int used = 0;
-            if (!TryNumber(artifact, ref used, out double value)) throw Error($"artifact '{_token}' has value '{artifact}', not a number,");
+            if (!TryNumber(artifact, ref used, out double value)) throw Error($"Artifact '{_token}' has value '{artifact}', not a number,");
             Add(value);
             _position += _token.Length;
             return true;
         }
-        if (_token.Length < 2 || !_token.All(char.IsAsciiLetter)) throw Error("expected an operand");
+        if (_token.Length < 2 || !_token.All(char.IsAsciiLetter)) throw Error("Expected operand");
         isSymbol = true;
         symbol = _symbols.FindIndex(x => Same(x, _token));
         if (symbol < 0)
@@ -665,7 +665,7 @@ internal sealed class FxParser
         SkipSpaces();
         FxOp op = 0;
         while (op < FxOp.Null && !StartsWith(FxTables.Operators[(int)op].Text)) op++;
-        if (op is FxOp.Null or (>= FxOp.OpenParen and <= FxOp.CloseBrace)) throw Error("expected an operator");
+        if (op is FxOp.Null or (>= FxOp.OpenParen and <= FxOp.CloseBrace)) throw Error("Expected operator");
         while (_operators.Count > 0)
         {
             FxOp top = _operators.Peek();
@@ -684,14 +684,14 @@ internal sealed class FxParser
         if (_operators.Count == 0) return;
         if (_operators.Peek() == FxOp.Query)
         {
-            if (query != Unset) throw Error("already have '?' in this expression");
+            if (query != Unset) throw Error("Already have '?' in sub-expression");
             _operators.Pop();
             query = _elements.Count;
             AddAddressing(FxOp.IfZeroGoto, Unset);
         }
         else if (_operators.Peek() == FxOp.Colon)
         {
-            if (query == Unset) throw Error("need '?' before ':'");
+            if (query == Unset) throw Error("Need '?' in sub-expression");
             _operators.Pop();
             colon = _elements.Count;
             SetPush(colon - 1, true);
@@ -725,8 +725,8 @@ internal sealed class FxParser
             op = ReadOperator();
             bool assign = op == FxOp.Assign, update = FxTables.IsInPlace(op), step = op is FxOp.PlusPlus or FxOp.SubSub;
             SkipSpaces();
-            if (isNew && !assign) throw Error("expected assignment after a new name");
-            if (!isSymbol && (assign || update)) throw Error("assignment to something that is not a name");
+            if (isNew && !assign) throw Error($"Expected assignment after new UserSymbol '{_token}'");
+            if (!isSymbol && (assign || update)) throw Error($"Attempted {(assign ? "assignment" : "update")} to non-UserSymbol '{_token}'");
             if (isSymbol && (assign || update) && !step)
             {
                 if (!Expression(limits, ref limit, ref clearStack)) return false;
@@ -748,12 +748,12 @@ internal sealed class FxParser
             if (InSet(limits, Current))
             {
                 if (step) break;
-                throw Error("expected an operand after the operator");
+                throw Error("Expected operand after operator");
             }
-            if (step) throw Error("'++' and '--' must be the final operators");
-            if (!Operand(out isSymbol, out isNew, out int next, ref clearStack)) throw Error("expected an operand");
+            if (step) throw Error("'++' and '--' must be the final operators in an expression");
+            if (!Operand(out isSymbol, out isNew, out int next, ref clearStack)) throw Error("Expected operand");
             SkipSpaces();
-            if (isNew) throw Error($"unknown name '{_token}'");
+            if (isNew) throw Error($"NewUserSymbol '{_token}' after non-assignment operator");
             if (isSymbol)
             {
                 AddAddressing(FxOp.CopyFrom, next);
@@ -764,7 +764,7 @@ internal sealed class FxParser
         bool wasAssign = op == FxOp.Assign, wasUpdate = FxTables.IsInPlace(op);
         if (isSymbol && !wasAssign && !wasUpdate && symbol != Unset)
         {
-            if (isNew) throw Error($"unknown name '{_token}'");
+            if (isNew) throw Error($"NewUserSymbol '{_token}' needs assignment operator");
             AddAddressing(FxOp.CopyFrom, symbol);
         }
         if (!AtEnd && limit == '\0' && InSet(limits, Current))
@@ -780,7 +780,7 @@ internal sealed class FxParser
             _operators.Pop();
             if (top == FxOp.Assign || FxTables.IsInPlace(top))
             {
-                if (symbol < 0) throw Error("assignment to an unknown name");
+                if (symbol < 0) throw Error("Assignment to unknown user symbol");
                 AddAddressing(top == FxOp.Assign ? FxOp.CopyTo : top, symbol);
                 break;
             }

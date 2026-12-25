@@ -8,8 +8,11 @@ internal static partial class BuiltinOperators
     {
         table.List("-fx", 1, static (context, a) =>
             context.ReplaceImages([new FxExpression(context.Images, 0, a[0], a.Settings).Apply()]));
-        // One image at a time.
-        table.Each("+fx", 1, static (image, a) => image.ReplacePixels(new FxExpression([image], 0, a[0], a.Settings).Apply()));
+        // Every image, each replaced before the next one is worked out.
+        table.List("+fx", 1, static (context, a) =>
+        {
+            for (int i = 0; i < context.Images.Count; i++) context.Images[i].ReplacePixels(new FxExpression(context.Images, i, a[0], a.Settings).Apply());
+        });
         table.List("-channel-fx", 1, static (context, a) => context.ReplaceImages(ChannelFx.Apply(context.Images, a[0])));
     }
 }
@@ -132,7 +135,7 @@ internal static class ChannelFx
             case "a" or "alpha" or "o": return FxAlpha;
         }
         return int.TryParse(name, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n <= FxAlpha ? n
-            : throw new MagickException($"-channel-fx: unrecognized or unsupported channel '{name}'");
+            : throw new MagickException($"unrecognized channel type `{name}'");
     }
 
     private static bool Exists(Image image, int channel) => channel switch

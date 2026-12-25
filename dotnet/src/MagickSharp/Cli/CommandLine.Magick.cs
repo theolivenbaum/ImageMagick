@@ -133,6 +133,11 @@ public sealed partial class CommandLine
         catch (MagickException e) when (TakesColors.Contains(name) && e.Message.StartsWith("unrecognized color", StringComparison.Ordinal)) { session.Warn(e.Message); }
         catch (MagickException) when (TakesKernel.Contains(option)) { Fail(Error($"invalid argument for option '{Inner.GetValueOrDefault(option, option)}' '{given[0]}'").Message); }
         catch (MagickException e) when (replaced && repeat > 1) { Fail(e.Message); }
+        catch (MagickException e) when (name.Equals("decipher", StringComparison.OrdinalIgnoreCase) && e.Message.StartsWith("unable to read blob", StringComparison.Ordinal))
+        {
+            Repeat(e.Message, Error($"invalid argument for option '{option}' '{given[0]}'").Message, repeat);
+            throw Stop();
+        }
         catch (FileNotFoundException) when (name.Equals("profile", StringComparison.OrdinalIgnoreCase))
         {
             Repeat($"no decode delegate for this image format `{given[0]}'", $"unable to read blob '{given[0]}': No such file or directory", repeat);

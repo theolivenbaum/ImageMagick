@@ -127,9 +127,17 @@ public static partial class Validator
         string ours = Directory.CreateDirectory(Path.Combine(directory, "a")).FullName, theirs = Directory.CreateDirectory(Path.Combine(directory, "b")).FullName;
         string[] Arguments(string output) => Array.ConvertAll(c.Arguments, a => Script(a, output).Replace("{in}", input).Replace("{out}", output));
 
-        // "{script:XML}" is a file with that text, "{edit:XML}" one that reads the input, does that and writes it.
+        // "{script:XML}" is a file with that text, "{edit:XML}" one that reads the input, does that and writes it. "{text:TEXT}" is
+        // the bare name of a file with TEXT.
         string Script(string argument, string output)
         {
+            if (argument.StartsWith("{text:", StringComparison.Ordinal) && argument.EndsWith('}'))
+            {
+                string content = argument[6..^1].Replace("\\n", "\n").Replace("{in}", input).Replace("{out}", output);
+                string name = Path.Combine(Directory.CreateDirectory(output + "-script").FullName, $"text{(uint)string.GetHashCode(content):x}");
+                File.WriteAllText(name, content);
+                return name;
+            }
             bool edit = argument.StartsWith("{edit:", StringComparison.Ordinal);
             if (!argument.EndsWith('}') || !edit && !argument.StartsWith("{script:", StringComparison.Ordinal)) return argument;
             string text = argument[(edit ? 6 : 8)..^1];

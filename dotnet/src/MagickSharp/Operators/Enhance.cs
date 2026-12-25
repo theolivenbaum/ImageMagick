@@ -98,14 +98,18 @@ internal static partial class BuiltinOperators
             else if (depth == 0 && text[i] is ',' or ' ' or '-') comma = i;
         }
         PixelColor black, white;
-        if (comma < 0) black = white = Color(text);
+        if (comma < 0 && text.Length > 0 && !IsColor(text)) (black, white) = (PixelColor.FromBytes(0, 0, 0), PixelColor.FromBytes(255, 255, 255));
+        else if (comma < 0) black = white = Color(text);
         else
         {
             string first = text[..comma].Trim(), second = text[(comma + 1)..].Trim();
-            black = first.Length > 0 ? Color(first) : PixelColor.FromBytes(0, 0, 0);
-            white = second.Length > 0 ? Color(second) : PixelColor.FromBytes(255, 255, 255);
+            black = IsColor(first) ? Color(first) : PixelColor.FromBytes(0, 0, 0);
+            white = IsColor(second) ? Color(second) : PixelColor.FromBytes(255, 255, 255);
         }
         Enhancement.LevelColors(image, black, white, args.IsPlus);
+
+        // Everything else stands for the default.
+        static bool IsColor(string text) => text.Length > 0 && (char.IsAsciiLetter(text[0]) || text[0] == '#');
 
         // QueryColor() tags gray names and gray() as gray, which decides whether a gray image stays gray.
         static PixelColor Color(string text)

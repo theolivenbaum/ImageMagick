@@ -5,7 +5,7 @@ internal sealed record ThresholdMap(string Description, string Name, string? Ali
 {
     public static ThresholdMap Find(string name) => Array.Find(All, m =>
         name.Equals(m.Name, StringComparison.OrdinalIgnoreCase) || name.Equals(m.Alias, StringComparison.OrdinalIgnoreCase))
-        ?? throw new MagickException($"-ordered-dither: unknown threshold map '{name}'");
+        ?? throw new MagickException($"invalid argument for option ordered-dither : '{name}'");
 
     /// <summary>The maps of ImageMagick's config/thresholds.xml.</summary>
     internal static readonly ThresholdMap[] All =

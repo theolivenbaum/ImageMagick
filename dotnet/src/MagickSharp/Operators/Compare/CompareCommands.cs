@@ -12,7 +12,11 @@ internal static partial class BuiltinOperators
             if (images.Count < 2) throw new MagickException("no such image '-subimage'");
             Metric metric = args.Settings.Option("metric") is { } name ? OptionParser.Enum<Metric>(name) : Metric.Undefined;
             // The original passes 0 here: the search ends in the first row where a correlation is not negative.
-            if (ImageComparison.Search(images[0], images[1], metric, out Rect offset, out double similarity, threshold: 0.0) is not { } map) return;
+            if (ImageComparison.Search(images[0], images[1], metric, out Rect offset, out double similarity, threshold: 0.0) is not { } map)
+            {
+                Session.Notify($"geometry does not contain image `{images[0].Attributes.FileName}'");
+                return;
+            }
             Dictionary<string, string> properties = map.Attributes.Properties;
             properties["subimage:similarity"] = similarity.ToString("G6", CultureInfo.InvariantCulture).ToLowerInvariant();
             properties["subimage:x"] = $"+{offset.X}";

@@ -172,7 +172,8 @@ internal static class PreviewSheet
                 percentage += 12.5;
                 radius += 0.5;
                 sigma += 0.25;
-                tile.RemoveAlphaChannel();
+                // The original only takes the flag away. The montage finds the channel again unless it resizes the picture.
+                if (tile.Width != size.Width || tile.Height != size.Height) tile.RemoveAlphaChannel();
                 tile.Attributes.Properties["label"] = label;
 
                 string Modulate(string factor)

@@ -147,8 +147,8 @@ public static class Evaluation
             if (i.ChannelsWithMasks > best.ChannelsWithMasks) best = i;
             (width, height) = (Math.Max(width, i.Width), Math.Max(height, i.Height));
         }
-        Image canvas = best.CloneEmpty(width, height, clear: true);
-        canvas.DropMasks();
+        Image canvas = Transform.NewCanvas(best, width, height);
+        canvas.MutablePixels.Clear();
         return canvas;
     }
 
