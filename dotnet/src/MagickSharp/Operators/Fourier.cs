@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Numerics.Tensors;
+using System.Runtime.Intrinsics;
 
 namespace MagickSharp.Operators;
 
@@ -172,6 +173,14 @@ internal static class ComplexOperations
         cr.Attributes.Depth = ci.Attributes.Depth = 32;
         int channels = Math.Min(Math.Min(Count(ar), Count(ai)), Math.Min(Count(br), Count(bi)));
         int columns = Math.Min(ar.Width, ai.Width), rows = Math.Min(ar.Height, ai.Height), n = columns * channels;
+        if (op is ComplexOperator.Add or ComplexOperator.Subtract or ComplexOperator.Multiply or ComplexOperator.Divide
+            && images.Take(4).All(i => i.ChannelsWithMasks == channels && i.Channels == channels && i.Width == columns && i.Height == rows))
+        {
+            cr.ReplacePixels(ar.CloneEmpty(columns, rows));
+            ci.ReplacePixels(ai.CloneEmpty(columns, rows));
+            RowParallel.For(rows, n * 2L, y => Combine(ar.Row(y), ai.Row(y), br.Row(y), bi.Row(y), cr.MutableRow(y), ci.MutableRow(y), op, snr));
+            return [cr, ci];
+        }
         _ = cr.MutablePixels;
         _ = ci.MutablePixels;
         RowParallel.ForRange(rows, n * (op is ComplexOperator.MagnitudePhase or ComplexOperator.RealImaginary ? 16L : 6L), (from, to) =>
@@ -246,6 +255,77 @@ internal static class ComplexOperations
 
         // Channels correspond by position: the images may have different ones there.
         static int Count(Image image) => image.ChannelsWithMasks;
+    }
+
+    /// <summary>The arithmetic operators for rows of the same layout.</summary>
+    private static void Combine(ReadOnlySpan<float> ar, ReadOnlySpan<float> ai, ReadOnlySpan<float> br, ReadOnlySpan<float> bi,
+        Span<float> cr, Span<float> ci, ComplexOperator op, double snr)
+    {
+        const int size = 16;
+        Span<float> rest = stackalloc float[6 * size];
+        while (cr.Length > 0)
+        {
+            if (cr.Length < size)
+            {
+                rest.Clear();
+                ar.CopyTo(rest);
+                ai.CopyTo(rest[size..]);
+                br.CopyTo(rest[(2 * size)..]);
+                bi.CopyTo(rest[(3 * size)..]);
+                Step(rest, rest[size..], rest[(2 * size)..], rest[(3 * size)..], rest[(4 * size)..], rest[(5 * size)..], op, snr);
+                rest.Slice(4 * size, cr.Length).CopyTo(cr);
+                rest.Slice(5 * size, ci.Length).CopyTo(ci);
+                return;
+            }
+            Step(ar, ai, br, bi, cr, ci, op, snr);
+            ar = ar[size..];
+            ai = ai[size..];
+            br = br[size..];
+            bi = bi[size..];
+            cr = cr[size..];
+            ci = ci[size..];
+        }
+
+        static void Step(ReadOnlySpan<float> ar, ReadOnlySpan<float> ai, ReadOnlySpan<float> br, ReadOnlySpan<float> bi,
+            Span<float> cr, Span<float> ci, ComplexOperator op, double snr)
+        {
+            (Vector512<double> a0, Vector512<double> a1) = Load(ar);
+            (Vector512<double> b0, Vector512<double> b1) = Load(ai);
+            (Vector512<double> c0, Vector512<double> c1) = Load(br);
+            (Vector512<double> d0, Vector512<double> d1) = Load(bi);
+            (Vector512<double> r0, Vector512<double> i0) = Compute(a0, b0, c0, d0, op, snr);
+            (Vector512<double> r1, Vector512<double> i1) = Compute(a1, b1, c1, d1, op, snr);
+            Store(r0, r1, cr);
+            Store(i0, i1, ci);
+        }
+
+        static (Vector512<double>, Vector512<double>) Load(ReadOnlySpan<float> s)
+        {
+            (Vector512<double> low, Vector512<double> high) = Vector512.Widen(Vector512.Create(s));
+            return (low * Quantum.Scale, high * Quantum.Scale);
+        }
+
+        static void Store(Vector512<double> low, Vector512<double> high, Span<float> d)
+        {
+            Vector512<float> v = Vector512.Narrow(low * Quantum.Range, high * Quantum.Range);
+            (v & Vector512.Equals(v, v)).CopyTo(d);
+        }
+
+        static (Vector512<double>, Vector512<double>) Compute(Vector512<double> a, Vector512<double> b, Vector512<double> c, Vector512<double> d,
+            ComplexOperator op, double snr)
+        {
+            switch (op)
+            {
+                case ComplexOperator.Add: return (a + c, b + d);
+                case ComplexOperator.Subtract: return (a - c, b - d);
+                case ComplexOperator.Multiply: return (a * c - b * d, b * c + a * d);
+            }
+            // The sum of squares may be negative through the noise ratio: MagickSafeReciprocal() keeps the sign.
+            Vector512<double> g = c * c + d * d + Vector512.Create(snr), tiny = Vector512.Create(Quantum.Epsilon);
+            Vector512<double> least = Vector512.ConditionalSelect(Vector512.LessThan(g, Vector512<double>.Zero), -tiny, tiny);
+            g = Vector512<double>.One / Vector512.ConditionalSelect(Vector512.LessThan(Vector512.Abs(g), tiny), least, g);
+            return (g * (a * c + b * d), g * (b * c - a * d));
+        }
     }
 
     private static int FirstMeta(Image image) => image.ChannelsWithMasks - image.MetaChannels;

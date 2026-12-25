@@ -484,9 +484,16 @@ public static partial class Visual
         long cost = image.Stride * (type is NoiseType.Gaussian or NoiseType.Multiplicative or NoiseType.Laplacian ? 16L : 2L);
         int[] meta = UpdatedMeta(image);
         long draws = type == NoiseType.Poisson ? -1 : (long)(update.Count(static u => u) + meta.Length) * image.Width * perSample;
+        bool plain = type is NoiseType.Uniform or NoiseType.Undefined && meta.Length == 0 && !update.AsSpan().Contains(false);
         FilterRandom.Rows(settings, image.Height, cost, draws, (random, from, to) =>
         {
-            for (int y = from; y < to; y++) Row(random, y);
+            double[]? values = plain ? ArrayPool<double>.Shared.Rent(image.Stride) : null;
+            for (int y = from; y < to; y++)
+            {
+                if (values is null) Row(random, y);
+                else AddUniform(random, image.MutableRow(y), values.AsSpan(0, image.Stride), attenuate, clamp);
+            }
+            if (values is not null) ArrayPool<double>.Shared.Return(values);
         });
 
         void Row(FilterRandom source, int y)
@@ -511,6 +518,29 @@ public static partial class Visual
         }
     }
 
+    /// <summary>The default noise for whole rows.</summary>
+    private static void AddUniform(FilterRandom random, Span<float> row, Span<double> values, double attenuate, bool clamp)
+    {
+        random.Next(values);
+        double scale = Quantum.Range * (attenuate * 0.015625);
+        int i = 0;
+        for (; i + 16 <= row.Length; i += 16)
+        {
+            (Vector512<double> p0, Vector512<double> p1) = Vector512.Widen(Vector512.Create(row.Slice(i, 16)));
+            p0 += Vector512.Create(scale) * (Vector512.Create(values.Slice(i, 8)) - Vector512.Create(0.5));
+            p1 += Vector512.Create(scale) * (Vector512.Create(values.Slice(i + 8, 8)) - Vector512.Create(0.5));
+            Vector512<float> v = Vector512.Narrow(p0, p1);
+            v &= Vector512.Equals(v, v);
+            if (clamp) v = Vector512.Min(Vector512.Max(v, Vector512<float>.Zero), Vector512.Create((float)Quantum.Range));
+            v.CopyTo(row[i..]);
+        }
+        for (; i < row.Length; i++)
+        {
+            double v = row[i] + scale * (values[i] - 0.5);
+            row[i] = clamp ? Quantum.ClampPixel(v) : Quantum.FromDouble(v);
+        }
+    }
+
     private static int[] UpdatedMeta(Image image) => image.MetaChannels == 0 ? [] : [.. Enumerable.Range(0, image.MetaChannels).Where(image.UpdatesMeta)];
 
     /// <summary>
@@ -522,9 +552,18 @@ public static partial class Visual
         bool[] update = new bool[image.Channels];
         image.GetUpdateFlags(update);
         int[] meta = UpdatedMeta(image);
-        if (settings.Option("seed") is null)
-            RowParallel.ForRange(image.Height, image.Stride * 2L, (from, to) => Rows(FilterRandom.FromSettings(settings), from, to));
-        else Rows(FilterRandom.FromSettings(settings), 0, image.Height);
+        FilterRandom.Rows(settings, image.Height, image.Stride * 2L, Draws, Rows);
+
+        // Samples outside the limits take no value.
+        long Draws(int y)
+        {
+            ReadOnlySpan<float> row = image.Row(y);
+            long n = 0;
+            for (int c = 0; c < update.Length; c++)
+                if (update[c]) for (int i = c; i < row.Length; i += update.Length) n += row[i] < low || row[i] > high ? 0 : 1;
+            foreach (int m in meta) foreach (float v in image.MetaRow(m, y)) n += v < low || v > high ? 0 : 1;
+            return n;
+        }
 
         void Rows(FilterRandom random, int from, int to)
         {
