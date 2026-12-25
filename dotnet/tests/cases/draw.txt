@@ -41,6 +41,8 @@ op | canvas-transparent | flat:123x77:rgba | -fill none -draw 'alpha 0,0 reset' 
 op | many-shapes | photo:640x480:rgb | -fill red -draw 'circle 100,100 100,50 rectangle 200,50 300,150 fill blue circle 100,300 100,220 polygon 300,300 400,420 220,400 fill #0f08 circle 420,240 420,100' | tol=0 bench
 op | polygon-big | photo:640x480:rgb | -fill orange -draw 'polygon 320,5 500,470 10,175 630,175 140,470' | tol=0 bench
 
+op | plus-fill | photo:123x77:rgb | -fill red +fill -stroke blue -draw 'circle 60,38 60,10' | tol=0
+
 # --- strokes ---
 op | stroke-thin | photo:123x77:rgb | -fill none -stroke red -draw 'circle 60,38 60,10' | tol=0
 op | stroke-half | photo:123x77:rgb | -fill none -stroke red -strokewidth 0.5 -draw 'line 5,5 110,50' | tol=0

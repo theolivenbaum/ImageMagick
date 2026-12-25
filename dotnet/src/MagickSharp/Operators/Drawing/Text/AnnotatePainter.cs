@@ -1,0 +1,336 @@
+using System.Globalization;
+using System.Runtime.Intrinsics;
+using System.Text;
+using HarfBuzz.Raster.Hinting;
+
+namespace MagickSharp.Operators.Drawing;
+
+/// <summary>TypeMetric: the extent of a line of text, in pixels.</summary>
+internal struct TextMetrics
+{
+    public double Ascent, Descent, Width, Height, MaxAdvance, UnderlinePosition, UnderlineThickness;
+    public Bounds Bounds;
+    public PointD Origin;
+}
+
+/// <summary>Lays out and paints text: AnnotateImage(), GetTypeMetrics() and RenderFreetype() of annotate.c.</summary>
+internal static class AnnotatePainter
+{
+    private const int MaxGlyphs = 32768;
+
+    [ThreadStatic] private static GlyphRasterizer? s_rasterizer;
+
+    public static void Annotate(Image image, DrawInfo info, double x, double y) => Annotate(image, null, info, x, y);
+
+    public static void Annotate(DrawSurface surface, DrawInfo info, double x, double y) => Annotate(surface.Image, surface, info, x, y);
+
+    /// <summary>The surface is created when something is painted, because empty text must not add an alpha channel.</summary>
+    private static void Annotate(Image image, DrawSurface? surface, DrawInfo info, double x, double y)
+    {
+        if (string.IsNullOrEmpty(info.Text)) return;
+        CheckLength(info.Text);
+        // The offset passes through a geometry string with six decimals.
+        x = SixDecimals(x) - image.Attributes.Page.X;
+        y = SixDecimals(y) - image.Attributes.Page.Y;
+        string[] lines = SplitLines(info.Text);
+        if (image.IsGray && surface is null)
+        {
+            // Text always turns gray into sRGB, even when no glyph is drawn.
+            DrawSurface.GrayToColor(image);
+        }
+        else surface?.EnsureColor();
+        for (int i = 0; i < lines.Length; i++)
+        {
+            if (lines[i].Length == 0) continue;
+            DrawInfo line = info.Clone();
+            line.Text = lines[i];
+            TextMetrics m = Measure(line);
+            double height = Math.Floor(m.Ascent - m.Descent + 0.5);
+            if (height <= 0) height = Math.Floor(info.PointSize);
+            height = Math.Max(Math.Floor(height + info.InterlineSpacing + 0.5), 0);
+            PointD offset = Offset(image, info, m, x, y, i, lines.Length, height);
+
+            if (info.Undercolor.Alpha != 0)
+            {
+                DrawInfo box = new() { Fill = info.Undercolor, Affine = info.Affine, Budget = info.Budget };
+                box.Affine.Tx = offset.X - info.Affine.Ry * m.Ascent;
+                box.Affine.Ty = offset.Y - info.Affine.Sy * m.Ascent;
+                Draw(box, $"rectangle 0.0,0.0 {MvgReader.FormatG(m.Origin.X)},{MvgReader.FormatG(height)}");
+            }
+            double shift = info.Affine.Sy * m.UnderlinePosition;
+            if (info.Decorate == TextDecoration.Overline) shift = info.Affine.Sy * (m.Ascent + m.Descent - m.UnderlinePosition);
+            if (info.Decorate is TextDecoration.Overline or TextDecoration.Underline) Decorate(shift);
+            surface ??= new DrawSurface(image);
+            RenderLine(surface, line, offset, out _);
+            if (info.Decorate == TextDecoration.LineThrough)
+                Decorate(info.Affine.Sy * (height + m.UnderlinePosition + m.Descent * 2) / 2.0);
+
+            void Decorate(double up)
+            {
+                DrawInfo rule = info.Clone();
+                rule.Affine.Tx = offset.X;
+                rule.Affine.Ty = offset.Y - up;
+                PixelColor color = info.Stroke.Alpha != 0 ? info.Stroke : info.Fill;
+                rule.Stroke = rule.StrokeAlpha != Quantum.Range ? color with { Alpha = rule.StrokeAlpha } : color;
+                Draw(rule, $"stroke-width {MvgReader.FormatG(m.UnderlineThickness)} line 0,0 {MvgReader.FormatG(m.Width)},0");
+            }
+
+            void Draw(DrawInfo what, string text)
+            {
+                surface ??= new DrawSurface(image);
+                MvgInterpreter.Render(surface, what, text, 0);
+            }
+        }
+    }
+
+    /// <summary>GetTypeMetrics() for one line.</summary>
+    public static TextMetrics Measure(DrawInfo info)
+    {
+        CheckLength(info.Text ?? "");
+        RenderLine(null, info, default, out TextMetrics m);
+        return m;
+    }
+
+    private static double SixDecimals(double v) =>
+        double.Parse(v.ToString("F6", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture);
+
+    private static void CheckLength(string text)
+    {
+        if (text.Length <= MaxGlyphs) return;
+        int count = 0;
+        foreach (Rune _ in text.EnumerateRunes())
+            if (++count > MaxGlyphs) throw new MagickException($"text glyph limit exceeded `{MaxGlyphs}'");
+    }
+
+    private static string[] SplitLines(string text) => text.Replace("\r\n", "\n").Split('\n', '\r');
+
+    /// <summary>Position of line i for the gravity or alignment.</summary>
+    private static PointD Offset(Image image, DrawInfo info, in TextMetrics m, double tx, double ty, int i, int lines, double height)
+    {
+        Affine a = info.Affine;
+        double w = image.Width, h = image.Height, rise = m.Ascent + m.Descent, last = (lines - 1.0) * height;
+        PointD o = new(tx + i * a.Ry * height, ty + i * a.Sy * height);
+        double top = ty + (m.Bounds.Y2 - m.Ascent) + i * a.Sy * height + a.Sy * m.Ascent;
+        double middle = ty + h / 2.0 + i * a.Sy * height;
+        double bottom = -ty + h + i * a.Sy * height;
+        double left = tx + i * a.Ry * height, center = tx + w / 2.0 + i * a.Ry * height, right = -tx + w + i * a.Ry * height;
+        switch (info.Gravity)
+        {
+            case Gravity.NorthWest: o = new(left + a.Ry * rise, top); break;
+            case Gravity.North: o = new(center - a.Sx * m.Width / 2.0 + a.Ry * rise, top - a.Rx * m.Width / 2.0); break;
+            case Gravity.NorthEast: o = new(right - a.Sx * m.Width + a.Ry * rise - 1.0, top - a.Rx * m.Width); break;
+            case Gravity.West: o = new(left + a.Ry * (rise - last) / 2.0, middle + a.Sy * (rise - last) / 2.0); break;
+            case Gravity.Center:
+                o = new(center - a.Sx * m.Width / 2.0 + a.Ry * (rise - last) / 2.0,
+                    middle - a.Rx * m.Width / 2.0 + a.Sy * (rise - last) / 2.0);
+                break;
+            case Gravity.East:
+                o = new(right - a.Sx * m.Width + a.Ry * (rise - last) / 2.0 - 1.0,
+                    middle - a.Rx * m.Width + a.Sy * (rise - last) / 2.0);
+                break;
+            case Gravity.SouthWest: o = new(left - a.Ry * last, bottom - a.Sy * last + m.Descent); break;
+            case Gravity.South:
+                o = new(center - a.Sx * m.Width / 2.0 - a.Ry * last / 2.0, bottom - a.Rx * m.Width / 2.0 - a.Sy * last + m.Descent);
+                break;
+            case Gravity.SouthEast:
+                o = new(right - a.Sx * m.Width - a.Ry * last - 1.0, bottom - a.Rx * m.Width - a.Sy * last + m.Descent);
+                break;
+        }
+        PointD start = new(tx + i * a.Ry * height, ty + i * a.Sy * height);
+        return info.Align switch
+        {
+            TextAlign.Left => start,
+            TextAlign.Center => new(start.X - a.Sx * m.Width / 2.0, start.Y - a.Rx * m.Width / 2.0),
+            TextAlign.Right => new(start.X - a.Sx * m.Width, start.Y - a.Rx * m.Width),
+            _ => o,
+        };
+    }
+
+    /// <summary>FT_Request_Size(): point size and resolution to 26.6 pixels.</summary>
+    private static FontSize OpenSize(DrawInfo info, out FontSource font)
+    {
+        string path = info.Font ?? throw new NotSupportedException("a default font is not supported yet: give a file with -font");
+        if (path.StartsWith('@')) path = path[1..];
+        font = FontSource.Open(path);
+        (double x, double y) = (72.0, 72.0);
+        if (info.Density is not null)
+        {
+            GeometryFlags flags = Geometry.Parse(info.Density, out GeometryInfo g);
+            if ((flags & GeometryFlags.Rho) != 0) x = g.Rho;
+            y = (flags & GeometryFlags.Sigma) != 0 ? g.Sigma : x;
+        }
+        long size = Math.Max((long)Math.Clamp(64.0 * info.PointSize, 0, int.MaxValue), 64);
+        (long rx, long ry) = ((long)Math.Clamp(x, 0, uint.MaxValue), (long)Math.Clamp(y, 0, uint.MaxValue));
+        if (rx == 0) rx = ry;
+        if (ry == 0) ry = rx;
+        return font.Size(Scale(size, rx), Scale(size, ry), hinted: true);
+
+        static int Scale(long size, long resolution)
+        {
+            long v = resolution == 0 ? size : (size * resolution + 36) / 72;
+            return v <= 0x3FFFFFF ? (int)v : throw new MagickException("font size is out of range");
+        }
+    }
+
+    /// <summary>RenderFreetype(): measures a line, and paints it when there is a surface.</summary>
+    private static void RenderLine(DrawSurface? surface, DrawInfo info, PointD offset, out TextMetrics m)
+    {
+        FontSize size = OpenSize(info, out FontSource font);
+        double perUnit = size.XPixelsPerEm * Quantum.SafeReciprocal(font.UnitsPerEm);
+        m = new TextMetrics
+        {
+            Ascent = size.Ascender / 64.0, Descent = size.Descender / 64.0, Height = size.Height / 64.0,
+            MaxAdvance = Math.Max(size.MaxAdvance / 64.0, 0),
+            UnderlinePosition = font.UnderlinePosition * perUnit, UnderlineThickness = font.UnderlineThickness * perUnit,
+        };
+        if (size.Ascender == 0)
+        {
+            m.Ascent = size.YPixelsPerEm;
+            if (size.Descender == 0) m.Descent = size.YPixelsPerEm / -3.5;
+        }
+        m.Bounds = new() { Y1 = m.Descent, X2 = m.Ascent + m.Descent, Y2 = m.Ascent + m.Descent };
+        string text = info.Text ?? "";
+        if (text.Length == 0) return;
+
+        Affine a = info.Affine;
+        (int xx, int yx, int xy, int yy) = (Fixed(a.Sx), Fixed(-a.Rx), Fixed(-a.Ry), Fixed(a.Sy));
+        bool stroked = surface is not null && (info.Stroke.Alpha != 0 || info.StrokePattern is not null);
+        int missing = font.Face.GetGlyphIndex(' ').Value;
+        int kerning = (int)(64.0 * info.Kerning), interword = (int)(64.0 * info.InterwordSpacing);
+        bool words = Math.Abs(info.InterwordSpacing) >= Quantum.Epsilon;
+        long originX = 0;
+        double width = 0;
+        int lastGlyph = 0, code = 0;
+
+        // Simple layout: one glyph per character and the kern table.
+        StringRuneEnumerator runes = text.EnumerateRunes();
+        bool more = runes.MoveNext();
+        int index = more ? font.Face.GetGlyphIndex(runes.Current).Value : 0;
+        while (more)
+        {
+            int character = runes.Current.Value;
+            int layout = index, advance = size.Load(layout).Advance;
+            more = runes.MoveNext();
+            if (more)
+            {
+                index = font.Face.GetGlyphIndex(runes.Current).Value;
+                if (font.HasKerning && index != 0 && layout != 0)
+                    advance += (surface is not null && info.Direction == TextDirection.RightToLeft ? -1 : 1) * size.Kerning(layout, index);
+            }
+            int id = layout != 0 ? layout : missing;
+            if (id != 0 && lastGlyph != 0) originX += kerning;
+            Glyph glyph = size.Load(id);
+            if (!glyph.IsEmpty)
+            {
+                if (glyph.MinX < m.Bounds.X1 && glyph.MinX != 0) m.Bounds.X1 = glyph.MinX;
+                if (glyph.MinY < m.Bounds.Y1 && glyph.MinY != 0) m.Bounds.Y1 = glyph.MinY;
+                if (glyph.MaxX > m.Bounds.X2 && glyph.MaxX != 0) m.Bounds.X2 = glyph.MaxX;
+                if (glyph.MaxY > m.Bounds.Y2 && glyph.MaxY != 0) m.Bounds.Y2 = glyph.MaxY;
+                if (surface is not null)
+                {
+                    Paint(surface, info, glyph, offset, FixedPoint.Multiply(originX, xx), FixedPoint.Multiply(originX, yx), xx, xy, yx, yy);
+                    if (stroked) Stroke(surface, info, glyph, offset, originX / 64.0);
+                }
+            }
+            if (words && IsSpace(character) && !IsSpace(code)) originX += interword;
+            else originX += more ? advance : Math.Max(advance, glyph.MaxX);
+            if (originX > width) width = originX;
+            lastGlyph = id;
+            code = character;
+        }
+        m.Origin.X = originX / 64.0;
+        m.Bounds.X1 /= 64.0;
+        m.Bounds.Y1 /= 64.0;
+        m.Bounds.X2 /= 64.0;
+        m.Bounds.Y2 /= 64.0;
+        m.Width = Math.Ceiling(width / 64.0);
+
+        static int Fixed(double v) => (int)(65536.0 * v + 0.5);
+    }
+
+    private static bool IsSpace(int c) =>
+        c is (>= 0x09 and <= 0x0D) or 0x20 or 0x85 or 0xA0 or 0x1680 or 0x180E or (>= 0x2000 and <= 0x200A) or 0x2028 or 0x2029
+            or 0x202F or 0x205F or 0x3000;
+
+    private static void Paint(DrawSurface surface, DrawInfo info, Glyph glyph, PointD offset, int dx, int dy, int xx, int xy, int yx, int yy)
+    {
+        // Pixel (0, 0) of the glyph's grid lands here; whole columns and rows follow.
+        int column = PrimitivePainter.Round(offset.X), row = PrimitivePainter.Round(offset.Y);
+        Image image = surface.Image;
+        (int X, int Y)[] rented = System.Buffers.ArrayPool<(int, int)>.Shared.Rent(glyph.Points.Length);
+        Span<(int X, int Y)> points = rented.AsSpan(0, glyph.Points.Length);
+        for (int i = 0; i < points.Length; i++)
+        {
+            (int x, int y) = glyph.Points[i];
+            points[i] = (FixedPoint.Multiply(x, xx) + FixedPoint.Multiply(y, xy) + dx, FixedPoint.Multiply(x, yx) + FixedPoint.Multiply(y, yy) + dy);
+        }
+        for (int i = 0; i < points.Length; i++)
+        {
+            (int a, int b) = glyph.Middles[i];
+            if (a >= 0) points[i] = ((points[a].X + points[b].X) >> 1, (points[a].Y + points[b].Y) >> 1);
+        }
+        GlyphRasterizer raster = s_rasterizer ??= new GlyphRasterizer();
+        // Row r of the image shows grid row (row - 1 - r).
+        bool visible = raster.Render(glyph.Verbs, points, glyph.Overlap, -column, row - image.Height, image.Width - column, row);
+        System.Buffers.ArrayPool<(int, int)>.Shared.Return(rented);
+        if (!visible) return;
+
+        bool erase = info.Fill.Alpha == 0 && info.FillPattern is null && info.Stroke.Alpha == 0 && info.StrokePattern is null;
+        if (erase) surface.Opaque = false;
+        int channels = image.Channels;
+        Vector256<double> color = surface.Samples(info.Fill);
+        double alpha = info.Fill.Alpha;
+        float[]? old = surface.Masked ? new float[raster.Width * channels] : null;
+        for (int y = 0; y < raster.Height; y++)
+        {
+            int target = row - 1 - (raster.Bottom + y), first = column + raster.Left;
+            ReadOnlySpan<byte> coverage = raster.Row(y);
+            Span<float> pixels = image.MutableRow(target).Slice(first * channels, coverage.Length * channels);
+            if (old is not null) pixels.CopyTo(old);
+            for (int x = 0, i = 0; x < coverage.Length; x++, i += channels)
+            {
+                int c = coverage[x];
+                if (c == 0 && surface.Opaque) continue;
+                double opacity = c / 255.0;
+                if (!info.TextAntialias) opacity = opacity >= 0.5 ? 1.0 : 0.0;
+                Span<float> q = pixels.Slice(i, channels);
+                if (erase)
+                {
+                    double da = Math.FusedMultiplyAdd(-Quantum.Scale, q[^1], 1.0);
+                    q[^1] = (float)((1.0 - DrawSurface.RoundToUnity(Math.FusedMultiplyAdd(-opacity, da, opacity + da))) * Quantum.Range);
+                }
+                else if (info.FillPattern is { } pattern)
+                {
+                    PixelColor f = PolygonRasterizer.Pattern(pattern, info.FillPatternOffset, info.FillAlpha, first + x, target);
+                    DrawSurface.CompositeOver(q, surface.Samples(f), opacity * f.Alpha);
+                }
+                else DrawSurface.CompositeOver(q, color, opacity * alpha);
+            }
+            if (old is not null) surface.ApplyMasks(old, pixels, first, target);
+        }
+    }
+
+    /// <summary>Draws the glyph's outline as a path, which strokes it, and fills it once more.</summary>
+    private static void Stroke(DrawSurface surface, DrawInfo info, Glyph glyph, PointD offset, double tx)
+    {
+        StringBuilder path = new("path '");
+        int p = 0;
+        foreach (OutlineVerb v in glyph.Verbs)
+        {
+            path.Append(v switch { OutlineVerb.MoveTo => 'M', OutlineVerb.LineTo => 'L', OutlineVerb.QuadTo => 'Q', _ => 'C' });
+            int count = v switch { OutlineVerb.QuadTo => 2, OutlineVerb.CurveTo => 3, _ => 1 };
+            for (int i = 0; i < count; i++, p++)
+            {
+                if (i > 0) path.Append(' ');
+                path.Append(MvgReader.FormatG(tx + glyph.Points[p].X / 64.0)).Append(',').Append(MvgReader.FormatG(-glyph.Points[p].Y / 64.0));
+            }
+        }
+        path.Append('\'');
+        DrawInfo outline = info.Clone();
+        outline.DashPattern = null;
+        outline.LineJoin = LineJoin.Round;
+        outline.Affine.Tx = offset.X;
+        outline.Affine.Ty = offset.Y;
+        MvgInterpreter.Render(surface, outline, path.ToString(), 0);
+    }
+}

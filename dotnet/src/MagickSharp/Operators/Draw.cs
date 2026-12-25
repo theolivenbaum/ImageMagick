@@ -12,6 +12,17 @@ internal static partial class BuiltinOperators
             info.Primitive = args[0];
             MvgInterpreter.Draw(image, info);
         });
+        table.Each("-annotate", 2, (image, args) =>
+        {
+            GeometryFlags flags = Geometry.Parse(args[0], out GeometryInfo g);
+            if (flags == 0) throw new MagickException($"invalid argument for option -annotate `{args[0]}'");
+            double rotate = PrimitiveTracer.Radians(g.Rho % 360.0);
+            double slant = (flags & GeometryFlags.Sigma) != 0 ? PrimitiveTracer.Radians(g.Sigma % 360.0) : rotate;
+            DrawInfo info = CreateDrawInfo(args.Settings);
+            info.Text = TextEscapes.Interpret(image, args[1]);
+            info.Affine = info.Affine with { Sx = Math.Cos(rotate), Rx = Math.Sin(rotate), Ry = -Math.Sin(slant), Sy = Math.Cos(slant) };
+            AnnotatePainter.Annotate(image, info, g.Xi, g.Psi);
+        });
     }
 
     /// <summary>The command line's drawing settings as a graphic context.</summary>
@@ -28,7 +39,7 @@ internal static partial class BuiltinOperators
         if (s.Fill is { } fill) info.Fill = fill;
         if (s.Stroke is { } stroke) info.Stroke = stroke;
         if (s.BorderColor is { } border) info.BorderColor = border;
-        if (s.Option("undercolor") is { } under) info.Undercolor = ColorParser.Parse(under);
+        if ((s.Option("undercolor") ?? s.Option("box")) is { } under) info.Undercolor = ColorParser.Parse(under);
         info.StrokeWidth = Number("strokewidth", 1.0);
         info.PointSize = Number("pointsize", 12.0);
         info.Kerning = Number("kerning", 0.0);
@@ -36,7 +47,8 @@ internal static partial class BuiltinOperators
         info.InterwordSpacing = Number("interword-spacing", 0.0);
         if (s.Option("direction") is { } direction) info.Direction = OptionParser.Enum<TextDirection>(direction);
         if (s.Option("affine") is { } affine) info.Affine = ParseAffine(affine);
-        if (s.Option("tile") is { } tile)
+        if (s.Option("stroke-pattern") is { } strokes) info.StrokePattern = ImagePainter.LoadPattern(strokes);
+        if ((s.Option("fill-pattern") ?? s.Option("tile")) is { } tile)
         {
             info.FillPattern = ImagePainter.LoadPattern(tile);
             if (s.Option("tile-offset") is { } offset)

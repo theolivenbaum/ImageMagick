@@ -57,15 +57,22 @@ internal sealed class DrawSurface
             ColorspaceTransform.Convert(image, Colorspace.sRGB);
             return;
         }
+        GrayToColor(image);
+    }
+
+    /// <summary>Repeats the gray sample as red, green and blue; transfer curves are the same.</summary>
+    internal static void GrayToColor(Image image)
+    {
         Image r = image.CloneEmpty(image.Width, image.Height, Colorspace.sRGB);
         RowParallel.For(image.Height, r.Stride, y =>
         {
             ReadOnlySpan<float> s = image.Row(y);
             Span<float> d = r.MutableRow(y);
-            for (; s.Length >= 2 && d.Length >= 4; s = s[2..], d = d[4..])
+            int from = image.Channels, to = r.Channels;
+            for (; s.Length >= from && d.Length >= to; s = s[from..], d = d[to..])
             {
                 d[0] = d[1] = d[2] = s[0];
-                d[3] = s[1];
+                if (to == 4) d[3] = s[1];
             }
         });
         image.ReplacePixels(r);
