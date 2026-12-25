@@ -80,4 +80,40 @@ internal static class SampleMath
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Vector256<int> ToInt32(Vector256<float> v)
         => Avx.IsSupported ? Avx.ConvertToVector256Int32(v) : Vector256.ConvertToInt32(Vector256.Round(v));
+
+    /// <summary>opj_mct_encode(): R, G, B to Y, U, V.</summary>
+    public static void ForwardReversible(Span<int> a, Span<int> b, Span<int> c)
+    {
+        for (; a.Length >= 8; a = a[8..], b = b[8..], c = c[8..])
+        {
+            Vector256<int> red = Vector256.Create<int>(a), green = Vector256.Create<int>(b), blue = Vector256.Create<int>(c);
+            (red + green + green + blue >> 2).CopyTo(a);
+            (blue - green).CopyTo(b);
+            (red - green).CopyTo(c);
+        }
+        for (int i = 0; i < a.Length; i++)
+        {
+            int red = a[i], green = b[i], blue = c[i];
+            (a[i], b[i], c[i]) = (red + green * 2 + blue >> 2, blue - green, red - green);
+        }
+    }
+
+    /// <summary>opj_mct_encode_real(): R, G, B to Y, Cb, Cr.</summary>
+    public static void ForwardIrreversible(Span<float> a, Span<float> b, Span<float> c)
+    {
+        for (; a.Length >= 8; a = a[8..], b = b[8..], c = c[8..])
+        {
+            Vector256<float> red = Vector256.Create<float>(a), green = Vector256.Create<float>(b), blue = Vector256.Create<float>(c);
+            (red * Vector256.Create(0.299f) + green * Vector256.Create(0.587f) + blue * Vector256.Create(0.114f)).CopyTo(a);
+            (red * Vector256.Create(-0.16875f) + green * Vector256.Create(-0.331260f) + blue * Vector256.Create(0.5f)).CopyTo(b);
+            (red * Vector256.Create(0.5f) + green * Vector256.Create(-0.41869f) + blue * Vector256.Create(-0.08131f)).CopyTo(c);
+        }
+        for (int i = 0; i < a.Length; i++)
+        {
+            float red = a[i], green = b[i], blue = c[i];
+            a[i] = 0.299f * red + 0.587f * green + 0.114f * blue;
+            b[i] = -0.16875f * red + -0.331260f * green + 0.5f * blue;
+            c[i] = 0.5f * red + -0.41869f * green + -0.08131f * blue;
+        }
+    }
 }

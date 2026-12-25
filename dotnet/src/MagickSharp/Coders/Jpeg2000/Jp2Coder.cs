@@ -229,7 +229,5 @@ namespace MagickSharp.Coders.Jpeg2000
             }
             for (int x = 0; x < row.Length; x++) row[x] = (float)(scale * ((long)data[x] + offset));
         }
-
-        public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings) => throw new NotImplementedException();
     }
 }
