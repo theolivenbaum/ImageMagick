@@ -50,7 +50,8 @@ internal sealed partial class JpegDecoder
             c.Dequant = JpegIdct.BuildTable(q);
         }
         if (_progressive) StartProgressiveScan();
-        bool needDc = !_progressive || _ss == 0 && _ah == 0, needAc = !_progressive || _ss != 0;
+        if (_arithmetic) StartArithmetic();
+        bool needDc = !_arithmetic && (!_progressive || _ss == 0 && _ah == 0), needAc = !_arithmetic && (!_progressive || _ss != 0);
         int n = 0;
         foreach (JpegComponent c in _scan)
         {
@@ -58,7 +59,7 @@ internal sealed partial class JpegDecoder
             for (int y = 0; y < (_scan.Count == 1 ? 1 : c.V); y++)
                 for (int x = 0; x < (_scan.Count == 1 ? 1 : c.H); x++)
                     _plan[n++] = new() { Component = c, X = x, Y = y, DcTable = dc, AcTable = ac, Dc = dc?.DcTable ?? [], Ac = ac?.AcTable ?? [] };
-            c.LastDc = 0;
+            if (!_arithmetic) c.LastDc = 0;
         }
         _bitCount = _fakeBits = _eobRun = 0;
         _bitBuffer = 0;
@@ -127,7 +128,8 @@ internal sealed partial class JpegDecoder
             if (!_insufficient) _lastGoodRow = imcuRow;
             if (!_insufficient || _progressive && _ah != 0 && _ss == 0)
             {
-                if (!_progressive) DecodeBaseline(mcuRow, mcu, mcu + run);
+                if (_arithmetic) DecodeArithmetic(mcuRow, mcu, mcu + run);
+                else if (!_progressive) DecodeBaseline(mcuRow, mcu, mcu + run);
                 else if (_ss == 0) DecodeDc(mcuRow, mcu, mcu + run);
                 else if (_ah == 0) DecodeAcFirst(mcuRow, mcu, mcu + run);
                 else DecodeAcRefine(mcuRow, mcu, mcu + run);
@@ -206,7 +208,8 @@ internal sealed partial class JpegDecoder
             }
         }
         _nextRestart = (desired + 1) & 7;
-        foreach (JpegComponent c in _scan) c.LastDc = 0;
+        if (_arithmetic) StartArithmetic();
+        else foreach (JpegComponent c in _scan) c.LastDc = 0;
         _restartsToGo = _restartInterval;
         if (_marker == 0) _insufficient = false;
     }

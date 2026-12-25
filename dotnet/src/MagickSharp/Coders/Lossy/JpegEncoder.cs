@@ -32,6 +32,7 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
     internal bool Abbreviated { get; set; }
     internal bool Progressive { get; set; }
     internal bool Optimize { get; set; } = true;
+    internal bool Arithmetic { get; set; }
     internal bool FastDct { get; set; }
     internal int RestartInterval { get; set; }
     internal bool WriteJfif { get; set; } = input is not (JpegColorSpace.Cmyk or JpegColorSpace.Unknown);
@@ -101,7 +102,7 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
         if (_adobe) output.Write<byte>([0xFF, 0xEE, 0, 14, .. "Adobe"u8, 0, 100, 0, 0, 0, 0, 2]);
         writeMarkers?.Invoke(output);
         WriteFrameHeader(output);
-        if (Progressive) EncodeProgressive(source, output);
+        if (Progressive || Arithmetic) EncodeProgressive(source, output);
         else EncodeSequential(source, output);
         output.Write<byte>([0xFF, 0xD9]);
     }
@@ -165,7 +166,7 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
         int n = Components.Length;
         Span<byte> sof = stackalloc byte[10 + 3 * n];
         sof[0] = 0xFF;
-        sof[1] = Progressive ? (byte)0xC2 : (byte)0xC0;
+        sof[1] = (Arithmetic, Progressive) switch { (true, false) => 0xC9, (true, true) => 0xCA, (_, true) => 0xC2, _ => 0xC0 };
         BinaryPrimitives.WriteUInt16BigEndian(sof[2..], (ushort)(8 + 3 * n));
         sof[4] = 8;
         BinaryPrimitives.WriteUInt16BigEndian(sof[5..], (ushort)height);
@@ -563,7 +564,7 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
 
     private void EncodeProgressive(RowSource source, IBufferWriter<byte> output)
     {
-        List<Scan> script = Script();
+        List<Scan> script = Progressive ? Script() : [new(-1, 0, 63, 0, 0)];
         PooledBufferWriter[] results = new PooledBufferWriter[script.Count];
         try
         {
@@ -608,6 +609,11 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
     private void EncodeScan(Scan scan, PooledBufferWriter output)
     {
         Component[] components = scan.Component < 0 ? Components : [Components[scan.Component]];
+        if (Arithmetic)
+        {
+            EncodeArithmetic(scan, components, output);
+            return;
+        }
         using TokenList list = new();
         if (scan.Ss == 0) TokenizeDc(list, components, scan);
         else if (scan.Ah == 0) TokenizeAcFirst(list, components[0], scan);
@@ -630,6 +636,52 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
         BitWriter bits = new(output);
         bits.Write(list.Data.AsSpan(0, list.Count), codes);
         bits.Flush();
+    }
+
+    private void EncodeArithmetic(Scan scan, Component[] components, PooledBufferWriter output)
+    {
+        Span<byte> conditioning = stackalloc byte[12];
+        int n = 4;
+        for (int t = 0; t < 2; t++)
+        {
+            if (!Array.Exists(components, c => c.Table == t)) continue;
+            if (scan is { Ss: 0, Ah: 0 }) (conditioning[n], conditioning[n + 1], n) = ((byte)t, 0x10, n + 2);
+            if (scan.Se != 0) (conditioning[n], conditioning[n + 1], n) = ((byte)(t + 16), JpegArithmetic.DefaultK, n + 2);
+        }
+        (conditioning[0], conditioning[1], conditioning[2], conditioning[3]) = (0xFF, 0xCC, 0, (byte)(n - 2));
+        if (n > 4) output.Write(conditioning[..n]);
+        if (scan is { Ss: 0, Ah: 0 }) WriteRestartInterval(output);
+        WriteScanHeader(output, components, scan.Ss, scan.Se, scan.Ah, scan.Al);
+
+        JpegArithmeticWriter w = new(output, RestartInterval);
+        bool single = components.Length == 1;
+        int wide = single ? components[0].BlocksWide : _mcusWide, high = single ? components[0].BlocksHigh : _mcusHigh;
+        Span<int> raw = stackalloc int[4];
+        ReadOnlySpan<short> empty = stackalloc short[64];
+        for (int row = 0; row < high; row++)
+            for (int mcu = 0; mcu < wide; mcu++)
+            {
+                w.Restart();
+                foreach (Component c in components)
+                    for (int b = 0, blocks = single ? 1 : c.H * c.V; b < blocks; b++)
+                    {
+                        int x = single ? mcu : mcu * c.H + b % c.H, y = single ? row : row * c.V + b / c.H;
+                        bool real = x < c.BlocksWide && y < c.BlocksHigh;
+                        // Blocks that fill up the last MCUs repeat the DC value.
+                        ReadOnlySpan<short> block = real ? c.Coefficients.AsSpan((y * c.BlockStride + x) * 64, 64) : empty;
+                        if (real) raw[c.Index] = block[0];
+                        if (scan.Ss == 0)
+                        {
+                            int dc = raw[c.Index] >> scan.Al;
+                            if (scan.Ah == 0) w.Dc(c.Index, c.Table, dc);
+                            else w.Raw((dc & 1) != 0);
+                        }
+                        if (scan.Se == 0) continue;
+                        if (scan.Ah == 0) w.Ac(c.Table, block, Math.Max(scan.Ss, 1), scan.Se, scan.Al);
+                        else w.RefineAc(c.Table, block, scan.Ss, scan.Se, scan.Ah, scan.Al);
+                    }
+            }
+        w.Finish();
     }
 
     private void TokenizeDc(TokenList list, Component[] components, Scan scan)

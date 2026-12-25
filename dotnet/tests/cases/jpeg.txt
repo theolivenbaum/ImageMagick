@@ -41,6 +41,16 @@ read | jpeg-progressive-restart | photo:123x77:rgb | JPEG -quality 85 -interlace
 read | jpeg-standard-huffman | photo:123x77:rgb | JPEG -quality 85 -define jpeg:optimize-coding=false | tol=0
 read | jpeg-large | photo:1201x803:rgb | JPEG -quality 85 | tol=0
 read | jpeg-large-progressive | photo:1201x803:rgb | JPEG -quality 85 -interlace JPEG | tol=0
+read | jpeg-arithmetic-rgb | photo:123x77:rgb | JPEG -quality 85 -define jpeg:arithmetic-coding=true | tol=0 bench
+read | jpeg-arithmetic-q100 | noise:131x67:rgb | JPEG -quality 100 -define jpeg:arithmetic-coding=true | tol=0
+read | jpeg-arithmetic-gray | photo:75x91:gray | JPEG -quality 80 -define jpeg:arithmetic-coding=true | tol=0
+read | jpeg-arithmetic-cmyk | photo:75x91:cmyk | JPEG -quality 80 -define jpeg:arithmetic-coding=true | tol=0
+read | jpeg-arithmetic-420 | photo:97x101:rgb | JPEG -quality 95 -sampling-factor 2x2 -define jpeg:arithmetic-coding=true | tol=0
+read | jpeg-arithmetic-restart | photo:123x77:rgb | JPEG -quality 85 -define jpeg:restart-interval=3 -define jpeg:arithmetic-coding=true | tol=0
+read | jpeg-arithmetic-progressive | photo:123x77:rgb | JPEG -quality 85 -interlace JPEG -define jpeg:arithmetic-coding=true | tol=0 bench
+read | jpeg-arithmetic-progressive-noise | noise:123x77:rgb | JPEG -quality 100 -interlace JPEG -define jpeg:arithmetic-coding=true | tol=0
+read | jpeg-arithmetic-progressive-restart | photo:123x77:rgb | JPEG -quality 85 -interlace JPEG -define jpeg:restart-interval=5 -define jpeg:arithmetic-coding=true | tol=0
+read | jpeg-arithmetic-1x1 | photo:1x1:rgb | JPEG -quality 80 -define jpeg:arithmetic-coding=true | tol=0
 
 # The encoder reproduces libjpeg-turbo's bytes (see JpegWriterTests), so the decoded files must be identical.
 write | jpeg-write-default | photo:123x77:rgb | JPEG | tol=0 size=1.0
@@ -68,3 +78,13 @@ write | jpeg-write-progressive-noise | noise:301x177:rgb | JPEG -quality 100 -in
 write | jpeg-write-density | photo:33x21:rgb | JPEG -density 300x150 -units PixelsPerInch | tol=0 size=1.0
 write | jpeg-write-extent | photo:301x177:rgb | JPEG -define jpeg:extent=8kb | tol=0 size=1.0
 write | jpeg-write-large | photo:1201x803:rgb | JPEG -quality 85 | tol=0 size=1.0
+write | jpeg-write-arithmetic-rgb | photo:123x77:rgb | JPEG -quality 85 -define jpeg:arithmetic-coding=true | bytes bench
+write | jpeg-write-arithmetic-q100 | noise:131x67:rgb | JPEG -quality 100 -define jpeg:arithmetic-coding=true | bytes
+write | jpeg-write-arithmetic-gray | photo:75x91:gray | JPEG -quality 80 -define jpeg:arithmetic-coding=true | bytes
+write | jpeg-write-arithmetic-cmyk | photo:75x91:cmyk | JPEG -quality 80 -define jpeg:arithmetic-coding=true | bytes
+write | jpeg-write-arithmetic-420 | photo:97x101:rgb | JPEG -quality 95 -sampling-factor 2x2 -define jpeg:arithmetic-coding=true | bytes
+write | jpeg-write-arithmetic-restart | photo:123x77:rgb | JPEG -quality 85 -define jpeg:restart-interval=3 -define jpeg:arithmetic-coding=true | bytes
+write | jpeg-write-arithmetic-progressive | photo:123x77:rgb | JPEG -quality 85 -interlace JPEG -define jpeg:arithmetic-coding=true | bytes bench
+write | jpeg-write-arithmetic-progressive-noise | noise:123x77:rgb | JPEG -quality 100 -interlace JPEG -define jpeg:arithmetic-coding=true | bytes
+write | jpeg-write-arithmetic-progressive-restart | photo:123x77:rgb | JPEG -quality 85 -interlace JPEG -define jpeg:restart-interval=5 -define jpeg:arithmetic-coding=true | bytes
+write | jpeg-write-arithmetic-1x1 | photo:1x1:rgb | JPEG -quality 80 -define jpeg:arithmetic-coding=true | bytes

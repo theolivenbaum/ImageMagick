@@ -105,6 +105,7 @@ namespace MagickSharp.Coders.Lossy
             a.Quality = EstimateQuality(d.QuantTable(0), d.QuantTable(1), d.QuantTable(2), d.QuantTable(3));
             a.Properties["jpeg:sampling-factor"] = string.Join(',', d.Components.Select(c => $"{c.H}x{c.V}"));
             a.Properties["jpeg:colorspace"] = ((int)d.OutputSpace).ToString();
+            if (d.Arithmetic) a.Properties["jpeg:arithmetic-coding"] = "true";
             ReadProfiles(d, data, a, settings);
         }
 

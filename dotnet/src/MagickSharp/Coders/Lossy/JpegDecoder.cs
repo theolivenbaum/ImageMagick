@@ -21,7 +21,7 @@ internal sealed class JpegComponent
     internal short[] Coefficients = [];
     internal byte[] Samples = [];
     internal int Stride => BlockStride * 8;
-    internal int LastDc;
+    internal int LastDc, DcContext;
 }
 
 /// <summary>
@@ -50,6 +50,7 @@ internal sealed partial class JpegDecoder : IDisposable
     internal int Height { get; private set; }
     internal int Precision { get; private set; }
     internal bool Progressive => _progressive;
+    internal bool Arithmetic => _arithmetic;
     internal bool SawJfif { get; private set; }
     internal int DensityUnit { get; private set; }
     internal int DensityX { get; private set; } = 1;
@@ -191,8 +192,10 @@ internal sealed partial class JpegDecoder : IDisposable
                     if (_sawSoi) throw new MagickException("invalid JPEG file structure: two SOI markers");
                     _sawSoi = true;
                     break;
-                case 0xC0 or 0xC1 or 0xC2: ReadFrame(m == 0xC2); break;
-                case 0xC9 or 0xCA: throw new MagickException("arithmetic-coded JPEG is not supported");
+                case 0xC0 or 0xC1 or 0xC2 or 0xC9 or 0xCA:
+                    _arithmetic = m >= 0xC9;
+                    ReadFrame(m is 0xC2 or 0xCA);
+                    break;
                 case 0xC3 or 0xC5 or 0xC6 or 0xC7 or 0xC8 or 0xCB or 0xCD or 0xCE or 0xCF:
                     throw new MagickException($"unsupported JPEG process: SOF type 0x{m:x2}");
                 case 0xDA: ReadScanHeader(); _marker = 0; return true;
@@ -205,7 +208,8 @@ internal sealed partial class JpegDecoder : IDisposable
                     break;
                 case >= 0xE0 and <= 0xEF or 0xFE: ReadSegment(m); break;
                 case >= 0xD0 and <= 0xD7 or 0x01: break;
-                case 0xCC or 0xDC: Skip(NextWord() - 2); break;
+                case 0xCC: ReadConditioning(); break;
+                case 0xDC: Skip(NextWord() - 2); break;
                 default: throw new MagickException($"unsupported JPEG marker type 0x{m:x2}");
             }
             _marker = 0;
