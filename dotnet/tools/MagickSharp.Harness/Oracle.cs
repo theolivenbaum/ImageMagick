@@ -33,6 +33,11 @@ public sealed class Oracle : IDisposable
             ?? throw new InvalidOperationException($"imref died on: {string.Join(' ', fields!)}");
         if (answer == "ok" || answer.StartsWith("ok ", StringComparison.Ordinal))
             return answer.Length > 3 ? answer[3..].Split(' ') : [];
+        // Messages of some libraries end in newlines: skip the rest of them, up to the answer to another command.
+        _process.StandardInput.WriteLine("version");
+        _process.StandardInput.Flush();
+        while (_process.StandardOutput.ReadLine() is { } line && !line.StartsWith("ok", StringComparison.Ordinal))
+            if (!line.StartsWith("err", StringComparison.Ordinal)) answer = $"{answer} {line}".TrimEnd();
         throw new InvalidOperationException($"imref: {answer}");
     }
 
