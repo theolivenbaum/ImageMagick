@@ -29,6 +29,18 @@ internal static class AdaptiveBlur
         Window[] windows = new Window[(width + 1) / 2];
         for (int i = 0; i < windows.Length; i++) windows[i] = CreateWindow(width - 2 * i, sigma, sharpen);
 
+        if (RandomWindows.Applies(image))
+        {
+            double[] line = new double[image.Width];
+            int current = -1;
+            RandomWindows.Adaptive(image, width, (x, y) =>
+            {
+                if (y != current) FilterIntensity.Row(edge, current = y, line);
+                return Choose(width, line[x]);
+            }, [.. windows.Select(static w => (w.Size, w.Vectors * Lanes, w.Weights))]);
+            return;
+        }
+
         bool[] update = new bool[image.Channels];
         image.GetUpdateFlags(update);
         Image result = image.CloneEmpty(image.Width, image.Height);
@@ -48,8 +60,7 @@ internal static class AdaptiveBlur
                 Span<float> d = result.MutableRow(y);
                 for (int x = 0; x < image.Width; x++)
                 {
-                    int j = (int)Math.Clamp(Math.Ceiling(width * (1.0 - Quantum.Scale * strength[x]) - 0.5), 0, width) & ~1;
-                    ref readonly Window w = ref windows[j / 2];
+                    ref readonly Window w = ref windows[Choose(width, strength[x])];
                     int skip = half - w.Size / 2;
                     double alpha = image.HasAlpha ? Sum(planes, y, skip, cc, x + skip, w) : 0;
                     double gamma = image.HasAlpha ? Quantum.SafeReciprocal(alpha) : w.Gamma;
@@ -64,6 +75,10 @@ internal static class AdaptiveBlur
         });
         image.ReplacePixels(result);
     }
+
+    /// <summary>The number of the window for an edge strength: every step makes it two pixels smaller.</summary>
+    private static int Choose(int width, double strength)
+        => (int)Math.Clamp(Math.Ceiling(width * (1.0 - Quantum.Scale * strength) - 0.5), 0, width) / 2;
 
     private static Window CreateWindow(int size, double sigma, bool sharpen)
     {

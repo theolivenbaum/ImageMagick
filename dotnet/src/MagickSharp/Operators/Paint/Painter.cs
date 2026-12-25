@@ -194,6 +194,12 @@ public static class Painter
     public static Image Oil(Image image, double radius, double sigma)
     {
         int width = KernelWidth(radius, sigma), half = width / 2, columns = image.Width, ch = image.Channels;
+        if (RandomWindows.Applies(image))
+        {
+            Image painted = image.Clone();
+            RandomWindows.Oil(painted, width);
+            return painted;
+        }
         int planeWidth = columns + width, planeHeight = image.Height + width;
         Image result = image.CloneEmpty(columns, image.Height);
         result.SetMetaChannels(image.MetaChannels);

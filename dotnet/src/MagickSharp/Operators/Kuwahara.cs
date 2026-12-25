@@ -16,6 +16,11 @@ internal static class Kuwahara
         using Image image = original.Clone();
         // In double precision, as the last digit can decide between two squares.
         Effect.Blur(image, radius, sigma, precise: true);
+        if (RandomWindows.Applies(original))
+        {
+            RandomWindows.Kuwahara(original, image, size);
+            return;
+        }
         // Variance of the square whose top-left corner is (x - reach, y - reach).
         int columns = image.Width + reach, rows = image.Height + reach;
         double[] variance = ArrayPool<double>.Shared.Rent(checked(columns * rows));

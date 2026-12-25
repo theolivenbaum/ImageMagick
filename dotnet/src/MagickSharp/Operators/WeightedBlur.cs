@@ -17,6 +17,11 @@ internal static class WeightedBlur
     {
         if (MetaPlanes.Split(image, plane => Selective(plane, radius, sigma, threshold))) return;
         int width = Kernel.OptimalWidth(radius, sigma, twoDimensional: false), half = (width - 1) / 2;
+        if (RandomWindows.Applies(image))
+        {
+            RandomWindows.Selective(image, width, sigma, threshold);
+            return;
+        }
         float[] weights = new float[checked(width * width)];
         for (int v = -half, i = 0; v <= half; v++)
             for (int u = -half; u <= half; u++) weights[i++] = (float)Effect.Gaussian(u, v, sigma);
@@ -63,15 +68,21 @@ internal static class WeightedBlur
             spatial = Quantum.SafeReciprocal(2.0 * spatialSigma * spatialSigma),
             norm = Quantum.SafeReciprocal(2.0 * Math.PI * intensitySigma * intensitySigma)
                 * Quantum.SafeReciprocal(2.0 * Math.PI * spatialSigma * spatialSigma);
-        float[] weights = new float[checked(width * height)];
+        double[] distances = new double[checked(width * height)];
         for (int v = 0, i = 0; v < height; v++)
         {
             for (int u = 0; u < width; u++)
             {
                 double dx = u - midX, dy = v - midY;
-                weights[i++] = (float)(norm * Math.Exp(-(dx * dx + dy * dy) * spatial));
+                distances[i++] = norm * Math.Exp(-(dx * dx + dy * dy) * spatial);
             }
         }
+        if (RandomWindows.Applies(image))
+        {
+            RandomWindows.Bilateral(image, width, height, distances, tonal);
+            return;
+        }
+        float[] weights = [.. distances.Select(static w => (float)w)];
         Run(image, image.Guide ?? image, image.Guide ?? image, width, height, midX, midY, weights, -tonal, selective: false);
     }
 

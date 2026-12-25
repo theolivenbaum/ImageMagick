@@ -271,6 +271,11 @@ public static class Effect
             (left, right) = (Math.Min(left, dx), Math.Max(right, dx));
             (top, bottom) = (Math.Min(top, dy), Math.Max(bottom, dy));
         }
+        if (RandomWindows.Applies(image))
+        {
+            RandomWindows.Motion(image, steps, [.. weights.Select(w => w / sum)]);
+            return;
+        }
         int kw = right - left + 1, kh = bottom - top + 1;
         // The constructor drops tiny weights, which still count where everything nearer is transparent; so fill it afterwards.
         Kernel kernel = new(kw, kh, new double[checked(kw * kh)], right, bottom);

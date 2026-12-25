@@ -16,13 +16,15 @@ internal static class Canny
         // Gradient magnitudes with a one-pixel border that repeats the edge.
         double[] magnitude = ArrayPool<double>.Shared.Rent(length), intensity = ArrayPool<double>.Shared.Rent(length);
         byte[] orientation = ArrayPool<byte>.Shared.Rent(length);
+        // The original fetches both rows each time, and random pixels then differ.
+        bool random = image.Attributes.VirtualPixel == VirtualPixelMethod.Random;
         if (image.ChannelsWithMasks > image.Channels) MaskedGradient(image, stride, magnitude, orientation);
         else RowParallel.ForRange(height, width * 8, (from, to) =>
         {
             float[] below = ArrayPool<float>.Shared.Rent(width + 1), here = ArrayPool<float>.Shared.Rent(width + 1);
             for (int y = from; y < to; y++)
             {
-                if (y == from) VirtualPixels.CopyRow(image, 0, y, width + 1, here);
+                if (y == from || random) VirtualPixels.CopyRow(image, 0, y, width + 1, here);
                 else (here, below) = (below, here);
                 VirtualPixels.CopyRow(image, 0, y + 1, width + 1, below);
                 Gradient(here.AsSpan(0, width + 1), below.AsSpan(0, width + 1), magnitude.AsSpan((y + 1) * stride + 1, width),

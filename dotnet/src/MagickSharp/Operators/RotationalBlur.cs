@@ -16,6 +16,11 @@ internal static class RotationalBlur
         double theta = radians / (n - 1), offset = theta * (n - 1) / 2.0;
         double[] cos = new double[n], sin = new double[n];
         for (int w = 0; w < n; w++) (sin[w], cos[w]) = (Math.Sin(theta * w - offset), Math.Cos(theta * w - offset));
+        if (RandomWindows.Applies(image))
+        {
+            RandomWindows.Rotational(image, cos, sin, centerX, centerY, blurRadius);
+            return;
+        }
         bool[] update = new bool[image.Channels];
         image.GetUpdateFlags(update);
         Image result = image.CloneEmpty(image.Width, image.Height);

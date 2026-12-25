@@ -99,6 +99,8 @@ public static class Magnify
         result.SetMetaChannels(meta);
         Image[] planes = new Image[meta];
         for (int m = 0; m < meta; m++) planes[m] = MetaPlanes.Plane(image, m, withAlpha: false);
+        // Fetched anew for each pixel, random ones differ.
+        bool random = image.Attributes.VirtualPixel == VirtualPixelMethod.Random && meta == 0;
         // Slices by result row: each image row owns `factor` of them.
         RowParallel.ForRange(image.Height, (long)result.Stride * factor * 4, (from, to) =>
         {
@@ -108,7 +110,7 @@ public static class Magnify
                 Span<float> block = stackalloc float[25 * ch], enlarged = stackalloc float[9 * ch];
                 for (int y = from; y < to; y++)
                 {
-                    for (int j = 0; j < size; j++)
+                    for (int j = 0; j < size && !random; j++)
                     {
                         Span<float> line = rows.AsSpan(j * padded, padded);
                         if (meta == 0) VirtualPixels.CopyRow(image, -border, y - border + j, columns, line);
@@ -117,7 +119,11 @@ public static class Magnify
                     for (int x = 0; x < image.Width; x++)
                     {
                         for (int j = 0; j < size; j++)
-                            rows.AsSpan(j * padded + x * ch, size * ch).CopyTo(block[(j * size * ch)..]);
+                        {
+                            Span<float> line = block.Slice(j * size * ch, size * ch);
+                            if (random) VirtualPixels.CopyRow(image, x - border, y - border + j, size, line);
+                            else rows.AsSpan(j * padded + x * ch, size * ch).CopyTo(line);
+                        }
                         scaler(new Neighborhood(image, ch, block, enlarged));
                         if (meta == 0)
                         {
