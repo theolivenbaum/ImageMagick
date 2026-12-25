@@ -576,7 +576,17 @@ op | vignette-gray-hsl | photo:33x21:rgb | -colorspace HSL -background 'gray50' 
 op | vignette-hsla-hsl | photo:33x21:rgb | -colorspace HSL -background 'hsla(200,60%,40%,0.6)' -vignette 0x3
 op | vignette-ycc-hsl | photo:33x21:rgb | -colorspace HSL -background 'ycc(60%,40%,55%)' -vignette 0x3
 
-# color:illuminant when a colour is converted to the space of the image.
+# color:illuminant when a colour is converted to the space of the image. -opaque converts; the border and the drawing of an
+# sRGB image take the numbers as they are.
+cli | illuminant-D65-lab-red | - | -size 9x7 xc:red -define color:illuminant=D65 -fill 'lab(50,20,-30)' -opaque red {out}/a.miff
+cli | illuminant-D65-luv-red | - | -size 9x7 xc:red -define color:illuminant=D65 -fill 'luv(50%,40%,30%)' -opaque red {out}/a.miff
+cli | illuminant-D65-lch-red | - | -size 9x7 xc:red -define color:illuminant=D65 -fill 'lch(50,20,30)' -opaque red {out}/a.miff
+cli | illuminant-D50-lab-red | - | -size 9x7 xc:red -define color:illuminant=D50 -fill 'lab(50,20,-30)' -opaque red {out}/a.miff
+cli | illuminant-D50-luv-red | - | -size 9x7 xc:red -define color:illuminant=D50 -fill 'luv(50%,40%,30%)' -opaque red {out}/a.miff
+cli | illuminant-D50-lch-red | - | -size 9x7 xc:red -define color:illuminant=D50 -fill 'lch(50,20,30)' -opaque red {out}/a.miff
+cli | illuminant-A-lab-red | - | -size 9x7 xc:red -define color:illuminant=A -fill 'lab(50,20,-30)' -opaque red {out}/a.miff
+cli | illuminant-A-luv-red | - | -size 9x7 xc:red -define color:illuminant=A -fill 'luv(50%,40%,30%)' -opaque red {out}/a.miff
+cli | illuminant-A-lch-red | - | -size 9x7 xc:red -define color:illuminant=A -fill 'lch(50,20,30)' -opaque red {out}/a.miff
 cli | illuminant-D50-lab-fill | photo:21x17:rgb | {in} -define color:illuminant=D50 -fill 'lab(50,20,-30)' -draw 'rectangle 3,2 12,9' {out}/a.miff
 cli | illuminant-A-lab-opaque | flat:21x17:rgb | {in} -define color:illuminant=A -fuzz 30% -fill 'lab(70,20,30)' -opaque gray50 {out}/a.miff
 cli | illuminant-D50-lch-extent | photo:21x17:cmyk | {in} -define color:illuminant=D50 -background 'lch(50,20,30)' -extent 30x20 {out}/a.miff
