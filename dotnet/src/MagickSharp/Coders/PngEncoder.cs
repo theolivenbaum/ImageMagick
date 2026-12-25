@@ -112,8 +112,8 @@ internal static class PngEncoder
         }
         // -type only decides when there is no palette; an explicit color type always does.
         if (byType && census.Exact && (!census.HasColor || samples == 8 && type != Palette)) type = -1;
-        // Colormaps are applied and generated images are made late, which counts as a change.
-        bool changed = source.IsTainted || a.FileSize == 0 || kind == "PNG8" || ImageTypes.IsIndexed(source);
+        // The original builds a colormap when there are few colours, which counts as a change like other conversions, and makes generated images late.
+        bool changed = source.IsTainted || a.IsGenerated || kind == "PNG8" || census.Exact || ImageTypes.IsIndexed(source) || !ReferenceEquals(image, source) && image.Colorspace != source.Colorspace;
         Metadata metadata = new(output, settings, a, changed, embedding?.Without);
         // Without a colour key, transparency needs a channel.
         if (!fixedLayout && census.Transparent + census.Semitransparent > 0 && metadata.Excludes("tRNS")) type = census.HasColor ? Rgba : GrayAlpha;

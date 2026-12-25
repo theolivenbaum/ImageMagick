@@ -22,6 +22,10 @@ public class PngTimeTests
     [InlineData("photo:33x21:rgb", "-set comment x")]
     [InlineData("photo:33x21:rgb", "-colors 5")]
     [InlineData("photo:33x21:rgba", "-alpha off")]
+    [InlineData("photo:33x21:cmyk", "")]
+    [InlineData("flat:33x21:rgb", "")]
+    [InlineData("photo:33x21:gray", "")]
+    [InlineData("noise:77x55:rgb", "-type truecolor")]
     [InlineData("photo:33x21:rgb", "-delete 0 xc:red")]
     [InlineData("photo:33x21:rgb", "-delete 0 rose:")]
     public void IsWrittenLikeTheOriginals(string input, string options)

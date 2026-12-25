@@ -50,7 +50,7 @@ namespace MagickSharp.Coders.Lossy
                 {
                     List<WebPContainer.Frame> frames = WebPContainer.ReadFrames(data, width, height);
                     chunks = WebPContainer.ReadChunks(data, out flags);
-                    foreach (WebPContainer.Frame f in frames) images.Add(ReadFrame(f, width, height, images.Count == 0));
+                    foreach (WebPContainer.Frame f in frames) images.Add(ReadFrame(f, width, height, images.Count == 0, data.Length));
                     if (chunks.TryGetValue(WebPContainer.Tag("ANIM"u8), out ReadOnlyMemory<byte> anim) && anim.Length >= 6)
                         images[0].Attributes.Iterations = BinaryPrimitives.ReadUInt16LittleEndian(anim.Span[4..]);
                 }
@@ -82,7 +82,7 @@ namespace MagickSharp.Coders.Lossy
             }
         }
 
-        private static Image ReadFrame(WebPContainer.Frame f, int canvasWidth, int canvasHeight, bool first)
+        private static Image ReadFrame(WebPContainer.Frame f, int canvasWidth, int canvasHeight, bool first, int length)
         {
             WebPContainer.Picture p = f.Picture;
             bool whole = !first || (p.Width == canvasWidth && p.Height == canvasHeight);
@@ -91,6 +91,8 @@ namespace MagickSharp.Coders.Lossy
             {
                 // The first frame is extended to the canvas; later ones keep their place in the page geometry.
                 using Image part = image;
+                // A few bytes may announce any canvas; one with 4000 pixels to the byte is still believed.
+                if ((long)canvasWidth * canvasHeight > (8L << 20) + 4096L * length) throw CoderSupport.Corrupt("canvas size");
                 image = new Image(canvasWidth, canvasHeight, Colorspace.sRGB, true);
                 for (int y = 0; y < part.Height; y++) part.Row(y).CopyTo(image.MutableRow(y + f.Y)[(f.X * image.Channels)..]);
                 image.Attributes.Depth = 8;

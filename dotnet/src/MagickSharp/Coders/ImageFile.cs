@@ -54,7 +54,7 @@ public static class ImageFile
             if (a.Format.Length == 0) a.Format = format;
             MetadataSync.AfterRead(images[i], settings);
             // The original opens a multi-picture file once for every picture.
-            Finish(images[i], settings, "", i == images.Count - 1 || coder is MpoCoder ? data.Length : 0);
+            Finish(images[i], settings, "", coder is MpoCoder || i == (coder is Lossy.WebPCoder ? 0 : images.Count - 1) ? data.Length : 0);
         }
         return images;
     }
@@ -127,6 +127,7 @@ public static class ImageFile
             if (extract is not null && (Geometry.ParseRect(extract, ref area) & (GeometryFlags.X | GeometryFlags.Y)) != 0)
                 (sized = settings.Clone()).Size = $"{area.Width}x{area.Height}";
             images = pseudo.Read(path, format!, sized);
+            foreach (Image i in images) i.Attributes.IsGenerated = i.Attributes.FileSize == 0;
             if (settings.Depth is { } depth) foreach (Image i in images) i.Attributes.Depth = depth;
         }
         else
