@@ -397,7 +397,7 @@ internal sealed class PcxCoder : IImageCoder
     private static void WritePage(Image source, IBufferWriter<byte> output, MagickSettings settings)
     {
         using Image image = CoderSupport.ToRgbCompatible(source);
-        using IndexedImage? indexed = IndexedImage.ForWriter(image, settings);
+        using IndexedImage? indexed = IndexedImage.ForWriter(image);
         ImageAttributes a = source.Attributes;
         int width = image.Width, height = image.Height;
         bool bilevel = indexed is not null && CoderSupport.IdentifyGray(image) == GrayKind.Bilevel;
@@ -518,6 +518,7 @@ internal sealed class SgiCoder : IImageCoder
         try
         {
             image.Attributes.Depth = 8 * bytes;
+            image.Attributes.Compression = storage == 0 ? "None" : "RLE";
             int zero = name.IndexOf((byte)0);
             if (zero != 0) image.Attributes.Properties["label"] = CoderSupport.Latin1(zero < 0 ? name[..79] : name[..zero]);
             if (storage == 1)
@@ -559,6 +560,13 @@ internal sealed class SgiCoder : IImageCoder
                 finally { Zlib.Pool.Return(expanded); ArrayPool<float>.Shared.Return(quanta); }
             });
             if (storage == 0) r.Skip(row * count);
+            if (planes == 1 && bytes == 1)
+            {
+                // One plane is read as indices into a gray ramp. For 16 bits, that ramp is not worth its memory here.
+                PixelColor[] ramp = new PixelColor[256];
+                for (int i = 0; i < 256; i++) ramp[i] = PixelColor.FromBytes((byte)i, (byte)i, (byte)i);
+                (image.Attributes.StorageClass, image.Attributes.Colormap) = (StorageClass.Pseudo, ramp);
+            }
             return image;
         }
         catch { image.Dispose(); throw; }
@@ -589,8 +597,8 @@ internal sealed class SgiCoder : IImageCoder
             if (source.Width > 65535 || source.Height > 65535) throw new MagickException("width or height exceeds limit");
             using Image image = CoderSupport.ToRgbCompatible(source);
             int width = image.Width, height = image.Height, bytes = source.Attributes.Depth > 8 ? 2 : 1;
-            bool runs = bytes == 1 && !string.Equals(settings.Compression, "None", StringComparison.OrdinalIgnoreCase);
-            bool gray = !image.HasAlpha && settings.Type?.ToUpperInvariant() != "TRUECOLOR" && CoderSupport.IdentifyGray(image) != GrayKind.Color;
+            bool runs = bytes == 1 && !string.Equals(settings.Compression ?? image.Attributes.Compression, "None", StringComparison.OrdinalIgnoreCase);
+            bool gray = !image.HasAlpha && settings.ImageType != ImageType.TrueColor && CoderSupport.IdentifyGray(image) != GrayKind.Color;
             int planes = image.HasAlpha ? 4 : gray ? 1 : 3, row = width * bytes;
             output.WriteU16BE(0x1da);
             output.WriteByte(runs ? 1 : 0);
@@ -698,7 +706,7 @@ internal sealed class TgaCoder : IImageCoder
         if (type is < 1 or > 3 || bits is < 1 or (>= 17 and not 24 and not 32) || width == 0 || height == 0 || type == ColorMapped && mapLength == 0)
             throw CoderSupport.Corrupt("improper image header");
         bool alpha = type != Monochrome && ((flags & 15) > 0 || bits == 32 || mapSize == 32);
-        ImageAttributes a = new() { Page = new(x, y, 0, 0), Orientation = Orientation.TopLeft };
+        ImageAttributes a = new() { Page = new(x, y, 0, 0), Orientation = Orientation.TopLeft, Compression = type >= 9 ? "RLE" : "None" };
         int depthSource = type == ColorMapped ? mapSize : bits;
         a.Depth = depthSource <= 8 ? 8 : depthSource <= 16 ? 5 : 8;
         if (idLength > 0)
@@ -731,6 +739,11 @@ internal sealed class TgaCoder : IImageCoder
         try
         {
             image.Attributes = a;
+            if (type == Monochrome)
+            {
+                a.Describe(Colorspace.Gray);
+                a.Type = ImageType.Grayscale;
+            }
             if (map is not null) (a.StorageClass, a.Colormap) = (StorageClass.Pseudo, map);
             ReadOnlyMemory<byte> pixels = data[r.Position..];
             if (runs)
@@ -855,10 +868,10 @@ internal sealed class TgaCoder : IImageCoder
         ImageAttributes a = images[0].Attributes;
         int width = image.Width, height = image.Height;
         if (width > 65535 || height > 65535) throw new MagickException("width or height exceeds limit");
-        bool runs = string.Equals(settings.Compression, "RLE", StringComparison.OrdinalIgnoreCase), five = settings.Depth == 5;
-        bool gray = settings.Type?.ToUpperInvariant() is not ("TRUECOLOR" or "TRUECOLORALPHA" or "PALETTE") && !image.HasAlpha
+        bool runs = string.Equals(settings.Compression ?? a.Compression, "RLE", StringComparison.OrdinalIgnoreCase), five = settings.Depth == 5;
+        bool gray = settings.ImageType is not (ImageType.TrueColor or ImageType.TrueColorAlpha or ImageType.Palette) && !image.HasAlpha
             && CoderSupport.IdentifyGray(image) != GrayKind.Color;
-        using IndexedImage? indexed = gray ? null : IndexedImage.ForWriter(image, settings);
+        using IndexedImage? indexed = gray ? null : IndexedImage.ForWriter(image);
         int bits = gray || indexed is not null ? 8 : five ? 16 : image.HasAlpha ? 32 : 24;
         int flags = bits == 16 && image.HasAlpha ? 1 : bits == 32 ? 8 : 0;
         flags |= a.Orientation switch { Orientation.BottomRight => 0x10, Orientation.Undefined or Orientation.TopLeft => 0x20, Orientation.TopRight => 0x30, _ => 0 };
@@ -869,7 +882,7 @@ internal sealed class TgaCoder : IImageCoder
         output.WriteByte((gray ? Monochrome : indexed is null ? TrueColor : ColorMapped) + (runs ? 8 : 0));
         output.WriteU16LE(0);
         output.WriteU16LE(indexed?.Count ?? 0);
-        output.WriteByte(indexed is null ? 0 : five ? 16 : 24);
+        output.WriteByte(indexed is null ? 0 : five ? 16 : image.HasAlpha ? 32 : 24);
         output.WriteU16LE(a.Page.X is > 0 and <= 65535 ? a.Page.X : 0);
         output.WriteU16LE(a.Page.Y is > 0 and <= 65535 ? a.Page.Y : 0);
         output.WriteU16LE(width);
@@ -879,11 +892,11 @@ internal sealed class TgaCoder : IImageCoder
         output.Write(comment);
         if (indexed is not null)
         {
-            if (!five) WindowsBitmap.WriteColormap(output, indexed, indexed.Count, 3);
+            if (!five) WindowsBitmap.WriteColormap(output, indexed, indexed.Count, image.HasAlpha ? 4 : 3, image.HasAlpha);
             else for (int i = 0; i < indexed.Count; i++)
             {
-                uint c = indexed.Colors[i];
-                output.WriteU16LE(Pack555((c & 255) * 257f, (c >> 8 & 255) * 257f, (c >> 16 & 255) * 257f, false));
+                PixelColor map = image.Attributes.Colormap![i];
+                output.WriteU16LE(Pack555((float)map.Red, (float)map.Green, (float)map.Blue, image.HasAlpha && map.Alpha > Quantum.Range / 2));
             }
         }
         SampleLayout layout = gray ? SampleLayout.Gray : bits == 32 ? SampleLayout.Bgra : SampleLayout.Bgr;

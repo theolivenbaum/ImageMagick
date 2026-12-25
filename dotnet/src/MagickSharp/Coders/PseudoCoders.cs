@@ -37,7 +37,6 @@ internal abstract class PseudoCoder : IPseudoCoder
         settings.ApplyTo(image);
         a.Format = format.ToUpperInvariant();
         a.FileName = specification;
-        a.Page = new(0, 0, image.Width, image.Height);
         return [image];
     }
 

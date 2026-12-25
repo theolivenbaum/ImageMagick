@@ -66,8 +66,14 @@ public static class Quantization
     public static void Quantize(Image image, in QuantizeSettings settings)
     {
         int maximum = ColorLimit(settings);
-        bool gray = AlphaChannel.IsSrgbCompatible(image.Colorspace) && ChannelMeasure.LooksGray(image);
-        if (gray && !image.IsGray) ColorspaceTransform.Convert(image, Colorspace.Gray);
+        bool gray = ImageTypes.IdentifyGray(image) != ImageType.Undefined;
+        if (gray)
+        {
+            // SetGrayscaleImage(). An image known to be gray stays in the colorspace it has.
+            if (image.Attributes.Type != ImageType.Grayscale) ColorspaceTransform.Convert(image, Colorspace.Gray);
+            image.Attributes.Type = ImageType.Grayscale;
+            ImageTypes.TrySetMonochrome(image);
+        }
         int depth = settings.TreeDepth;
         if (depth == 0)
         {

@@ -129,7 +129,7 @@ internal sealed class IconCoder : IImageCoder
     private static void WriteBitmap(Image source, IBufferWriter<byte> output, MagickSettings settings, out int bits, out int colors)
     {
         using Image image = CoderSupport.ToRgbCompatible(source);
-        using IndexedImage? indexed = IndexedImage.ForWriter(image, settings);
+        using IndexedImage? indexed = IndexedImage.ForWriter(image);
         int width = image.Width, height = image.Height;
         bits = indexed is null ? 32 : indexed.Count <= 2 ? 1 : indexed.Count <= 16 ? 4 : 8;
         colors = indexed is null ? 0 : 1 << bits;

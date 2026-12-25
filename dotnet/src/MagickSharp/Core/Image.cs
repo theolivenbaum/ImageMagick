@@ -23,6 +23,8 @@ public sealed class Image : IDisposable
         Channels = ColorChannels + (hasAlpha ? 1 : 0);
         Stride = checked(width * Channels);
         _buffer = new PixelBuffer(checked(Stride * height), clear);
+        if (ColorChannels == 1 && !hasAlpha) Attributes.Type = ImageType.Grayscale;
+        if (colorspace != Colorspace.sRGB) Attributes.Describe(colorspace);
     }
 
     public int Width { get; private set; }
@@ -143,6 +145,9 @@ public sealed class Image : IDisposable
     /// </summary>
     public void ReplacePixels(Image result)
     {
+        // The original forgets the type when the layout of the pixel cache changes.
+        if (result.Colorspace != Colorspace || result.HasAlpha != HasAlpha) Attributes.Type = ImageType.Undefined;
+        if (result.Colorspace != Colorspace) Attributes.Describe(result.Colorspace);
         PixelBuffer old = _buffer;
         _buffer = result._buffer.AddReference();
         ColorChannels = 0;
