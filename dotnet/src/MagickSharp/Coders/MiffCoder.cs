@@ -290,8 +290,7 @@ internal sealed class MiffCoder : IImageCoder
         {
             ReadOnlySpan<byte> s = r.Take(pixel + 1);
             int n = Math.Min((s[pixel] + 1) * pixel, t.Length);
-            if (pixel == 1) t[..n].Fill(s[0]);
-            else for (int i = 0; i < n; i += pixel) s[..pixel].CopyTo(t[i..]);
+            PixelRuns.Fill(t[..n], s[..pixel]);
             t = t[n..];
         }
     }
@@ -460,29 +459,31 @@ internal sealed class MiffCoder : IImageCoder
             else if (bytes == 4) SampleConversion.ToUInt32(f, s, bigEndian: true);
             else SampleConversion.PackRow(image, y, s, layout, bytes == 1 ? SampleFormat.UInt8 : SampleFormat.UInt16BigEndian);
             Span<byte> t = output.GetSpan(width * (pixel + 1));
-            int o = 0, length = 0;
-            for (int x = 1; x <= width; x++)
+            int o = 0;
+            for (int x = 0; x < width;)
             {
-                if (x < width && length < 255 && (indexed is not null ? s[x] == s[x - 1] : Same(f, x * channels, channels, alpha))) { length++; continue; }
-                s.Slice((x - 1) * pixel, pixel).CopyTo(t[o..]);
+                int limit = Math.Min(256, width - x), n;
+                if (indexed is null) n = Run(f.Slice(x * channels, limit * channels), channels, alpha);
+                else for (n = 1; n < limit && s[x + n] == s[x]; n++) { }
+                s.Slice(x * pixel, pixel).CopyTo(t[o..]);
                 o += pixel;
-                t[o++] = (byte)length;
-                length = 0;
+                t[o++] = (byte)(n - 1);
+                x += n;
             }
             output.Advance(o);
         }
         Zlib.Pool.Return(packed);
     }
 
-    /// <summary>IsPixelInfoEquivalent() of a pixel and the one before it: colours of transparent pixels do not matter.</summary>
-    private static bool Same(ReadOnlySpan<float> f, int at, int channels, int alpha)
+    /// <summary>
+    /// Pixels at the start of the row that are pairwise equal as IsPixelInfoEquivalent() sees it: colours of transparent
+    /// pixels do not matter.
+    /// </summary>
+    private static int Run(ReadOnlySpan<float> f, int channels, int alpha)
     {
-        if (alpha >= 0)
-        {
-            if (f[at + alpha] != f[at + alpha - channels]) return false;
-            if (f[at + alpha] == 0) return true;
-        }
-        for (int c = 0; c < channels; c++) if (f[at + c] != f[at + c - channels]) return false;
-        return true;
+        if (alpha < 0 || f[alpha] != 0) return PixelRuns.Length(f, channels);
+        int i = alpha + channels;
+        while (i < f.Length && f[i] == 0) i += channels;
+        return i / channels;
     }
 }

@@ -233,3 +233,27 @@ internal static class CoderSupport
         output.Advance(total);
     }
 }
+
+/// <summary>Runs of equal pixels.</summary>
+internal static class PixelRuns
+{
+    /// <summary>Fills <paramref name="target"/>, a whole number of pixels, with one pixel.</summary>
+    public static void Fill(Span<byte> target, ReadOnlySpan<byte> pixel)
+    {
+        if (pixel.Length == 1) { target.Fill(pixel[0]); return; }
+        pixel.CopyTo(target);
+        for (int done = pixel.Length; done < target.Length; done *= 2)
+            target[..Math.Min(done, target.Length - done)].CopyTo(target[done..]);
+    }
+
+    /// <summary>How many pixels at the start of <paramref name="row"/> are equal, comparing unrounded samples.</summary>
+    public static int Length(ReadOnlySpan<float> row, int channels)
+    {
+        // Equal pixels are equal samples at a distance of one pixel.
+        ReadOnlySpan<float> next = row[channels..];
+        int i = 0, n = Vector<float>.Count;
+        while (i + n <= next.Length && Vector.EqualsAll(new Vector<float>(row[i..]), new Vector<float>(next[i..]))) i += n;
+        while (i < next.Length && next[i] == row[i]) i++;
+        return 1 + i / channels;
+    }
+}

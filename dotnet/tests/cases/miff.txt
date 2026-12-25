@@ -41,6 +41,7 @@ write | zip-large | photo:900x700:rgb | MIFF -depth 8 -compress Zip | tol=0 size
 write | zip-flat | flat:900x700:rgb | MIFF -depth 8 -compress Zip | tol=0 size=1.02
 write | rle | flat:123x77:rgb | MIFF -depth 8 -compress RLE | tol=0 size=1 bench
 write | rle16 | photo:123x77:rgba | MIFF -compress RLE | tol=0 size=1
+write | rle-transparent | flat:123x77:rgba | MIFF -depth 8 -compress RLE | tol=0 size=1
 write | rle-gray | flat:123x77:gray | MIFF -depth 8 -compress RLE | tol=0 size=1
 write | palette | flat:123x77:rgb | MIFF -depth 8 -type Palette | tol=0 size=1
 write | palette-rle | flat:123x77:rgb | MIFF -depth 8 -type Palette -compress RLE | tol=0 size=1

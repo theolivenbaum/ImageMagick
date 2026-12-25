@@ -576,8 +576,7 @@ internal sealed class SgiCoder : IImageCoder
             int need = (op & 0x80) != 0 ? n : bytes;
             if (n > t.Length || need > s.Length) throw CoderSupport.Corrupt("damaged run length data");
             if ((op & 0x80) != 0) s[..n].CopyTo(t);
-            else if (bytes == 1) t[..n].Fill(s[0]);
-            else for (int i = 0; i < n; i += bytes) s[..bytes].CopyTo(t[i..]);
+            else PixelRuns.Fill(t[..n], s[..bytes]);
             s = s[need..];
             t = t[n..];
         }
@@ -829,8 +828,7 @@ internal sealed class TgaCoder : IImageCoder
             int need = run ? bytes : n;
             if (need > s.Length) throw CoderSupport.Truncated();
             if (!run) s[..n].CopyTo(t);
-            else if (bytes == 1) t[..n].Fill(s[0]);
-            else for (int i = 0; i < n; i += bytes) s[..bytes].CopyTo(t[i..]);
+            else PixelRuns.Fill(t[..n], s[..bytes]);
             s = s[need..];
             t = t[n..];
         }
@@ -934,14 +932,7 @@ internal sealed class TgaCoder : IImageCoder
             int n = 1;
             int limit = Math.Min(Math.Min(128, 128 - count), width - x);
             if (pixels.IsEmpty) while (n < limit && s[x + n] == s[x + n - 1]) n++;
-            else
-            {
-                // Equal pixels are equal samples at a distance of one pixel.
-                ReadOnlySpan<float> p = pixels.Slice(x * channels, limit * channels);
-                int i = channels;
-                while (i < p.Length && p[i] == p[i - channels]) i++;
-                n = i / channels;
-            }
+            else n = PixelRuns.Length(pixels.Slice(x * channels, Math.Max(limit, 1) * channels), channels);
             if (n < 3) count += n;
             if (n >= 3 || count == 128 || x + n == width)
             {
