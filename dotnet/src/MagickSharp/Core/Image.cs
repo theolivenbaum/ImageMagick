@@ -56,7 +56,7 @@ public sealed class Image : IDisposable
 
     public bool IsGray => ColorChannels == 1;
 
-    public ImageAttributes Attributes { get; private set; } = new();
+    public ImageAttributes Attributes { get; internal set; } = new();
 
     public static int ColorChannelCount(Colorspace c) => c switch
     {
