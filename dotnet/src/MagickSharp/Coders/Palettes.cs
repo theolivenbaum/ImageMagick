@@ -152,8 +152,16 @@ internal sealed class IndexedImage : IDisposable
     {
         ReadOnlySpan<byte> s = Indices.AsSpan(y * width, width);
         if (bits == 8) { s.CopyTo(target); target[width..].Clear(); return; }
-        int per = 8 / bits, o = 0;
-        for (int x = 0; x < width; o++)
+        int per = 8 / bits, o = 0, done = 0;
+        if (bits == 4)
+            for (; s.Length - done >= 32; done += 32, o += 16)
+            {
+                // Pairs of bytes read as little-endian words: the first index is the low byte.
+                Vector256<ushort> pair = Vector256.Create(s.Slice(done, 32)).AsUInt16();
+                Vector256<ushort> packed = (pair << 4 | pair >> 8) & Vector256.Create((ushort)0xff);
+                Vector256.Narrow(packed, packed).GetLower().CopyTo(target[o..]);
+            }
+        for (int x = done; x < width; o++)
         {
             int b = 0;
             for (int k = 0; k < per; k++, x++) b = b << bits | (x < width ? s[x] : 0);
