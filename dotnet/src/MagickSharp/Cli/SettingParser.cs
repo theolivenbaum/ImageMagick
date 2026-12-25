@@ -7,7 +7,7 @@ internal static class SettingParser
     private static readonly HashSet<string> Stored = new(StringComparer.OrdinalIgnoreCase)
     {
         "font", "family", "style", "weight", "stretch", "pointsize", "strokewidth", "linewidth", "kerning",
-        "interline-spacing", "interword-spacing", "undercolor", "box", "tile", "tile-offset", "seed", "metric",
+        "interline-spacing", "interword-spacing", "undercolor", "box", "tile-offset", "seed", "metric",
         "geometry", "bias", "blue-primary", "red-primary", "green-primary", "white-point", "intent", "orient",
         "extract", "format", "label", "caption", "comment", "scene", "treedepth", "authenticate", "attenuate",
         "direction", "encoding", "affine", "endian", "title", "texture", "highlight-color", "lowlight-color",
@@ -16,6 +16,26 @@ internal static class SettingParser
 
     private static readonly HashSet<string> Flags = new(StringComparer.OrdinalIgnoreCase)
         { "antialias", "adjoin", "taint", "verbose", "quiet", "regard-warnings", "respect-parenthesis", "noop", "synchronize" };
+
+    /// <summary>
+    /// -fill and -stroke take a colour or else an image to tile, which leaves the colour as it was. The plus form means
+    /// "none". Image names are stored as "fill-pattern" and "stroke-pattern"; -tile also sets the former.
+    /// </summary>
+    private static PixelColor? Paint(MagickSettings s, string name, string value, PixelColor? current)
+    {
+        s.Options.Remove(name + "-pattern");
+        if (ColorParser.TryParse(value, out PixelColor color)) return color;
+        if (!File.Exists(value)) throw new MagickException($"unrecognized color `{value}'");
+        SetPattern(s, name + "-pattern", value);
+        return current;
+    }
+
+    /// <summary>The -tile-offset in force now belongs to the pattern; a later one does not move it.</summary>
+    private static void SetPattern(MagickSettings s, string key, string file)
+    {
+        s.Options[key] = file;
+        s.Options[key + "-offset"] = s.Option("tile-offset") ?? "0";
+    }
 
     /// <summary>Returns the number of arguments consumed, or -1 when the option is unknown.</summary>
     internal static int Apply(MagickSettings s, string option, ReadOnlySpan<string> rest)
@@ -35,8 +55,8 @@ internal static class SettingParser
             case "bordercolor": s.BorderColor = plus ? null : ColorParser.Parse(v); break;
             case "mattecolor" or "alpha-color": s.MatteColor = plus ? null : ColorParser.Parse(v); break;
             case "transparent-color": s.TransparentColor = plus ? null : ColorParser.Parse(v); break;
-            case "fill": s.Fill = plus ? null : ColorParser.Parse(v); break;
-            case "stroke": s.Stroke = plus ? null : ColorParser.Parse(v); break;
+            case "fill": s.Fill = Paint(s, name, plus ? "none" : v, s.Fill); break;
+            case "stroke": s.Stroke = Paint(s, name, plus ? "none" : v, s.Stroke); break;
             case "channel": s.ChannelMask = plus ? ChannelMask.Default : OptionParser.Channels(v); break;
             case "fuzz": s.Fuzz = plus ? 0 : OptionParser.NumberOrPercent(v, Quantum.Range + 1.0); break;
             case "filter": s.Filter = plus ? null : OptionParser.Enum<FilterType>(v); break;
@@ -66,6 +86,16 @@ internal static class SettingParser
                 else s.Options[v[..eq]] = v[(eq + 1)..];
                 break;
             }
+            case "tile":
+                // Also montage's grid ("4x3"), which is not a file name.
+                s.Options.Remove("fill-pattern");
+                if (plus) s.Options.Remove(name);
+                else
+                {
+                    s.Options[name] = v;
+                    if (File.Exists(v) || Geometry.Parse(v, out _) == 0) SetPattern(s, "fill-pattern", v);
+                }
+                break;
             default:
                 if (!Stored.Contains(name)) return -1;
                 if (plus) s.Options.Remove(name); else s.Options[name] = v;
