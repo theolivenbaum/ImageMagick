@@ -9,16 +9,15 @@ internal static class FilterIntensity
     public static void Row(ReadOnlySpan<float> row, int channels, int colorChannels, Colorspace colorspace,
         PixelIntensity method, Span<double> target)
     {
-        if (colorChannels == 1)
+        bool linear = colorspace is Colorspace.RGB or Colorspace.LinearGray;
+        bool plain = method is PixelIntensity.Undefined or PixelIntensity.Rec709Luma;
+        if (colorChannels == 1 && (channels == 1 || method == PixelIntensity.Undefined && !linear))
         {
             // MagickCore skips the formula only for single-channel images.
-            bool plain = channels == 1 || method == PixelIntensity.Undefined;
-            for (int x = 0, i = 0; x < target.Length; x++, i += channels)
-                target[x] = plain ? row[i] : Pixel(row[i], row[i], row[i], colorspace, method);
+            for (int x = 0, i = 0; x < target.Length; x++, i += channels) target[x] = row[i];
             return;
         }
-        bool linear = colorspace is Colorspace.RGB or Colorspace.LinearGray;
-        if (method is PixelIntensity.Undefined or PixelIntensity.Rec709Luma && !linear)
+        if (plain && !linear && colorChannels >= 3)
         {
             for (int x = 0; x < target.Length && row.Length >= 3; x++)
             {
@@ -27,8 +26,9 @@ internal static class FilterIntensity
             }
             return;
         }
+        int green = colorChannels == 1 ? 0 : 1, blue = colorChannels == 1 ? 0 : 2;
         for (int x = 0, i = 0; x < target.Length; x++, i += channels)
-            target[x] = Pixel(row[i], row[i + 1], row[i + 2], colorspace, method);
+            target[x] = Pixel(row[i], row[i + green], row[i + blue], colorspace, method);
     }
 
     public static void Row(Image image, int y, Span<double> target)

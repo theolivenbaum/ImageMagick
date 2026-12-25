@@ -19,7 +19,34 @@ internal static class WeightedBlur
         float[] weights = new float[checked(width * width)];
         for (int v = -half, i = 0; v <= half; v++)
             for (int u = -half; u <= half; u++) weights[i++] = (float)Effect.Gaussian(u, v, sigma);
-        Run(image, width, width, half, half, weights, threshold, selective: true);
+        if (image.Colorspace is Colorspace.sRGB or Colorspace.Gray)
+        {
+            Run(image, image, width, width, half, half, weights, threshold, selective: true);
+            return;
+        }
+        // Channels that do not blend with alpha compare against a gray copy, the others against the image itself.
+        using Image gray = image.Clone();
+        ColorspaceTransform.Convert(gray, Colorspace.Gray);
+        if (!image.HasAlpha)
+        {
+            Run(image, gray, width, width, half, half, weights, threshold, selective: true);
+            return;
+        }
+        ChannelMask mask = image.Attributes.ChannelMask;
+        using Image colors = image.Clone();
+        colors.Attributes.ChannelMask = mask & ~ChannelMask.Alpha;
+        Run(colors, colors, width, width, half, half, weights, threshold, selective: true);
+        image.Attributes.ChannelMask = mask & ChannelMask.Alpha;
+        Run(image, gray, width, width, half, half, weights, threshold, selective: true);
+        image.Attributes.ChannelMask = mask;
+        int alpha = image.AlphaIndex, step = image.Channels;
+        RowParallel.For(image.Height, image.Stride, y =>
+        {
+            Span<float> d = colors.MutableRow(y);
+            ReadOnlySpan<float> s = image.Row(y);
+            for (int i = alpha; i < d.Length && i < s.Length; i += step) d[i] = s[i];
+        });
+        image.ReplacePixels(colors.Clone());
     }
 
     /// <summary>Weights neighbours by distance and by intensity difference.</summary>
@@ -40,23 +67,25 @@ internal static class WeightedBlur
                 weights[i++] = (float)(norm * Math.Exp(-(dx * dx + dy * dy) * spatial));
             }
         }
-        Run(image, width, height, midX, midY, weights, -tonal, selective: false);
+        Run(image, image, width, height, midX, midY, weights, -tonal, selective: false);
     }
 
-    /// <summary><paramref name="tone"/> is the threshold (selective) or the exponent's factor (bilateral).</summary>
-    private static void Run(Image image, int width, int height, int offsetX, int offsetY, float[] weights, double tone,
+    /// <summary>
+    /// <paramref name="guide"/> supplies the neighbours' intensities. <paramref name="tone"/> is the threshold (selective) or the exponent's factor (bilateral).
+    /// </summary>
+    private static void Run(Image image, Image guide, int width, int height, int offsetX, int offsetY, float[] weights, double tone,
         bool selective)
     {
         bool[] update = new bool[image.Channels];
         image.GetUpdateFlags(update);
         Image result = image.CloneEmpty(image.Width, image.Height);
-        GuideRows.Mode mode = !selective ? GuideRows.Mode.Byte : image.HasAlpha ? GuideRows.Mode.Exact : GuideRows.Mode.Single;
+        GuideRows.Mode mode = !selective ? GuideRows.Mode.Byte : image.HasAlpha && guide == image ? GuideRows.Mode.Exact : GuideRows.Mode.Single;
         // The centre keeps full precision; only the gray copy the neighbours come from is rounded.
         RowParallel.ForRange(image.Height, (long)image.Stride * weights.Length, (from, to) =>
         {
             int ch = image.Channels;
             using PlanarRows<float> planes = new(image, width, height, offsetX, offsetY);
-            using GuideRows guides = new(image, width, height, offsetX, offsetY, mode);
+            using GuideRows guides = new(guide, width, height, offsetX, offsetY, mode);
             float[] scratch = ArrayPool<float>.Shared.Rent((ch + 2) * Tile);
             double[] center = ArrayPool<double>.Shared.Rent(image.Width + 16);
             Span<float> w = scratch.AsSpan(0, Tile), gamma = scratch.AsSpan(Tile, Tile), sums = scratch.AsSpan(2 * Tile, ch * Tile);
@@ -75,12 +104,12 @@ internal static class WeightedBlur
                     sums.Clear();
                     for (int v = 0, i = 0; v < height; v++)
                     {
-                        ReadOnlySpan<double> guide = guides.Row(y, v);
+                        ReadOnlySpan<double> near = guides.Row(y, v);
                         for (int u = 0; u < width; u++, i++)
                         {
                             float k = weights[i];
                             if (k == 0f) continue;
-                            ReadOnlySpan<double> g = guide.Slice(x + u, n), m = center.AsSpan(x, n);
+                            ReadOnlySpan<double> g = near.Slice(x + u, n), m = center.AsSpan(x, n);
                             if (selective) SelectiveWeights(g, m, tone, k, w[..n], gamma[..n]);
                             else BilateralWeights(g, m, (float)tone, k, w[..n], gamma[..n]);
                             for (int c = 0; c < ch; c++) Add(w[..n], planes.Row(y, v, c).Slice(x + u, n), sums.Slice(c * Tile, n));

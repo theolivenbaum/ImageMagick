@@ -56,3 +56,77 @@ op | sepia-tone-size | photo:517x389:rgb | -sepia-tone 75%
 op | wavelet-denoise-size | noise:517x389:rgb | -wavelet-denoise 7%x0.1
 op | noise-size | photo:517x389:rgba | -channel RB -seed 5 +noise Gaussian
 op | swirl-size | photo:389x517:rgba | -swirl 400
+
+# ---- other colorspaces and inactive alpha
+op | space-CMYK-rgb-12-charcoal | photo:61x47:rgb | -colorspace CMYK -charcoal 1
+op | space-CMYK-rgb-13-sepia-tone | photo:61x47:rgb | -colorspace CMYK -sepia-tone 70%
+op | space-CMYK-rgb-14-solarize | photo:61x47:rgb | -colorspace CMYK -solarize 40%
+op | space-CMYK-rgb-15-tint | photo:61x47:rgb | -colorspace CMYK -tint 40
+op | space-CMYK-rgb-16-colorize | photo:61x47:rgb | -colorspace CMYK -fill navy -colorize 30
+op | space-CMYK-rgb-27-tint | photo:61x47:rgb | -colorspace CMYK -fill gold -tint 60
+op | space-CMYK-rgba-39-charcoal | photo:61x47:rgba | -colorspace CMYK -charcoal 1
+op | space-CMYK-rgba-40-sepia-tone | photo:61x47:rgba | -colorspace CMYK -sepia-tone 70%
+op | space-CMYK-rgba-41-solarize | photo:61x47:rgba | -colorspace CMYK -solarize 40%
+op | space-CMYK-rgba-42-tint | photo:61x47:rgba | -colorspace CMYK -tint 40
+op | space-CMYK-rgba-43-colorize | photo:61x47:rgba | -colorspace CMYK -fill navy -colorize 30
+op | space-CMYK-rgba-54-tint | photo:61x47:rgba | -colorspace CMYK -fill gold -tint 60
+op | space-Lab-rgb-66-charcoal | photo:61x47:rgb | -colorspace Lab -charcoal 1
+op | space-Lab-rgb-67-sepia-tone | photo:61x47:rgb | -colorspace Lab -sepia-tone 70%
+op | space-Lab-rgb-68-solarize | photo:61x47:rgb | -colorspace Lab -solarize 40%
+op | space-Lab-rgb-69-tint | photo:61x47:rgb | -colorspace Lab -tint 40
+op | space-Lab-rgb-70-colorize | photo:61x47:rgb | -colorspace Lab -fill navy -colorize 30
+op | space-Lab-rgb-81-tint | photo:61x47:rgb | -colorspace Lab -fill gold -tint 60
+op | space-Lab-rgba-93-charcoal | photo:61x47:rgba | -colorspace Lab -charcoal 1
+op | space-Lab-rgba-94-sepia-tone | photo:61x47:rgba | -colorspace Lab -sepia-tone 70%
+op | space-Lab-rgba-95-solarize | photo:61x47:rgba | -colorspace Lab -solarize 40%
+op | space-Lab-rgba-96-tint | photo:61x47:rgba | -colorspace Lab -tint 40
+op | space-Lab-rgba-97-colorize | photo:61x47:rgba | -colorspace Lab -fill navy -colorize 30
+op | space-Lab-rgba-108-tint | photo:61x47:rgba | -colorspace Lab -fill gold -tint 60
+op | space-RGB-rgb-120-charcoal | photo:61x47:rgb | -colorspace RGB -charcoal 1
+op | space-RGB-rgb-121-sepia-tone | photo:61x47:rgb | -colorspace RGB -sepia-tone 70%
+op | space-RGB-rgb-122-solarize | photo:61x47:rgb | -colorspace RGB -solarize 40%
+op | space-RGB-rgb-123-tint | photo:61x47:rgb | -colorspace RGB -tint 40
+op | space-RGB-rgb-124-colorize | photo:61x47:rgb | -colorspace RGB -fill navy -colorize 30
+op | space-RGB-rgb-135-tint | photo:61x47:rgb | -colorspace RGB -fill gold -tint 60
+op | space-RGB-rgba-147-charcoal | photo:61x47:rgba | -colorspace RGB -charcoal 1
+op | space-RGB-rgba-148-sepia-tone | photo:61x47:rgba | -colorspace RGB -sepia-tone 70%
+op | space-RGB-rgba-149-solarize | photo:61x47:rgba | -colorspace RGB -solarize 40%
+op | space-RGB-rgba-150-tint | photo:61x47:rgba | -colorspace RGB -tint 40
+op | space-RGB-rgba-151-colorize | photo:61x47:rgba | -colorspace RGB -fill navy -colorize 30
+op | space-RGB-rgba-162-tint | photo:61x47:rgba | -colorspace RGB -fill gold -tint 60
+op | space-LinearGray-rgb-174-charcoal | photo:61x47:rgb | -colorspace LinearGray -charcoal 1
+op | space-LinearGray-rgb-175-sepia-tone | photo:61x47:rgb | -colorspace LinearGray -sepia-tone 70%
+op | space-LinearGray-rgb-176-solarize | photo:61x47:rgb | -colorspace LinearGray -solarize 40%
+op | space-LinearGray-rgb-177-tint | photo:61x47:rgb | -colorspace LinearGray -tint 40
+op | space-LinearGray-rgb-178-colorize | photo:61x47:rgb | -colorspace LinearGray -fill navy -colorize 30
+op | space-LinearGray-rgb-189-tint | photo:61x47:rgb | -colorspace LinearGray -fill gold -tint 60
+op | space-LinearGray-rgba-201-charcoal | photo:61x47:rgba | -colorspace LinearGray -charcoal 1
+op | space-LinearGray-rgba-202-sepia-tone | photo:61x47:rgba | -colorspace LinearGray -sepia-tone 70%
+op | space-LinearGray-rgba-203-solarize | photo:61x47:rgba | -colorspace LinearGray -solarize 40%
+op | space-LinearGray-rgba-204-tint | photo:61x47:rgba | -colorspace LinearGray -tint 40
+op | space-LinearGray-rgba-205-colorize | photo:61x47:rgba | -colorspace LinearGray -fill navy -colorize 30
+op | space-LinearGray-rgba-216-tint | photo:61x47:rgba | -colorspace LinearGray -fill gold -tint 60
+op | space-HSL-rgb-228-charcoal | photo:61x47:rgb | -colorspace HSL -charcoal 1
+op | space-HSL-rgb-229-sepia-tone | photo:61x47:rgb | -colorspace HSL -sepia-tone 70%
+op | space-HSL-rgb-230-solarize | photo:61x47:rgb | -colorspace HSL -solarize 40%
+op | space-HSL-rgb-231-tint | photo:61x47:rgb | -colorspace HSL -tint 40
+op | space-HSL-rgb-232-colorize | photo:61x47:rgb | -colorspace HSL -fill navy -colorize 30
+op | space-HSL-rgb-243-tint | photo:61x47:rgb | -colorspace HSL -fill gold -tint 60
+op | space-HSL-rgba-255-charcoal | photo:61x47:rgba | -colorspace HSL -charcoal 1
+op | space-HSL-rgba-256-sepia-tone | photo:61x47:rgba | -colorspace HSL -sepia-tone 70%
+op | space-HSL-rgba-257-solarize | photo:61x47:rgba | -colorspace HSL -solarize 40%
+op | space-HSL-rgba-258-tint | photo:61x47:rgba | -colorspace HSL -tint 40
+op | space-HSL-rgba-259-colorize | photo:61x47:rgba | -colorspace HSL -fill navy -colorize 30
+op | space-HSL-rgba-270-tint | photo:61x47:rgba | -colorspace HSL -fill gold -tint 60
+op | space-off-293-charcoal 1 | photo:61x47:rgba | -alpha off -charcoal 1
+op | space-offon-294-charcoal 1 | photo:61x47:rgba | -alpha off -charcoal 1 -alpha on
+op | space-off-295-sepia-tone 70% | photo:61x47:rgba | -alpha off -sepia-tone 70%
+op | space-offon-296-sepia-tone 70% | photo:61x47:rgba | -alpha off -sepia-tone 70% -alpha on
+op | space-off-297-solarize 40% | photo:61x47:rgba | -alpha off -solarize 40%
+op | space-offon-298-solarize 40% | photo:61x47:rgba | -alpha off -solarize 40% -alpha on
+op | space-off-299-tint 40 | photo:61x47:rgba | -alpha off -tint 40
+op | space-offon-300-tint 40 | photo:61x47:rgba | -alpha off -tint 40 -alpha on
+op | space-off-301-fill navy -colorize 30 | photo:61x47:rgba | -alpha off -fill navy -colorize 30
+op | space-offon-302-fill navy -colorize 30 | photo:61x47:rgba | -alpha off -fill navy -colorize 30 -alpha on
+op | space-off-323-fill gold -tint 60 | photo:61x47:rgba | -alpha off -fill gold -tint 60
+op | space-offon-324-fill gold -tint 60 | photo:61x47:rgba | -alpha off -fill gold -tint 60 -alpha on

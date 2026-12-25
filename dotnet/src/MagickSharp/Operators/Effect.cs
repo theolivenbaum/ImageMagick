@@ -177,7 +177,7 @@ public static class Effect
         Normalize(k);
         Morphology.Apply(image, MorphologyMethod.Convolve, 1, new Kernel(width, width, k) { Precise = true });
         // A sample on the edge between two histogram levels would move by a whole step of the equalized scale.
-        FilterTone.Equalize(image);
+        HistogramOperations.Equalize(image);
     }
 
     private static void Normalize(double[] kernel)

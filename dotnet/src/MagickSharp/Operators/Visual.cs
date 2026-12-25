@@ -101,7 +101,7 @@ public static class Visual
         image.GetUpdateFlags(update);
         MapSamples(image, update, static v => Quantum.ClampPixel(v));
         Effect.Blur(image, radius, sigma, precise: true);
-        FilterTone.Normalize(image);
+        HistogramOperations.Normalize(image);
         update = new bool[image.Channels];
         image.GetUpdateFlags(update);
         MapSamples(image, update, static v => Quantum.Range - v);
@@ -153,7 +153,7 @@ public static class Visual
     public static void Colorize(Image image, string blend, in PixelColor color)
     {
         GeometryFlags flags = Geometry.Parse(blend, out GeometryInfo g);
-        if (image.IsGray && !color.IsGray) FilterTone.ToRgb(image);
+        if (image.IsGray && !color.IsGray) ColorspaceTransform.Assign(image, Colorspace.sRGB);
         if (color.HasAlpha) image.AddAlpha();
         bool cmyk = image.ColorChannels == 4;
         int ch = image.Channels, cc = image.ColorChannels;
@@ -195,7 +195,7 @@ public static class Visual
     public static void Tint(Image image, string blend, in PixelColor color)
     {
         GeometryFlags flags = Geometry.Parse(blend, out GeometryInfo g);
-        if (image.IsGray && !color.IsGray) FilterTone.ToRgb(image);
+        if (image.IsGray && !color.IsGray) ColorspaceTransform.Assign(image, Colorspace.sRGB);
         double intensity = FilterIntensity.Pixel(color.Red, color.Green, color.Blue, Colorspace.sRGB, PixelIntensity.Undefined);
         double red = g.Rho, green = (flags & GeometryFlags.Sigma) != 0 ? g.Sigma : g.Rho,
             blue = (flags & GeometryFlags.Xi) != 0 ? g.Xi : g.Rho, black = (flags & GeometryFlags.Psi) != 0 ? g.Psi : g.Rho;
@@ -252,14 +252,14 @@ public static class Visual
             }
             ArrayPool<double>.Shared.Return(line);
         });
-        FilterTone.Normalize(image);
-        FilterTone.Contrast(image, sharpen: true);
+        HistogramOperations.Normalize(image);
+        Enhancement.Contrast(image, sharpen: true);
     }
 
     /// <summary>SolarizeImage(): negates samples above the threshold.</summary>
     public static void Solarize(Image image, double threshold)
     {
-        FilterTone.ToRgbIfGray(image);
+        if (image.IsGray) ColorspaceTransform.Assign(image, Colorspace.sRGB);
         int ch = image.Channels;
         bool[] update = new bool[ch];
         image.GetUpdateFlags(update);
