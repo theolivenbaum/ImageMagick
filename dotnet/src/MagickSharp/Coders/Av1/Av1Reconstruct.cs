@@ -30,7 +30,7 @@ internal sealed class Av1Reconstruct
         int cw4 = w4 + sx >> sx, ch4 = h4 + sy >> sy, cbw = bw + sx >> sx, cbh = bh + sy >> sy, depth = picture.BitDepth;
         int cx4 = b.X >> sx, cy4 = b.Y >> sy;
         ushort[] luma = picture.Planes[0];
-        int stride = picture.Strides[0], origin = b.Y * 4 * stride + b.X * 4;
+        int stride = picture.Strides[0], origin = picture.Origins[0] + b.Y * 4 * stride + b.X * 4;
 
         ReadOnlySpan<uint> colors = stream[at..];
         if (b.PaletteY != 0) at += 8;
@@ -43,7 +43,7 @@ internal sealed class Av1Reconstruct
         if (b.PaletteUv != 0)
         {
             for (int p = 1; p < 3; p++)
-                Palette(picture.Planes[p].AsSpan(cy4 * 4 * picture.Strides[p] + cx4 * 4), picture.Strides[p],
+                Palette(picture.Planes[p].AsSpan(picture.Origins[p] + cy4 * 4 * picture.Strides[p] + cx4 * 4), picture.Strides[p],
                     colors[((b.PaletteY != 0 ? 8 : 0) + (p - 1) * 8)..], stream[at..], cbw * 4, cbh * 4);
             at += cbw * cbh * 4;
         }
@@ -87,7 +87,7 @@ internal sealed class Av1Reconstruct
                 if (cfl)
                 {
                     int right = ((cw4 << sx) + tw - 1 & -tw) >> sx, bottom = ((ch4 << sy) + th - 1 & -th) >> sy;
-                    Av1Predict.LumaForChroma(_ac, luma.AsSpan((b.Y & ~sy) * 4 * stride + (b.X & ~sx) * 4), stride, cbw * 4, cbh * 4,
+                    Av1Predict.LumaForChroma(_ac, luma.AsSpan(picture.Origins[0] + (b.Y & ~sy) * 4 * stride + (b.X & ~sx) * 4), stride, cbw * 4, cbh * 4,
                         Math.Min(right, cbw) * 4, Math.Min(bottom, cbh) * 4, sx, sy);
                 }
                 int cEndX = Math.Min(cw4, cx + 16 >> sx), cEndY = Math.Min(ch4, cy + 16 >> sy);
@@ -98,7 +98,7 @@ internal sealed class Av1Reconstruct
                 for (int p = 1; p < 3; p++)
                 {
                     ushort[] plane = picture.Planes[p];
-                    int cStride = picture.Strides[p], cOrigin = cy4 * 4 * cStride + cx4 * 4, alpha = p == 1 ? b.AlphaU : b.AlphaV;
+                    int cStride = picture.Strides[p], cOrigin = picture.Origins[p] + cy4 * 4 * cStride + cx4 * 4, alpha = p == 1 ? b.AlphaU : b.AlphaV;
                     for (int y = cy >> sy; y < cEndY; y += uh)
                         for (int x = cx >> sx; x < cEndX; x += uw)
                         {
@@ -170,21 +170,21 @@ internal sealed class Av1Reconstruct
 
     private static void Copy(Av1Frame f, Av1Picture picture, in Av1Block b, int bw, int bh)
     {
-        CopyPlane(picture.Planes[0], picture.Strides[0], b.X * 4, b.Y * 4, bw * 4, bh * 4, b.VectorX, b.VectorY, false, false);
+        CopyPlane(picture.Planes[0], picture.Origins[0], picture.Strides[0], b.X * 4, b.Y * 4, bw * 4, bh * 4, b.VectorX, b.VectorY, false, false);
         if (!b.HasChroma) return;
         int sx = f.Sx, sy = f.Sy, w = (bw == sx ? 2 * bw : bw) * 4 >> sx, h = (bh == sy ? 2 * bh : bh) * 4 >> sy;
         for (int p = 1; p < 3; p++)
-            CopyPlane(picture.Planes[p], picture.Strides[p], (b.X >> sx) * 4, (b.Y >> sy) * 4, w, h, b.VectorX >> sx, b.VectorY >> sy,
+            CopyPlane(picture.Planes[p], picture.Origins[p], picture.Strides[p], (b.X >> sx) * 4, (b.Y >> sy) * 4, w, h, b.VectorX >> sx, b.VectorY >> sy,
                 (b.VectorX & sx) != 0, (b.VectorY & sy) != 0);
     }
 
-    private static void CopyPlane(ushort[] plane, int stride, int x, int y, int w, int h, int vx, int vy, bool halfX, bool halfY)
+    private static void CopyPlane(ushort[] plane, int origin, int stride, int x, int y, int w, int h, int vx, int vy, bool halfX, bool halfY)
     {
         int right = halfX ? 1 : 0, below = halfY ? stride : 0, both = halfX && halfY ? 2 : 1, shift = halfX && halfY ? 2 : 1;
         for (int i = 0; i < h; i++)
         {
-            int from = (y + vy + i) * stride + x + vx;
-            Span<ushort> d = plane.AsSpan((y + i) * stride + x, w);
+            int from = origin + (y + vy + i) * stride + x + vx;
+            Span<ushort> d = plane.AsSpan(origin + (y + i) * stride + x, w);
             if (!halfX && !halfY)
             {
                 plane.AsSpan(from, w).CopyTo(d);

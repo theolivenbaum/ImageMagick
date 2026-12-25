@@ -698,10 +698,13 @@ internal sealed partial class Av1TileParser
     {
         Av1Frame f = _frame;
         Mark(f.LumaEdges, f.Stride4, b.X, b.Y, w4, h4, b.Tx, 2);
-        if (f.Levels is not null)
-            for (int i = 0; i < h4; i++) f.Levels.AsSpan((b.Y + i) * f.Stride4 + b.X, w4).Fill(level);
-        if (b.HasChroma)
-            Mark(f.ChromaEdges, f.Stride4, b.X >> f.Sx, b.Y >> f.Sy, w4 + f.Sx >> f.Sx, h4 + f.Sy >> f.Sy, b.UvTx, 1);
+        if (f.LumaLevels is not null)
+            for (int i = 0; i < h4; i++) f.LumaLevels.AsSpan((b.Y + i) * f.Stride4 + b.X, w4).Fill((ushort)level);
+        if (!b.HasChroma) return;
+        int cx = b.X >> f.Sx, cy = b.Y >> f.Sy, cw = w4 + f.Sx >> f.Sx, ch = h4 + f.Sy >> f.Sy;
+        Mark(f.ChromaEdges, f.Stride4, cx, cy, cw, ch, b.UvTx, 1);
+        if (f.ChromaLevels is not null)
+            for (int i = 0; i < ch; i++) f.ChromaLevels.AsSpan((cy + i) * f.Stride4 + cx, cw).Fill((ushort)(level >> 16));
 
         static void Mark(byte[] map, int stride, int x, int y, int w, int h, int tx, int cap)
         {

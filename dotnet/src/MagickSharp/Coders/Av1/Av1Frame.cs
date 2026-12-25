@@ -38,8 +38,12 @@ internal sealed class Av1Frame : IDisposable
     /// by 2, then flags for a transform edge at the left (16) and at the top (32).
     /// </summary>
     public readonly byte[] LumaEdges, ChromaEdges;
-    /// <summary>Filter levels per 4x4 unit when they vary within the frame: luma V, luma H, U, V from the low byte up.</summary>
-    public readonly uint[]? Levels;
+    /// <summary>
+    /// Filter levels per 4x4 unit of luma (vertical edges, then horizontal ones in the high byte) and of chroma (U, then V)
+    /// when they vary within the frame.
+    /// </summary>
+    public readonly ushort[]? LumaLevels, ChromaLevels;
+    /// <summary>The four levels in a word per segment, for the whole frame if there are no maps.</summary>
     public readonly uint[] SegmentLevels = new uint[8];
     public readonly bool LoopFilter, Cdef;
 
@@ -80,7 +84,11 @@ internal sealed class Av1Frame : IDisposable
         Cdef = s.Cdef && (h.CdefBits | h.CdefLuma[0] | h.CdefChroma[0]) != 0;
         LumaEdges = LoopFilter ? ArrayPool<byte>.Shared.Rent(units) : [];
         ChromaEdges = LoopFilter && HasChroma ? ArrayPool<byte>.Shared.Rent(units) : [];
-        if (LoopFilter && (h.Segmentation || h.DeltaLf)) Levels = ArrayPool<uint>.Shared.Rent(units);
+        if (LoopFilter && (h.Segmentation || h.DeltaLf))
+        {
+            LumaLevels = ArrayPool<ushort>.Shared.Rent(units);
+            if (HasChroma) ChromaLevels = ArrayPool<ushort>.Shared.Rent(units);
+        }
         Coded = ArrayPool<byte>.Shared.Rent(units >> 2);
         Coded.AsSpan(0, units >> 2).Clear();
         CdefColumns = (Width4 + 31 >> 5) * 2;
@@ -158,7 +166,8 @@ internal sealed class Av1Frame : IDisposable
         Return(CdefIndex);
         Return(SegmentMap);
         Return(VectorSizes);
-        if (Levels is not null) ArrayPool<uint>.Shared.Return(Levels);
+        if (LumaLevels is not null) ArrayPool<ushort>.Shared.Return(LumaLevels);
+        if (ChromaLevels is not null) ArrayPool<ushort>.Shared.Return(ChromaLevels);
         if (Vectors is not null) ArrayPool<uint>.Shared.Return(Vectors);
 
         static void Return(byte[]? a)
