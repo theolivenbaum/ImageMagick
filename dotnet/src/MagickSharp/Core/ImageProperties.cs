@@ -35,8 +35,8 @@ public static class ImageProperties
         {
             case "background":
                 // The original keeps the text as a property as well.
-                if (ColorParser.TryParse(value, out PixelColor color)) a.Background = color;
-                else session.Warn($"unrecognized color `{value}'");
+                if (ColorParser.TryParse(value, out PixelColor color, out string rejected)) a.Background = color;
+                else session.Warn($"unrecognized color `{rejected}'");
                 break;
             case "colorspace":
                 if (!OptionParser.TryEnum(value, out Colorspace colorspace)) return false;

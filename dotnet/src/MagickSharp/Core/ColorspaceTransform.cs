@@ -52,12 +52,13 @@ public static class ColorspaceTransform
     /// Converts a single colour. As ConvertRGBToCMYK does for a colour tagged sRGB (but not for sRGB images), sRGB to CMYK
     /// goes through linear light. Gray results carry the gray value in all three components.
     /// </summary>
-    public static PixelColor Convert(in PixelColor color, Colorspace target)
+    public static PixelColor Convert(in PixelColor color, Colorspace target) => Convert(color, target, ColorspaceParameters.Default);
+
+    private static PixelColor Convert(in PixelColor color, Colorspace target, in ColorspaceParameters p)
     {
         if (color.Colorspace == target) return color;
         V r = Vector512.Create(color.Red), g = Vector512.Create(color.Green), b = Vector512.Create(color.Blue);
         V k = Vector512.Create(color.Black), a = V.Zero;
-        ColorspaceParameters p = ColorspaceParameters.Default;
         if (color.Colorspace is not (Colorspace.sRGB or Colorspace.Transparent or Colorspace.Gray))
         {
             SingleColor visitor = new(r, g, b, k);
@@ -76,6 +77,71 @@ public static class ColorspaceTransform
         {
             Red = r[0], Green = g[0], Blue = b[0], Black = target == Colorspace.CMYK ? k[0] : 0,
             Colorspace = target == Colorspace.Transparent ? Colorspace.sRGB : target,
+        };
+    }
+
+    /// <summary>
+    /// The colour part of ConformPixelInfo(): a colour in the terms of an image in colorspace <paramref name="target"/>.
+    /// Colours of the RGB kind, gray ones included, are converted for CMYK images only; any other image takes their values
+    /// as they are. <paramref name="settings"/> is the image that says which illuminant and white luminance to use.
+    /// </summary>
+    internal static PixelColor Conform(in PixelColor color, Colorspace target, Image settings)
+    {
+        PixelColor c = ConformColorspace(color, target, settings);
+        if (target == Colorspace.CMYK) return IsRgbCompatible(c.Colorspace) ? ToCmyk(c) : c;
+        return c.Colorspace == Colorspace.CMYK && IsRgbCompatible(target) ? FromCmyk(c) : c;
+    }
+
+    /// <summary>ConformPixelInfoColorspace(): <see cref="Conform"/> without conversions between RGB and CMYK.</summary>
+    internal static PixelColor ConformColorspace(in PixelColor color, Colorspace target, Image settings)
+    {
+        PixelColor c = color;
+        if (c.Colorspace != target && c.Colorspace != Colorspace.CMYK && !IsRgbCompatible(c.Colorspace))
+        {
+            // Clamping to quanta means single precision.
+            ColorspaceParameters p = ColorspaceParameters.For(settings);
+            c = IsGeneric(c.Colorspace) ? Convert(c, Colorspace.sRGB, p) : c with { Colorspace = Colorspace.sRGB };
+            if (target != Colorspace.CMYK && !IsRgbCompatible(target))
+                c = IsGeneric(target) ? Convert(c, target, p) : c with { Colorspace = target };
+            c = c with { Red = (float)c.Red, Green = (float)c.Green, Blue = (float)c.Blue };
+        }
+        return c;
+    }
+
+    /// <summary>Whether ConvertGenericToRGB() and ConvertRGBToGeneric() know the colorspace; others pass through them unchanged.</summary>
+    private static bool IsGeneric(Colorspace c) => c is not (Colorspace.Undefined or Colorspace.OHTA or Colorspace.Rec601YCbCr
+        or Colorspace.Rec709YCbCr or Colorspace.YCC or Colorspace.Log);
+
+    /// <summary>IssRGBCompatibleColorspace().</summary>
+    internal static bool IsRgbCompatible(Colorspace c) => c is Colorspace.sRGB or Colorspace.RGB or Colorspace.Adobe98
+        or Colorspace.ProPhoto or Colorspace.DisplayP3 or Colorspace.scRGB or Colorspace.Transparent or Colorspace.Gray
+        or Colorspace.LinearGray;
+
+    /// <summary>ConvertRGBToCMYK(): only a colour tagged sRGB is decoded to linear light.</summary>
+    private static PixelColor ToCmyk(in PixelColor color)
+    {
+        bool encoded = color.Colorspace == Colorspace.sRGB;
+        double r = Quantum.Scale * (encoded ? PixelGamma.Decode(color.Red) : color.Red);
+        double g = Quantum.Scale * (encoded ? PixelGamma.Decode(color.Green) : color.Green);
+        double b = Quantum.Scale * (encoded ? PixelGamma.Decode(color.Blue) : color.Blue);
+        if (Math.Abs(r) < Quantum.Epsilon && Math.Abs(g) < Quantum.Epsilon && Math.Abs(b) < Quantum.Epsilon)
+            return color with { Red = 0, Green = 0, Blue = 0, Black = Quantum.Range, Colorspace = Colorspace.CMYK };
+        double c = 1.0 - r, m = 1.0 - g, y = 1.0 - b, k = Math.Min(c, Math.Min(m, y)), scale = Quantum.SafeReciprocal(1.0 - k);
+        return color with
+        {
+            Red = Quantum.Range * (scale * (c - k)), Green = Quantum.Range * (scale * (m - k)), Blue = Quantum.Range * (scale * (y - k)),
+            Black = Quantum.Range * k, Colorspace = Colorspace.CMYK,
+        };
+    }
+
+    /// <summary>ConvertCMYKToRGB()</summary>
+    private static PixelColor FromCmyk(in PixelColor color)
+    {
+        double k = color.Black, left = Quantum.Range - k;
+        return color with
+        {
+            Red = Quantum.Range - (Quantum.Scale * color.Red * left + k), Green = Quantum.Range - (Quantum.Scale * color.Green * left + k),
+            Blue = Quantum.Range - (Quantum.Scale * color.Blue * left + k), Black = 0, Colorspace = Colorspace.sRGB,
         };
     }
 

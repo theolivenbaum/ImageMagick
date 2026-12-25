@@ -179,14 +179,15 @@ public static class Enhancement
     /// <summary>LevelImageColors(): a separate level (or levelize) per channel, taken from two colours.</summary>
     public static void LevelColors(Image image, PixelColor black, PixelColor white, bool invert)
     {
-        if (image.IsGray && (black.Colorspace != Colorspace.Gray || white.Colorspace != Colorspace.Gray))
+        if (image.IsGray && !(IsGray(black) && IsGray(white)))
             ColorspaceTransform.Assign(image, Colorspace.sRGB);
-        black = AlphaChannel.ConformColorspace(image, black);
-        white = AlphaChannel.ConformColorspace(image, white);
+        black = ColorspaceTransform.ConformColorspace(black, image.Colorspace, image);
+        white = ColorspaceTransform.ConformColorspace(white, image.Colorspace, image);
         Span<bool> update = stackalloc bool[5];
         image.GetUpdateFlags(update);
         PixelMap.Apply(image, new LevelColorsKernel(Lanes(black), Lanes(white), invert, new(update, image)), 2);
 
+        static bool IsGray(PixelColor c) => c.Colorspace is Colorspace.Gray or Colorspace.LinearGray;
         static double[] Lanes(PixelColor c) => [c.Red, c.Green, c.Blue, c.Black, c.Alpha];
     }
 

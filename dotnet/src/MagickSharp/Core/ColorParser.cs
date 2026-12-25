@@ -23,16 +23,25 @@ public static class ColorParser
     }
 
     public static PixelColor Parse(string text)
-        => TryParse(text, out PixelColor c) ? c : throw new MagickException($"unrecognized color `{text}'");
+        => TryParse(text, out PixelColor c, out string rejected) ? c : throw new MagickException($"unrecognized color `{rejected}'");
 
-    public static bool TryParse(string text, out PixelColor color)
+    public static bool TryParse(string text, out PixelColor color) => TryParse(text, out color, out _);
+
+    /// <param name="rejected">When it fails, the part of the text that the original complains about.</param>
+    internal static bool TryParse(string text, out PixelColor color, out string rejected)
     {
+        rejected = text;
         color = default;
         ReadOnlySpan<char> s = text.AsSpan().Trim();
         if (s.IsEmpty) return false;
-        if (s[0] == '#') return TryHex(s[1..], out color);
+        if (s[0] == '#')
+        {
+            if (TryHex(s[1..], out color)) return true;
+            rejected = s[1..].ToString();
+            return false;
+        }
         int open = s.IndexOf('(');
-        if (open >= 0) return TryFunction(s.ToString(), open, out color);
+        if (open >= 0) return TryFunction(s.ToString(), open, out color, ref rejected);
         string name = s.ToString().Replace(" ", "");
         if (!Names.TryGetValue(name, out color)) return false;
         ColorText.Used(name);
@@ -95,7 +104,7 @@ public static class ColorParser
     }
 
     /// <summary>"rgb(1,2,3)", "hsla(...)", "device-cmyk(...)", "color(NAME ...)": any colorspace, with "a" for alpha.</summary>
-    private static bool TryFunction(string s, int open, out PixelColor color)
+    private static bool TryFunction(string s, int open, out PixelColor color, ref string rejected)
     {
         color = default;
         string name = s[..open].ToLowerInvariant();
@@ -127,7 +136,7 @@ public static class ColorParser
         if (given == Given.None)
         {
             string inner = s[rest..].Replace("(", "").Replace(")", "");
-            if (inner.Length == 0 || !TryParse(inner, out color)) return false;
+            if (inner.Length == 0 || !TryParse(inner, out color, out rejected)) return false;
             color = color with { Colorspace = space };
             return true;
         }

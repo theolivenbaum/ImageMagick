@@ -108,10 +108,10 @@ public static class ImageFile
         }
         else if (coder is IPseudoCoder pseudo)
         {
-            if (format is "XC" or "CANVAS" && path.Length > 0 && settings.Session.CollectsErrors && !ColorParser.TryParse(path, out _))
+            if (format is "XC" or "CANVAS" && path.Length > 0 && settings.Session.CollectsErrors && !ColorParser.TryParse(path, out _, out string rejected))
             {
                 // Only a warning; the image is missing afterwards.
-                settings.Session.Warn($"unrecognized color `{path.TrimStart('#')}'");
+                settings.Session.Warn($"unrecognized color `{rejected}'");
                 return [];
             }
             MagickSettings sized = settings;

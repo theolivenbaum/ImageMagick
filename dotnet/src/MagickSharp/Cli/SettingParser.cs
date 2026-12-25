@@ -47,7 +47,9 @@ internal static class SettingParser
     {
         s.Options.Remove(name + "-pattern");
         if (ColorParser.TryParse(value, out PixelColor color)) return color;
-        if (!File.Exists(value)) throw new MagickException($"unrecognized color `{value}'");
+        if (!File.Exists(value))
+            throw new MagickException(Coders.ImageFile.Find(Path.GetExtension(value).TrimStart('.')) is null
+                ? $"no decode delegate for this image format `{value}'" : $"unable to open image '{value}': No such file or directory");
         SetPattern(s, name + "-pattern", value);
         return current;
     }
