@@ -117,9 +117,16 @@ public sealed class Benchmarker(Oracle oracle, double budgetMs) : IDisposable
             "raw" => oracle.Send(["bench", TestImages.Materialize(Validator.RawPlaceholder), budget,
                 .. Validator.RawTokens(c, EncodedFile(c), c.BenchmarkInput)]),
             "write" => oracle.Send(["benchwrite", TestImages.Materialize(c.BenchmarkInput), c.Arguments[0], budget, .. c.Arguments[1..]]),
-            _ => oracle.Send("benchread", EncodedFile(c), budget),
+            _ => BenchRead(c, budget),
         };
         return double.Parse(answer[0], CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Decodes from memory by magic number, or by name where the format has none.</summary>
+    private string[] BenchRead(TestCase c, string budget)
+    {
+        try { return oracle.Send("benchread", EncodedFile(c), budget); }
+        catch (InvalidOperationException) when (c.Kind == "read") { return oracle.Send("benchread", EncodedFile(c), budget, c.Arguments[0]); }
     }
 
     private (double Ms, long Bytes) Measure(Action body)

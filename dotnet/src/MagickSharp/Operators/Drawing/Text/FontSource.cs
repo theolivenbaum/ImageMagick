@@ -45,9 +45,6 @@ internal sealed class FontSource
             (UnderlinePosition, UnderlineThickness) = (type1.UnderlinePosition, type1.UnderlineThickness);
             return;
         }
-        // Light mode uses the automatic hinter even when a TrueType font has instructions. The hinting library prefers
-        // instructions, so those are hidden from it.
-        HideInstructions(data, index);
         if (!FontFace.TryLoad(data, index, out FontFace? face)) throw new MagickException("unable to read font");
         Face = face;
         ReadOnlySpan<byte> head = Table(data, index, "head"u8), hhea = Table(data, index, "hhea"u8);
@@ -129,7 +126,7 @@ internal sealed class FontSource
     }
 
     /// <summary>The font at a size in 26.6 pixels per em.</summary>
-    public FontSize Size(int width, int height, bool hinted)
+    public FontSize Size(int width, int height, bool hinted, bool mono)
     {
         Strike? strike = Bitmaps?.Match(width, height);
         if (strike is { } found) (width, height) = (found.XPixelsPerEm * 64, found.YPixelsPerEm * 64);
@@ -137,9 +134,9 @@ internal sealed class FontSource
         lock (_lock)
         {
             foreach (FontSize s in _sizes)
-                if (s.Width == width && s.HeightPerEm == height && s.Hinted == hinted) return s;
+                if (s.Width == width && s.HeightPerEm == height && s.Hinted == hinted && s.Mono == mono) return s;
             if (_sizes.Count == MaxCachedSizes) _sizes.RemoveAt(0);
-            FontSize size = new(this, width, height, hinted, strike);
+            FontSize size = new(this, width, height, hinted, mono, strike);
             _sizes.Add(size);
             return size;
         }
@@ -184,20 +181,6 @@ internal sealed class FontSource
         uint length = BinaryPrimitives.ReadUInt32BigEndian(data[(record + 12)..]);
         if (offset > data.Length) return null;
         return (int)offset..(int)Math.Min(offset + (long)length, data.Length);
-    }
-
-    private static void HideInstructions(Span<byte> data, int index)
-    {
-        ReadOnlySpan<byte> maxp = Table(data, index, "maxp"u8);
-        if (maxp.Length >= 28)
-        {
-            int at = BinaryPrimitives.ReadInt32BigEndian(data[(Record(data, index, "maxp"u8) + 8)..]);
-            data.Slice(at + 26, 2).Clear();
-        }
-        // An empty table reads as a missing one.
-        int fpgm = Record(data, index, "fpgm"u8), prep = Record(data, index, "prep"u8);
-        if (fpgm >= 0) data.Slice(fpgm + 12, 4).Clear();
-        if (prep >= 0) data.Slice(prep + 12, 4).Clear();
     }
 
     /// <summary>Horizontal format 0 subtables of the kern table, as tt_face_get_kerning() combines them.</summary>

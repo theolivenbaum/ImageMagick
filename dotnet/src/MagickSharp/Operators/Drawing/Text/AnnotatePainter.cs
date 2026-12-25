@@ -180,7 +180,7 @@ internal static class AnnotatePainter
         (long rx, long ry) = ((long)Math.Clamp(x, 0, uint.MaxValue), (long)Math.Clamp(y, 0, uint.MaxValue));
         if (rx == 0) rx = ry;
         if (ry == 0) ry = rx;
-        return font.Size(Scale(size, rx), Scale(size, ry), info.Hinting);
+        return font.Size(Scale(size, rx), Scale(size, ry), info.Hinting, !info.TextAntialias);
 
         static int Scale(long size, long resolution)
         {

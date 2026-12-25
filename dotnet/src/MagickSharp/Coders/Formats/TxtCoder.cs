@@ -237,6 +237,7 @@ internal sealed class TxtCoder : IImageCoder
         int n = image.Channels, colors = image.ColorChannels;
         bool gray = colors == 1;
         Span<byte> tail = stackalloc byte[512];
+        Span<char> tuple = stackalloc char[ColorTuple.MaxLength];
         int tailLength = 0;
         ReadOnlySpan<float> last = default;
         for (int y = from; y < to; y++)
@@ -263,7 +264,8 @@ internal sealed class TxtCoder : IImageCoder
                         "  "u8.CopyTo(tail[tailLength..]);
                         tailLength += 2;
                     }
-                    string name = (sparse ? null : NameOf(c)) ?? ColorTuple.Format(c, precision);
+                    scoped ReadOnlySpan<char> name = sparse ? null : NameOf(c);
+                    if (name.IsEmpty) name = tuple[..ColorTuple.Format(c, precision, tuple)];
                     tailLength += Encoding.UTF8.GetBytes(name, tail[tailLength..]);
                     tail[tailLength++] = sparse ? (byte)' ' : (byte)'\n';
                 }

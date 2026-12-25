@@ -293,7 +293,7 @@ int main(void)
             DestroyImageList(in);
           }
       }
-    else if (strcmp(t[0],"benchread") == 0 && n == 3)
+    else if (strcmp(t[0],"benchread") == 0 && (n == 3 || n == 4))
       {
         size_t length;
         void *blob=FileToBlob(t[1],~0UL,&length,e);
@@ -303,6 +303,8 @@ int main(void)
         for (int i=0; !bad && count < MaxSamples && (total < budget || count < 3); i++)
         {
           ImageInfo *info=AcquireImageInfo();
+          /* An optional format, for files without a magic number. */
+          if (n == 4) FormatLocaleString(info->filename,MagickPathExtent,"%s:",t[3]);
           double start=Now();
           Image *image=BlobToImage(info,blob,length,e);
           double elapsed=Now()-start;

@@ -59,16 +59,17 @@ internal sealed class FontSize
 
     /// <summary>Requested size in 26.6 pixels.</summary>
     public readonly int Width, HeightPerEm;
-    public readonly bool Hinted;
+    public readonly bool Hinted, Mono;
 
     public readonly int XPixelsPerEm, YPixelsPerEm;
 
     /// <summary>Face metrics in 26.6 pixels, rounded outwards to whole pixels.</summary>
     public readonly int Ascender, Descender, Height, MaxAdvance;
 
-    public FontSize(FontSource font, int width, int height, bool hinted, Strike? strike)
+    public FontSize(FontSource font, int width, int height, bool hinted, bool mono, Strike? strike)
     {
-        (_font, Width, HeightPerEm, Hinted) = (font, width, height, hinted);
+        _hinter.Mode = mono ? HintingMode.Mono : HintingMode.Light;
+        (_font, Width, HeightPerEm, Hinted, Mono) = (font, width, height, hinted, mono);
         _xScale = FixedPoint.Divide(width, font.UnitsPerEm);
         _yScale = FixedPoint.Divide(height, font.UnitsPerEm);
         XPixelsPerEm = (width + 32) >> 6;
@@ -123,6 +124,7 @@ internal sealed class FontSize
         if (Hinted && GlyphHinter.Supports(_font.Face))
         {
             if (!_hinter.TryGetOutline(_font.Face, id, HeightPerEm / 64f, out HintedOutline? outline)) return new Glyph { Verbs = [], Points = [], Advance = advance };
+            if (Mono && outline.Advance != 0) advance = FixedPoint.Round(outline.Advance);
             outline.Emit(ref builder);
         }
         else
@@ -144,7 +146,7 @@ internal sealed class FontSize
         if (glyph.IsEmpty) return glyph;
         FindMiddles(glyph, flags);
         if (builder.Fixed) Scale(glyph, glyph, scaleY: true);
-        else if (Width != HeightPerEm)
+        else if (Width != HeightPerEm && !Mono)
         {
             // The hinter knows one scale only. Light hinting leaves X alone, so it can come from the font's own outline.
             GlyphBuilder original = new() { Fixed = true };

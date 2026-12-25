@@ -106,3 +106,8 @@ op | colr | photo:123x77:rgb | -font {repo}/dotnet/tests/data/fonts/chromacheck-
 # The rule of a decoration takes a colour that was rounded to 8 bits.
 op | decorate-half-alpha | photo:123x77:rgb | -font {repo}/PerlMagick/t/Generic.ttf -pointsize 30 -fill 'rgba(10,20,250,0.5)' -draw 'decorate underline text 10.3,40.6 "Halves"' | tol=0
 op | decorate-hsl | photo:123x77:rgb | -font {repo}/PerlMagick/t/Generic.ttf -pointsize 30 -fill 'hsla(100,30%,40%,0.33)' -draw 'decorate overline text 10.3,40.6 "Hue"' | tol=0
+op | mono-13 | flat:301x71:rgb | +antialias -font {repo}/PerlMagick/t/Generic.ttf -pointsize 13 -annotate +5+45 'Hamburgefonstiv Quick 0123' | tol=0
+op | mono-31 | flat:301x71:rgba | +antialias -font {repo}/PerlMagick/t/Generic.ttf -pointsize 31 -fill red -annotate +5+45 'Quick WAVE' | tol=0
+op | mono-otf | flat:301x71:gray | +antialias -font /usr/share/fonts/opentype/inter/InterDisplay-Medium.otf -pointsize 14 -annotate +5+45 'Quick WAVE' | tol=0
+op | mono-cjk | flat:301x71:rgb | +antialias -font /usr/share/fonts/opentype/ipafont-gothic/ipag.ttf -pointsize 16 -annotate +5+45 '漢字かな交じり' | tol=0
+op | cjk-16 | flat:301x71:rgb | -font /usr/share/fonts/opentype/ipafont-gothic/ipag.ttf -pointsize 16 -annotate +5+45 '漢字かな交じり' | tol=0
