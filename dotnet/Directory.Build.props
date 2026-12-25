@@ -1,11 +1,15 @@
 <Project>
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
-    <LangVersion>latest</LangVersion>
+    <!-- "preview" is required by updated-memory-safety-rules below. -->
+    <LangVersion>preview</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <!-- Hard rule: no unsafe code anywhere in the port. Also enforced by NoUnsafeCodeTests. -->
+    <!-- Hard rule: no unsafe code anywhere in the port. AllowUnsafeBlocks=false rejects the syntax; the C# memory-safety
+         rules also reject calls to APIs marked unsafe (listed in CLAUDE.md).
+         NoUnsafeCodeTests covers what neither catches, such as GCHandle and native memory. -->
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <Features>$(Features);updated-memory-safety-rules</Features>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <InvariantGlobalization>true</InvariantGlobalization>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>

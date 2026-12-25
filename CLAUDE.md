@@ -8,9 +8,14 @@ CI is off on purpose: the workflow files and dependabot.yml carry a `.disabled` 
 ## Rules for the port
 
 - Target .NET 11 (`net11.0`), latest C#. Library name: **MagickSharp**.
-- **No unsafe code**: no `unsafe`, pointers, `Unsafe.*`, `MemoryMarshal.GetReference`/`CreateSpan`, `Vector*.LoadUnsafe`
-  or `Load(ref ...)`, P/Invoke or native packages. `NoUnsafeCodeTests` enforces it. Allowed: `Vector512.Create(span)`,
-  `.CopyTo(span)`, `MemoryMarshal.Cast`/`AsBytes`, `TensorPrimitives`, BCL compression.
+- **No unsafe code.** `Directory.Build.props` sets `AllowUnsafeBlocks=false` plus the C# feature
+  `updated-memory-safety-rules` (needs `LangVersion=preview`), so the compiler rejects `unsafe` syntax *and* calls to APIs
+  marked unsafe (CS9362): `Unsafe.*`, `Vector*.LoadUnsafe`/`Load`, all reinterpreting `MemoryMarshal` methods including
+  `Cast` and `AsBytes`, `GC.AllocateUninitializedArray`. `NoUnsafeCodeTests` covers the rest (GCHandle, native memory,
+  P/Invoke). Never relax these settings, and never use `safe extern`. Use instead:
+  `Vector512.Create<T>(ReadOnlySpan<T>)` and `.CopyTo(span)`; reinterpret with `.AsByte()`, `.AsSingle()` etc. on vectors;
+  `BinaryPrimitives` for scalars; `TensorPrimitives` for bulk maths; `ArrayPool` for uninitialised buffers. Advancing
+  by slicing (`span = span[n..]` while `span.Length >= n`) lets the JIT drop most bounds checks.
 - **Always validate against the real ImageMagick**, built from this repository. "Looks right" is not validation. Port the
   algorithm from the C source (same formulas, rounding, edge handling) instead of from memory of what it should do.
 - Never loosen a tolerance to hide a defect. A tolerance above 1 quantum unit (of 65535) needs a comment in the case file
@@ -63,6 +68,9 @@ Warm-up is in `WarmUp.cs`; reaching the final JIT tier takes several rounds of c
 
 The `Magick.NET-Q16-HDRI` NuGet package wraps the native library and may be used in **test projects only**, as a second
 opinion. The source build stays the primary oracle: it is the same version as the code being ported.
+
+Text shaping and glyph outlines come from the NuGet package `HarfBuzz.Net`, our own C# port
+(github.com/curiosity-ai/harfbuzz).
 
 ## Case files
 
