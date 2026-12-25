@@ -34,7 +34,7 @@ public static partial class ImageComparison
     /// <summary>As the Get...Similarity() functions return it: correlations and SSIM are highest for equal images.</summary>
     private static double[] MeasureRaw(Image a, Image b, Metric metric)
     {
-        ChannelPairs pairs = new(a, b);
+        using ChannelPairs pairs = new(a, b);
         double[] result = new double[a.Channels + 1];
         switch (metric)
         {
@@ -70,6 +70,7 @@ public static partial class ImageComparison
         int count = pairs.Channels.Length;
         ErrorSums[] totals = new ErrorSums[count];
         double fuzz = FuzzyColor.Distance(pairs.ImageA, pairs.ImageB), differing = 0;
+        long readable = 0;
         double limit = (fuzz > 0.0 ? fuzz : Quantum.Epsilon) * (1.0 + Quantum.Epsilon);
         Lock gate = new();
         RowParallel.ForRange(pairs.Height, pairs.Width * 16L, (from, to) =>
@@ -77,10 +78,11 @@ public static partial class ImageComparison
             using RowReader reader = new(pairs);
             ErrorSums[] sums = new ErrorSums[count];
             byte[]? marks = metric == Metric.PDC ? ArrayPool<byte>.Shared.Rent(pairs.Width) : null;
-            long marked = 0;
+            long marked = 0, counted = 0;
             for (int y = from; y < to; y++)
             {
                 reader.Load(y);
+                counted += reader.Count;
                 Span<byte> any = marks.AsSpan(0, marks is null ? 0 : pairs.Width);
                 any.Clear();
                 for (int c = 0; c < count; c++)
@@ -96,9 +98,11 @@ public static partial class ImageComparison
             {
                 for (int c = 0; c < count; c++) totals[c].Add(sums[c]);
                 differing += marked;
+                readable += counted;
             }
         });
-        double area = Quantum.SafeReciprocal((double)pairs.Width * pairs.Height), square = Quantum.Scale * Quantum.Scale;
+        // AE and PDC are shares of the whole area, the averages leave out what a read mask hides.
+        double area = Quantum.SafeReciprocal(metric is Metric.AE or Metric.PDC ? (double)pairs.Width * pairs.Height : readable), square = Quantum.Scale * Quantum.Scale;
         double fuzzArea = Quantum.SafeReciprocal(totals.Sum(t => t.Significant)), overall = 0;
         for (int c = 0; c < count; c++)
         {
@@ -190,6 +194,10 @@ public static partial class ImageComparison
                     Span<double> a = rows.AsSpan(0, width), b = rows.AsSpan(width, width);
                     reader.Values(pair, false, a);
                     reader.Values(pair, true, b);
+                    reader.Compact(a);
+                    reader.Compact(b);
+                    a = a[..reader.Count];
+                    b = b[..reader.Count];
                     // Statistics of a gray image exist for its red alias only, so green and blue see a mean of 0.
                     Accumulate(a, b, meanA[pair.A], pairs.ImageB.IsGray && !pair.IsAlpha && pair.A > 0 ? 0.0 : meanB[pair.B], ref sums[c]);
                 }
@@ -237,23 +245,42 @@ public static partial class ImageComparison
         sums.B += Vector512.Sum(squareB);
     }
 
-    /// <summary>Mean of each channel over the whole image.</summary>
+    /// <summary>Mean of each channel over the pixels that the read mask shows.</summary>
     private static double[] Means(Image image)
     {
         int ch = image.Channels;
+        float[]? read = image.Masks?.Read;
+        long count = 0;
         double[] totals = new double[ch];
         Lock gate = new();
         RowParallel.ForRange(image.Height, image.Stride, (from, to) =>
         {
             Span<double> sums = stackalloc double[5];
+            long counted = 0;
             for (int y = from; y < to; y++)
             {
+                if (read is not null)
+                {
+                    ReadOnlySpan<float> row = image.Row(y);
+                    for (int x = 0; x < image.Width; x++)
+                    {
+                        if (!PixelMasks.IsReadable(read, y * image.Width + x)) continue;
+                        counted++;
+                        for (int c = 0; c < ch; c++) sums[c] += row[x * ch + c];
+                    }
+                    continue;
+                }
+                counted += image.Width;
                 for (ReadOnlySpan<float> s = image.Row(y); s.Length >= ch; s = s[ch..])
                     for (int c = 0; c < s.Length && c < ch; c++) sums[c] += s[c];
             }
-            lock (gate) for (int c = 0; c < ch; c++) totals[c] += sums[c];
+            lock (gate)
+            {
+                for (int c = 0; c < ch; c++) totals[c] += sums[c];
+                count += counted;
+            }
         });
-        foreach (ref double v in totals.AsSpan()) v /= (double)image.Width * image.Height;
+        foreach (ref double v in totals.AsSpan()) v = count == 0 ? 0.0 : v / count;
         return totals;
     }
 }

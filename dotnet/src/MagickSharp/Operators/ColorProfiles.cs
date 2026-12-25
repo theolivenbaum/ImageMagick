@@ -13,6 +13,8 @@ internal static partial class BuiltinOperators
             if (context.Images.Count == 0) return;
             foreach ((string name, byte[] data) in ColorProfiles.Load(args[0], args.Settings))
                 foreach (Image image in context.Images) ColorProfiles.Apply(image, name, data);
+            // The original keeps the file as a picture in the registry, which listings show.
+            context.Settings.Session.Values["cache:" + args[0]] = args[0][(args[0].IndexOf(':') + 1)..];
         });
         table.Each("+profile", 1, static (image, args) => ColorProfiles.Remove(image, args[0]));
     }

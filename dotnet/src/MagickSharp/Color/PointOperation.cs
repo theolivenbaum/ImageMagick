@@ -69,6 +69,7 @@ internal static class PointMap
                 else MaskedRow(row, masks, ref op);
             }
         });
+        image.Synchronize();
     }
 
     /// <summary>All-ones lanes for selected channels; one vector per channel count covers the repeating pattern.</summary>

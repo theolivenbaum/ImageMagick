@@ -95,9 +95,6 @@ public sealed class ImageAttributes
     public RenderingIntent RenderingIntent { get; set; } = RenderingIntent.Perceptual;
     public Chromaticity Chromaticity { get; set; } = Chromaticity.Srgb;
 
-    /// <summary>Masks that drawing left on the image. Never edited, only replaced.</summary>
-    internal PixelMasks? Masks { get; set; }
-
     /// <summary>What SetImageColorspace() sets besides the colorspace: gamma, rendering intent and primaries.</summary>
     internal void Describe(Colorspace colorspace)
     {

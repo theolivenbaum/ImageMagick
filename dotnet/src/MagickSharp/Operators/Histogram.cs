@@ -160,6 +160,7 @@ public static class HistogramOperations
                 tail[..row.Length].CopyTo(row);
             }
         });
+        image.Synchronize();
 
         double Level(float[] v) => image.ColorChannels == 1 ? v[0]
             : ColorMath.Intensity(image.Attributes.Intensity, image.Colorspace, v[0], v[1], v[2]);
@@ -262,6 +263,7 @@ public static class HistogramOperations
                 }
             }
         });
+        image.Synchronize();
     }
 
     /// <summary>CLAHEImage(): contrast limited adaptive histogram equalisation of Lab lightness.</summary>
@@ -355,6 +357,7 @@ public static class HistogramOperations
             }
         });
         ArrayPool<ushort>.Shared.Return(pixels);
+        image.Synchronize();
         ColorspaceTransform.Convert(image, colorspace);
     }
 

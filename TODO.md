@@ -32,7 +32,8 @@ against the original and its benchmarks are within 2x.
 - [~] fx.c, with `%[fx:]` escapes: validated; final benchmark pending
 - [~] draw.c, annotate.c, type.c: drawing, text, font lookup, colour and bitmap glyphs validated; to do: `+antialias` text (waits for
   HarfBuzz.Net PR 4, see dotnet/patches), partial image after a drawing error
-- [ ] Image masks: many operators differ on a masked image (list in OperatorTable.RunMasked); -canny does not finish on one
+- [~] Image masks (read, write, composite; -region, -clip-path): validated for every operator family; to do: -colors followed by
+  -colorspace, seamless blend on CMYK with alpha. -canny ends where the original loops for ever
 - [~] property.c, EXIF/IPTC/XMP, identify (plain, verbose, JSON, YAML), command line and the programs convert, mogrify, composite,
   compare, montage: validated through whole command lines; to do: conjure, stream, usage texts, `xmp:validate`
 - [~] profile.c: managed ICC engine (port of Little CMS) validated; to do: floating-point tags, named colours, 2 or 5+ channels

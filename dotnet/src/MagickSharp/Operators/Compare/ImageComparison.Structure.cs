@@ -17,6 +17,7 @@ public static partial class ImageComparison
         double[] window = Window(radius, sigma);
         int size = window.Length, half = size / 2, width = pairs.Width, count = pairs.Channels.Length;
         double[] totals = new double[count];
+        long readable = 0;
         Lock gate = new();
         RowParallel.ForRange(pairs.Height, width * (16L + 2 * size) * Math.Max(count, 1), (from, to) =>
         {
@@ -24,6 +25,8 @@ public static partial class ImageComparison
             float[] rowA = ArrayPool<float>.Shared.Rent((width + size) * pairs.ChannelsA), rowB = ArrayPool<float>.Shared.Rent((width + size) * pairs.ChannelsB);
             // Per source row five sums over the window: x, y, x*x, y*y, x*y. The last 'size' rows are kept.
             double[] kept = ArrayPool<double>.Shared.Rent(size * count * 5 * width), line = ArrayPool<double>.Shared.Rent(5 * (width + size));
+            using RowReader? mask = pairs.IsMasked ? new(pairs) : null;
+            long counted = 0;
             double[] sums = new double[count], down = ArrayPool<double>.Shared.Rent(5 * width);
             for (int y = from - half; y < to + half; y++)
             {
@@ -48,6 +51,9 @@ public static partial class ImageComparison
                         Slide(line.AsSpan(k * n, n), window, 1, kept.AsSpan(((slot * count + c) * 5 + k) * width, width));
                 }
                 if (y < from + half) continue;
+                mask?.Load(y - half);
+                int used = mask?.Count ?? width;
+                counted += used;
                 for (int c = 0; c < count; c++)
                 {
                     Span<double> d = down.AsSpan(0, 5 * width);
@@ -57,7 +63,15 @@ public static partial class ImageComparison
                         int source = (y - size + 1 + v + size) % size;
                         MultiplyAdd(kept.AsSpan((source * count + c) * 5 * width, 5 * width), window[v], d);
                     }
-                    sums[c] += Similarities(d, width, c1, c2);
+                    if (mask is not null)
+                    {
+                        for (int k = 0; k < 5; k++)
+                        {
+                            mask.Compact(d.Slice(k * width, width));
+                            d.Slice(k * width, used).CopyTo(d[(k * used)..]);
+                        }
+                    }
+                    sums[c] += Similarities(d, used, c1, c2);
                 }
             }
             ArrayPool<float>.Shared.Return(rowA);
@@ -65,9 +79,13 @@ public static partial class ImageComparison
             ArrayPool<double>.Shared.Return(kept);
             ArrayPool<double>.Shared.Return(line);
             ArrayPool<double>.Shared.Return(down);
-            lock (gate) for (int c = 0; c < count; c++) totals[c] += sums[c];
+            lock (gate)
+            {
+                for (int c = 0; c < count; c++) totals[c] += sums[c];
+                readable += counted;
+            }
         });
-        double area = Quantum.SafeReciprocal((double)width * pairs.Height), overall = 0;
+        double area = Quantum.SafeReciprocal(readable), overall = 0;
         for (int c = 0; c < count; c++) overall += result[pairs.Channels[c].A] = totals[c] * area;
         result[^1] = count > 0 ? overall / count : overall;
 
@@ -143,16 +161,20 @@ public static partial class ImageComparison
         using Image edgesA = Edges(pairs.ImageA), edgesB = Edges(pairs.ImageB);
         int width = pairs.Width, count = pairs.Channels.Length;
         double[,] totals = new double[count, 5];
-        ChannelPairs edges = new(edgesA, edgesB);
-        using RowReader reader = new(edges);
+        using ChannelPairs edges = new(edgesA, edgesB);
+        using RowReader reader = new(edges), mask = new(pairs);
+        long readable = 0;
         for (int y = 0; y < pairs.Height; y++)
         {
             reader.Load(y);
+            mask.Load(y);
+            readable += mask.Count;
             for (int c = 0; c < count; c++)
             {
                 double sumA = 0, sumB = 0, squareA = 0, squareB = 0, both = 0;
                 for (int x = 0, p = pairs.Channels[c].A, q = pairs.Channels[c].B; x < width; x++, p += edges.ChannelsA, q += edges.ChannelsB)
                 {
+                    if (!mask.IsReadable(x)) continue;
                     double u = Quantum.Scale * reader.A[p], v = Quantum.Scale * reader.B[q];
                     sumA += u;
                     sumB += v;
@@ -167,7 +189,8 @@ public static partial class ImageComparison
                 totals[c, 4] += both;
             }
         }
-        double area = (double)width * pairs.Height, overall = 0;
+        if (readable == 0) throw new MagickException($"insufficient image data in raster `{pairs.ImageA.Attributes.FileName}'");
+        double area = readable, overall = 0;
         for (int c = 0; c < count; c++)
         {
             double sumA = totals[c, 0], sumB = totals[c, 1], numerator = area * totals[c, 4] - sumA * sumB;

@@ -53,7 +53,7 @@ internal sealed class GuideRows : IDisposable
             VirtualPixels.CopyRow(_image, -_offsetX, r, _width, _line);
             Span<double> d = _ring.AsSpan(Start(r), _width);
             FilterIntensity.Row(_line.AsSpan(0, _width * _image.Channels), _image.Channels, _image.ColorChannels,
-                _image.Colorspace, _image.Attributes.Intensity, d);
+                _image.Colorspace, _image.Attributes.Intensity, d, _image.Masks is not null);
             switch (_mode)
             {
                 case Mode.Single: foreach (ref double v in d) v = (float)v; break;

@@ -53,7 +53,8 @@ public sealed class PixelStatistics
             if (!update[c]) continue;
             used++;
             ChannelStatistics s = all[c == image.AlphaIndex ? 4 : c];
-            MeasureChannel(image, c, s);
+            if (image.Masks is { Read: { } read }) MeasureReadable(image, c, read, s);
+            else MeasureChannel(image, c, s);
             minima = Math.Min(minima, s.Minima);
             maxima = Math.Max(maxima, s.Maxima);
             composite.Depth = Math.Max(composite.Depth, s.Depth);
@@ -76,6 +77,20 @@ public sealed class PixelStatistics
         composite.Kurtosis /= used;
         composite.Entropy /= used;
         return new(all, composite);
+    }
+
+    /// <summary>Statistics of the pixels where the read mask is light.</summary>
+    private static void MeasureReadable(Image image, int channel, float[] read, ChannelStatistics result)
+    {
+        int count = 0;
+        for (int i = 0; i < read.Length; i++) if (PixelMasks.IsReadable(read, i)) count++;
+        if (count == 0) return;
+        using Image line = new(count, 1, Colorspace.Gray, clear: false);
+        Span<float> d = line.MutablePixels;
+        ReadOnlySpan<float> s = image.Pixels;
+        for (int i = 0, n = 0; i < read.Length; i++)
+            if (PixelMasks.IsReadable(read, i)) d[n++] = s[i * image.Channels + channel];
+        MeasureChannel(line, 0, result);
     }
 
     /// <summary>GetImageDepth(): the smallest depth, up to 16, that holds every sample exactly.</summary>

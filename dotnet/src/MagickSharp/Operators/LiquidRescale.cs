@@ -25,19 +25,18 @@ public static class LiquidRescale
         }
         if ((long)width * height * image.Channels > int.MaxValue) throw new MagickException("image too large");
         Rect page = ImageGeometry.ScalePage(image, width, height);
-        Image work = image.Clone();
+        Image work = Scaled(image);
+        // Masks are channels too: they move along and take part in the choice of paths.
+        List<Image> extra = image.Masks is null ? [] : [.. image.Masks.Images().Select(Scaled)];
+        work.DropMasks();
         try
         {
-            RowParallel.For(work.Height, work.Stride, y =>
-            {
-                Span<float> row = work.MutableRow(y);
-                for (int i = 0; i < row.Length; i++) row[i] = (float)(Quantum.Scale * row[i]);
-            });
-            work = ResizeWidth(work, width, maxShift, (float)rigidity);
+            work = ResizeWidth(work, extra, width, maxShift, (float)rigidity);
             if (height != work.Height)
             {
                 Transform.Transpose(work);
-                work = ResizeWidth(work, height, maxShift, (float)rigidity);
+                foreach (Image mask in extra) Transform.Transpose(mask);
+                work = ResizeWidth(work, extra, height, maxShift, (float)rigidity);
                 Transform.Transpose(work);
             }
             RowParallel.For(work.Height, work.Stride, y =>
@@ -45,13 +44,27 @@ public static class LiquidRescale
                 Span<float> row = work.MutableRow(y);
                 for (int i = 0; i < row.Length; i++) row[i] = (float)((double)Quantum.Range * row[i]);
             });
+            image.DropMasks();
             image.ReplacePixels(work);
             image.Attributes.Page = page;
         }
         catch { work.Dispose(); throw; }
+        finally { foreach (Image mask in extra) mask.Dispose(); }
     }
 
-    private static Image ResizeWidth(Image image, int width, int maxShift, float rigidity)
+    private static Image Scaled(Image image)
+    {
+        Image work = image.CloneEmpty(image.Width, image.Height);
+        RowParallel.For(work.Height, work.Stride, y =>
+        {
+            ReadOnlySpan<float> s = image.Row(y);
+            Span<float> row = work.MutableRow(y);
+            for (int i = 0; i < row.Length; i++) row[i] = (float)(Quantum.Scale * s[i]);
+        });
+        return work;
+    }
+
+    private static Image ResizeWidth(Image image, List<Image> extra, int width, int maxShift, float rigidity)
     {
         while (image.Width != width)
         {
@@ -61,9 +74,17 @@ public static class LiquidRescale
             int[] order = ArrayPool<int>.Shared.Rent(image.Width * image.Height);
             try
             {
-                using (SeamFinder finder = new(image, maxShift, rigidity)) finder.Run(Math.Abs(next - image.Width), order);
+                using (SeamFinder finder = new(image, extra, maxShift, rigidity)) finder.Run(Math.Abs(next - image.Width), order);
                 if (next < image.Width) Remove(image, result, order);
                 else Insert(image, result, order);
+                for (int i = 0; i < extra.Count; i++)
+                {
+                    Image mask = extra[i];
+                    extra[i] = mask.CloneEmpty(next, mask.Height);
+                    if (next < image.Width) Remove(mask, extra[i], order);
+                    else Insert(mask, extra[i], order);
+                    mask.Dispose();
+                }
             }
             finally { ArrayPool<int>.Shared.Return(order); }
             image.Dispose();
@@ -134,7 +155,7 @@ public static class LiquidRescale
         private readonly int[] _rowOrigin, _seam;
         private int _width;
 
-        public SeamFinder(Image image, int maxShift, float rigidity)
+        public SeamFinder(Image image, List<Image> extra, int maxShift, float rigidity)
         {
             _width = _stride = image.Width;
             _height = image.Height;
@@ -151,7 +172,8 @@ public static class LiquidRescale
             for (int i = 0; i < _penalty.Length; i++) _penalty[i] = rigidity * (float)Math.Pow(Math.Abs(i - _shift), 1.5) / _height;
             RowParallel.For(_height, image.Stride, y =>
             {
-                Measure(image, image.Row(y), _brightness.AsSpan(y * _stride, _stride));
+                if (extra.Count == 0) Measure(image.Channels, image.Row(y), _brightness.AsSpan(y * _stride, _stride));
+                else Measure(image, extra, y, _brightness.AsSpan(y * _stride, _stride));
                 Span<int> column = _column.AsSpan(y * _stride, _stride);
                 for (int x = 0; x < column.Length; x++) column[x] = x;
             });
@@ -171,9 +193,8 @@ public static class LiquidRescale
         /// <summary>
         /// The original only sees the number of channels: CMYK without alpha counts as RGB with black for alpha.
         /// </summary>
-        private static void Measure(Image image, ReadOnlySpan<float> s, Span<double> d)
+        private static void Measure(int ch, ReadOnlySpan<float> s, Span<double> d)
         {
-            int ch = image.Channels;
             for (int x = 0; x < d.Length && s.Length >= ch; x++, s = s[ch..])
             {
                 d[x] = ch switch
@@ -182,9 +203,31 @@ public static class LiquidRescale
                     2 => (double)s[0] * s[1],
                     3 => ((double)s[0] + s[1] + s[2]) / 3.0,
                     4 => ((double)s[0] + s[1] + s[2]) / 3.0 * s[3],
-                    _ => (1.0 - ((double)s[0] + s[1] + s[2]) / 3.0) * (1.0 - s[3]) * s[4],
+                    5 => (1.0 - ((double)s[0] + s[1] + s[2]) / 3.0) * (1.0 - s[3]) * s[4],
+                    // Beyond that the library knows no layout and takes the mean of all.
+                    _ => Mean(s[..ch]),
                 };
             }
+        }
+
+        private static double Mean(ReadOnlySpan<float> s)
+        {
+            double sum = 0;
+            foreach (float v in s) sum += v;
+            return sum / s.Length;
+        }
+
+        /// <summary>The same with masks as further channels.</summary>
+        private static void Measure(Image image, List<Image> extra, int y, Span<double> d)
+        {
+            int ch = image.Channels, all = ch + extra.Count;
+            float[] row = new float[all * image.Width];
+            for (int x = 0; x < image.Width; x++)
+            {
+                image.Row(y).Slice(x * ch, ch).CopyTo(row.AsSpan(x * all));
+                for (int i = 0; i < extra.Count; i++) row[x * all + ch + i] = extra[i].Row(y)[x];
+            }
+            Measure(all, row, d);
         }
 
         /// <summary>Numbers the pixels of each path in <paramref name="order"/>, from 1; the others get 0.</summary>

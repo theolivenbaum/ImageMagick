@@ -19,7 +19,7 @@ internal static class WeightedBlur
         float[] weights = new float[checked(width * width)];
         for (int v = -half, i = 0; v <= half; v++)
             for (int u = -half; u <= half; u++) weights[i++] = (float)Effect.Gaussian(u, v, sigma);
-        if (image.Colorspace is Colorspace.sRGB or Colorspace.Gray)
+        if (image.Colorspace == Colorspace.Gray || image.Colorspace == Colorspace.sRGB && !image.IsMasked)
         {
             Run(image, image, width, width, half, half, weights, threshold, selective: true);
             return;
@@ -34,16 +34,18 @@ internal static class WeightedBlur
         }
         ChannelMask mask = image.Attributes.ChannelMask;
         using Image colors = image.Clone();
+        using Image alphas = image.Clone();
+        colors.DropMasks();
+        alphas.DropMasks();
         colors.Attributes.ChannelMask = mask & ~ChannelMask.Alpha;
         Run(colors, colors, width, width, half, half, weights, threshold, selective: true);
-        image.Attributes.ChannelMask = mask & ChannelMask.Alpha;
-        Run(image, gray, width, width, half, half, weights, threshold, selective: true);
-        image.Attributes.ChannelMask = mask;
+        alphas.Attributes.ChannelMask = mask & ChannelMask.Alpha;
+        Run(alphas, gray, width, width, half, half, weights, threshold, selective: true);
         int alpha = image.AlphaIndex, step = image.Channels;
         RowParallel.For(image.Height, image.Stride, y =>
         {
             Span<float> d = colors.MutableRow(y);
-            ReadOnlySpan<float> s = image.Row(y);
+            ReadOnlySpan<float> s = alphas.Row(y);
             for (int i = alpha; i < d.Length && i < s.Length; i += step) d[i] = s[i];
         });
         image.ReplacePixels(colors.Clone());
@@ -79,7 +81,7 @@ internal static class WeightedBlur
         bool[] update = new bool[image.Channels];
         image.GetUpdateFlags(update);
         Image result = image.CloneEmpty(image.Width, image.Height);
-        GuideRows.Mode mode = !selective ? GuideRows.Mode.Byte : image.HasAlpha && guide == image ? GuideRows.Mode.Exact : GuideRows.Mode.Single;
+        GuideRows.Mode mode = !selective ? GuideRows.Mode.Byte : (image.HasAlpha || image.IsGray) && guide == image ? GuideRows.Mode.Exact : GuideRows.Mode.Single;
         // The centre keeps full precision; only the gray copy the neighbours come from is rounded.
         RowParallel.ForRange(image.Height, (long)image.Stride * weights.Length, (from, to) =>
         {

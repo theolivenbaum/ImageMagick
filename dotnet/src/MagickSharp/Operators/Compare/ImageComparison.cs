@@ -28,13 +28,14 @@ public static partial class ImageComparison
     {
         distortion = GetDistortion(a, b, metric);
         a.Attributes.Properties["distortion"] = distortion.ToString("G6", CultureInfo.InvariantCulture).ToLowerInvariant();
-        ChannelPairs pairs = new(a, b);
+        using ChannelPairs pairs = new(a, b);
         ComposeOperator compose = ComposeOperators.Parse(a.Attributes.Compose);
         Image result = Extend(a, pairs.Width, pairs.Height, compose);
-        PixelColor highlight = Color("compare:highlight-color", 0xf1, 0x00, 0x1e), lowlight = Color("compare:lowlight-color", 0xff, 0xff, 0xff);
+        PixelColor highlight = Color("compare:highlight-color", 0xf1, 0x00, 0x1e), lowlight = Color("compare:lowlight-color", 0xff, 0xff, 0xff),
+            masked = Color("compare:masklight-color", 0x88, 0x88, 0x88);
         using Image overlay = a.CloneEmpty(pairs.Width, pairs.Height, hasAlpha: true);
         int ch = overlay.Channels;
-        float[] different = Samples(overlay, highlight), same = Samples(overlay, lowlight);
+        float[] different = Samples(overlay, highlight), same = Samples(overlay, lowlight), hidden = Samples(overlay, masked);
         double fuzz = FuzzyColor.Distance(a, b);
         double limit = (fuzz > 0.0 ? fuzz : Quantum.Epsilon) * (1.0 + Quantum.Epsilon);
         RowParallel.ForRange(pairs.Height, pairs.Width * 16L, (from, to) =>
@@ -46,13 +47,14 @@ public static partial class ImageComparison
                 reader.Load(y);
                 marks.AsSpan().Clear();
                 foreach (ChannelPair pair in pairs.Channels) MarkSignificant(reader.Errors(pair), limit, marks);
+                for (int x = 0; pairs.IsMasked && x < marks.Length; x++) if (!reader.IsReadable(x)) marks[x] = 2;
                 Span<float> d = overlay.MutableRow(y);
                 for (int x = 0; x < marks.Length;)
                 {
                     // Runs of one colour fill much faster than single pixels.
                     int end = marks.AsSpan(x).IndexOfAnyExcept(marks[x]);
                     end = end < 0 ? marks.Length : x + end;
-                    Canvas.Repeat(marks[x] != 0 ? different : same, d[(x * ch)..(end * ch)]);
+                    Canvas.Repeat(marks[x] switch { 0 => same, 1 => different, _ => hidden }, d[(x * ch)..(end * ch)]);
                     x = end;
                 }
             }
@@ -87,7 +89,7 @@ public static partial class ImageComparison
     /// <summary>IsImagesEqual(): whether all common samples are equal, whatever the fuzz.</summary>
     public static bool AreEqual(Image a, Image b)
     {
-        ChannelPairs pairs = new(a, b);
+        using ChannelPairs pairs = new(a, b);
         using RowReader reader = new(pairs);
         for (int y = 0; y < pairs.Height; y++)
         {

@@ -411,7 +411,7 @@ public sealed class CommandLine
                 if (!_older && Replaced.TryGetValue(option, out string? now)) _context.Settings.Session.Warn(Error($"option has been replaced '{option}', use \"{now}\"").Message);
                 string[] args = given ?? Take(tokens, ref i, entry.ArgumentCount, t);
                 if (_errors is not null && _context.Images.Count == 0 && !WorksWithoutImages.Contains(t[1..])) throw Error($"no images found for operation `{t}'");
-                if (t is "-distort" or "+distort" or "-function" or "-sparse-color" && args.Any(static a => a.Contains('%'))) RunInterpreted(entry, t, args);
+                if (t is "-distort" or "+distort" or "-function" or "-sparse-color" && args.Any(static a => a.Contains('%')) || t is "-region" && args[0].Contains("%[")) RunInterpreted(entry, t, args);
                 else if (!_older) entry.Run(_context, new OperatorArguments(t, args, _context.Settings));
                 else
                 {

@@ -108,13 +108,15 @@ public sealed class ResizeFilter
             if (userB is not null) (b, c) = (userB.Value, userC ?? (1.0 - userB.Value) / 2.0);
             else if (userC is not null) (b, c) = (1.0 - 2.0 * userC.Value, userC.Value);
             double twoB = b + b;
-            _coefficients[0] = 1.0 - 1.0 / 3.0 * b;
+            // Fused as the compiled original does it: the residue near the end of the support, where the filter should be zero,
+            // decides the colour of a pixel whose other neighbours are transparent.
+            _coefficients[0] = Math.FusedMultiplyAdd(-1.0 / 3.0, b, 1.0);
             _coefficients[1] = -3.0 + twoB + c;
-            _coefficients[2] = 2.0 - 1.5 * b - c;
-            _coefficients[3] = 4.0 / 3.0 * b + 4.0 * c;
-            _coefficients[4] = -8.0 * c - twoB;
-            _coefficients[5] = b + 5.0 * c;
-            _coefficients[6] = -1.0 / 6.0 * b - c;
+            _coefficients[2] = Math.FusedMultiplyAdd(-1.5, b, 2.0) - c;
+            _coefficients[3] = Math.FusedMultiplyAdd(4.0 / 3.0, b, 4.0 * c);
+            _coefficients[4] = Math.FusedMultiplyAdd(-8.0, c, -twoB);
+            _coefficients[5] = Math.FusedMultiplyAdd(5.0, c, b);
+            _coefficients[6] = Math.FusedMultiplyAdd(-1.0 / 6.0, b, -c);
         }
     }
 
@@ -209,8 +211,8 @@ public sealed class ResizeFilter
         {
             case Function.Triangle: return x < 1.0 ? 1.0 - x : 0.0;
             case Function.CubicBC:
-                if (x < 1.0) return k[0] + x * (x * (k[1] + x * k[2]));
-                return x < 2.0 ? k[3] + x * (k[4] + x * (k[5] + x * k[6])) : 0.0;
+                if (x < 1.0) return Math.FusedMultiplyAdd(x, x * Math.FusedMultiplyAdd(x, k[2], k[1]), k[0]);
+                return x < 2.0 ? Math.FusedMultiplyAdd(x, Math.FusedMultiplyAdd(x, Math.FusedMultiplyAdd(x, k[6], k[5]), k[4]), k[3]) : 0.0;
             case Function.Hann: return 0.5 + 0.5 * Math.Cos(Math.PI * x);
             case Function.Hamming: return 0.54 + 0.46 * Math.Cos(Math.PI * x);
             case Function.Blackman:

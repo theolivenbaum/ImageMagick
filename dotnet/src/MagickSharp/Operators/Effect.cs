@@ -209,39 +209,41 @@ public static class Effect
 
     public static void Unsharp(Image image, double radius, double sigma, double gain, double threshold)
     {
-        using Image blurred = image.Clone();
+        Image blurred = image.Clone();
         Blur(blurred, radius, sigma);
         bool[] update = new bool[image.Channels];
         image.GetUpdateFlags(update);
         bool all = !update.Contains(false);
         float g = (float)gain, limit = (float)(Quantum.Range * threshold);
+        // Written over the blurred image, whose pixels a mask keeps.
         RowParallel.For(image.Height, image.Stride, y =>
         {
-            Span<float> row = image.MutableRow(y);
-            ReadOnlySpan<float> b = blurred.Row(y)[..row.Length];
+            Span<float> d = blurred.MutableRow(y);
+            ReadOnlySpan<float> s = image.Row(y)[..d.Length];
             if (!all)
             {
-                for (int i = 0, c = 0; i < row.Length; i++)
+                for (int i = 0, c = 0; i < d.Length; i++)
                 {
-                    float d = row[i] - b[i];
-                    if (update[c] && !(MathF.Abs(2f * d) < limit)) row[i] += g * d;
+                    float v = s[i] - d[i];
+                    d[i] = update[c] && !(MathF.Abs(2f * v) < limit) ? s[i] + g * v : s[i];
                     if (++c == update.Length) c = 0;
                 }
                 return;
             }
             Vector512<float> vg = Vector512.Create(g), vl = Vector512.Create(limit);
-            for (; row.Length >= 16; row = row[16..], b = b[16..])
+            for (; d.Length >= 16 && s.Length >= 16; d = d[16..], s = s[16..])
             {
-                Vector512<float> p = Vector512.Create<float>(row), d = p - Vector512.Create(b);
-                Vector512<float> flat = Vector512.LessThan(Vector512.Abs(d + d), vl);
-                Vector512.ConditionalSelect(flat, p, Vector512.FusedMultiplyAdd(vg, d, p)).CopyTo(row);
+                Vector512<float> p = Vector512.Create(s), v = p - Vector512.Create<float>(d);
+                Vector512<float> flat = Vector512.LessThan(Vector512.Abs(v + v), vl);
+                Vector512.ConditionalSelect(flat, p, Vector512.FusedMultiplyAdd(vg, v, p)).CopyTo(d);
             }
-            for (int i = 0; i < row.Length; i++)
+            for (int i = 0; i < d.Length && i < s.Length; i++)
             {
-                float d = row[i] - b[i];
-                if (!(MathF.Abs(2f * d) < limit)) row[i] += g * d;
+                float v = s[i] - d[i];
+                d[i] = !(MathF.Abs(2f * v) < limit) ? s[i] + g * v : s[i];
             }
         });
+        image.ReplacePixels(blurred);
     }
 
     /// <summary>
@@ -324,15 +326,18 @@ public static class Effect
     {
         int width = Kernel.OptimalWidth(radius, 0.5, twoDimensional: false), ch = image.Channels;
         Image result = image.CloneEmpty(image.Width, image.Height);
+        (double[] columns, double[] rows) = image.Masks is null ? ([], []) : (new double[image.Width * image.Height], new double[image.Width * image.Height]);
         for (int y = 0; y < image.Height; y++)
         {
             Span<float> d = result.MutableRow(y);
             for (int x = 0; x < image.Width; x++)
             {
-                double px = random.Next(), py = random.Next();
-                Interpolation.SampleChannels(image, InterpolateMethod.Undefined, x + width * (px - 0.5), y + width * (py - 0.5), d.Slice(x * ch, ch));
+                double px = x + width * (random.Next() - 0.5), py = y + width * (random.Next() - 0.5);
+                if (columns.Length > 0) (columns[y * image.Width + x], rows[y * image.Width + x]) = (px, py);
+                Interpolation.SampleChannels(image, InterpolateMethod.Undefined, px, py, d.Slice(x * ch, ch));
             }
         }
         image.ReplacePixels(result);
+        if (columns.Length > 0) image.Masks = image.Masks!.Resample(image, columns, rows);
     }
 }

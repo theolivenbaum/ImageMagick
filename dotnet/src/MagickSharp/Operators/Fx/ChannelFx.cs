@@ -152,6 +152,7 @@ internal static class ChannelFx
             Span<float> d = target.MutableRow(y)[..(width * m)];
             for (int x = o, p = i; x < d.Length && p < s.Length; x += m, p += n) d[x] = s[p];
         });
+        target.Synchronize();
     }
 
     private static void Fill(Image target, int channel, Image source, float level)
@@ -164,5 +165,6 @@ internal static class ChannelFx
             Span<float> d = target.MutableRow(y)[..(width * m)];
             for (int x = o; x < d.Length; x += m) d[x] = level;
         });
+        target.Synchronize();
     }
 }

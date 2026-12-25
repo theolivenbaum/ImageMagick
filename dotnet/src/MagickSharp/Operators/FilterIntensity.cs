@@ -6,14 +6,15 @@ internal static class FilterIntensity
     /// <summary>
     /// Intensity of each pixel of an interleaved row. <paramref name="method"/> Undefined means Rec709Luma.
     /// </summary>
+    /// <param name="hidden">Whether the image has mask channels: those count as well.</param>
     public static void Row(ReadOnlySpan<float> row, int channels, int colorChannels, Colorspace colorspace,
-        PixelIntensity method, Span<double> target)
+        PixelIntensity method, Span<double> target, bool hidden = false)
     {
         bool linear = colorspace is Colorspace.RGB or Colorspace.LinearGray;
         bool plain = method is PixelIntensity.Undefined or PixelIntensity.Rec709Luma;
-        if (colorChannels == 1 && (channels == 1 || method == PixelIntensity.Undefined && !linear))
+        if (channels == 1 && !hidden)
         {
-            // MagickCore skips the formula only for single-channel images.
+            // MagickCore skips the formula, which can be off in the last digit, only for single-channel images.
             for (int x = 0, i = 0; x < target.Length; x++, i += channels) target[x] = row[i];
             return;
         }
@@ -33,7 +34,7 @@ internal static class FilterIntensity
 
     public static void Row(Image image, int y, Span<double> target)
         => Row(image.Row(y), image.Channels, image.ColorChannels, image.Colorspace, image.Attributes.Intensity,
-            target[..image.Width]);
+            target[..image.Width], image.Masks is not null);
 
     public static double Pixel(double r, double g, double b, Colorspace colorspace, PixelIntensity method)
     {
@@ -59,6 +60,6 @@ internal static class FilterIntensity
     }
 
     /// <summary>Rec. 709 luma, fused the way GCC contracts the original: thresholds and bit planes see the last digit.</summary>
-    private static double Luma(double r, double g, double b)
+    internal static double Luma(double r, double g, double b)
         => Math.FusedMultiplyAdd(0.072186, b, Math.FusedMultiplyAdd(0.212656, r, 0.715158 * g));
 }

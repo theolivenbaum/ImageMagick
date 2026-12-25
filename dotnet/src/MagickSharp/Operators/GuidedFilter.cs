@@ -181,6 +181,8 @@ internal sealed class GuidedFilter : IDisposable
             }
             ArrayPool<double>.Shared.Return(scratch);
         });
+        if (update) result.Synchronize();
+        else result.Rewrite();
     }
 
     private void Upsample(double[] plane, int y, Span<double> target)

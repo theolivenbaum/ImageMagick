@@ -165,6 +165,13 @@ public static class Enhancement
     public static void Level(Image image, double black, double white, double gamma)
     {
         double scale = Quantum.SafeReciprocal(white - black), power = Quantum.SafeReciprocal(gamma);
+        if (image.IsMasked)
+        {
+            // Clamping is a second pass, which can only be merged with the first when nothing is blended in between.
+            PointMap.ApplyDouble(image, new GammaLevel(black, scale, power, clamp: false), 12);
+            Thresholds.Clamp(image);
+            return;
+        }
         if (power == 1.0) PointMap.ApplyDouble(image, new LinearLevel(black, 65535.0 * scale));
         else PointMap.ApplyDouble(image, new GammaLevel(black, scale, power), 12);
     }
@@ -183,6 +190,21 @@ public static class Enhancement
             ColorspaceTransform.Assign(image, Colorspace.sRGB);
         black = ColorspaceTransform.ConformColorspace(black, image.Colorspace, image);
         white = ColorspaceTransform.ConformColorspace(white, image.Colorspace, image);
+        if (image.IsMasked)
+        {
+            ChannelMask mask = image.Attributes.ChannelMask;
+            ReadOnlySpan<ChannelMask> channels = [ChannelMask.Red, ChannelMask.Green, ChannelMask.Blue, ChannelMask.Black, ChannelMask.Alpha];
+            double[] from = Lanes(black), to = Lanes(white);
+            for (int i = 0; i < channels.Length; i++)
+            {
+                if ((mask & channels[i]) == 0 || i == 3 && image.ColorChannels != 4 || i == 4 && !image.HasAlpha) continue;
+                image.Attributes.ChannelMask = channels[i];
+                if (invert) Levelize(image, from[i], to[i], 1.0);
+                else Level(image, from[i], to[i], 1.0);
+            }
+            image.Attributes.ChannelMask = mask;
+            return;
+        }
         Span<bool> update = stackalloc bool[5];
         image.GetUpdateFlags(update);
         PixelMap.Apply(image, new LevelColorsKernel(Lanes(black), Lanes(white), invert, new(update, image)), 2);
@@ -292,10 +314,14 @@ public static class Enhancement
         public V Invoke(V sample) => ClampPixel((sample - Vector512.Create(black)) * scale);
     }
 
-    private readonly struct GammaLevel(double black, double scale, double power) : IDoubleOperation
+    private readonly struct GammaLevel(double black, double scale, double power, bool clamp = true) : IDoubleOperation
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public V Invoke(V sample) => ClampPixel(GammaPow((sample - Vector512.Create(black)) * scale, power) * 65535.0);
+        public V Invoke(V sample)
+        {
+            V v = GammaPow((sample - Vector512.Create(black)) * scale, power) * 65535.0;
+            return clamp ? ClampPixel(v) : v;
+        }
     }
 
     private readonly struct Affine(double scale, double offset) : IDoubleOperation

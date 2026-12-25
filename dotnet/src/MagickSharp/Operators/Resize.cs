@@ -75,9 +75,37 @@ public static partial class Resize
         bool[]? protectedChannels = update.Contains(false) ? update.ToArray() : null;
         Image result = Transform.NewCanvas(image, width, height);
         if (fx > 1.15 * fy) HorizontalFirst(image, result, columns, rows, protectedChannels);
-        else VerticalFirst(image, result, columns, rows, protectedChannels);
+        else VerticalFirst(image, result, columns, rows, protectedChannels, image.Masks?.Write);
+        PixelMasks? masks = image.Masks;
         Transform.Adopt(image, result);
+        if (masks is not null) image.Masks = masks.Map(mask => Nearest(mask, columns, rows));
         if (columns.Support > 0.5 || rows.Support > 0.5) MakeDirect(image);
+    }
+
+    /// <summary>The pixel nearest to the middle of each window, as the original gives masks and channels it must not filter.</summary>
+    private static Image Nearest(Image image, Contributions columns, Contributions rows)
+    {
+        Image result = new(columns.Nearest.Length, rows.Nearest.Length, Colorspace.Gray, clear: false);
+        for (int y = 0; y < result.Height; y++)
+        {
+            ReadOnlySpan<float> s = image.Row(rows.Nearest[y]);
+            Span<float> d = result.MutableRow(y);
+            for (int x = 0; x < d.Length; x++) d[x] = s[columns.Nearest[x]];
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// Takes the nearest pixel of the source instead of the filtered one where a write mask, active or not, protects at most
+    /// half: that is what the original does.
+    /// </summary>
+    private static void KeepNearest(ReadOnlySpan<float> source, Span<float> target, ReadOnlySpan<float> mask, ReadOnlySpan<int> nearest, int channels)
+    {
+        for (int x = 0; x < target.Length / channels; x++)
+        {
+            int from = nearest.IsEmpty ? x : nearest[x];
+            if (mask[from] <= Quantum.Range / 2) source.Slice(from * channels, channels).CopyTo(target[(x * channels)..]);
+        }
     }
 
     private static void MakeDirect(Image image)
@@ -87,7 +115,7 @@ public static partial class Resize
     }
 
     /// <summary>Filters each output row vertically into a scratch row, then horizontally into place.</summary>
-    private static void VerticalFirst(Image image, Image result, Contributions columns, Contributions rows, bool[]? keep)
+    private static void VerticalFirst(Image image, Image result, Contributions columns, Contributions rows, bool[]? keep, float[]? mask)
     {
         int ch = image.Channels, samples = image.Stride;
         bool alpha = image.HasAlpha;
@@ -100,8 +128,11 @@ public static partial class Resize
                 scratch.AsSpan(samples).Clear();
                 for (int y = from; y < to; y++)
                 {
+                    ReadOnlySpan<float> m = mask is null ? default : mask.AsSpan(rows.Nearest[y] * image.Width, image.Width);
                     FilterRow(image, y, alpha, rows, scratch.AsSpan(0, samples), keep);
+                    if (mask is not null) KeepNearest(image.Row(rows.Nearest[y]), scratch.AsSpan(0, samples), m, default, ch);
                     FilterColumns(scratch, result.MutableRow(y), ch, alpha, columns, keep);
+                    if (mask is not null) KeepNearest(scratch, result.MutableRow(y), m, columns.Nearest, ch);
                 }
             }
             finally { ArrayPool<float>.Shared.Return(scratch); }
@@ -111,6 +142,7 @@ public static partial class Resize
     private static void HorizontalFirst(Image image, Image result, Contributions columns, Contributions rows, bool[]? keep)
     {
         int ch = image.Channels, samples = image.Stride;
+        float[]? mask = image.Masks?.Write;
         using Image middle = image.CloneEmpty(result.Width, image.Height);
         RowParallel.ForRange(image.Height, (long)middle.Stride * Math.Min(columns.Taps, 64) / 2 * (image.HasAlpha ? 3 : 1), (from, to) =>
         {
@@ -122,13 +154,22 @@ public static partial class Resize
                 {
                     image.Row(y).CopyTo(scratch);
                     FilterColumns(scratch, middle.MutableRow(y), ch, image.HasAlpha, columns, keep);
+                    if (mask is not null) KeepNearest(scratch, middle.MutableRow(y), mask.AsSpan(y * image.Width, image.Width), columns.Nearest, ch);
                 }
             }
             finally { ArrayPool<float>.Shared.Return(scratch); }
         });
         RowParallel.ForRange(result.Height, (long)result.Stride * Math.Min(rows.Taps, 64) / 4 * (image.HasAlpha ? 3 : 1), (from, to) =>
         {
-            for (int y = from; y < to; y++) FilterRow(middle, y, middle.HasAlpha, rows, result.MutableRow(y), keep);
+            for (int y = from; y < to; y++)
+            {
+                FilterRow(middle, y, middle.HasAlpha, rows, result.MutableRow(y), keep);
+                if (mask is null) continue;
+                ReadOnlySpan<float> m = mask.AsSpan(rows.Nearest[y] * image.Width, image.Width), s = middle.Row(rows.Nearest[y]);
+                Span<float> d = result.MutableRow(y);
+                for (int x = 0; x < result.Width; x++)
+                    if (m[columns.Nearest[x]] <= Quantum.Range / 2) s.Slice(x * ch, ch).CopyTo(d[(x * ch)..]);
+            }
         });
     }
 
@@ -222,8 +263,8 @@ public static partial class Resize
         Image result = Transform.NewCanvas(image, width, height);
         using Contributions columns = new(image.Width, width, horizontal: true), rows = new(image.Height, height, horizontal: false);
         if (image.HasAlpha) ScaleAlpha(image, result, columns, rows);
-        else VerticalFirst(image, result, columns, rows, null);
-        Transform.Adopt(image, result);
+        else VerticalFirst(image, result, columns, rows, null, null);
+        Transform.Adopt(image, result, mask => Scale(mask, width, height));
         MakeDirect(image);
     }
 
@@ -274,7 +315,7 @@ public static partial class Resize
             PixelLayout.Dispatch(image.Channels, new SampleAction(image, result, offsets, offsetY));
         }
         finally { ArrayPool<int>.Shared.Return(offsets); }
-        Transform.Adopt(image, result);
+        Transform.Adopt(image, result, mask => Sample(mask, width, height));
     }
 
     private readonly struct SampleAction(Image source, Image result, int[] offsets, double offsetY) : IPixelLayoutAction

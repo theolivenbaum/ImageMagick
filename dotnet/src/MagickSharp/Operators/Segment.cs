@@ -144,6 +144,16 @@ internal static class Segmentation
     /// </summary>
     private static void Classify(Image image, List<Cluster> clusters, int green, int blue)
     {
+        if (image.IsMasked)
+        {
+            using Image copy = image.Clone();
+            copy.DropMasks();
+            Classify(copy, clusters, green, blue);
+            image.Rewrite(); // the pass that stores the indexes
+            image.Overwrite(copy);
+            (image.Attributes.StorageClass, image.Attributes.Colormap) = (StorageClass.Pseudo, copy.Attributes.Colormap);
+            return;
+        }
         int n = image.Channels;
         PixelColor[] map = new PixelColor[clusters.Count];
         (int R, int G, int B)[] centers = new (int, int, int)[map.Length];

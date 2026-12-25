@@ -90,6 +90,11 @@ public static partial class Visual
     {
         int ch = image.Channels;
         bool gray = image.IsGray;
+        if (image.Masks is { Active: true } masks)
+        {
+            BlueShiftMasked(image, masks, factor);
+            return;
+        }
         RowParallel.For(image.Height, image.Stride, y =>
         {
             Span<float> row = image.MutableRow(y);
@@ -127,6 +132,35 @@ public static partial class Visual
         });
     }
 
+    /// <summary>
+    /// With a mask the rows pass through a buffer of which only the colours are written. The rest is what the row before left
+    /// there, so that the original's alpha and black depend on how rows are given to threads; this is what one thread does.
+    /// </summary>
+    private static void BlueShiftMasked(Image image, PixelMasks masks, double factor)
+    {
+        int ch = image.Channels, green = image.IsGray ? 0 : 1, blue = image.IsGray ? 0 : 2;
+        bool[] update = new bool[ch];
+        image.GetUpdateFlags(update);
+        image.Synchronize();
+        float[] buffer = new float[image.Stride];
+        for (int y = 0; y < image.Height; y++)
+        {
+            ReadOnlySpan<float> s = image.Row(y);
+            for (int i = 0; i < s.Length; i += ch)
+            {
+                float r = s[i], g = s[i + green], b = s[i + blue];
+                double shift = 0.25 * factor * Math.Min(Math.Min(r, g), b) + 0.5 * factor * Math.Max(Math.Max(r, g), b);
+                buffer[i] = Quantum.FromDouble(0.25 * r + shift);
+                buffer[i + green] = Quantum.FromDouble(0.25 * g + shift);
+                buffer[i + blue] = Quantum.FromDouble(0.25 * b + shift);
+            }
+            masks.Apply(s, buffer, 0, y, ch, image.AlphaIndex, update);
+            buffer.CopyTo(image.MutableRow(y));
+        }
+        image.Settle();
+        image.Masks = masks.Unwritten();
+    }
+
     public static void Charcoal(Image image, double radius, double sigma)
     {
         Effect.Edge(image, radius);
@@ -153,6 +187,7 @@ public static partial class Visual
                 if (++c == update.Length) c = 0;
             }
         });
+        image.Synchronize();
     }
 
     /// <summary>GrayscaleImage() with the image's own intensity method.</summary>
@@ -180,6 +215,7 @@ public static partial class Visual
             }
             ArrayPool<double>.Shared.Return(line);
         });
+        if (image.IsMasked) ColorspaceTransform.Assign(image, gray.Colorspace);
         image.ReplacePixels(gray);
     }
 
@@ -201,6 +237,11 @@ public static partial class Visual
         // The original looks channels up by position, so alpha is reached only behind the black channel.
         double[] percent = cc == 1 ? [red, green] : [red, green, blue, black, alpha];
         double[] target = [color.Red, color.Green, color.Blue, color.Black, color.Alpha];
+        if (image.Masks is { } masks)
+        {
+            ColorizeMasked(image, masks, [red, green, blue, black, alpha], [color.Red, color.Green, color.Blue, color.Black, color.Alpha]);
+            return;
+        }
         int count = cmyk ? ch : Math.Min(ch, cc == 1 ? 2 : 3);
         bool[] update = new bool[ch];
         image.GetUpdateFlags(update);
@@ -223,6 +264,41 @@ public static partial class Visual
         }
         float[] factors = FilterSimd.Pattern(factor), offsets = FilterSimd.Pattern(offset);
         RowParallel.For(image.Height, image.Stride, y => FilterSimd.Linear(image.MutableRow(y), factors, offsets));
+    }
+
+    /// <summary>
+    /// The same for images with mask channels: positions count these as well, so that a mask can become alpha or take part as
+    /// green or blue.
+    /// </summary>
+    private static void ColorizeMasked(Image image, PixelMasks masks, double[] percent, double[] target)
+    {
+        image.Synchronize();
+        int ch = image.Channels, cc = image.ColorChannels;
+        float[][] extra = [.. new[] { masks.Read, masks.Write, masks.Composite }.OfType<float[]>()];
+        bool[] update = new bool[ch];
+        image.GetUpdateFlags(update);
+        // Where position i, taken as a channel number, is stored.
+        int[] offsets = new int[Math.Min(ch + extra.Length, 5)];
+        for (int i = 0; i < offsets.Length; i++)
+        {
+            offsets[i] = i switch { 4 => image.AlphaIndex, 3 => cc == 4 ? 3 : -1, _ => cc == 1 ? 0 : i };
+            if (offsets[i] >= 0 && !update[offsets[i]]) offsets[i] = -1;
+        }
+        RowParallel.For(image.Height, image.Stride * 4L, y =>
+        {
+            Span<float> row = image.MutableRow(y);
+            for (int x = 0; x < image.Width; x++)
+            {
+                Span<float> q = row.Slice(x * ch, ch);
+                for (int i = 0; i < offsets.Length; i++)
+                {
+                    if (offsets[i] < 0) continue;
+                    double v = i < ch ? q[i] : extra[i - ch][y * image.Width + x];
+                    q[offsets[i]] = Quantum.FromDouble((v * (100.0 - percent[i]) + target[i] * percent[i]) / 100.0);
+                }
+            }
+        });
+        image.Synchronize();
     }
 
     /// <summary>TintImage(): adds a colour, most strongly to the midtones.</summary>
@@ -257,6 +333,7 @@ public static partial class Visual
                 row[i] += add[at + i] * (1f - 4f * weight * weight);
             }
         });
+        image.LoseMaskSamples();
     }
 
     public static void SepiaTone(Image image, double threshold)
@@ -286,6 +363,7 @@ public static partial class Visual
             }
             ArrayPool<double>.Shared.Return(line);
         });
+        image.Synchronize();
         HistogramOperations.Normalize(image);
         Enhancement.Contrast(image, sharpen: true);
     }

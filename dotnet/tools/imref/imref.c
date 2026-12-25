@@ -190,7 +190,17 @@ static MagickCLI *Apply(Image *images,int argc,char **argv,ExceptionInfo *e)
   return cli;
 }
 
-static void Finish(MagickCLI *cli) { (void) DestroyMagickCLI(cli); }
+static void Finish(MagickCLI *cli)
+{
+  (void) DestroyMagickCLI(cli);
+  /* Mask pictures and -set registry: values must not reach the next command. */
+  for ( ; ; )
+  {
+    ResetImageRegistryIterator();
+    const char *key=(const char *) GetNextImageRegistry();
+    if (key == NULL || DeleteImageRegistry(key) == MagickFalse) break;
+  }
+}
 
 static void Report(double *samples,int n,const char *extra)
 {

@@ -108,13 +108,14 @@ public static class ImageProperties
         bool[] update = new bool[image.Channels];
         image.GetUpdateFlags(update);
         byte[] bytes = new byte[image.Stride * 4];
+        float[]? read = image.Masks?.Read;
         for (int y = 0; y < image.Height; y++)
         {
             ReadOnlySpan<float> row = image.Row(y);
             int n = 0;
             for (int i = 0; i < row.Length; i++)
             {
-                if (!update[i % update.Length]) continue;
+                if (!update[i % update.Length] || !PixelMasks.IsReadable(read, y * image.Width + i / update.Length)) continue;
                 System.Buffers.Binary.BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan(n), (float)(Quantum.Scale * row[i]));
                 n += 4;
             }

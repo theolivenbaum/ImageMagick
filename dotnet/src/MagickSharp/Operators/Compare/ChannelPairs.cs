@@ -6,7 +6,7 @@ namespace MagickSharp.Operators;
 internal readonly record struct ChannelPair(int A, int B, bool IsAlpha);
 
 /// <summary>Which samples of two images are compared, and over what area (SetImageCompareBounds).</summary>
-internal sealed class ChannelPairs
+internal sealed class ChannelPairs : IDisposable
 {
     public Image ImageA { get; }
     public Image ImageB { get; }
@@ -15,6 +15,10 @@ internal sealed class ChannelPairs
     public int ChannelsA { get; }
     public int ChannelsB { get; }
     public ChannelPair[] Channels { get; }
+    /// <summary>The read masks as gray images, or null. Pixels that are dark in either do not count.</summary>
+    public Image? ReadA { get; }
+    public Image? ReadB { get; }
+    public bool IsMasked => (ReadA ?? ReadB) is not null;
 
     public ChannelPairs(Image a, Image b)
     {
@@ -34,6 +38,23 @@ internal sealed class ChannelPairs
         }
         if (a.HasAlpha && b.HasAlpha && updateA[a.AlphaIndex] && updateB[b.AlphaIndex]) pairs.Add(new(a.AlphaIndex, b.AlphaIndex, true));
         Channels = [.. pairs];
+        ReadA = Mask(a);
+        ReadB = Mask(b);
+
+        static Image? Mask(Image image)
+        {
+            if (image.Masks is not { Read: { } read }) return null;
+            Image mask = new(image.Width, image.Height, Colorspace.Gray, clear: false);
+            read.CopyTo(mask.MutablePixels);
+            mask.Attributes.VirtualPixel = image.Attributes.VirtualPixel;
+            return mask;
+        }
+    }
+
+    public void Dispose()
+    {
+        ReadA?.Dispose();
+        ReadB?.Dispose();
     }
 }
 
@@ -43,6 +64,7 @@ internal sealed class RowReader(ChannelPairs pairs) : IDisposable
     private readonly float[] _a = ArrayPool<float>.Shared.Rent(pairs.Width * pairs.ChannelsA);
     private readonly float[] _b = ArrayPool<float>.Shared.Rent(pairs.Width * pairs.ChannelsB);
     private readonly double[] _errors = ArrayPool<double>.Shared.Rent(pairs.Width);
+    private readonly bool[] _readable = new bool[pairs.IsMasked ? pairs.Width : 0];
     private int _y;
     private bool _insideA, _insideB;
 
@@ -56,14 +78,40 @@ internal sealed class RowReader(ChannelPairs pairs) : IDisposable
         _insideB = y < pairs.ImageB.Height && pairs.Width <= pairs.ImageB.Width;
         if (!_insideA) VirtualPixels.CopyRow(pairs.ImageA, 0, y, pairs.Width, _a);
         if (!_insideB) VirtualPixels.CopyRow(pairs.ImageB, 0, y, pairs.Width, _b);
+        Count = pairs.Width;
+        if (_readable.Length == 0) return;
+        _readable.AsSpan().Fill(true);
+        float[] mask = ArrayPool<float>.Shared.Rent(pairs.Width);
+        foreach (Image? read in (ReadOnlySpan<Image?>)[pairs.ReadA, pairs.ReadB])
+        {
+            if (read is null) continue;
+            VirtualPixels.CopyRow(read, 0, y, pairs.Width, mask);
+            for (int x = 0; x < _readable.Length; x++) _readable[x] &= PixelMasks.IsReadable(mask, x);
+        }
+        ArrayPool<float>.Shared.Return(mask);
+        Count = _readable.AsSpan().Count(true);
     }
 
-    /// <summary>Differences of one channel over the row, in quantum units, with colours premultiplied by alpha.</summary>
+    /// <summary>How many pixels of the row count, given the read masks.</summary>
+    public int Count { get; private set; }
+
+    public bool IsReadable(int x) => _readable.Length == 0 || _readable[x];
+
+    /// <summary>Moves the values of the pixels that count to the start.</summary>
+    public void Compact(Span<double> values)
+    {
+        if (_readable.Length == 0) return;
+        int n = 0;
+        for (int x = 0; x < values.Length; x++) if (_readable[x]) values[n++] = values[x];
+    }
+
+    /// <summary>Differences of one channel over the row, 0 where a read mask is dark, in quantum units, with colours premultiplied by alpha.</summary>
     public ReadOnlySpan<double> Errors(ChannelPair pair)
     {
         Span<double> d = _errors.AsSpan(0, pairs.Width);
         Weigh(A, pairs.ChannelsA, pair.A, pair.IsAlpha ? -1 : pairs.ImageA.AlphaIndex, d, 1.0, false);
         Weigh(B, pairs.ChannelsB, pair.B, pair.IsAlpha ? -1 : pairs.ImageB.AlphaIndex, d, -1.0, true);
+        for (int x = 0; x < _readable.Length; x++) if (!_readable[x]) d[x] = 0.0;
         return d;
     }
 

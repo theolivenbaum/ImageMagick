@@ -72,16 +72,46 @@ public static partial class Transform
     internal static Image NewCanvas(Image image, int width, int height, Colorspace? colorspace = null, bool? hasAlpha = null)
     {
         Image canvas = image.CloneEmpty(width, height, colorspace, hasAlpha);
+        canvas.DropMasks();
         canvas.Attributes.Page = ImageGeometry.ScalePage(image, width, height);
         return canvas;
     }
 
-    /// <summary>Moves the pixels and page of <paramref name="result"/> into <paramref name="image"/>.</summary>
-    internal static void Adopt(Image image, Image result)
+    /// <summary>
+    /// Moves the pixels and page of <paramref name="result"/>, a new image made from <paramref name="image"/>, into it.
+    /// Masks go, unless <paramref name="mapMask"/>, the same operator again, gives the new image its own.
+    /// </summary>
+    internal static void Adopt(Image image, Image result, Action<Image>? mapMask = null)
     {
         Rect page = result.Attributes.Page;
-        image.ReplacePixels(result);
+        Renew(image, result, mapMask);
         image.Attributes.Page = page;
+    }
+
+    /// <summary><see cref="Adopt"/> without the page.</summary>
+    internal static void Renew(Image image, Image result, Action<Image>? mapMask = null)
+    {
+        PixelMasks? masks = image.Masks;
+        ImageAttributes attributes = image.Attributes;
+        if (masks is null)
+        {
+            image.ReplacePixels(result);
+            return;
+        }
+        image.DropMasks();
+        result.DropMasks();
+        int width = image.Width, height = image.Height;
+        image.ReplacePixels(result);
+        if (mapMask is null) return;
+        image.Masks = masks.Map(mask =>
+        {
+            Image mapped = mask.Clone();
+            mapped.Attributes = attributes.Clone();
+            mapped.Attributes.Page = default;
+            mapped.Attributes.ChannelMask = ChannelMask.Default;
+            mapMask(mapped);
+            return mapped;
+        });
     }
 
     /// <summary>FlipImage(): mirrors rows vertically.</summary>
@@ -92,7 +122,7 @@ public static partial class Transform
         {
             for (int y = from; y < to; y++) image.Row(image.Height - 1 - y).CopyTo(result.MutableRow(y));
         });
-        image.ReplacePixels(result);
+        Renew(image, result, Flip);
         Rect page = image.Attributes.Page;
         if (page.Height != 0) page.Y = page.Height - image.Height - page.Y;
         image.Attributes.Page = page;
@@ -111,7 +141,7 @@ public static partial class Transform
     {
         Image result = image.CloneEmpty(image.Width, image.Height);
         PixelLayout.Dispatch(image.Channels, new MirrorAction(image, result, flip));
-        image.ReplacePixels(result);
+        Renew(image, result, mask => MirrorRows(mask, flip));
     }
 
     private readonly struct MirrorAction(Image source, Image result, bool flip) : IPixelLayoutAction
@@ -145,7 +175,7 @@ public static partial class Transform
         Image result = NewCanvas(image, image.Height, image.Width);
         SwapAxes(image, result, flipColumns: false, flipRows: false);
         result.Attributes.Page = Swap(result.Attributes.Page);
-        Adopt(image, result);
+        Adopt(image, result, Transpose);
     }
 
     /// <summary>TransverseImage(): mirrors along the bottom-left to top-right diagonal.</summary>
@@ -157,7 +187,7 @@ public static partial class Transform
         if (page.Width != 0) page.X = page.Width - result.Width - page.X;
         if (page.Height != 0) page.Y = page.Height - result.Height - page.Y;
         result.Attributes.Page = page;
-        Adopt(image, result);
+        Adopt(image, result, Transverse);
     }
 
     /// <summary>IntegralRotateImage(): rotates clockwise by <paramref name="rotations"/> quarter turns.</summary>
@@ -177,7 +207,7 @@ public static partial class Transform
             {
                 Image result = image.CloneEmpty(image.Height, image.Width);
                 SwapAxes(image, result, flipColumns: rotations == 3, flipRows: rotations == 1);
-                image.ReplacePixels(result);
+                Renew(image, result, mask => RotateQuarterTurns(mask, rotations));
                 page = Swap(page);
                 if (rotations == 1 && page.Width != 0) page.X = page.Width - image.Width - page.X;
                 if (rotations == 3 && page.Height != 0) page.Y = page.Height - image.Height - page.Y;
@@ -273,6 +303,13 @@ public static partial class Transform
             }
         });
         image.ReplacePixels(result);
+        // The masks roll as well, but only once the pixels are written.
+        image.Masks = image.Masks?.Map(mask =>
+        {
+            Image rolled = mask.Clone();
+            Roll(rolled, dx, dy);
+            return rolled;
+        });
     }
 
     /// <summary>ExcerptImage(): any rectangle, resolving pixels outside the image with the virtual-pixel method.</summary>
@@ -283,7 +320,7 @@ public static partial class Transform
         {
             for (int y = from; y < to; y++) VirtualPixels.CopyRow(image, r.X, r.Y + y, r.Width, result.MutableRow(y));
         });
-        Adopt(image, result);
+        Adopt(image, result, mask => Excerpt(mask, r));
     }
 
     /// <summary>ChopImage(): removes a rectangle's columns and rows.</summary>
@@ -308,7 +345,7 @@ public static partial class Transform
                 s[after..].CopyTo(d[before..]);
             }
         });
-        Adopt(image, result);
+        Adopt(image, result, mask => Chop(mask, r));
         return true;
     }
 

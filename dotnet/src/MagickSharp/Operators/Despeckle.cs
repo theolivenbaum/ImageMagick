@@ -43,7 +43,7 @@ internal static class Despeckle
         });
         ArrayPool<float>.Shared.Return(pixels);
         ArrayPool<float>.Shared.Return(buffer);
-        image.ReplacePixels(result);
+        image.ReplaceChannels(result);
     }
 
     /// <summary>

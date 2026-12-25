@@ -40,6 +40,7 @@ public static class Warp
         double scaleX = image.Width < image.Height ? (double)image.Height / image.Width : 1.0;
         double scaleY = image.Width > image.Height ? (double)image.Width / image.Height : 1.0;
         Image result = image.CloneEmpty(image.Width, image.Height);
+        (double[] columns, double[] rows) = image.Masks is null ? ([], []) : (new double[image.Width * image.Height], new double[image.Width * image.Height]);
         RowParallel.For(image.Height, image.Stride * 16L, y =>
         {
             int ch = image.Channels;
@@ -49,6 +50,7 @@ public static class Warp
             for (int x = 0; x < image.Width; x++)
             {
                 double dx = scaleX * (x - centerX), distance = dx * dx + dy * dy;
+                if (columns.Length > 0) (columns[y * image.Width + x], rows[y * image.Width + x]) = (x, y);
                 if (distance < radius * radius)
                 {
                     (double u, double v) = map(dx, dy, distance);
@@ -56,6 +58,7 @@ public static class Warp
                     v = v / scaleY + centerY;
                     if (Math.Abs(u) <= 1e9 && Math.Abs(v) <= 1e9)
                     {
+                        if (columns.Length > 0) (columns[y * image.Width + x], rows[y * image.Width + x]) = (u, v);
                         Interpolation.SampleChannels(image, InterpolateMethod.Undefined, u, v, d.Slice(x * ch, ch));
                         continue;
                     }
@@ -64,6 +67,7 @@ public static class Warp
             }
         });
         image.ReplacePixels(result);
+        if (columns.Length > 0) image.Masks = image.Masks!.Resample(image, columns, rows);
     }
 
     /// <summary>WaveImage(): shifts columns along a sine wave, filling with the background colour.</summary>

@@ -84,6 +84,10 @@ public static class ConnectedComponents
             Select(image, labels, items, background, metrics);
             Merge(labels, items, background, width, height, connectivity > 4);
             if (list) objects = Report(image, labels, items, metrics);
+            // Rows of indexes go through a buffer that leaves the masks empty, and only then come the colours. An empty write
+            // mask protects nothing. (An empty composite mask protects everything, but then the first pass shows, where the
+            // original's colours depend on how rows are given to threads.)
+            if (image.Masks is { Active: true } masks) image.Masks = masks.Unwritten() with { Composite = null };
             Paint(image, labels, items, Flag(image, "mean-color"));
         }
         finally { ArrayPool<int>.Shared.Return(labels); }

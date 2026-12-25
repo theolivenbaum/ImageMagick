@@ -66,8 +66,19 @@ public static class Statistic
             if (ranked || !update.Contains(false)) return;
             for (int y = from; y < to; y++) Convolution.RestoreChannels(image.Row(y), result.MutableRow(y), update);
         });
+        if (image.Masks?.Write is { } mask) KeepWritable(image, result, mask);
         image.ReplacePixels(result);
     }
+
+    /// <summary>The original leaves the pixels alone that a write mask does not protect, whether masks are active or not.</summary>
+    private static void KeepWritable(Image image, Image result, float[] mask)
+        => RowParallel.For(image.Height, image.Stride, y =>
+        {
+            ReadOnlySpan<float> s = image.Row(y), m = mask.AsSpan(y * image.Width, image.Width);
+            Span<float> d = result.MutableRow(y);
+            for (int x = 0, i = 0; x < m.Length; x++, i += image.Channels)
+                if (m[x] <= Quantum.Range / 2) s.Slice(i, image.Channels).CopyTo(d[i..]);
+        });
 
     private static void Extremes(Image image, Image result, StatisticType type, int width, int height, int from, int to)
     {
