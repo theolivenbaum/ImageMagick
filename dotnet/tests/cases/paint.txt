@@ -260,3 +260,11 @@ op | paint-small | noise:3x2:rgba | -paint 3
 op | paint-virtual | photo:62x44:rgb | -virtual-pixel Mirror -paint 3
 op | paint-background | photo:63x45:rgb | -virtual-pixel Background -background red -paint 3
 op | paint-intensity | photo:61x43:rgb | -intensity Average -paint 3
+op | floodfill-tile | photo:61x43:rgb | -fuzz 55% -tile pattern:bricks -floodfill +30+20 #808080
+op | floodfill-tile-rgba | photo:61x43:rgba | -fuzz 55% -tile gradient:red-#00ff0040[7x5] -floodfill +30+20 #808080
+op | floodfill-tile-gray | photo:61x43:gray | -fuzz 55% -size 9x7 -tile gradient:red-blue -floodfill +30+20 #808080
+op | floodfill-tile-cmyk | photo:61x43:cmyk | -fuzz 55% -size 9x7 -tile gradient:red-blue -floodfill +30+20 #808080
+op | floodfill-tile-offset | noise:61x43:rgb | -fuzz 55% -tile-offset +3+5 -tile rose: -floodfill +30+20 #808080
+op | floodfill-tile-fill | noise:61x43:rgb | -fuzz 100% -tile pattern:checkerboard -fill navy -floodfill +30+20 #808080 | bench
+op | floodfill-tile-channel | noise:61x43:rgba | -fuzz 55% -channel RA -tile rose: -floodfill +30+20 #808080
+op | floodfill-tile-mask | noise:61x43:rgb | -region 30x20+20+10 -fuzz 55% -tile rose: -floodfill +30+20 #808080

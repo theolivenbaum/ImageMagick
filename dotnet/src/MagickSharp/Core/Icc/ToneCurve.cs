@@ -5,18 +5,30 @@ namespace MagickSharp.Icc;
 /// <summary>cmsToneCurve: a table of 16-bit samples, or one of the parametric functions of the ICC specification.</summary>
 internal sealed class ToneCurve
 {
-    private const double Infinity = 1E22, Tolerance = 0.0001;
+    public const double Infinity = 1E22;
+    private const double Tolerance = 0.0001;
     private const int ReverseEntries = 4096;
 
     private readonly ushort[]? _table;
     private readonly int _type;
     private readonly double[] _p = [];
+    private readonly Segment[]? _segments;
     private float[]? _every;
 
     public ToneCurve(ushort[] table) => _table = table;
 
     /// <summary>Types 1 to 5 are those of the specification (counted from 1); a negative type is the inverse function.</summary>
     public ToneCurve(int type, double[] parameters) => (_type, _p) = (type, parameters);
+
+    /// <summary>A part of a curve for inputs above one bound up to another: a function, or evenly spaced samples (type 0).</summary>
+    public readonly record struct Segment(float From, float To, int Type, double[] Parameters, float[] Samples);
+
+    public ToneCurve(Segment[] segments)
+    {
+        _segments = segments;
+        // The first sample of a segment is where the one before ends.
+        foreach (Segment s in segments) if (s.Type == 0) s.Samples[0] = (float)Evaluate(segments, s.From);
+    }
 
     /// <summary>cmsReverseToneCurve()</summary>
     public ToneCurve Reverse()
@@ -84,10 +96,15 @@ internal sealed class ToneCurve
     /// <summary>cmsEvalToneCurveFloat() for samples of a multiple of 16; tables see the input rounded to 16 bits.</summary>
     public void Run(ReadOnlySpan<float> s, Span<float> d, Span<int> scratch)
     {
+        if (_segments is { } segments)
+        {
+            for (int i = 0; i < d.Length && i < s.Length; i++) d[i] = (float)Evaluate(segments, s[i]);
+            return;
+        }
         if (_table is null)
         {
             if (_type == 1 && _p[0] == 1.0) s.CopyTo(d);
-            else for (int i = 0; i < d.Length && i < s.Length; i++) d[i] = (float)Math.Clamp(Evaluate(s[i]), -Infinity, Infinity);
+            else for (int i = 0; i < d.Length && i < s.Length; i++) d[i] = (float)Math.Clamp(Evaluate(_type, _p, s[i]), -Infinity, Infinity);
             return;
         }
         IccFixed.ToWords(s, scratch);
@@ -98,13 +115,36 @@ internal sealed class ToneCurve
         else for (int i = 0; i < d.Length && i < scratch.Length; i++) d[i] = (float)(Interpolate(scratch[i] & 0xffff) / 65535.0);
     }
 
-    /// <summary>DefaultEvalParametricFn()</summary>
-    private double Evaluate(double r)
+    /// <summary>EvalSegmentedFn()</summary>
+    private static double Evaluate(Segment[] segments, double r)
     {
-        double[] p = _p;
+        for (int i = segments.Length - 1; i >= 0; i--)
+        {
+            Segment s = segments[i];
+            if (!(r > s.From && r <= s.To)) continue;
+            double v = s.Type == 0 ? Interpolate(s.Samples, (float)(r - s.From) / (s.To - s.From)) : Evaluate(s.Type, s.Parameters, r);
+            return double.IsInfinity(v) ? Math.CopySign(Infinity, v) : v;
+        }
+        return -Infinity;
+    }
+
+    /// <summary>LinLerp1Dfloat()</summary>
+    private static float Interpolate(float[] t, float v)
+    {
+        v = FloatClutStage.Clamp(v);
+        if (v == 1f || t.Length == 1) return t[^1];
+        v *= t.Length - 1;
+        int cell = (int)MathF.Floor(v);
+        float low = t[cell], high = t[(int)MathF.Ceiling(v)];
+        return low + (high - low) * (v - cell);
+    }
+
+    /// <summary>DefaultEvalParametricFn()</summary>
+    private static double Evaluate(int type, double[] p, double r)
+    {
         double g = p[0], a = p.Length > 1 ? p[1] : 1, b = p.Length > 2 ? p[2] : 0, e, limit;
         bool degenerate = Math.Abs(g) < Tolerance || Math.Abs(a) < Tolerance;
-        switch (_type)
+        switch (type)
         {
             case 1:
                 return r < 0 ? Math.Abs(g - 1.0) < Tolerance ? r : 0 : Math.Pow(r, g);
@@ -147,6 +187,14 @@ internal sealed class ToneCurve
                     return e < 0 || degenerate ? 0 : (Math.Pow(e, 1.0 / g) - b) / a;
                 }
                 return Math.Abs(p[3]) < Tolerance ? 0 : (r - p[6]) / p[3];
+            case 6:
+                e = a * r + b;
+                return e < 0 ? p[3] : Math.Pow(e, g) + p[3];
+            case 7:
+                e = b * Math.Pow(r, g) + p[3];
+                return e <= 0 ? p[4] : a * Math.Log10(e) + p[4];
+            case 8:
+                return g * Math.Pow(a, b * r + p[3]) + p[4];
             default: return 0;
         }
     }

@@ -18,7 +18,7 @@ internal sealed class TxtCoder : IImageCoder
     public bool CanWrite => true;
     public bool Matches(ReadOnlySpan<byte> h) => h.Length >= 40 && Ascii.EqualsIgnoreCase(h[..Header.Length], Header) && TryParse(h, out _);
 
-    private record struct Page(int Width, int Height, double Range, Colorspace Space, bool Alpha);
+    private record struct Page(int Width, int Height, double Range, Colorspace Space, bool Alpha, int Meta);
 
     /// <summary>ReadBlobString(): null at the end.</summary>
     private static bool TryLine(ref ReadOnlySpan<byte> s, out ReadOnlySpan<byte> line)
@@ -43,7 +43,8 @@ internal sealed class TxtCoder : IImageCoder
         if (f.Length < 4) return false;
         // Meta channels, which came later, are the third of five fields.
         int at = f.Length > 4 ? 1 : 0;
-        if (at == 1 && FormatSupport.Integer(f[2].AsSpan().TrimStart()) != 0) return false;
+        long meta = at == 1 ? FormatSupport.Integer(f[2].AsSpan().TrimStart()) : 0;
+        if (meta is < 0 or > Image.MaxMetaChannels) return false;
         long width = FormatSupport.Integer(f[0].AsSpan().TrimStart()), height = FormatSupport.Integer(f[1].AsSpan().TrimStart());
         double max = FormatSupport.Real(f[2 + at]);
         if (width is <= 0 or > int.MaxValue || height is <= 0 or > int.MaxValue || !(max > 0) || max >= ulong.MaxValue) return false;
@@ -56,7 +57,7 @@ internal sealed class TxtCoder : IImageCoder
         }
         int depth = 1;
         while (depth < 64 && Math.Pow(2, depth) < max) depth++;
-        page = new((int)width, (int)height, Math.Pow(2, depth) - 1, space, alpha);
+        page = new((int)width, (int)height, Math.Pow(2, depth) - 1, space, alpha, (int)meta);
         return true;
     }
 
@@ -72,6 +73,7 @@ internal sealed class TxtCoder : IImageCoder
             Image image = frames.Add(CoderSupport.NewImage(page.Width, page.Height, page.Space, page.Alpha, data.Length, 8));
             image.Attributes.Depth = Math.Min((int)Math.Round(Math.Log2(page.Range + 1)), 64);
             Fill(image, settings.Background ?? PixelColor.FromBytes(255, 255, 255));
+            image.SetMetaChannels(page.Meta);
             if (!ReadPixels(ref s, image, page.Range)) break;
             more = TryLine(ref s, out line) && line.Length >= Header.Length && Ascii.EqualsIgnoreCase(line[..Header.Length], Header);
         }
@@ -94,7 +96,7 @@ internal sealed class TxtCoder : IImageCoder
     /// <summary>One line for each pixel; the position in the line counts. False at the end of the file.</summary>
     private static bool ReadPixels(ref ReadOnlySpan<byte> s, Image image, double range)
     {
-        int n = image.Channels;
+        int n = image.Channels, meta = Enumerable.Range(0, image.MetaChannels).Count(image.UpdatesMeta);
         Span<double> values = stackalloc double[64];
         Span<float> row = default;
         int current = -1;
@@ -133,11 +135,17 @@ internal sealed class TxtCoder : IImageCoder
             Span<float> q = row.Slice(x * n, n);
             for (int c = 0; c < n; c++)
             {
-                double v = Math.Truncate(values[c + 2]);
-                q[c] = v > range ? Quantum.Range : (float)(Quantum.Range * (v * scale));
+                q[c] = ToSample(values[c + 2]);
             }
+            for (int m = 0; m < meta; m++) image.MutableMetaRow(m, y)[x] = ToSample(values[n + m + 2]);
         }
         return true;
+
+        float ToSample(double v)
+        {
+            v = Math.Truncate(v);
+            return v > range ? Quantum.Range : (float)(Quantum.Range * (v * scale));
+        }
     }
 
     /// <summary>GetNextToken(), as far as numbers and what stands between them go.</summary>
@@ -208,7 +216,7 @@ internal sealed class TxtCoder : IImageCoder
         {
             int depth = image.Attributes.Depth <= 8 ? 8 : 16;
             uint range = depth == 8 ? 255u : 65535u;
-            if (!sparse) output.Write($"# ImageMagick pixel enumeration: {image.Width},{image.Height},0,{range},{ColorTuple.Name(image.Colorspace)}{(image.HasAlpha ? "a" : "")}\n");
+            if (!sparse) output.Write($"# ImageMagick pixel enumeration: {image.Width},{image.Height},{image.MetaChannels},{range},{ColorTuple.Name(image.Colorspace)}{(image.HasAlpha ? "a" : "")}\n");
             // Blocks of rows are formatted in parallel, a few at a time.
             int blocks = (image.Height + BlockRows - 1) / BlockRows, batch = 4 * Environment.ProcessorCount;
             PooledBufferWriter[] parts = new PooledBufferWriter[Math.Min(blocks, batch)];
@@ -236,7 +244,7 @@ internal sealed class TxtCoder : IImageCoder
 
     private static void WriteRows(Image image, int from, int to, uint range, bool sparse, int precision, PooledBufferWriter output)
     {
-        int n = image.Channels, colors = image.ColorChannels;
+        int n = image.Channels, colors = image.ColorChannels, meta = Enumerable.Range(0, image.MetaChannels).Count(image.UpdatesMeta);
         bool gray = colors == 1;
         Span<byte> tail = stackalloc byte[512];
         Span<char> tuple = stackalloc char[ColorTuple.MaxLength];
@@ -271,7 +279,7 @@ internal sealed class TxtCoder : IImageCoder
                     tailLength += Encoding.UTF8.GetBytes(name, tail[tailLength..]);
                     tail[tailLength++] = sparse ? (byte)' ' : (byte)'\n';
                 }
-                Span<byte> t = output.GetSpan(60 + 21 * n + tailLength);
+                Span<byte> t = output.GetSpan(60 + 21 * (n + meta) + tailLength);
                 int o = 0;
                 Number((uint)x, t, ref o);
                 t[o++] = (byte)',';
@@ -284,8 +292,12 @@ internal sealed class TxtCoder : IImageCoder
                     for (int k = 0; k < n; k++)
                     {
                         if (k > 0) t[o++] = (byte)',';
-                        float q = p[k];
-                        Number(!(q > 0) ? 0 : q >= Quantum.Range ? range : (uint)Math.Min((double)range * q / Quantum.Range + 0.5, range), t, ref o);
+                        Number(Scale(p[k], range), t, ref o);
+                    }
+                    for (int m = 0; m < meta; m++)
+                    {
+                        t[o++] = (byte)',';
+                        Number(Scale(image.MetaRow(m, y)[x], range), t, ref o);
                     }
                     ")  "u8.CopyTo(t[o..]);
                     o += 3;
@@ -294,6 +306,8 @@ internal sealed class TxtCoder : IImageCoder
                 output.Advance(o + tailLength);
             }
         }
+
+        static uint Scale(float q, uint range) => !(q > 0) ? 0 : q >= Quantum.Range ? range : (uint)Math.Min((double)range * q / Quantum.Range + 0.5, range);
 
         static void Number(uint v, Span<byte> t, ref int o)
         {

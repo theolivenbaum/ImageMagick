@@ -238,7 +238,7 @@ public static class Quantization
         using Image? before = settings.MeasureError ? image.Clone() : null;
         if (settings.Dither != DitherMethod.None) tree.PrepareCache();
         bool back = settings.Colorspace != Colorspace.Undefined && !AlphaChannel.IsSrgbCompatible(original);
-        if (image.IsMasked) AssignUnderMask(image, tree, output, back && image.Colorspace != original);
+        if (image.IsMasked) AssignUnderMask(image, tree, output);
         else AssignPixels(image, tree, output);
         SetColormap(image, output);
         if (before is not null) MeasureError(image, before);
@@ -264,9 +264,9 @@ public static class Quantization
     /// The original writes twice: with the indexes the plain colours, and then everything the colormap says (SyncImage()).
     /// A mask blends both times.
     /// </summary>
-    private static void AssignUnderMask(Image image, ColorOctree tree, S[] output, bool twice)
+    private static void AssignUnderMask(Image image, ColorOctree tree, S[] output)
     {
-        using Image last = image.Clone();
+        Image last = image.Clone();
         last.DropMasks();
         if (tree.Settings.MeasureError) image.Rewrite();
         else
@@ -283,7 +283,7 @@ public static class Quantization
         AssignPixels(last, tree, output);
         image.Overwrite(last);
         // A change of colorspace begins by writing the colours of the colormap once more.
-        if (twice) image.Overwrite(last);
+        image.KeepIndexed(last);
     }
 
     /// <summary>GetImageQuantizeError(): how far the image is from what it was.</summary>
@@ -658,7 +658,9 @@ public static class Quantization
         using ColorSet set = new(image);
         Image result = image.CloneEmpty(set.Count, 1);
         set.CopyTo(result.MutableRow(0));
+        Rect page = ImageGeometry.ScalePage(image, set.Count, 1);
         image.ReplacePixels(result);
+        image.Attributes.Page = page;
         image.Attributes.StorageClass = StorageClass.Direct;
         image.Attributes.Colormap = null;
     }

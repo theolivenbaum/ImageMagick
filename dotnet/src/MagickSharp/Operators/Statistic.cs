@@ -41,6 +41,7 @@ public static class Statistic
     /// </summary>
     public static void Apply(Image image, StatisticType type, int width, int height)
     {
+        if (MetaPlanes.Split(image, plane => Apply(plane, type, width, height))) return;
         (width, height) = (Math.Max(width, 1), Math.Max(height, 1));
         if ((long)(image.Width + (long)width) * height * image.Channels > Array.MaxLength)
             throw new MagickException($"statistic window {width}x{height} is too large");

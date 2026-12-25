@@ -56,7 +56,8 @@ internal sealed class PsdEncoder(MagickSettings settings, bool large, bool bigEn
         if (ImageTypes.IsGray(a.Type) || !icc && !_color && ImageTypes.TrySetGray(image)) channels = 1;
         else if (settings.Type?.ToLowerInvariant() is not ("truecolor" or "truecoloralpha" or "truecolormatte") && Indexed(image)) channels = 1;
         else if (ImageTypes.IsIndexed(image)) ImageTypes.SetDirect(image);
-        if (image.HasAlpha) channels++;
+        // Meta channels follow alpha. Without alpha the original leaves them out.
+        if (image.HasAlpha) channels += 1 + image.MetaChannels;
         bool gray = ImageTypes.IsGray(a.Type), bilevel = a.Type == ImageType.Bilevel && list.TrueForAll(static i => i.Attributes.Depth == 1);
         _bits = bilevel ? 1 : ImageTypes.IsIndexed(image) && !gray || list.TrueForAll(static i => i.Attributes.Depth <= 8) ? 8 : 16;
 
@@ -277,14 +278,14 @@ internal sealed class PsdEncoder(MagickSettings settings, bool large, bool bigEn
             }
             // The number of colour channels in the record only depends on the type of the image.
             bool single = ImageTypes.IsGray(a.Type) || ImageTypes.IsIndexed(layer);
-            int colors = single ? 1 : layer.Colorspace == Colorspace.CMYK ? 4 : 3, count = colors + (layer.HasAlpha ? 1 : 0);
+            int colors = single ? 1 : layer.Colorspace == Colorspace.CMYK ? 4 : 3, count = colors + (layer.HasAlpha ? 1 + layer.MetaChannels : 0);
             // Layers in TIFF files have the depth of their images.
             if (_tiff) _bits = bilevel ? 1 : a.Depth > 8 ? 16 : 8;
             List<Plane> planes = EncodeChannels(layer, bilevel, CompressionOf(layer));
             U16(records, count);
             for (int c = 0; c < count; c++)
             {
-                U16(records, c < colors ? c : -1);
+                U16(records, c == colors ? -1 : c);
                 int start = data.WrittenCount;
                 U16(data, (int)CompressionOf(layer));
                 WriteRowSizes(data, planes[c]);
@@ -381,7 +382,13 @@ internal sealed class PsdEncoder(MagickSettings settings, bool large, bool bigEn
             int colors = gray || indexes is not null ? 1 : source.Colorspace == Colorspace.CMYK ? 4 : 3;
             for (int c = 0; c < colors; c++)
                 planes.Add(EncodeChannel(source, source.IsGray ? 0 : c, _bits, bilevel, compression, c == 0 ? indexes : null));
-            if (source.HasAlpha) planes.Add(EncodeChannel(source, source.AlphaIndex, _bits, bilevel, compression, null));
+            if (!source.HasAlpha) return planes;
+            planes.Add(EncodeChannel(source, source.AlphaIndex, _bits, bilevel, compression, null));
+            for (int m = 0; m < source.MetaChannels; m++)
+            {
+                using Image plane = source.MetaPlane(m);
+                planes.Add(EncodeChannel(plane, 0, _bits, bilevel, compression, null));
+            }
             return planes;
         }
         finally

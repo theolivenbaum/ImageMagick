@@ -147,7 +147,7 @@ public sealed class MontageCommand
                 Fire(finish: true);
                 List<Image> from = _outer.TryPeek(out List<Image>? outer) ? outer : Images;
                 if (value is not null && Geometry.Parse(value, out _) == GeometryFlags.None || value?.IndexOfAnyInRange('0', '9') < 0) throw new MagickException($"invalid argument for option '-clone': {value}");
-                foreach (int k in CommandLine.SceneList(value ?? "-1", from.Count).ToList()) Images.Add(from[k].Clone());
+                foreach (int k in CommandLine.Selected(from, value ?? "-1", _line.Context.Settings)) Images.Add(from[k].Clone());
                 return;
         }
         _waiting.Add(option);

@@ -103,6 +103,33 @@ internal sealed record PixelMasks(int Width, int Height, float[]? Read, float[]?
         }
     }
 
+    /// <summary>
+    /// <see cref="Apply"/> for a meta channel, which has a sample per pixel: <paramref name="old"/> and <paramref name="row"/>
+    /// hold its values, the other spans the pixels before and after the pass, both not blended yet.
+    /// </summary>
+    public void ApplyToMeta(ReadOnlySpan<float> old, Span<float> row, ReadOnlySpan<float> pixelsBefore, ReadOnlySpan<float> pixels,
+        int x, int y, int channels, int alpha)
+    {
+        ReadOnlySpan<bool> update = [true, false];
+        if (alpha < 0)
+        {
+            Apply(old, row, x, y, 1, -1, update[..1]);
+            return;
+        }
+        Span<float> p = stackalloc float[128], q = stackalloc float[128];
+        for (int start = 0; start < row.Length; start += 64)
+        {
+            int n = Math.Min(64, row.Length - start);
+            for (int i = 0, k = start * channels + alpha; i < n; i++, k += channels)
+            {
+                (p[2 * i], p[2 * i + 1]) = (old[start + i], pixelsBefore[k]);
+                (q[2 * i], q[2 * i + 1]) = (row[start + i], pixels[k]);
+            }
+            Apply(p[..(2 * n)], q[..(2 * n)], x + start, y, 2, 1, update);
+            for (int i = 0; i < n; i++) row[start + i] = q[2 * i];
+        }
+    }
+
     /// <summary>MagickOver_().</summary>
     private static double Over(double p, double alpha, double q, double beta)
     {

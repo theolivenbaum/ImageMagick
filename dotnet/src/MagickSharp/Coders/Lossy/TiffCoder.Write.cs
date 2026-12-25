@@ -112,7 +112,8 @@ internal sealed partial class TiffCoder
                 if (ReferenceEquals(image, source)) image = source.Clone();
                 ImageTypes.SetType(image, target, settings);
             }
-            if (fax && (image.HasAlpha || kind == GrayKind.Color))
+            // Only the type tells whether an image is gray here, and with meta channels it does not say so.
+            if (fax && (image.HasAlpha || kind == GrayKind.Color || image.MetaChannels > 0 && !ImageTypes.IsGray(image.Attributes.Type)))
             {
                 Image bilevel = CoderSupport.ToBilevel(image);
                 if (!ReferenceEquals(image, source)) image.Dispose();
@@ -186,12 +187,15 @@ internal sealed partial class TiffCoder
         if (fax && plan.Samples != 1) plan.Compression = TiffCompression.None;
         (plan.Real, plan.Signed) = (real, format == "signed");
         plan.Bits = !real ? Math.Min(depth, 32) : depth > 32 ? 64 : depth > 24 ? 32 : depth > 16 ? 24 : 16;
-        if (image.HasAlpha)
+        // Fax files have no meta channels.
+        plan.Meta = plan.Compression is TiffCompression.Group3 or TiffCompression.Group4 ? 0 : image.MetaChannels;
+        if (image.HasAlpha || plan.Meta > 0)
         {
-            plan.Samples++;
+            plan.Samples += plan.Meta + (image.HasAlpha ? 1 : 0);
             string? alpha = settings.Option("tiff:alpha");
-            plan.Extra = alpha?.ToLowerInvariant() switch { "associated" => 1, "unspecified" => 0, _ => 2 };
+            plan.Extra = alpha?.ToLowerInvariant() switch { "associated" => 1, "unspecified" => 0, _ => image.HasAlpha ? 2 : 0 };
         }
+        if (plan.Photometric == TiffPhotometric.YCbCr && plan.Samples != 3) throw new MagickException("Invalid td_samplesperpixel value. `TIFFVStripSize64'");
         plan.Separate = plan.Photometric == TiffPhotometric.Rgb && settings.Interlace is Interlace.Plane or Interlace.Partition;
         if (plan.Compression is TiffCompression.Lzw or TiffCompression.AdobeDeflate or TiffCompression.Zstd or TiffCompression.Lzma)
         {
@@ -240,7 +244,7 @@ internal sealed partial class TiffCoder
             w.Short(TiffTag.YCbCrSubsampling, 1, 1);
             w.Rational(TiffTag.ReferenceBlackWhite, 0, 255, 128, 255, 128, 255);
         }
-        if (plan.Extra >= 0) w.Short(TiffTag.ExtraSamples, plan.Extra);
+        if (plan.Extra >= 0) w.Short(TiffTag.ExtraSamples, [plan.Extra, .. new int[plan.Meta - (image.HasAlpha ? 0 : 1)]]);
         if (plan.Predictor != 0) w.Short(TiffTag.Predictor, plan.Predictor);
         if (plan.Compression == TiffCompression.Lerc) w.Long(TiffTag.LercParameters, 4, 0);
         if (plan.Compression == TiffCompression.Group3) w.Long(TiffTag.T4Options, 4);

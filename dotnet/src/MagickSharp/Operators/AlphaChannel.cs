@@ -120,6 +120,15 @@ public static class AlphaChannel
     {
         Span<bool> update = stackalloc bool[5];
         image.GetUpdateFlags(update);
+        MetaPlanes.UpdateRows(image, (_, y, row) =>
+        {
+            ReadOnlySpan<float> p = image.Row(y);
+            for (int x = 0, i = image.AlphaIndex; x < row.Length; x++, i += image.Channels)
+            {
+                double gamma = Quantum.Scale * p[i];
+                row[x] = Quantum.FromDouble((associate ? gamma : Quantum.SafeReciprocal(gamma)) * row[x]);
+            }
+        });
         PixelMap.Apply(image, new ScaleKernel(associate, new(update, image)), 3);
     }
 
@@ -164,6 +173,12 @@ public static class AlphaChannel
         Span<bool> update = stackalloc bool[5];
         image.GetUpdateFlags(update);
         ExtractKernel kernel = new(new(update, image));
+        MetaPlanes.UpdateRows(image, (_, y, row) =>
+        {
+            ReadOnlySpan<float> p = image.Row(y);
+            for (int x = 0, i = image.AlphaIndex; x < row.Length; x++, i += image.Channels)
+                row[x] = image.HasAlpha ? Quantum.ClampPixel(p[i]) : Quantum.Opaque;
+        });
         if (image.IsMasked)
         {
             PixelMap.Apply(image, kernel, 1);

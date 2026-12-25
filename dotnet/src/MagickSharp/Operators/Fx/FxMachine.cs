@@ -19,6 +19,19 @@ internal sealed class FxMachine(FxExpression expression, MagickSettings settings
                 if (update[c]) output[x * n + c] = Quantum.FromDouble(Quantum.Range * Run(c == alpha ? FxChannel.Alpha : c, x, y));
     }
 
+    /// <summary>A row of an image with meta channels, which are evaluated after the others of a pixel.</summary>
+    public void RowWithMeta(int y, Image result, bool[] update)
+    {
+        int n = result.Channels;
+        Span<float> output = result.MutableRow(y);
+        for (int x = 0; x < result.Width; x++)
+        {
+            Row(y, x, x + 1, output, update);
+            for (int m = 0; m < result.MetaChannels; m++)
+                if (result.UpdatesMeta(m)) result.MutableMetaRow(m, y)[x] = Quantum.FromDouble(Quantum.Range * Run(FxChannel.Meta + m, x, y));
+        }
+    }
+
     public double Run(int channel, int x, int y)
     {
         FxExpression fx = expression;
@@ -169,12 +182,18 @@ internal sealed class FxMachine(FxExpression expression, MagickSettings settings
             return expression.Attribute(s.Attribute, index, FxExpression.AttributeChannel(s.Channel, channel));
         Image image = expression.Images[index];
         if (s.Channel == FxChannel.Intensity) return Intensity(image, x, y);
+        int which = FxExpression.PixelChannel(s.Channel, channel);
+        if (which >= FxChannel.Meta)
+        {
+            if (expression.Plane(index, which) is { } plane) image = plane;
+            which = 0;
+        }
         Span<float> outside = stackalloc float[5];
         scoped ReadOnlySpan<float> pixel = outside;
         if ((uint)x < (uint)image.Width && (uint)y < (uint)image.Height) pixel = image.Row(y).Slice(x * image.Channels, image.Channels);
         else VirtualPixels.CopyPixel(image, x, y, outside);
         return FxChannel.IsHsl(s.Channel) ? Hsl(s.Channel, image, pixel)
-            : Quantum.Scale * pixel[FxExpression.Offset(image, FxExpression.PixelChannel(s.Channel, channel))];
+            : Quantum.Scale * pixel[FxExpression.Offset(image, which)];
     }
 
     /// <summary>u.p, v.p, s.p or p: a pixel at another place.</summary>
@@ -185,7 +204,12 @@ internal sealed class FxMachine(FxExpression expression, MagickSettings settings
         if (s.Channel == FxChannel.Intensity) return Intensity(image, px, py);
         if (FxChannel.IsHsl(s.Channel))
             return FxArithmetic.Hsl(s.Channel, Sample(image, 0, px, py), Sample(image, 1, px, py), Sample(image, 2, px, py));
-        return Sample(image, FxExpression.PixelChannel(s.Channel, channel), px, py);
+        int which = FxExpression.PixelChannel(s.Channel, channel);
+        if (which < FxChannel.Meta) return Sample(image, which, px, py);
+        if (expression.Plane(index, which) is not { } plane) return 0.0;
+        Span<double> sample = stackalloc double[5];
+        Interpolation.Sample(plane, image.Attributes.Interpolate, px, py, sample, image.HasAlpha && image.UpdatesMeta(which - FxChannel.Meta));
+        return Quantum.Scale * sample[0];
     }
 
     /// <summary>InterpolatePixelChannel(), scaled to 0..1.</summary>

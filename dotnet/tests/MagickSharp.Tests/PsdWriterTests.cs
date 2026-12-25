@@ -34,4 +34,26 @@ public class PsdWriterTests
                 Assert.InRange(Math.Abs(p.Blue - q.Blue), 0, tolerance);
             }
     }
+
+    /// <summary>The original writes every meta channel with the samples of all channels in it.</summary>
+    [Theory]
+    [InlineData("photo:23x17:rgba/2", "-compress None")]
+    [InlineData("photo:23x17:rgba/2", "-compress RLE")]
+    [InlineData("photo:23x17:graya/3", "-compress Zip")]
+    [InlineData("photo:23x17:cmyka/1", "-compress RLE")]
+    public void MetaChannelsCanBeReadBack(string input, string arguments)
+    {
+        MagickSettings settings = new();
+        Image image = CommandLine.Apply(TestImages.Load(input), TestCase.Tokenize(arguments), settings)[0];
+        using PooledBufferWriter w = new();
+        ImageFile.Write([image], w, "PSD", settings);
+        // The first image is the merged one, whose samples reading corrects for the white behind them.
+        List<Image> all = ImageFile.Find("PSD")!.Read(w.WrittenMemory.ToArray(), "PSD", settings);
+        Assert.Equal(2, all.Count);
+        Image read = all[1];
+        Assert.Equal(image.MetaChannels, read.MetaChannels);
+        for (int m = 0; m < image.MetaChannels; m++)
+            for (int i = 0; i < image.MetaPixels(m).Length; i++)
+                Assert.InRange(Math.Abs(Quantum.ToUInt16(image.MetaPixels(m)[i]) - Quantum.ToUInt16(read.MetaPixels(m)[i])), 0, 1);
+    }
 }

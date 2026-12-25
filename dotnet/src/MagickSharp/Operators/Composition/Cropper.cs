@@ -35,6 +35,7 @@ internal static class Cropper
         {
             for (int y = from; y < to; y++) image.Row(page.Y + y).Slice(page.X * ch, crop.Stride).CopyTo(crop.MutableRow(y));
         });
+        crop.CropMetaChannels(image, page.X, page.Y);
         crop.Masks = image.Masks?.Map(mask => Crop(mask, page));
         return crop;
     }

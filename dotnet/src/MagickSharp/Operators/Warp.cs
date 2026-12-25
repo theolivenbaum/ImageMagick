@@ -8,6 +8,7 @@ public static class Warp
     /// <summary>SwirlImage(): rotates the pixels of the largest ellipse, up to <paramref name="degrees"/> at its centre.</summary>
     public static void Swirl(Image image, double degrees)
     {
+        if (MetaPlanes.Split(image, plane => Swirl(plane, degrees))) return;
         double radians = Math.PI * degrees / 180.0;
         double radius = Math.Max(image.Width / 2.0, image.Height / 2.0);
         InEllipse(image, (dx, dy, distance) =>
@@ -21,6 +22,7 @@ public static class Warp
     /// <summary>ImplodeImage(): pulls pixels towards the centre, or pushes them out for a negative amount.</summary>
     public static void Implode(Image image, double amount)
     {
+        if (MetaPlanes.Split(image, plane => Implode(plane, amount))) return;
         double inverse = Quantum.SafeReciprocal(Math.Max(0.5 * image.Width, 0.5 * image.Height));
         InEllipse(image, (dx, dy, distance) =>
         {
@@ -73,6 +75,7 @@ public static class Warp
     /// <summary>WaveImage(): shifts columns along a sine wave, filling with the background colour.</summary>
     public static void Wave(Image image, double amplitude, double waveLength)
     {
+        if (MetaPlanes.Split(image, plane => Wave(plane, amplitude, waveLength))) return;
         if (image.Attributes.Background.Alpha != Quantum.Range) image.AddAlpha();
         double height = image.Height + 2.0 * Math.Abs(amplitude);
         if (!(height < int.MaxValue / 2)) throw new MagickException("wave amplitude too large");

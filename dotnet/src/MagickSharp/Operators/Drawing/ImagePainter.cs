@@ -12,6 +12,7 @@ internal static class ImagePainter
         Image image = surface.Image;
         bool inline = file.StartsWith("data:", StringComparison.OrdinalIgnoreCase);
         if (info.Untrusted && !inline) throw new MagickException($"external references are not allowed `{file}'");
+        if (!inline && !file.Contains(':') && !file.EndsWith(']') && !File.Exists(file)) throw new MagickException($"unable to open file `{file}'");
         Image source = inline ? Coders.Formats.InlineCoder.Decode(file, new())[0] : ImageFile.ReadFile(file)[0];
         PipelineContext context = new() { Images = [source] };
         int w = PrimitivePainter.Round(size.X), h = PrimitivePainter.Round(size.Y);
@@ -50,7 +51,7 @@ internal static class ImagePainter
     internal static Image? LoadPattern(MagickSettings settings, string key)
     {
         if (settings.Option(key) is not { } file) return null;
-        Image tile = ImageFile.ReadFile(file)[0];
+        Image tile = ImageFile.ReadFile(file, settings)[0];
         Rect offset = default;
         Geometry.ParseRect(settings.Option(key + "-offset"), ref offset);
         int dx = Modulo(offset.X, tile.Width), dy = Modulo(offset.Y, tile.Height);

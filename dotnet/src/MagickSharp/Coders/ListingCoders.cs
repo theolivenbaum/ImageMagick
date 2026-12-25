@@ -314,7 +314,7 @@ internal sealed class ImageListing(bool json, int precision)
             Open(6, $"Channel{c}");
             for (int k = 0; k < ImageMoments.HashCount; k++)
             {
-                IEnumerable<string> values = Enumerable.Range(0, spaces.Count).Select(j => Real(c < 5 ? hash[c, j, k] : -Math.Log10(double.Epsilon)));
+                IEnumerable<string> values = Enumerable.Range(0, spaces.Count).Select(j => Real(c is < 5 or >= PixelStatistics.FirstMeta ? hash[c, j, k] : -Math.Log10(double.Epsilon)));
                 Plain(8, $"PH{k + 1}", $"[{string.Join(", ", values)}]", more: k < ImageMoments.HashCount - 1);
             }
             Close(6, more: c != channels[^1]);

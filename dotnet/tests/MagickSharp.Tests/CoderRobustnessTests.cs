@@ -86,6 +86,16 @@ public class CoderRobustnessTests
             yield return FromFile($"dotnet/tests/data/tiff/{Path.GetFileName(f)}", "TIFF");
         foreach (string f in (string[])["exif-second", "no-index", "three"]) yield return FromFile($"dotnet/tests/data/jpeg/{f}.mpo", "MPO") with { Name = "mpo-" + f };
         yield return Encode("jpeg-colors", "JPEG", Rgb) with { Settings = new() { Options = { ["jpeg:colors"] = "16", ["jpeg:dct-method"] = "float" } } };
+        foreach (string f in (string[])["MIFF", "PSD", "TXT"]) yield return Encode($"{f.ToLowerInvariant()}-meta", f, "photo:23x17:rgba/3");
+        foreach (string s in (string[])["photo:23x17:rgb/2", "photo:23x17:rgba/3", "photo:23x17:graya/2", "flat:23x17:cmyk/2"])
+        {
+            string name = $"tiff-meta-{s[(s.LastIndexOf(':') + 1)..].Replace('/', '-')}";
+            yield return Encode(name, "TIFF", s);
+            if (s.Contains("rgba")) yield return Encode(name + "-planes", "TIFF", s, "-interlace plane -define tiff:alpha=associated");
+        }
+        yield return Encode("miff-meta-zip", "MIFF", "photo:23x17:rgb/20", "-compress Zip");
+        yield return Encode("miff-meta-rle", "MIFF", "photo:23x17:gray/2", "-compress RLE");
+        yield return FromFile("dotnet/tests/data/meta5.fl32", "FL32");
         yield return Encode("hdr", "HDR", Rgb);
         yield return Encode("hdr-narrow", "HDR", "photo:7x13:rgb");
         yield return Encode("dpx-10", "DPX", Rgb, "-depth 10");

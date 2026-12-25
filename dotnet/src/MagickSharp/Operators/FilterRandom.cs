@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Globalization;
+using System.Numerics;
+using System.Runtime.Intrinsics;
 using System.Security.Cryptography;
 
 namespace MagickSharp.Operators;
@@ -59,15 +61,37 @@ internal sealed class FilterRandom
             body(random, 0, rows);
             return;
         }
-        // Run the generator ahead to find its state at the start of each block of rows; the maths is the slow part.
-        const int block = 16;
-        FilterRandom[] states = new FilterRandom[(rows + block - 1) / block];
+        Blocks(random, rows, costPerRow, block => drawsPerRow * (Math.Min((block + 1) * BlockRows, rows) - block * BlockRows), body);
+    }
+
+    /// <summary>The same when rows take different numbers of values, which <paramref name="count"/> tells for a row.</summary>
+    public static void Rows(MagickSettings settings, int rows, long costPerRow, Func<int, long> count, Action<FilterRandom, int, int> body)
+    {
+        if (settings.Option("seed") is null || RowParallel.ThreadCount(rows, costPerRow) == 1)
+        {
+            Rows(settings, rows, costPerRow, -1, body);
+            return;
+        }
+        long[] draws = new long[(rows + BlockRows - 1) / BlockRows];
+        RowParallel.For(draws.Length, costPerRow * BlockRows, b =>
+        {
+            for (int y = b * BlockRows; y < Math.Min((b + 1) * BlockRows, rows); y++) draws[b] += count(y);
+        });
+        Blocks(FromSettings(settings), rows, costPerRow, b => draws[b], body);
+    }
+
+    private const int BlockRows = 16;
+
+    /// <summary>Runs the generator ahead to find its state at the start of each block of rows.</summary>
+    private static void Blocks(FilterRandom random, int rows, long costPerRow, Func<int, long> draws, Action<FilterRandom, int, int> body)
+    {
+        FilterRandom[] states = new FilterRandom[(rows + BlockRows - 1) / BlockRows];
         for (int i = 0; i < states.Length; i++)
         {
             states[i] = random.Clone();
-            if (i + 1 < states.Length) random.Skip(drawsPerRow * block);
+            if (i + 1 < states.Length) random.Skip(draws(i));
         }
-        RowParallel.For(states.Length, costPerRow * block, i => body(states[i], i * block, Math.Min((i + 1) * block, rows)));
+        RowParallel.For(states.Length, costPerRow * BlockRows, i => body(states[i], i * BlockRows, Math.Min((i + 1) * BlockRows, rows)));
     }
 
     public FilterRandom Clone() => (FilterRandom)MemberwiseClone();
@@ -75,10 +99,72 @@ internal sealed class FilterRandom
     /// <summary>GetPseudoRandomValue(): uniform in [0, 1).</summary>
     public double Next() => (Advance() >> 11) * (1.0 / (1UL << 53));
 
+    /// <summary>Takes a value for each element.</summary>
+    public void Next(Span<double> values)
+    {
+        ulong s0 = _s0, s1 = _s1, s2 = _s2, s3 = _s3;
+        foreach (ref double v in values)
+        {
+            ulong shifted = s1 << 17, value = s0 + s3;
+            s2 ^= s0;
+            s3 ^= s1;
+            s1 ^= s2;
+            s0 ^= s3;
+            s2 ^= shifted;
+            s3 = ulong.RotateLeft(s3, 45);
+            v = (value >> 11) * (1.0 / (1UL << 53));
+        }
+        (_s0, _s1, _s2, _s3) = (s0, s1, s2, s3);
+    }
+
     /// <summary>Discards values.</summary>
     public void Skip(long count)
     {
-        for (; count > 0; count--) Advance();
+        const int few = 4096;
+        if (count < few)
+        {
+            for (; count > 0; count--) Advance();
+            return;
+        }
+        // The state after 2^n steps is a linear function of its bits (over GF(2)).
+        Vector256<ulong> state = Vector256.Create(_s0, _s1, _s2, _s3);
+        for (int n = 0; count > 0; n++, count >>= 1) if ((count & 1) != 0) state = Apply(Steps(n), state);
+        (_s0, _s1, _s2, _s3) = (state[0], state[1], state[2], state[3]);
+    }
+
+    /// <summary>For each power of two of steps, what each bit of the state becomes. Built on first use.</summary>
+    private static readonly Vector256<ulong>[]?[] Powers = new Vector256<ulong>[63][];
+
+    private static Vector256<ulong>[] Steps(int power)
+    {
+        if (Volatile.Read(ref Powers[power]) is { } known) return known;
+        Vector256<ulong>[] columns = new Vector256<ulong>[256];
+        if (power == 0)
+        {
+            FilterRandom one = new([1, .. new byte[31]]);
+            for (int bit = 0; bit < columns.Length; bit++)
+            {
+                ulong value = 1UL << (bit & 63);
+                (one._s0, one._s1, one._s2, one._s3) = (bit >> 6) switch { 0 => (value, 0UL, 0UL, 0UL), 1 => (0UL, value, 0UL, 0UL), 2 => (0UL, 0UL, value, 0UL), _ => (0UL, 0UL, 0UL, value) };
+                one.Advance();
+                columns[bit] = Vector256.Create(one._s0, one._s1, one._s2, one._s3);
+            }
+        }
+        else
+        {
+            Vector256<ulong>[] half = Steps(power - 1);
+            for (int bit = 0; bit < columns.Length; bit++) columns[bit] = Apply(half, half[bit]);
+        }
+        Volatile.Write(ref Powers[power], columns);
+        return columns;
+    }
+
+    private static Vector256<ulong> Apply(Vector256<ulong>[] columns, Vector256<ulong> state)
+    {
+        Vector256<ulong> result = default;
+        for (int word = 0; word < 4; word++)
+            for (ulong bits = state[word]; bits != 0; bits &= bits - 1) result ^= columns[64 * word + BitOperations.TrailingZeroCount(bits)];
+        return result;
     }
 
     private ulong Advance()

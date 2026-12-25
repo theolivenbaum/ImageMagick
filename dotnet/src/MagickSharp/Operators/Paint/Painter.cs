@@ -60,9 +60,10 @@ public static class Painter
 
     /// <summary>
     /// FloodfillPaintImage(): fills the 4-connected area around a point whose pixels match <paramref name="target"/>, or
-    /// with <paramref name="invert"/> the area bounded by that colour.
+    /// with <paramref name="invert"/> the area bounded by that colour. A <paramref name="pattern"/> is tiled over the image in
+    /// place of the colour.
     /// </summary>
-    public static void FloodFill(Image image, int x, int y, in PixelColor target, in PixelColor fill, bool invert)
+    public static void FloodFill(Image image, int x, int y, in PixelColor target, in PixelColor fill, bool invert, Image? pattern = null)
     {
         if ((uint)x >= (uint)image.Width || (uint)y >= (uint)image.Height) return;
         Canvas.RetagAsRgb(image);
@@ -85,7 +86,8 @@ public static class Painter
                 {
                     int length = mask[start..].IndexOf((byte)0);
                     if (length < 0) length = width - start;
-                    for (int i = start * ch; i < (start + length) * ch; i += ch)
+                    if (pattern is not null) Tile(image, pattern, d.Slice(start * ch, length * ch), start, row, update);
+                    else for (int i = start * ch; i < (start + length) * ch; i += ch)
                         for (int c = 0; c < color.Length; c++) if (update[c]) d[i + c] = color[c];
                     int next = mask[(start + length)..].IndexOf((byte)1);
                     start = next < 0 ? -1 : start + length + next;
@@ -96,6 +98,27 @@ public static class Painter
         {
             ArrayPool<byte>.Shared.Return(plane);
             ArrayPool<Segment>.Shared.Return(stack);
+        }
+    }
+
+    /// <summary>GetFillColor() for a run of pixels: the samples of the pattern as they are, whatever its colorspace.</summary>
+    private static void Tile(Image image, Image pattern, Span<float> d, int x, int y, ReadOnlySpan<bool> update)
+    {
+        int ch = update.Length, step = pattern.Channels, from = x % pattern.Width * step;
+        ReadOnlySpan<float> s = pattern.Row(y % pattern.Height);
+        for (; d.Length >= ch; d = d[ch..])
+        {
+            ReadOnlySpan<float> p = s.Slice(from, step);
+            for (int c = 0; c < ch; c++)
+            {
+                if (!update[c]) continue;
+                d[c] = c == image.AlphaIndex ? pattern.HasAlpha ? p[^1] : Quantum.Opaque
+                    : c == 3 ? pattern.ColorChannels == 4 ? p[3] : 0f
+                    // A gray image gets red, green and blue in turn.
+                    : pattern.IsGray ? p[0] : p[image.IsGray ? 2 : c];
+            }
+            from += step;
+            if (from == s.Length) from = 0;
         }
     }
 
@@ -171,8 +194,16 @@ public static class Painter
     public static Image Oil(Image image, double radius, double sigma)
     {
         int width = KernelWidth(radius, sigma), half = width / 2, columns = image.Width, ch = image.Channels;
+        if (RandomWindows.Applies(image))
+        {
+            Image painted = image.Clone();
+            RandomWindows.Oil(painted, width);
+            return painted;
+        }
         int planeWidth = columns + width, planeHeight = image.Height + width;
         Image result = image.CloneEmpty(columns, image.Height);
+        result.SetMetaChannels(image.MetaChannels);
+        Image[] planes = MetaPlanes.All(image, withAlpha: false);
         bool[] update = new bool[ch];
         image.GetUpdateFlags(update);
         byte[] plane = ArrayPool<byte>.Shared.Rent(checked(planeWidth * planeHeight));
@@ -209,6 +240,11 @@ public static class Painter
                         (int u, int v) = FirstToReachMaximum(window[x..], histogram, planeWidth, width);
                         VirtualPixels.CopyPixel(image, x + u - half, y + v - half, pixel);
                         for (int c = 0; c < pixel.Length; c++) d[x * ch + c] = update[c] ? pixel[c] : center[x * ch + c];
+                        for (int m = 0; m < planes.Length; m++)
+                        {
+                            if (image.UpdatesMeta(m)) VirtualPixels.CopyPixel(planes[m], x + u - half, y + v - half, pixel);
+                            result.MutableMetaRow(m, y)[x] = image.UpdatesMeta(m) ? pixel[0] : image.MetaRow(m, y)[x];
+                        }
                         if (x == columns - 1) break;
                         for (int i = x; i < window.Length; i += planeWidth)
                         {
@@ -219,7 +255,11 @@ public static class Painter
                 }
             });
         }
-        finally { ArrayPool<byte>.Shared.Return(plane); }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(plane);
+            foreach (Image meta in planes) meta.Dispose();
+        }
         return result;
     }
 

@@ -56,6 +56,9 @@ public static class ImageTypes
         bool[] update = new bool[image.Channels];
         image.GetUpdateFlags(update);
         int depth = 1;
+        for (int m = 0; m < image.MetaChannels; m++)
+            if (image.UpdatesMeta(m) && image.Attributes.StorageClass != StorageClass.Pseudo)
+                foreach (float v in image.MetaPixels(m)) Raise(v);
         if (image.Attributes is { StorageClass: StorageClass.Pseudo, Colormap: { } map } && !image.HasAlpha)
         {
             bool gray = image.ColorChannels == 1;
@@ -267,6 +270,7 @@ public static class ImageTypes
         ulong bits = 0;
         for (int c = 0; c < n; c++) if (flags[c]) bits |= 1ul << c;
         DepthRounding rounding = new(range);
+        MetaPlanes.UpdateRows(image, (_, _, row) => rounding.Apply(row));
         _ = image.MutablePixels;
         RowParallel.ForRange(image.Height, (long)image.Stride * 2, (from, to) =>
         {
@@ -305,6 +309,7 @@ public static class ImageTypes
         bool[] update = new bool[n];
         image.GetUpdateFlags(update);
         DepthRounding rounding = new(range);
+        MetaPlanes.UpdateRows(image, (_, _, row) => rounding.DiffuseChannel(row, 0, 1), cost: 12);
         _ = image.MutablePixels;
         // The original also passes errors to the next row, but clears them when it gets there. So only the 7/16 to the
         // right have an effect, and rows are independent.

@@ -15,6 +15,9 @@ internal sealed class GuidedFilter : IDisposable
 
     private enum PlaneType { Channel, Intensity, Premultiplied }
 
+    /// <summary>What a plane is made from.</summary>
+    private readonly record struct Origin(Image Image, int Channel, PlaneType Type);
+
     private const int StripWidth = 64;
 
     private readonly List<double[]> _rented = [];
@@ -23,7 +26,7 @@ internal sealed class GuidedFilter : IDisposable
     private readonly double _epsilon;
     private readonly int[] _offset;
     private readonly double[] _weight;
-    private readonly double[] _buffer;
+    private double[] _buffer;
 
     /// <param name="subsampling">Statistics are computed on blocks of this many pixels squared.</param>
     public static void Apply(Image image, Image? guide, double radius, double epsilon, int subsampling)
@@ -85,13 +88,15 @@ internal sealed class GuidedFilter : IDisposable
         if (mode == Mode.Color && _guide.IsGray) mode = Mode.Gray;
         int guides = mode == Mode.Color ? 3 : 1, full = _columns * _rows, sub = _subColumns * _subRows;
         bool ownGuide = mode != Mode.Channel || hasGuide, blend = _image.HasAlpha;
-        double[] input = Rent(full), inputSub = _factor > 1 ? Rent(sub) : input, mean = Rent(sub);
+        double[] input = Rent(sub);
+        double[][] mean = [Rent(sub)];
         double[] alphaPlane = blend ? Rent(full) : [];
-        double[][] planes = new double[guides][], planesSub = new double[guides][], meanGuide = new double[guides][], product = new double[guides][];
+        // Without subsampling these are the whole planes; else their pixels are read from the images where they are needed.
+        Origin[] origins = new Origin[guides];
+        double[][] planes = new double[guides][], meanGuide = new double[guides][], product = new double[guides][];
         for (int k = 0; k < guides; k++)
         {
-            planes[k] = ownGuide ? Rent(full) : input;
-            planesSub[k] = _factor == 1 ? planes[k] : ownGuide ? Rent(sub) : inputSub;
+            planes[k] = ownGuide ? Rent(sub) : input;
             meanGuide[k] = Rent(sub);
             product[k] = Rent(sub);
         }
@@ -102,46 +107,55 @@ internal sealed class GuidedFilter : IDisposable
         {
             for (int k = 0; k < guides; k++)
             {
-                Import(_guide, k, mode == Mode.Gray ? PlaneType.Intensity : PlaneType.Channel, planes[k]);
-                if (_factor > 1) Downsample(planes[k], planesSub[k]);
+                origins[k] = new(_guide, k, mode == Mode.Gray ? PlaneType.Intensity : PlaneType.Channel);
+                Import(origins[k], planes[k]);
             }
-            Statistics(planesSub, meanGuide, statistics);
+            Statistics(planes, meanGuide, statistics);
         }
         bool[] update = new bool[_image.Channels];
         _image.GetUpdateFlags(update);
         Image result = _image.Clone();
         bool normalize = blend && update.AsSpan(0, _image.ColorChannels).Contains(true);
+        for (int m = 0; m < _image.MetaChannels; m++) normalize |= blend && _image.UpdatesMeta(m);
+        int metaStart = _image.Channels;
         // Alpha first: the colours are divided by the filtered alpha.
-        for (int n = blend ? -1 : 0; n < _image.ColorChannels; n++)
+        for (int n = blend ? -1 : 0; n < _image.ColorChannels + _image.MetaChannels; n++)
         {
-            int c = n < 0 ? _image.AlphaIndex : n;
-            bool alpha = n < 0;
-            if (!update[c] && !(alpha && normalize)) continue;
-            Import(_image, c, blend && !alpha ? PlaneType.Premultiplied : PlaneType.Channel, input);
-            if (_factor > 1) Downsample(input, inputSub);
-            if (mode == Mode.Channel)
+            // Meta channels are numbered after the interleaved ones.
+            int c = n < 0 ? _image.AlphaIndex : n < _image.ColorChannels ? n : n - _image.ColorChannels + metaStart;
+            bool alpha = n < 0, updated = c < metaStart ? update[c] : _image.UpdatesMeta(c - metaStart);
+            if (!updated && !(alpha && normalize)) continue;
+            Origin origin = new(_image, c, blend && !alpha ? PlaneType.Premultiplied : PlaneType.Channel);
+            Import(origin, input);
+            if (mode == Mode.Channel && !hasGuide)
             {
-                if (ownGuide)
-                {
-                    int g = alpha ? _guide.AlphaIndex : c == 3 ? (_guide.ColorChannels == 4 ? 3 : -1) : _guide.IsGray ? 0 : c;
-                    Import(_guide, Math.Max(g, 0), g >= 0 ? PlaneType.Channel : PlaneType.Intensity, planes[0]);
-                    if (_factor > 1) Downsample(planes[0], planesSub[0]);
-                }
-                Statistics(planesSub, meanGuide, statistics);
+                origins[0] = origin;
+                SelfCoefficients(input, mean, product);
             }
-            Coefficients(planesSub, meanGuide, statistics, inputSub, mean, product);
-            Write(result, c, alpha, update[c], alphaPlane, mean, product, planes);
+            else
+            {
+                if (mode == Mode.Channel)
+                {
+                    int g = c >= metaStart ? (c - metaStart < _guide.MetaChannels ? c - metaStart + _guide.Channels : -1) : alpha ? _guide.AlphaIndex : c == 3 ? (_guide.ColorChannels == 4 ? 3 : -1) : _guide.IsGray ? 0 : c;
+                    origins[0] = new(_guide, Math.Max(g, 0), g >= 0 ? PlaneType.Channel : PlaneType.Intensity);
+                    Import(origins[0], planes[0]);
+                    Statistics(planes, meanGuide, statistics);
+                }
+                Coefficients(planes, meanGuide, statistics, input, mean, product);
+            }
+            Write(result, c, alpha, updated, alphaPlane, mean[0], product, planes, origins);
         }
         return result;
     }
 
     private void Write(Image result, int channel, bool alpha, bool update, double[] alphaPlane, double[] mean, double[][] product,
-        double[][] planes)
+        double[][] planes, Origin[] origins)
     {
         RowParallel.ForRange(_rows, _columns * (4L * planes.Length + (_factor > 1 ? 8 : 0)), (from, to) =>
         {
-            double[] scratch = ArrayPool<double>.Shared.Rent(2 * _columns);
-            Span<double> value = scratch.AsSpan(0, _columns), term = scratch.AsSpan(_columns, _columns);
+            double[] scratch = ArrayPool<double>.Shared.Rent(3 * _columns + 2 * _subColumns);
+            Span<double> value = scratch.AsSpan(0, _columns), guide = scratch.AsSpan(_columns, _columns), slope = scratch.AsSpan(2 * _columns, _columns);
+            Span<double> between = scratch.AsSpan(3 * _columns, 2 * _subColumns);
             for (int y = from; y < to; y++)
             {
                 if (_factor == 1)
@@ -152,11 +166,12 @@ internal sealed class GuidedFilter : IDisposable
                 }
                 else
                 {
-                    Upsample(mean, y, value);
+                    Upsample(mean, y, between, value);
                     for (int k = 0; k < planes.Length; k++)
                     {
-                        Upsample(product[k], y, term);
-                        TensorPrimitives.MultiplyAdd(term, planes[k].AsSpan(y * _columns, _columns), value, value);
+                        Upsample(product[k], y, between, slope);
+                        ImportRow(origins[k], y, guide);
+                        TensorPrimitives.MultiplyAdd(slope, guide, value, value);
                     }
                 }
                 if (alpha)
@@ -165,19 +180,15 @@ internal sealed class GuidedFilter : IDisposable
                     for (int x = 0; x < a.Length; x++) a[x] = Math.Max(Math.Min(value[x], 1.0), 0.0);
                     if (!update) continue;
                 }
-                Span<float> d = result.MutableRow(y);
-                int step = result.Channels;
+                bool meta = channel >= result.Channels;
+                Span<float> d = meta ? result.MutableMetaRow(channel - result.Channels, y) : result.MutableRow(y);
+                int step = meta ? 1 : result.Channels;
                 ReadOnlySpan<double> divide = !alpha && result.HasAlpha ? alphaPlane.AsSpan(y * _columns, _columns) : default;
-                for (int x = 0, i = channel; x < value.Length; x++, i += step)
-                {
-                    double v = value[x];
-                    if (!divide.IsEmpty)
-                    {
-                        if (divide[x] <= Quantum.Epsilon) continue;
-                        v /= divide[x];
-                    }
-                    d[i] = Quantum.FromDouble(Quantum.Range * v);
-                }
+                if (divide.IsEmpty)
+                    for (int x = 0, i = meta ? 0 : channel; x < value.Length && i < d.Length; x++, i += step) d[i] = Quantum.FromDouble(Quantum.Range * value[x]);
+                else
+                    for (int x = 0, i = meta ? 0 : channel; x < value.Length && x < divide.Length; x++, i += step)
+                        if (divide[x] > Quantum.Epsilon) d[i] = Quantum.FromDouble(Quantum.Range * (value[x] / divide[x]));
             }
             ArrayPool<double>.Shared.Return(scratch);
         });
@@ -185,88 +196,249 @@ internal sealed class GuidedFilter : IDisposable
         else result.Rewrite();
     }
 
-    private void Upsample(double[] plane, int y, Span<double> target)
+    /// <summary>Bilinear interpolation of a row, first between two rows, then along them.</summary>
+    private void Upsample(double[] plane, int y, Span<double> scratch, Span<double> target)
     {
         (int top, double w) = Position(y, _subRows);
-        ReadOnlySpan<double> a = plane.AsSpan(top * _subColumns, _subColumns),
-            b = plane.AsSpan(Math.Min(top + 1, _subRows - 1) * _subColumns, _subColumns);
-        for (int x = 0; x < target.Length; x++)
+        Span<double> a = scratch[.._subColumns], b = scratch.Slice(_subColumns, _subColumns);
+        TensorPrimitives.Multiply(plane.AsSpan(top * _subColumns, _subColumns), 1.0 - w, a);
+        TensorPrimitives.Multiply(plane.AsSpan(Math.Min(top + 1, _subRows - 1) * _subColumns, _subColumns), w, b);
+        TensorPrimitives.Add(a, b, a);
+        // The way to the next column; the last one has none, and there the weight is 0.
+        for (int i = 0; i + 1 < a.Length; i++) b[i] = a[i + 1] - a[i];
+        b[^1] = 0.0;
+        ReadOnlySpan<int> offset = _offset.AsSpan(0, target.Length);
+        ReadOnlySpan<double> weight = _weight.AsSpan(0, target.Length);
+        int done = 0;
+        if (Vector512.IsHardwareAccelerated)
         {
-            int i = _offset[x], j = Math.Min(i + 1, a.Length - 1);
-            double u = _weight[x];
-            target[x] = (1.0 - w) * ((1.0 - u) * a[i] + u * a[j]) + w * ((1.0 - u) * b[i] + u * b[j]);
+            // Eight pixels lie within eight columns from the first one's.
+            for (; done + V.Count <= target.Length && offset[done] + V.Count <= a.Length; done += V.Count)
+            {
+                int from = offset[done];
+                Vector512<long> within = Vector512.WidenLower(Vector512.Create(Vector256.Create(offset.Slice(done, V.Count)), default)) - Vector512.Create((long)from);
+                V start = Vector512.Shuffle(Vector512.Create<double>(a.Slice(from, V.Count)), within);
+                V way = Vector512.Shuffle(Vector512.Create<double>(b.Slice(from, V.Count)), within);
+                (start + Vector512.Create(weight.Slice(done, V.Count)) * way).CopyTo(target[done..]);
+            }
+        }
+        for (int x = done; x < target.Length; x++)
+        {
+            int i = offset[x];
+            target[x] = a[i] + weight[x] * b[i];
         }
     }
 
-    private static void Import(Image image, int channel, PlaneType type, double[] plane)
+    /// <summary>One value for each block of pixels.</summary>
+    private void Import(Origin origin, double[] plane)
     {
-        int columns = image.Width, step = image.Channels, alpha = image.AlphaIndex;
-        RowParallel.For(image.Height, image.Stride, y =>
+        if (_factor > 1) Downsample(origin, plane);
+        else RowParallel.For(_rows, _image.Stride, y => ImportRow(origin, y, plane.AsSpan(y * _columns, _columns)));
+    }
+
+    private static void ImportRow(in Origin origin, int y, Span<double> q)
+    {
+        (Image image, int channel, PlaneType type) = origin;
+        if (type == PlaneType.Intensity)
         {
-            Span<double> q = plane.AsSpan(y * columns, columns);
-            if (type == PlaneType.Intensity)
-            {
-                FilterIntensity.Row(image, y, q);
-                TensorPrimitives.Multiply(q, Quantum.Scale, q);
-                return;
-            }
-            ReadOnlySpan<float> p = image.Row(y);
+            FilterIntensity.Row(image, y, q);
+            TensorPrimitives.Multiply(q, Quantum.Scale, q);
+            return;
+        }
+        int step = image.Channels, alpha = image.AlphaIndex;
+        ReadOnlySpan<float> p = image.Row(y);
+        if (channel >= image.Channels)
+        {
+            ReadOnlySpan<float> own = image.MetaRow(channel - image.Channels, y);
             if (type == PlaneType.Premultiplied)
-                for (int x = 0, i = 0; x < q.Length; x++, i += step) q[x] = Quantum.Scale * p[i + alpha] * Quantum.Scale * p[i + channel];
+                for (int x = 0, i = alpha; x < q.Length; x++, i += step) q[x] = Quantum.Scale * p[i] * Quantum.Scale * own[x];
             else
-                for (int x = 0, i = channel; x < q.Length; x++, i += step) q[x] = Quantum.Scale * p[i];
-        });
+                for (int x = 0; x < q.Length; x++) q[x] = Quantum.Scale * own[x];
+        }
+        else if (type == PlaneType.Premultiplied)
+            for (int x = 0, i = 0; x < q.Length; x++, i += step) q[x] = Quantum.Scale * p[i + alpha] * Quantum.Scale * p[i + channel];
+        else
+            for (int x = 0, i = channel; x < q.Length && i < p.Length; x++, i += step) q[x] = Quantum.Scale * p[i];
     }
 
     /// <summary>Averages blocks of factor x factor pixels, partial ones at the edges.</summary>
-    private void Downsample(double[] source, double[] target)
+    private void Downsample(Origin origin, double[] target)
     {
         RowParallel.For(_subRows, (long)_columns * _factor, y =>
         {
             int first = y * _factor, last = Math.Min(first + _factor, _rows);
-            Span<double> d = target.AsSpan(y * _subColumns, _subColumns);
-            d.Clear();
-            for (int v = first; v < last; v++)
+            double[] rented = ArrayPool<double>.Shared.Rent(2 * _columns);
+            Span<double> sums = rented.AsSpan(0, _columns), row = rented.AsSpan(_columns, _columns);
+            ImportRow(origin, first, sums);
+            for (int v = first + 1; v < last; v++)
             {
-                ReadOnlySpan<double> s = source.AsSpan(v * _columns, _columns);
-                for (int x = 0; x < d.Length; x++)
-                {
-                    double sum = 0.0;
-                    foreach (double t in s[..Math.Min(_factor, s.Length)]) sum += t;
-                    s = s[Math.Min(_factor, s.Length)..];
-                    d[x] += sum;
-                }
+                ImportRow(origin, v, row);
+                TensorPrimitives.Add(sums, row, sums);
             }
-            for (int x = 0; x < d.Length; x++) d[x] /= (last - first) * (Math.Min((x + 1) * _factor, _columns) - x * _factor);
+            Span<double> d = target.AsSpan(y * _subColumns, _subColumns);
+            for (int x = 0; x < d.Length; x++)
+            {
+                double sum = 0.0;
+                int n = Math.Min(_factor, sums.Length);
+                foreach (double t in sums[..n]) sum += t;
+                sums = sums[n..];
+                d[x] = sum / ((last - first) * n);
+            }
+            ArrayPool<double>.Shared.Return(rented);
         });
     }
 
-    /// <summary>Mean over the window clipped to the plane. Source and target may be the same.</summary>
-    private void BoxMean(double[] source, double[] target)
+    /// <summary>
+    /// Mean over the window clipped to the plane, of one plane or of the product of two. The target must be another one.
+    /// </summary>
+    private void BoxMean(double[] source, double[]? factor, double[] target)
     {
-        int columns = _subColumns, rows = _subRows, radius = _subRadius;
-        double[] buffer = _buffer;
-        RowParallel.For(rows, columns * 6L, y =>
+        const int largestStreamed = 16;
+        if (_subRadius <= largestStreamed) BoxMeanStreamed(source, factor, target);
+        else BoxMeanPlanes(source, factor, target);
+    }
+
+    private void BoxMeanInPlace(double[][] planes, int k)
+    {
+        BoxMean(planes[k], null, _buffer);
+        (planes[k], _buffer) = (_buffer, planes[k]);
+    }
+
+    /// <summary>
+    /// Keeps only the rows of the window, which stay in the cache. The blocks do not depend on the number of threads, as the
+    /// running sums of each start anew.
+    /// </summary>
+    private void BoxMeanStreamed(double[] source, double[]? factor, double[] target)
+    {
+        int columns = _subColumns, rows = _subRows, radius = _subRadius, block = Math.Max(64, 8 * radius);
+        RowParallel.For((rows + block - 1) / block, columns * 6L * block, b =>
         {
-            ReadOnlySpan<double> p = source.AsSpan(y * columns, columns);
-            Span<double> q = buffer.AsSpan(y * columns, columns);
-            double sum = 0.0;
-            int count = Math.Min(radius + 1, columns);
-            foreach (double v in p[..count]) sum += v;
-            for (int i = 0; i < q.Length; i++)
+            int from = b * block, to = Math.Min(from + block, rows), end = Math.Min(to + radius, rows), next = Math.Max(from - radius, 0);
+            int held = 2 * radius + 2 + RowsAtOnce;
+            double[] rented = ArrayPool<double>.Shared.Rent((held + RowsAtOnce + 1) * columns);
+            Span<double> window = rented.AsSpan(0, held * columns), products = rented.AsSpan(held * columns, RowsAtOnce * columns);
+            Span<double> sums = rented.AsSpan((held + RowsAtOnce) * columns, columns);
+            sums.Clear();
+            int count = 0;
+            for (int added = next; added < Math.Min(from + radius + 1, rows); added++, count++) TensorPrimitives.Add(sums, Row(added, window, products), sums);
+            for (int y = from; y < to; y++)
             {
-                q[i] = sum / count;
-                if (i + radius + 1 < p.Length)
+                TensorPrimitives.Multiply(sums, 1.0 / count, target.AsSpan(y * columns, columns));
+                if (y + 1 == to) break;
+                if (y + radius + 1 < rows)
                 {
-                    sum += p[i + radius + 1];
+                    TensorPrimitives.Add(sums, Row(y + radius + 1, window, products), sums);
                     count++;
                 }
-                if (i - radius >= 0)
+                if (y - radius >= 0)
                 {
-                    sum -= p[i - radius];
+                    TensorPrimitives.Subtract(sums, Row(y - radius, window, products), sums);
                     count--;
                 }
             }
+            ArrayPool<double>.Shared.Return(rented);
+
+            ReadOnlySpan<double> Row(int y, Span<double> window, Span<double> products)
+            {
+                while (next <= y)
+                {
+                    int n = Math.Min(RowsAtOnce, end - next), at = next % held;
+                    n = Math.Min(n, held - at);
+                    RowMeans(source, factor, next, n, products, window.Slice(at * columns, n * columns));
+                    next += n;
+                }
+                return window.Slice(y % held * columns, columns);
+            }
+        });
+    }
+
+    private const int RowsAtOnce = 4;
+
+    /// <summary>Running means along up to four rows. Together they hide the latency of the additions.</summary>
+    private void RowMeans(double[] source, double[]? factor, int y, int rows, Span<double> products, Span<double> target)
+    {
+        int columns = _subColumns, radius = _subRadius;
+        ReadOnlySpan<double> p = source.AsSpan(y * columns, rows * columns);
+        if (factor is not null)
+        {
+            TensorPrimitives.Multiply(p, factor.AsSpan(y * columns, rows * columns), products);
+            p = products[..(rows * columns)];
+        }
+        if (rows == RowsAtOnce)
+        {
+            ReadOnlySpan<double> p0 = p[..columns], p1 = p.Slice(columns, columns), p2 = p.Slice(2 * columns, columns), p3 = p.Slice(3 * columns, columns);
+            Span<double> q0 = target[..columns], q1 = target.Slice(columns, columns), q2 = target.Slice(2 * columns, columns), q3 = target.Slice(3 * columns, columns);
+            double s0 = 0, s1 = 0, s2 = 0, s3 = 0;
+            for (int i = 0; i <= radius && i < p0.Length; i++)
+            {
+                s0 += p0[i];
+                s1 += p1[i];
+                s2 += p2[i];
+                s3 += p3[i];
+            }
+            for (int i = 0; i < q0.Length; i++)
+            {
+                q0[i] = s0;
+                q1[i] = s1;
+                q2[i] = s2;
+                q3[i] = s3;
+                int right = i + radius + 1, left = i - radius;
+                if (right < p0.Length)
+                {
+                    s0 += p0[right];
+                    s1 += p1[right];
+                    s2 += p2[right];
+                    s3 += p3[right];
+                }
+                if (left >= 0)
+                {
+                    s0 -= p0[left];
+                    s1 -= p1[left];
+                    s2 -= p2[left];
+                    s3 -= p3[left];
+                }
+            }
+        }
+        else
+        {
+            for (int k = 0; k < rows; k++)
+            {
+                ReadOnlySpan<double> r = p.Slice(k * columns, columns);
+                Span<double> q = target.Slice(k * columns, columns);
+                double sum = 0.0;
+                for (int i = 0; i <= radius && i < r.Length; i++) sum += r[i];
+                for (int i = 0; i < q.Length; i++)
+                {
+                    q[i] = sum;
+                    if (i + radius + 1 < r.Length) sum += r[i + radius + 1];
+                    if (i - radius >= 0) sum -= r[i - radius];
+                }
+            }
+        }
+        for (int k = 0; k < rows; k++)
+        {
+            Span<double> q = target.Slice(k * columns, columns);
+            int edge = Math.Min(radius, columns), inner = Math.Max(columns - 2 * edge, 0);
+            for (int i = 0; i < edge; i++) q[i] /= Math.Min(i + radius + 1, columns);
+            TensorPrimitives.Divide(q.Slice(edge, inner), 2 * radius + 1.0, q.Slice(edge, inner));
+            for (int i = edge + inner; i < columns; i++) q[i] /= Math.Min(i + radius + 1, columns) - Math.Max(i - radius, 0);
+        }
+    }
+
+    private void BoxMeanPlanes(double[] source, double[]? factor, double[] target)
+    {
+        int columns = _subColumns, rows = _subRows, radius = _subRadius;
+        double[] buffer = _buffer;
+        // In place, the target is the buffer: then the rows need another one.
+        double[]? own = target == buffer ? ArrayPool<double>.Shared.Rent(rows * columns) : null;
+        if (own is not null) buffer = own;
+        RowParallel.For((rows + RowsAtOnce - 1) / RowsAtOnce, columns * 6L * RowsAtOnce, b =>
+        {
+            int y = b * RowsAtOnce, n = Math.Min(RowsAtOnce, rows - y);
+            Span<double> q = buffer.AsSpan(y * columns, n * columns);
+            double[] products = ArrayPool<double>.Shared.Rent(RowsAtOnce * columns);
+            RowMeans(source, factor, y, n, products, q);
+            ArrayPool<double>.Shared.Return(products);
         });
         RowParallel.For((columns + StripWidth - 1) / StripWidth, rows * StripWidth * 2L, strip =>
         {
@@ -291,25 +463,18 @@ internal sealed class GuidedFilter : IDisposable
                 }
             }
         });
+        if (own is not null) ArrayPool<double>.Shared.Return(own);
     }
-
-    private void Multiply(double[] a, double[] b, double[] target)
-        => RowParallel.For(_subRows, _subColumns * 2L, y => TensorPrimitives.Multiply(
-            a.AsSpan(y * _subColumns, _subColumns), b.AsSpan(y * _subColumns, _subColumns), target.AsSpan(y * _subColumns, _subColumns)));
 
     /// <summary>
     /// Means of the guide, and 1/(variance + epsilon); for a colour guide the inverse of its regularised 3x3 covariance.
     /// </summary>
     private void Statistics(double[][] guide, double[][] mean, double[][] s)
     {
-        for (int k = 0; k < guide.Length; k++) BoxMean(guide[k], mean[k]);
+        for (int k = 0; k < guide.Length; k++) BoxMean(guide[k], null, mean[k]);
         for (int i = 0, k = 0; i < guide.Length; i++)
         {
-            for (int j = i; j < guide.Length; j++, k++)
-            {
-                Multiply(guide[i], guide[j], s[k]);
-                BoxMean(s[k], s[k]);
-            }
+            for (int j = i; j < guide.Length; j++, k++) BoxMean(guide[i], guide[j], s[k]);
         }
         int columns = _subColumns;
         V epsilon = Vector512.Create(_epsilon);
@@ -347,14 +512,10 @@ internal sealed class GuidedFilter : IDisposable
     }
 
     /// <summary>Leaves the averaged slopes in <paramref name="product"/> and the averaged offset in <paramref name="mean"/>.</summary>
-    private void Coefficients(double[][] guide, double[][] meanGuide, double[][] s, double[] input, double[] mean, double[][] product)
+    private void Coefficients(double[][] guide, double[][] meanGuide, double[][] s, double[] input, double[][] mean, double[][] product)
     {
-        BoxMean(input, mean);
-        for (int k = 0; k < guide.Length; k++)
-        {
-            Multiply(guide[k], input, product[k]);
-            BoxMean(product[k], product[k]);
-        }
+        BoxMean(input, null, mean[0]);
+        for (int k = 0; k < guide.Length; k++) BoxMean(guide[k], input, product[k]);
         int columns = _subColumns;
         RowParallel.For(_subRows, columns * 6L, y =>
         {
@@ -362,12 +523,12 @@ internal sealed class GuidedFilter : IDisposable
             for (int i = start; i < end; i += V.Count)
             {
                 int n = Math.Min(V.Count, end - i);
-                V m = Load(mean, i, n), g0 = Load(meanGuide[0], i, n), c0 = Load(product[0], i, n) - g0 * m;
+                V m = Load(mean[0], i, n), g0 = Load(meanGuide[0], i, n), c0 = Load(product[0], i, n) - g0 * m;
                 if (guide.Length == 1)
                 {
                     V a = c0 * Load(s[0], i, n);
                     Store(a, product[0], i, n);
-                    Store(m - a * g0, mean, i, n);
+                    Store(m - a * g0, mean[0], i, n);
                     continue;
                 }
                 V g1 = Load(meanGuide[1], i, n), g2 = Load(meanGuide[2], i, n);
@@ -378,11 +539,35 @@ internal sealed class GuidedFilter : IDisposable
                 Store(a0, product[0], i, n);
                 Store(a1, product[1], i, n);
                 Store(a2, product[2], i, n);
-                Store(m - (a0 * g0 + a1 * g1 + a2 * g2), mean, i, n);
+                Store(m - (a0 * g0 + a1 * g1 + a2 * g2), mean[0], i, n);
             }
         });
-        for (int k = 0; k < guide.Length; k++) BoxMean(product[k], product[k]);
-        BoxMean(mean, mean);
+        for (int k = 0; k < guide.Length; k++) BoxMeanInPlace(product, k);
+        BoxMeanInPlace(mean, 0);
+    }
+
+    /// <summary>Statistics and coefficients of a channel that is its own guide: both need the same means.</summary>
+    private void SelfCoefficients(double[] input, double[][] mean, double[][] product)
+    {
+        BoxMean(input, null, mean[0]);
+        BoxMean(input, input, product[0]);
+        int columns = _subColumns;
+        V epsilon = Vector512.Create(_epsilon);
+        double[] means = mean[0], squares = product[0];
+        RowParallel.For(_subRows, columns * 4L, y =>
+        {
+            int start = y * columns, end = start + columns;
+            for (int i = start; i < end; i += V.Count)
+            {
+                int n = Math.Min(V.Count, end - i);
+                V m = Load(means, i, n), variance = Load(squares, i, n) - m * m;
+                V a = variance * (V.One / (Vector512.Max(variance, V.Zero) + epsilon));
+                Store(a, squares, i, n);
+                Store(m - a * m, means, i, n);
+            }
+        });
+        BoxMeanInPlace(product, 0);
+        BoxMeanInPlace(mean, 0);
     }
 
     private static V Load(double[] a, int i, int n)

@@ -1,3 +1,5 @@
+using MagickSharp.Operators.Drawing;
+
 namespace MagickSharp.Operators;
 
 internal static partial class BuiltinOperators
@@ -29,7 +31,8 @@ internal static partial class BuiltinOperators
         static void FloodFill(Image image, OperatorArguments args)
         {
             ParsePage(image, args[0], out Rect at);
-            Painter.FloodFill(image, at.X, at.Y, ColorParser.Parse(args[1]), args.Settings.Fill ?? DefaultFill, args.IsPlus);
+            using Image? pattern = ImagePainter.LoadPattern(args.Settings, "fill-pattern");
+            Painter.FloodFill(image, at.X, at.Y, ColorParser.Parse(args[1]), args.Settings.Fill ?? DefaultFill, args.IsPlus, pattern);
         }
     }
 }

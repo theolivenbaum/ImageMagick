@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
+using MagickSharp.Operators;
 using V = System.Runtime.Intrinsics.Vector512<double>;
 using F = System.Runtime.Intrinsics.Vector512<float>;
 
@@ -35,11 +36,14 @@ internal static class PointMap
 {
     /// <summary>Applies the operation to every sample the channel mask lets through.</summary>
     public static void Apply<TOperation>(Image image, TOperation operation, int cost = 1) where TOperation : struct, IPointOperation
-        => Apply(image, operation, UpdateBits(image), cost);
+    {
+        if (image.MetaChannels > 0) MetaPlanes.Update(image, plane => Apply(plane, operation, 1, cost));
+        Apply(image, operation, UpdateBits(image), cost);
+    }
 
     /// <summary>Double-precision variant of <see cref="Apply{TOperation}(Image, TOperation, int)"/>.</summary>
     public static void ApplyDouble<TOperation>(Image image, TOperation operation, int cost = 2) where TOperation : struct, IDoubleOperation
-        => Apply(image, new Widened<TOperation>(operation), UpdateBits(image), cost);
+        => Apply(image, new Widened<TOperation>(operation), cost);
 
     /// <summary>Bit c is set when channel c may be modified.</summary>
     public static int UpdateBits(Image image)

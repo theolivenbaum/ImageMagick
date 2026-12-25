@@ -22,7 +22,8 @@ internal static class ImageMoments
             if (!OptionParser.TryEnum(name, out Colorspace space)) break;
             spaces.Add(space);
         }
-        double[,,] hash = new double[5, spaces.Count, HashCount];
+        int channels = ChannelCount(image);
+        double[,,] hash = new double[channels, spaces.Count, HashCount];
         // The hue of nearly gray pixels depends on the last bit of each sample, so the blur has to sum as the original does.
         using Image blurred = image.Clone();
         Effect.Blur(blurred, 0.0, 1.0, precise: true);
@@ -31,7 +32,7 @@ internal static class ImageMoments
             using Image converted = blurred.Clone();
             ColorspaceTransform.Convert(converted, spaces[j]);
             double[][] invariants = Invariants(converted);
-            for (int c = 0; c < 5; c++)
+            for (int c = 0; c < channels; c++)
                 for (int k = 0; k < HashCount; k++)
                     hash[c, j, k] = -Math.Log10(Math.Max(Math.Abs(invariants[c][k]), double.Epsilon));
         }
@@ -45,10 +46,13 @@ internal static class ImageMoments
         return Array.ConvertAll(moments, static m => m is null ? new double[HashCount] : m.Invariants);
     }
 
-    /// <summary>Moments by channel number (red, green, blue, black, alpha), null for channels that are not selected.</summary>
+    /// <summary>Entries of the tables by channel number: red, green, blue, black, alpha and, from the 11th, the meta channels.</summary>
+    private static int ChannelCount(Image image) => image.MetaChannels == 0 ? 5 : MetaPlanes.FirstChannel + image.MetaChannels;
+
+    /// <summary>Moments by channel number (red, green, blue, black, alpha, from 10 meta), null for channels that are not selected.</summary>
     public static ChannelMoments?[] Measure(Image image, out ChannelMoments composite)
     {
-        ChannelMoments?[] result = new ChannelMoments?[5];
+        ChannelMoments?[] result = new ChannelMoments?[ChannelCount(image)];
         Sums[] sums = new Sums[image.Channels];
         bool[] update = new bool[image.Channels];
         image.GetUpdateFlags(update);
@@ -60,6 +64,15 @@ internal static class ImageMoments
             if (!update[c]) continue;
             result[c == image.AlphaIndex ? 4 : c] = new(sums[c]);
             all.Add(sums[c]);
+        }
+        for (int m = 0; m < image.MetaChannels; m++)
+        {
+            if (!image.UpdatesMeta(m)) continue;
+            using Image plane = MetaPlanes.Plane(image, m, withAlpha: false);
+            Sums meta = new(plane, 0);
+            result[MetaPlanes.FirstChannel + m] = new(meta);
+            all.Add(meta);
+            used++;
         }
         all.Divide(used);
         composite = new(all);

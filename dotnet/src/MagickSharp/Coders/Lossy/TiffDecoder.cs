@@ -48,6 +48,7 @@ internal sealed class TiffDecoder
         if (!t.Tiled) t.Encoded(file, t.ChunksPerPlane * t.Planes - 1);
         int meta = Math.Max(t.Extra.Length - (alpha ? 1 : 0), 0);
         int channels = (space == Colorspace.Gray ? 1 : space == Colorspace.CMYK ? 4 : 3) + (alpha ? 1 : 0) + meta;
+        if (meta > 0 && t.Samples < channels - meta) throw CoderSupport.Corrupt("improper image header");
         // Fax takes a bit for each row at least.
         bool plausible = t.Compression is TiffCompression.Group3 or TiffCompression.Group4 ? t.Width <= 1 << 17 && t.Height <= 8L * file.Length
             : (double)t.Width * t.Height * channels <= (t.Compression == TiffCompression.OldJpeg ? TiffOldJpeg.MaxSamples(file.Length) : 32768.0 * file.Length + (1 << 25));
@@ -80,8 +81,9 @@ internal sealed class TiffDecoder
             TiffDecoder decoder = new(file, t, image, associated);
             decoder.Run(photometric);
             // The original goes on without the plane that it takes for alpha.
-            if (decoder._missesAlpha) settings.Session.Error("image does not have an alpha channel");
+            if (decoder._missesAlpha) settings.Session.Error("ImageDoesNotHaveAnAlphaChannel `'");
             if (photometric is TiffPhotometric.MinIsBlack or TiffPhotometric.MinIsWhite or TiffPhotometric.LogL) a.Type = t.Bits == 1 ? ImageType.Bilevel : ImageType.Grayscale;
+            if (meta > 0 && a.StorageClass != StorageClass.Pseudo) a.Type = ImageType.ColorSeparation;
             return image;
         }
         catch { image.Dispose(); throw; }

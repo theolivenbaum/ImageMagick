@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Numerics.Tensors;
+using System.Runtime.Intrinsics;
 
 namespace MagickSharp.Operators;
 
@@ -38,6 +39,9 @@ internal static class Fourier
         int channels = image.Channels;
         Image first = Transform.NewCanvas(image, width, height), second = Transform.NewCanvas(image, width, height);
         first.Attributes.Depth = second.Attributes.Depth = 32;
+        // Only colours, black and alpha are transformed.
+        first.SetMetaChannels(image.MetaChannels);
+        second.SetMetaChannels(image.MetaChannels);
         bool scale = !image.Attributes.Artifacts.TryGetValue(Normalize, out string? value) || value.Equals("forward", StringComparison.OrdinalIgnoreCase);
         double gamma = scale ? 1.0 / ((double)width * height) : 1.0;
         using RealFft2D fft = new(width, height);
@@ -100,6 +104,7 @@ internal static class Fourier
         if (first.Width != second.Width || first.Height != second.Height) throw new MagickException("-ift: image size differs");
         int width = first.Width, height = first.Height, channels = first.Channels;
         Image result = first.CloneEmpty(width, height);
+        result.SetMetaChannels(first.MetaChannels);
         bool scale = first.Attributes.Artifacts.TryGetValue(Normalize, out string? value) && value.Equals("inverse", StringComparison.OrdinalIgnoreCase);
         double gamma = scale ? 1.0 / ((double)width * height) : 1.0;
         using RealFft2D fft = new(width, height);
@@ -166,14 +171,22 @@ internal static class ComplexOperations
         double snr = ar.Attributes.Artifacts.TryGetValue("complex:snr", out string? text) ? OptionParser.Number(text) : 0.0;
         Image cr = ar.Clone(), ci = ai.Clone();
         cr.Attributes.Depth = ci.Attributes.Depth = 32;
-        int channels = Math.Min(Math.Min(ar.Channels, ai.Channels), Math.Min(br.Channels, bi.Channels));
+        int channels = Math.Min(Math.Min(Count(ar), Count(ai)), Math.Min(Count(br), Count(bi)));
         int columns = Math.Min(ar.Width, ai.Width), rows = Math.Min(ar.Height, ai.Height), n = columns * channels;
+        if (op is ComplexOperator.Add or ComplexOperator.Subtract or ComplexOperator.Multiply or ComplexOperator.Divide
+            && images.Take(4).All(i => i.ChannelsWithMasks == channels && i.Channels == channels && i.Width == columns && i.Height == rows))
+        {
+            cr.ReplacePixels(ar.CloneEmpty(columns, rows));
+            ci.ReplacePixels(ai.CloneEmpty(columns, rows));
+            RowParallel.For(rows, n * 2L, y => Combine(ar.Row(y), ai.Row(y), br.Row(y), bi.Row(y), cr.MutableRow(y), ci.MutableRow(y), op, snr));
+            return [cr, ci];
+        }
         _ = cr.MutablePixels;
         _ = ci.MutablePixels;
         RowParallel.ForRange(rows, n * (op is ComplexOperator.MagnitudePhase or ComplexOperator.RealImaginary ? 16L : 6L), (from, to) =>
         {
             double[] scratch = ArrayPool<double>.Shared.Rent(n * 7);
-            float[] outside = ArrayPool<float>.Shared.Rent(columns * 5);
+            float[] outside = ArrayPool<float>.Shared.Rent(columns * 6);
             Span<double> a = scratch.AsSpan(0, n), b = scratch.AsSpan(n, n), c = scratch.AsSpan(2 * n, n), d = scratch.AsSpan(3 * n, n);
             Span<double> r = scratch.AsSpan(4 * n, n), i = scratch.AsSpan(5 * n, n), t = scratch.AsSpan(6 * n, n);
             for (int y = from; y < to; y++)
@@ -230,20 +243,117 @@ internal static class ComplexOperations
                         TensorPrimitives.Negate(b, i);
                         break;
                 }
-                Write(r, channels, cr.MutableRow(y), cr.Channels);
-                Write(i, channels, ci.MutableRow(y), ci.Channels);
+                Write(r, channels, cr, y);
+                Write(i, channels, ci, y);
             }
             ArrayPool<double>.Shared.Return(scratch);
             ArrayPool<float>.Shared.Return(outside);
         });
+        cr.LoseMetaUnderMask(Math.Max(channels - FirstMeta(cr), 0));
+        ci.LoseMetaUnderMask(Math.Max(channels - FirstMeta(ci), 0));
         return [cr, ci];
+
+        // Channels correspond by position: the images may have different ones there.
+        static int Count(Image image) => image.ChannelsWithMasks;
     }
+
+    /// <summary>The arithmetic operators for rows of the same layout.</summary>
+    private static void Combine(ReadOnlySpan<float> ar, ReadOnlySpan<float> ai, ReadOnlySpan<float> br, ReadOnlySpan<float> bi,
+        Span<float> cr, Span<float> ci, ComplexOperator op, double snr)
+    {
+        const int size = 16;
+        Span<float> rest = stackalloc float[6 * size];
+        while (cr.Length > 0)
+        {
+            if (cr.Length < size)
+            {
+                rest.Clear();
+                ar.CopyTo(rest);
+                ai.CopyTo(rest[size..]);
+                br.CopyTo(rest[(2 * size)..]);
+                bi.CopyTo(rest[(3 * size)..]);
+                Step(rest, rest[size..], rest[(2 * size)..], rest[(3 * size)..], rest[(4 * size)..], rest[(5 * size)..], op, snr);
+                rest.Slice(4 * size, cr.Length).CopyTo(cr);
+                rest.Slice(5 * size, ci.Length).CopyTo(ci);
+                return;
+            }
+            Step(ar, ai, br, bi, cr, ci, op, snr);
+            ar = ar[size..];
+            ai = ai[size..];
+            br = br[size..];
+            bi = bi[size..];
+            cr = cr[size..];
+            ci = ci[size..];
+        }
+
+        static void Step(ReadOnlySpan<float> ar, ReadOnlySpan<float> ai, ReadOnlySpan<float> br, ReadOnlySpan<float> bi,
+            Span<float> cr, Span<float> ci, ComplexOperator op, double snr)
+        {
+            (Vector512<double> a0, Vector512<double> a1) = Load(ar);
+            (Vector512<double> b0, Vector512<double> b1) = Load(ai);
+            (Vector512<double> c0, Vector512<double> c1) = Load(br);
+            (Vector512<double> d0, Vector512<double> d1) = Load(bi);
+            (Vector512<double> r0, Vector512<double> i0) = Compute(a0, b0, c0, d0, op, snr);
+            (Vector512<double> r1, Vector512<double> i1) = Compute(a1, b1, c1, d1, op, snr);
+            Store(r0, r1, cr);
+            Store(i0, i1, ci);
+        }
+
+        static (Vector512<double>, Vector512<double>) Load(ReadOnlySpan<float> s)
+        {
+            (Vector512<double> low, Vector512<double> high) = Vector512.Widen(Vector512.Create(s));
+            return (low * Quantum.Scale, high * Quantum.Scale);
+        }
+
+        static void Store(Vector512<double> low, Vector512<double> high, Span<float> d)
+        {
+            Vector512<float> v = Vector512.Narrow(low * Quantum.Range, high * Quantum.Range);
+            (v & Vector512.Equals(v, v)).CopyTo(d);
+        }
+
+        static (Vector512<double>, Vector512<double>) Compute(Vector512<double> a, Vector512<double> b, Vector512<double> c, Vector512<double> d,
+            ComplexOperator op, double snr)
+        {
+            switch (op)
+            {
+                case ComplexOperator.Add: return (a + c, b + d);
+                case ComplexOperator.Subtract: return (a - c, b - d);
+                case ComplexOperator.Multiply: return (a * c - b * d, b * c + a * d);
+            }
+            // The sum of squares may be negative through the noise ratio: MagickSafeReciprocal() keeps the sign.
+            Vector512<double> g = c * c + d * d + Vector512.Create(snr), tiny = Vector512.Create(Quantum.Epsilon);
+            Vector512<double> least = Vector512.ConditionalSelect(Vector512.LessThan(g, Vector512<double>.Zero), -tiny, tiny);
+            g = Vector512<double>.One / Vector512.ConditionalSelect(Vector512.LessThan(Vector512.Abs(g), tiny), least, g);
+            return (g * (a * c + b * d), g * (b * c - a * d));
+        }
+    }
+
+    private static int FirstMeta(Image image) => image.ChannelsWithMasks - image.MetaChannels;
 
     /// <summary>The first <paramref name="channels"/> samples of each pixel, 0..1; beyond the image, its edge or -virtual-pixel.</summary>
     private static void Read(Image image, int y, int columns, int channels, Span<float> outside, Span<double> d)
     {
         int n = image.Channels;
         ReadOnlySpan<float> p;
+        // Masks sit between the pixels and the meta channels.
+        int first = FirstMeta(image), read = image.Masks?.Read is null ? -1 : n, write = image.Masks?.Write is null ? -1 : read < 0 ? n : n + 1;
+        for (int c = n; c < first && c < channels; c++)
+        {
+            float[] mask = c == read ? image.Masks!.Read! : c == write ? image.Masks!.Write! : image.Masks!.Composite!;
+            for (int x = 0, o = c, at = Math.Min(y, image.Height - 1) * image.Width; x < columns; x++, o += channels)
+                d[o] = Quantum.Scale * mask[at + Math.Min(x, image.Width - 1)];
+        }
+        for (int m = 0; first + m < channels; m++)
+        {
+            p = image.MetaRow(m, Math.Min(y, image.Height - 1));
+            if (y >= image.Height || columns > image.Width)
+            {
+                using Image plane = MetaPlanes.Plane(image, m, withAlpha: false);
+                VirtualPixels.CopyRow(plane, 0, y, columns, outside);
+                p = outside;
+            }
+            for (int x = 0, o = first + m; x < columns; x++, o += channels) d[o] = Quantum.Scale * p[x];
+        }
         if (y < image.Height && columns <= image.Width) p = image.Row(y)[..(columns * n)];
         else
         {
@@ -257,11 +367,18 @@ internal static class ComplexOperations
             return;
         }
         for (int i = 0, o = 0; o < d.Length; i += n, o += channels)
-            for (int c = 0; c < channels; c++) d[o + c] = Quantum.Scale * p[i + c];
+            for (int c = 0; c < channels && c < n; c++) d[o + c] = Quantum.Scale * p[i + c];
     }
 
-    private static void Write(Span<double> s, int channels, Span<float> d, int n)
+    private static void Write(Span<double> s, int channels, Image image, int y)
     {
+        int n = image.Channels;
+        Span<float> d = image.MutableRow(y);
+        for (int m = 0, first = FirstMeta(image); first + m < channels; m++)
+        {
+            Span<float> plane = image.MutableMetaRow(m, y);
+            for (int i = first + m, x = 0; i < s.Length; i += channels, x++) plane[x] = Quantum.FromDouble(Quantum.Range * s[i]);
+        }
         if (n == channels)
         {
             TensorPrimitives.Multiply(s, Quantum.Range, s);
@@ -271,6 +388,6 @@ internal static class ComplexOperations
             return;
         }
         for (int i = 0, o = 0; i < s.Length; i += channels, o += n)
-            for (int c = 0; c < channels; c++) d[o + c] = Quantum.FromDouble(Quantum.Range * s[i + c]);
+            for (int c = 0; c < channels && c < n; c++) d[o + c] = Quantum.FromDouble(Quantum.Range * s[i + c]);
     }
 }
