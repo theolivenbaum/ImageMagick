@@ -103,6 +103,7 @@ file | bench-eps | logo/logo.eps | -density 200 {file} | tol=65535 rmse=1600 ben
 file | bench-ps | dotnet/tests/data/documents/pages.ps | -density 150 {file} | tol=65535 rmse=2500 bench
 read | bench-image-pdf | photo:61x43:rgb | PDF | tol=0 bench
 read | bench-image-ps | photo:61x43:rgb | PS | tol=0 bench
+read | large-image-ps | photo:1920x1080:rgb | PS | tol=0
 
 # Geometry, properties, names and scenes as text
 cli | text-pdf | - | {repo}/dotnet/tests/data/documents/pages.pdf -format '%m %e %wx%h %g %x %y %z %[colorspace] %[channels] %s %n %[pdf:Version] %[pdf:HiResBoundingBox] %[ps:HiResBoundingBox] %[ps:Level] %[ps:SpotColor-0]\n' info:

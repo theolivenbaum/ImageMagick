@@ -21,7 +21,11 @@ public sealed class Oracle : IDisposable
         // Some operators leave meta channels unwritten. This makes glibc hand out zeros instead of leftovers.
         if (clean) info.Environment["MALLOC_PERTURB_"] = "255";
         _process = Process.Start(info)!;
-        if (threads is { } n) Send("threads", n.ToString());
+        if (threads is not { } n) return;
+        Send("threads", n.ToString());
+        // The encoders of AVIF and HEIC start threads of their own, whatever ImageMagick's limit is: limit the cores, too.
+        if (n < Environment.ProcessorCount && (OperatingSystem.IsLinux() || OperatingSystem.IsWindows()))
+            _process.ProcessorAffinity = (nint)((1L << n) - 1);
     }
 
     /// <summary>Sends one command and returns the fields after "ok"; throws when the original reports an error.</summary>

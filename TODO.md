@@ -11,18 +11,19 @@ against the original and its benchmarks are within 2x.
 - [x] Image model with copy-on-write, geometry, colours, options, command-line pipeline, virtual pixels
 
 ## Performance
-595 benchmarks, 2026-12-25, 4 cores of a Xeon at 2.30 GHz, nothing else running. Time relative to the original:
+779 benchmarks, 2026-12-25, 4 cores of a Xeon at 2.30 GHz, nothing else running. Time relative to the original:
 
 | | Geometric mean | Slower than the original | Slowest |
 |---|---|---|---|
-| 4 threads | 0.18x | 12 | 1.69x (random-threshold) |
-| 1 thread | 0.27x | 43 | 1.81x (PICT, 256 colours, write) |
+| 4 threads | 0.18x | 12 | 1.90x (reading a large PostScript file) |
+| 1 thread | being measured again with the original on one core | | |
 
-- [ ] Largest allocations left: lossless JPEG XL writing (40-50 MB per image)
-- [ ] Measure again on a quiet machine, with the formats added since: JPEG 2000, JPEG XL, HEIC, EXR, XWD, PDF, PostScript
-- [ ] On one thread near or above the original's time under load, to be measured again: JPEG with a colour limit, lossy WebP
-  both ways, PICT with 256 colours, LZMA, lossless JPEG XL reading, AVIF writing (gray, with alpha, speed 9), `-complex` polar and cartesian
-- [ ] Palette files: writers use the indices of quantisation; to do: readers keep them, too; MAP writing (6.6x, measured once)
+On one thread the original is limited to one core, too: its AVIF and HEIC encoders ignore its thread limit.
+
+- [ ] Largest allocations left: PostScript reading (1.2 GB for a 1080p image), lossless JPEG XL writing (40-50 MB per image)
+- [ ] Above the original's time: HEIC writing (1.5-1.9x on one core), AVIF writing (1.0-2.0x on one core, speed 9: 1.55x on four),
+  LZMA (1.2-1.5x), fax writing, `-complex` polar, lossy WebP (1.2x on one core)
+- [x] Palette files: readers keep the indices, too; file to file 0.15-0.55x, MAP writing 0.15-0.54x
 - [ ] Start-up of the command line (about 125 ms, the original 18 ms): try ReadyToRun
 
 ## Operators (MagickCore)
@@ -48,7 +49,8 @@ against the original and its benchmarks are within 2x.
 - [x] Image masks (read, write, composite; -region, -clip-path): validated for every operator family. -canny ends where the original loops for ever
 - [~] property.c, EXIF/IPTC/XMP, identify (plain, verbose, JSON, YAML), command line and the programs convert, mogrify,
   composite, compare, montage, identify, conjure, stream, with usage texts and lists: validated through whole command lines;
-  to do: plus forms with unusable arguments, wrong setting values in conjure, `-monitor`, `-interlace partition` for raw files
+  to do: plus forms with unusable arguments (33 operators, montage), wrong setting values in conjure, `-monitor`,
+  `-interlace partition` for YUV in separate files
 - [x] profile.c: managed ICC engine (port of Little CMS) validated, with floating-point tags; named colours and 2 or 5+ inks
   are refused as in the original
 - [x] fourier.c, vision.c (connected components), feature.c (texture, Hough lines, mean shift): validated
@@ -66,9 +68,9 @@ against the original and its benchmarks are within 2x.
 - [x] SVG (the original's internal renderer) and MVG: validated; external references are never allowed
 - [x] PSD, HDR, DPX, CIN, DDS, SUN, XBM, XPM, WBMP, PICT, VIFF, VICAR, FITS, PCD, PALM, SIXEL, XCF, MAT, IPL, JNX, JBIG, TXT,
   YUV and about 25 smaller formats: validated
-- [~] JPEG 2000 (port of OpenJPEG 2.5.0, reads HTJ2K, too): exact, files byte-identical. On purpose unlike the original, which
-  damages some tiled lossless files and returns gray for reduced or cropped HTJ2K; to do: benchmarks on a quiet machine
-- [~] OpenEXR, XWD: read and write validated; to do: benchmarks on a quiet machine
+- [x] JPEG 2000 (port of OpenJPEG 2.5.0, reads HTJ2K, too): exact, files byte-identical. On purpose unlike the original, which
+  damages some tiled lossless files and returns gray for reduced or cropped HTJ2K
+- [x] OpenEXR, XWD: read and write validated
 - [~] PDF, PS, EPS, EPT: writing ported, mostly byte-identical; reading in MagickSharp.Pdf through X-Ray. Page sizes and counts
   are exact, pixels cannot be (the original uses Ghostscript); to do: XPS, direct PDF to PS conversion, PS3 clip path
 - [~] JPEG XL (port of libjxl 0.7.0): reading exact, writing with the original's choices up to effort 7; to do: the search of

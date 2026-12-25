@@ -43,7 +43,10 @@ internal sealed class XRayRenderer : IDocumentRenderer
     /// <summary>Runs the program and has its pages as a PDF.</summary>
     private static byte[] ToPdf(DocumentRequest request)
     {
-        XRay.PS.PdfSaveOptions options = new() { SuppressErrors = true, Limits = new() { MaxOperators = 20_000_000, MaxMemoryBytes = 1L << 28 } };
+        // Image programs take tens of operators per pixel (a 1080p one that the original writes: 50 to 100 million), so the limit grows with
+        // the file. An endless loop in a small file ends after about 4 s.
+        long operators = 200_000_000 + 32L * request.Data.Length;
+        XRay.PS.PdfSaveOptions options = new() { SuppressErrors = true, Limits = new() { MaxOperators = operators, MaxMemoryBytes = 1L << 28 } };
         byte[] data = request.CropToBoundingBox ? request.Data.ToArray() : [.. Encoding.ASCII.GetBytes(Control(request)), .. request.Data.Span];
         PsDocument document = PsDocument.FromBytes(data);
         byte[] pdf = document.ToPdf(options);
