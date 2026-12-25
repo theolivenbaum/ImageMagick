@@ -14,11 +14,19 @@ internal sealed partial class Av1SuperblockEncoder
         return node;
     }
 
+    /// <summary>Which neighbours of a block are there, see <see cref="Av1Tables.Edges64"/>.</summary>
+    private static int EdgesOf(int level, int x, int y)
+    {
+        int part = (x & 1) | (y & 1) << 1;
+        if (level == 5) return part == 0 ? EdgeFlags.All : Av1Tables.Edges64[4][NodeOf(4, x, y) * Av1Tables.EdgeStride + 6 + part];
+        return Av1Tables.Edges64[level][NodeOf(level, x, y) * Av1Tables.EdgeStride];
+    }
+
     private Av1Predict.Place ChromaPlace(in Av1CodedBlock b, int k, int i, int cw, int ch, int uw, int uh)
     {
         Av1EncoderTile f = _f;
         int sx = f.Sx, sy = f.Sy, x = (b.X >> sx) + k, y = (b.Y >> sy) + i;
-        int edges = Av1Tables.Edges64[b.Level][NodeOf(b.Level, b.X, b.Y) * Av1Tables.EdgeStride];
+        int edges = EdgesOf(b.Level, b.X, b.Y);
         return new Av1Predict.Place
         {
             HasLeft = x > 0, HasTop = y > 0,
@@ -255,6 +263,8 @@ internal sealed partial class Av1SuperblockEncoder
 
     /// <summary>[unit of the superblock * 13 + mode]: estimated 1/256 bits of the luma residual.</summary>
     private readonly int[] _modeBits = new int[256 * 13];
+    /// <summary>For 4:4:4, the same for chroma with the best mode for luma, and with prediction from luma if that is better.</summary>
+    private readonly int[] _chromaBits = new int[256], _chromaLeast = new int[256];
 
     private void LosslessSuperblock(int x4, int y4)
     {
@@ -266,16 +276,28 @@ internal sealed partial class Av1SuperblockEncoder
         for (int y = 0; y < high; y++)
             for (int x = 0; x < wide; x++)
             {
-                int at = f.At(s, 0, x4 + x, y4 + y), node = NodeOf(4, x, y);
-                Av1Predict.Place place = PlaceOf(x4 + (x & ~1), y4 + (y & ~1), x & 1, y & 1, 2, 1, Av1Tables.Edges64[4][node * Av1Tables.EdgeStride], false);
+                int at = f.At(s, 0, x4 + x, y4 + y), best = 0;
+                Av1Predict.Place place = PlaceOf(x4 + x, y4 + y, 0, 0, 1, 1, EdgesOf(5, x, y), false);
                 Av1BlockMath.Copy(plane.AsSpan(at), stride, saved, 4, 4, 4);
                 Span<int> bits = _modeBits.AsSpan((y * 16 + x) * 13, 13);
                 for (int mode = 0; mode < 13; mode++)
                 {
                     Av1Predict.Predict(plane, at, stride, 4, 4, mode, 0, in place, _edges, _scratch);
                     bits[mode] = ResidualBits(saved, plane.AsSpan(at), stride);
+                    if (bits[mode] < bits[best]) best = mode;
                 }
                 Av1BlockMath.Copy(saved, 4, plane.AsSpan(at), stride, 4, 4);
+                if (f.Layout != 3) continue;
+
+                // Only blocks of 4x4 can predict chroma from luma here.
+                var b = new Av1CodedBlock { X = (ushort)(x4 + x), Y = (ushort)(y4 + y), Level = 5 };
+                PrepareLuma(s, in b, 4, 4);
+                (int u, int v) = Alphas(b.X, b.Y, 4, 4);
+                place = ChromaPlace(in b, 0, 0, 1, 1, 1, 1);
+                int same = (int)(LosslessBits(1, b.X, b.Y, best, 0, 0, in place) + LosslessBits(2, b.X, b.Y, best, 0, 0, in place));
+                int fromLuma = (u | v) == 0 ? same : (int)(LosslessBits(1, b.X, b.Y, PredictionMode.FromLuma, 0, u, in place)
+                    + LosslessBits(2, b.X, b.Y, PredictionMode.FromLuma, 0, v, in place)) + 5 * Av1Costs.Bit;
+                (_chromaBits[y * 16 + x], _chromaLeast[y * 16 + x]) = (same, Math.Min(same, fromLuma));
             }
         LosslessEstimate(1, 0, x4, y4);
         LosslessNode(1, 0, x4, y4);
@@ -310,7 +332,7 @@ internal sealed partial class Av1SuperblockEncoder
     }
 
     private const int PaletteMode = 255;
-    private readonly Estimate[][] _estimates = [[], new Estimate[1], new Estimate[4], new Estimate[16], new Estimate[64]];
+    private readonly Estimate[][] _estimates = [[], new Estimate[1], new Estimate[4], new Estimate[16], new Estimate[64], new Estimate[256]];
 
     /// <summary>Best mode of a square by the estimates and its bits.</summary>
     private long LosslessBest(int level, int x, int y, out int mode)
@@ -328,7 +350,7 @@ internal sealed partial class Av1SuperblockEncoder
         for (int m = 1; m < 13; m++)
             if (sums[m] < sums[mode]) mode = m;
         long best = sums[mode] + 4 * Av1Costs.Bit;
-        if (_f.Screen)
+        if (_f.Screen && level < 5)
         {
             int stride = _f.Source.Strides[0], n = n4 * 4;
             if (_palette.Count(_f.Source.Planes[0].AsSpan(_f.At(_f.Source, 0, x, y)), default, stride, n, n) >= 2)
@@ -341,22 +363,32 @@ internal sealed partial class Av1SuperblockEncoder
                 if (bits < best) (best, mode) = (bits, PaletteMode);
             }
         }
+        if (_f.Layout == 3)
+        {
+            ReadOnlySpan<int> chroma = level == 5 ? _chromaLeast : _chromaBits;
+            long sum = 0;
+            for (int i = ly; i < ly + n4; i++)
+                foreach (int bits in chroma.Slice(i * 16 + (x & 15), n4)) sum += bits;
+            if (_f.Screen && level < 5) sum = Math.Min(sum, LosslessChromaPalette(level, x, y, x, y, n4, n4, sum, out _));
+            best += sum;
+        }
         // Chroma mode, partition and flags.
-        return best + 5 * Av1Costs.Bit;
+        return best + (level == 5 ? 3 : 5) * Av1Costs.Bit;
     }
 
     private long LosslessEstimate(int level, int node, int x, int y)
     {
-        int half = 16 >> level;
+        int n4 = 32 >> level, half = n4 / 2;
         long whole = long.MaxValue, parts = 0;
         ref Estimate e = ref _estimates[level][node];
-        if (x + 2 * half <= _f.Width4 && y + 2 * half <= _f.Height4)
+        if (x + n4 <= _f.Width4 && y + n4 <= _f.Height4)
         {
             whole = LosslessBest(level, x, y, out int mode);
             e.Mode = (byte)mode;
         }
         e.Split = false;
-        if (level == 4) return whole;
+        // Blocks of 4x4 share chroma when that is subsampled, which is not supported here.
+        if (level == (_f.Layout is 0 or 3 ? 5 : 4)) return whole;
         for (int i = 0; i < 4; i++)
         {
             int px = x + (i & 1) * half, py = y + (i >> 1) * half;
@@ -385,7 +417,7 @@ internal sealed partial class Av1SuperblockEncoder
     private void LosslessBlock(int level, int x, int y, int mode)
     {
         Av1EncoderTile f = _f;
-        int n4 = 2 * (16 >> level), ly = y & 15;
+        int n4 = 32 >> level, ly = y & 15;
         bool palette = mode == PaletteMode;
         if (palette) mode = PredictionMode.Dc;
         ref Av1CodedBlock b = ref _blocks.Add();
@@ -402,8 +434,8 @@ internal sealed partial class Av1SuperblockEncoder
         ReadOnlySpan<ushort> colors = palette ? _palette.Colors : default;
         b.LumaStart = _blocks.StreamLength;
         bool smooth = Av1SyntaxContext.IsSmooth(f.Above.Mode[x]) || Av1SyntaxContext.IsSmooth(_left.Mode[ly]);
-        int edges = Av1Tables.Edges64[level][NodeOf(level, x, y) * Av1Tables.EdgeStride], any = 0;
-        if (Av1SyntaxContext.IsDirectional(mode)) b.YAngle = (sbyte)LosslessAngle(x, y, n4, edges, smooth, mode);
+        int edges = EdgesOf(level, x, y), any = 0;
+        if (level < 5 && Av1SyntaxContext.IsDirectional(mode)) b.YAngle = (sbyte)LosslessAngle(x, y, n4, edges, smooth, mode);
         for (int i = 0; i < n4; i++)
             for (int k = 0; k < n4; k++)
                 any |= LosslessTransform(0, x + k, y + i, mode, b.YAngle, 0, PlaceOf(x, y, k, i, n4, 1, edges, smooth), colors, (i * n4 * 4 + k) * 4, n4 * 4);
@@ -466,14 +498,25 @@ internal sealed partial class Av1SuperblockEncoder
             (best, b.UvMode, b.UvAngle, bestU, bestV) = (bits, mode, (sbyte)angle, u, v);
         }
         (b.AlphaU, b.AlphaV) = ((sbyte)bestU, (sbyte)bestV);
-        if (!f.Screen || _palette.Count(f.Source.Planes[1].AsSpan(f.At(f.Source, 1, cx, cy)), f.Source.Planes[2].AsSpan(f.At(f.Source, 2, cx, cy)), f.Source.Strides[1],
-            cw * 4, ch * 4) < 2) return;
-        int size = _palette.Cluster(Av1Palette.Most, cw * ch * 16);
-        Span<ushort> cache = stackalloc ushort[16];
-        cache = cache[..Av1Palette.Cache(f.Above, _left, b.X, b.Y & 15, 1, cache)];
-        if (Av1Palette.ColorCost(_palette.Colors, size, 1, 2 * (5 - b.Level) - 2, cache, f.BitDepth, _costs.Of) + _palette.MapCost(1, size, cw * 4, ch * 4, _costs.Of)
-            + LosslessPaletteBits(1, cx, cy, cw * 4, ch * 4) + LosslessPaletteBits(2, cx, cy, cw * 4, ch * 4) >= best) return;
+        if (!f.Screen || b.Level == 5 || LosslessChromaPalette(b.Level, b.X, b.Y, cx, cy, cw, ch, best, out int size) >= best) return;
         (b.UvMode, b.UvAngle, b.AlphaU, b.AlphaV, b.PaletteUv) = (PredictionMode.Dc, 0, 0, 0, (byte)size);
+    }
+
+    /// <summary>Bits of chroma with a palette, which is left in <see cref="_palette"/>; more than the limit if there is none.</summary>
+    private long LosslessChromaPalette(int level, int x, int y, int cx, int cy, int cw, int ch, long limit, out int size)
+    {
+        Av1EncoderTile f = _f;
+        int w = cw * 4, h = ch * 4;
+        size = 0;
+        if (_palette.Count(f.Source.Planes[1].AsSpan(f.At(f.Source, 1, cx, cy)), f.Source.Planes[2].AsSpan(f.At(f.Source, 2, cx, cy)), f.Source.Strides[1], w, h) < 2)
+            return long.MaxValue;
+        size = _palette.Cluster(Av1Palette.Most, w * h);
+        Span<ushort> cache = stackalloc ushort[16];
+        cache = cache[..Av1Palette.Cache(f.Above, _left, x, y & 15, 1, cache)];
+        long bits = Av1Palette.ColorCost(_palette.Colors, size, 1, 2 * (5 - level) - 2, cache, f.BitDepth, _costs.Of);
+        if (bits < limit) bits += _palette.MapCost(1, size, w, h, _costs.Of);
+        if (bits < limit) bits += LosslessPaletteBits(1, cx, cy, w, h) + LosslessPaletteBits(2, cx, cy, w, h);
+        return bits;
     }
 
     /// <summary>Estimate for the difference between a block and its palette.</summary>

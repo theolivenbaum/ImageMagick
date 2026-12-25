@@ -45,7 +45,7 @@ internal sealed class Av1EncoderTile
 /// </summary>
 internal sealed partial class Av1SuperblockEncoder
 {
-    internal static int SquareSize(int level) => level switch { 1 => BlockSize.B64x64, 2 => BlockSize.B32x32, 3 => BlockSize.B16x16, _ => BlockSize.B8x8 };
+    internal static int SquareSize(int level) => level switch { 1 => BlockSize.B64x64, 2 => BlockSize.B32x32, 3 => BlockSize.B16x16, 4 => BlockSize.B8x8, _ => BlockSize.B4x4 };
 
     /// <summary>A way to code a block that is kept until the alternatives are known.</summary>
     private sealed class Candidate(int n)

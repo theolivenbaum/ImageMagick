@@ -72,6 +72,13 @@ internal sealed class Av1TileWriter : IDisposable
             ReadOnlySpan<ushort> c = Symbols.Cdf.AsSpan(cdf, 16);
             Symbols.Chance(split, hasRight ? Av1TileParser.TopHalfProbability(c, level) : Av1TileParser.LeftHalfProbability(c, level));
         }
+        if (split && level == 4)
+        {
+            for (int i = 0; i < 4; i++) Block(in _blocks.Blocks[_next++], 1, 0);
+            _above.Partition[x >> 1] = Av1Tables.PartitionContexts[level * 10 + 3];
+            _left.Partition[ly >> 1] = Av1Tables.PartitionContexts[50 + level * 10 + 3];
+            return;
+        }
         if (split)
         {
             Partition(level + 1, x, y);
@@ -93,13 +100,13 @@ internal sealed class Av1TileWriter : IDisposable
         int x = b.X, ly = b.Y & 15, cx = x >> _sx, cy = ly >> _sy, cw = n4 >> _sx, ch = n4 >> _sy, size = Av1SuperblockEncoder.SquareSize(b.Level);
         w.Flag(Av1Cdf.Skip + (above.Skip[x] + left.Skip[ly]) * 2, b.Skip);
         w.Symbol16(Av1Cdf.YMode + (Av1Tables.IntraModeContext[above.Mode[x]] * 5 + Av1Tables.IntraModeContext[left.Mode[ly]]) * 16, 12, b.YMode);
-        if (Av1SyntaxContext.IsDirectional(b.YMode)) w.Symbol8(Av1Cdf.AngleDelta + (b.YMode - 1) * 8, 6, b.YAngle + 3);
+        if (log2 > 0 && Av1SyntaxContext.IsDirectional(b.YMode)) w.Symbol8(Av1Cdf.AngleDelta + (b.YMode - 1) * 8, 6, b.YAngle + 3);
         if (_layout != 0)
         {
             bool cfl = _lossless ? cw == 1 && ch == 1 : (Av1Tables.CflAllowed >> size & 1) != 0;
             w.Symbol16(Av1Cdf.UvMode + ((cfl ? 13 : 0) + b.YMode) * 16, cfl ? 13 : 12, b.UvMode);
             if (b.UvMode == PredictionMode.FromLuma) Alphas(b.AlphaU, b.AlphaV);
-            else if (Av1SyntaxContext.IsDirectional(b.UvMode)) w.Symbol8(Av1Cdf.AngleDelta + (b.UvMode - 1) * 8, 6, b.UvAngle + 3);
+            else if (log2 > 0 && Av1SyntaxContext.IsDirectional(b.UvMode)) w.Symbol8(Av1Cdf.AngleDelta + (b.UvMode - 1) * 8, 6, b.UvAngle + 3);
         }
 
         if (_screen) Palettes(in b, n4, log2);
@@ -150,13 +157,13 @@ internal sealed class Av1TileWriter : IDisposable
         ReadOnlySpan<int> luma = b.PaletteY != 0 ? stream.Slice(b.PaletteYStart, 8 + n4 * n4 * 4) : default;
         ReadOnlySpan<int> chroma = b.PaletteUv != 0 ? stream.Slice(b.PaletteUvStart, 16 + (n4 >> _sx) * (n4 >> _sy) * 4) : default;
         Span<ushort> cache = stackalloc ushort[16];
-        if (b.YMode == PredictionMode.Dc)
+        if (b.YMode == PredictionMode.Dc && n4 > 1)
         {
             int context = (_above.Palette[x] != 0 ? 1 : 0) + (_left.Palette[ly] != 0 ? 1 : 0);
             w.Flag(Av1Cdf.PaletteY + (kind * 3 + context) * 2, b.PaletteY != 0);
             if (b.PaletteY != 0) Av1Palette.WriteColors(w, luma, b.PaletteY, 0, kind, cache[..Av1Palette.Cache(_above, _left, x, ly, 0, cache)], _depth);
         }
-        if (_layout != 0 && b.UvMode == PredictionMode.Dc)
+        if (_layout != 0 && b.UvMode == PredictionMode.Dc && n4 > 1)
         {
             w.Flag(Av1Cdf.PaletteUv + (b.PaletteY != 0 ? 2 : 0), b.PaletteUv != 0);
             if (b.PaletteUv != 0) Av1Palette.WriteColors(w, chroma, b.PaletteUv, 1, kind, cache[..Av1Palette.Cache(_above, _left, x, ly, 1, cache)], _depth);

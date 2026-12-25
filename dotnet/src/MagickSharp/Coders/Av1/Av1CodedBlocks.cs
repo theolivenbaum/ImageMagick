@@ -5,7 +5,7 @@ internal struct Av1CodedBlock
 {
     /// <summary>Position in 4x4 units.</summary>
     public ushort X, Y;
-    /// <summary>Level of the partition tree: 1 for 64x64 to 4 for 8x8.</summary>
+    /// <summary>Level of the partition tree: 1 for 64x64 to 4 for 8x8; 5 for 4x4.</summary>
     public byte Level, YMode, UvMode, Tx, UvTx;
     public sbyte YAngle, UvAngle, AlphaU, AlphaV;
     /// <summary>No coefficients in any plane; no coefficients in luma.</summary>

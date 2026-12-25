@@ -44,3 +44,73 @@ read | avif-speed0 | photo:123x77:rgb | AVIF -depth 8 -quality 60 -define heic:s
 read | avif-speed2 | photo:301x207:rgb | AVIF -depth 8 -quality 40 -define heic:speed=2 | tol=0 bench
 read | avif-speed3-10bit | photo:301x207:rgb | AVIF -depth 10 -quality 50 -define heic:speed=3 | tol=0
 read | avif-speed9 | photo:301x207:rgba | AVIF -depth 8 -quality 30 -define heic:speed=9 | tol=0
+
+# Writing: our own encoder; the original must decode the files, and size and error are compared with its own file.
+write | avif-write-default | photo:123x77:rgb | AVIF -depth 8 | lossy size=1.1 bench
+write | avif-write-q10 | photo:323x277:rgb | AVIF -depth 8 -quality 10 | lossy size=1.1
+write | avif-write-q50 | photo:323x277:rgb | AVIF -depth 8 -quality 50 | lossy size=1.1 bench
+write | avif-write-q75 | photo:323x277:rgb | AVIF -depth 8 -quality 75 | lossy size=1.1
+write | avif-write-q90 | photo:201x133:rgb | AVIF -depth 8 -quality 90 | lossy size=1.1 bench
+write | avif-write-lossless | photo:201x133:rgb | AVIF -depth 8 -quality 100 | lossy size=1.05 bench
+write | avif-write-444-lossless | photo:201x133:rgb | AVIF -depth 8 -quality 100 -define heic:chroma=444 | tol=0 size=1.05
+write | avif-write-identity-lossless | photo:201x133:rgb | AVIF -depth 8 -quality 100 -define heic:cicp=1/13/0/1 | tol=0 size=1.05
+write | avif-write-gray-lossless | photo:201x133:gray | AVIF -depth 8 -quality 100 | tol=0 size=1.05
+write | avif-write-444 | photo:201x133:rgb | AVIF -depth 8 -quality 60 -define heic:chroma=444 | lossy size=1.1 bench
+write | avif-write-422 | photo:201x133:rgb | AVIF -depth 8 -quality 60 -define heic:chroma=422 | lossy size=1.1
+write | avif-write-10bit | photo:201x133:rgb | AVIF -depth 10 -quality 60 | lossy size=1.1 bench
+write | avif-write-10bit-422 | photo:201x133:rgb | AVIF -depth 10 -quality 60 -define heic:chroma=422 | lossy size=1.1
+write | avif-write-12bit | photo:201x133:rgb | AVIF -depth 12 -quality 60 | lossy size=1.1
+write | avif-write-12bit-444 | photo:201x133:rgb | AVIF -depth 12 -quality 80 -define heic:chroma=444 | lossy size=1.1
+write | avif-write-12bit-lossless | photo:201x133:rgb | AVIF -depth 12 -quality 100 -define heic:chroma=444 | tol=0 size=1.05
+write | avif-write-rgba | photo:197x141:rgba | AVIF -depth 8 -quality 70 | lossy size=1.1 bench
+write | avif-write-gray | photo:175x191:gray | AVIF -depth 8 -quality 70 | lossy size=1.1 bench
+write | avif-write-graya | photo:175x191:graya | AVIF -depth 8 -quality 70 | lossy size=1.1
+write | avif-write-cmyk | photo:175x191:cmyk | AVIF -depth 8 -quality 100 -define heic:chroma=444 | tol=0 size=1.05
+write | avif-write-bilevel | photo:175x191:bilevel | AVIF -depth 8 -quality 70 | lossy size=1.1
+write | avif-write-noise | noise:131x167:rgb | AVIF -depth 8 -quality 60 | lossy size=1.1
+write | avif-write-flat | flat:200x120:rgb | AVIF -depth 8 -quality 40 | lossy size=1.1
+write | avif-write-1x1 | photo:1x1:rgb | AVIF -depth 8 -quality 80 | lossy size=1.1
+write | avif-write-3x2 | photo:3x2:rgba | AVIF -depth 8 -quality 80 | lossy size=1.1
+write | avif-write-65x1 | photo:65x1:rgb | AVIF -depth 8 -quality 80 | lossy size=1.1
+write | avif-write-1x65 | photo:1x65:rgb | AVIF -depth 8 -quality 80 | lossy size=1.1
+write | avif-write-large | photo:1201x803:rgb | AVIF -depth 8 -quality 85 | lossy size=1.1
+write | avif-write-limited | photo:201x133:rgb | AVIF -depth 8 -quality 60 -define heic:cicp=1/1/1/0 | lossy size=1.1
+# -orient when writing has no case: libheif 1.17 forgets the orientation in AVIF files (it writes it in HEIC files), we keep it.
+# Av1Tests checks ours.
+write | avif-write-multiple | photo:123x77:rgb+photo:64x90:rgba+flat:77x55:gray | AVIF -depth 8 -quality 60 | lossy size=1.1
+write | avif-write-color-1-1-1-0-8bit | photo:201x133:rgb | AVIF -depth 8 -quality 100 -define heic:chroma=444 -define heic:cicp=1/1/1/0 | tol=0
+write | avif-write-color-1-1-1-0-10bit | photo:201x133:rgb | AVIF -depth 10 -quality 100 -define heic:chroma=444 -define heic:cicp=1/1/1/0 | tol=0
+write | avif-write-color-1-1-1-0-12bit | photo:201x133:rgb | AVIF -depth 12 -quality 100 -define heic:chroma=444 -define heic:cicp=1/1/1/0 | tol=0
+write | avif-write-color-1-13-6-0-8bit | photo:201x133:rgb | AVIF -depth 8 -quality 100 -define heic:chroma=444 -define heic:cicp=1/13/6/0 | tol=0
+write | avif-write-color-1-13-6-0-12bit | photo:201x133:rgb | AVIF -depth 12 -quality 100 -define heic:chroma=444 -define heic:cicp=1/13/6/0 | tol=0
+write | avif-write-color-1-1-1-1-8bit | photo:201x133:rgb | AVIF -depth 8 -quality 100 -define heic:chroma=444 -define heic:cicp=1/1/1/1 | tol=0
+write | avif-write-color-1-1-1-1-12bit | photo:201x133:rgb | AVIF -depth 12 -quality 100 -define heic:chroma=444 -define heic:cicp=1/1/1/1 | tol=0
+write | avif-write-color-9-16-9-0-8bit | photo:201x133:rgb | AVIF -depth 8 -quality 100 -define heic:chroma=444 -define heic:cicp=9/16/9/0 | tol=0
+write | avif-write-color-9-16-9-0-10bit | photo:201x133:rgb | AVIF -depth 10 -quality 100 -define heic:chroma=444 -define heic:cicp=9/16/9/0 | tol=0
+write | avif-write-color-9-16-9-0-12bit | photo:201x133:rgb | AVIF -depth 12 -quality 100 -define heic:chroma=444 -define heic:cicp=9/16/9/0 | tol=0
+write | avif-write-color-1-13-0-0-8bit | photo:201x133:rgb | AVIF -depth 8 -quality 100 -define heic:chroma=444 -define heic:cicp=1/13/0/0 | tol=0
+write | avif-write-color-1-13-0-0-12bit | photo:201x133:rgb | AVIF -depth 12 -quality 100 -define heic:chroma=444 -define heic:cicp=1/13/0/0 | tol=0
+write | avif-write-color-4-4-4-0-8bit | photo:201x133:rgb | AVIF -depth 8 -quality 100 -define heic:chroma=444 -define heic:cicp=4/4/4/0 | tol=0
+write | avif-write-color-4-4-4-0-12bit | photo:201x133:rgb | AVIF -depth 12 -quality 100 -define heic:chroma=444 -define heic:cicp=4/4/4/0 | tol=0
+write | avif-write-color-7-7-7-1-8bit | photo:201x133:rgb | AVIF -depth 8 -quality 100 -define heic:chroma=444 -define heic:cicp=7/7/7/1 | tol=0
+write | avif-write-color-7-7-7-1-12bit | photo:201x133:rgb | AVIF -depth 12 -quality 100 -define heic:chroma=444 -define heic:cicp=7/7/7/1 | tol=0
+write | avif-write-color-12-13-12-1-8bit | photo:201x133:rgb | AVIF -depth 8 -quality 100 -define heic:chroma=444 -define heic:cicp=12/13/12/1 | tol=0
+write | avif-write-color-12-13-12-1-12bit | photo:201x133:rgb | AVIF -depth 12 -quality 100 -define heic:chroma=444 -define heic:cicp=12/13/12/1 | tol=0
+write | avif-write-color-1-13-2-1-8bit | photo:201x133:rgb | AVIF -depth 8 -quality 100 -define heic:chroma=444 -define heic:cicp=1/13/2/1 | tol=0
+write | avif-write-color-1-13-2-1-10bit | photo:201x133:rgb | AVIF -depth 10 -quality 100 -define heic:chroma=444 -define heic:cicp=1/13/2/1 | tol=0
+write | avif-write-lossless-420-8bit | photo:201x133:rgb | AVIF -depth 8 -quality 100 -define heic:chroma=420 | tol=0 size=1.05
+write | avif-write-lossless-420-10bit | photo:201x133:rgb | AVIF -depth 10 -quality 100 -define heic:chroma=420 | tol=0 size=1.05
+write | avif-write-lossless-420-12bit | photo:201x133:rgb | AVIF -depth 12 -quality 100 -define heic:chroma=420 | tol=0 size=1.05
+write | avif-write-lossless-420-average | photo:201x133:rgb | AVIF -depth 8 -quality 100 -define heic:chroma=420 -define heic:chroma-downsampling=average | tol=0 size=1.05
+write | avif-write-lossless-420-limited | photo:201x133:rgb | AVIF -depth 8 -quality 100 -define heic:chroma=420 -define heic:cicp=1/1/1/0 | tol=0 size=1.05
+write | avif-write-lossless-422-8bit | photo:201x133:rgb | AVIF -depth 8 -quality 100 -define heic:chroma=422 | tol=0 size=1.05
+write | avif-write-lossless-422-10bit | photo:201x133:rgb | AVIF -depth 10 -quality 100 -define heic:chroma=422 | tol=0 size=1.05
+write | avif-write-lossless-422-12bit | photo:201x133:rgb | AVIF -depth 12 -quality 100 -define heic:chroma=422 | tol=0 size=1.05
+write | avif-write-lossless-422-average | photo:200x133:rgb | AVIF -depth 8 -quality 100 -define heic:chroma=422 -define heic:chroma-downsampling=average | tol=0 size=1.05
+write | avif-write-lossless-422-limited | photo:201x133:rgb | AVIF -depth 8 -quality 100 -define heic:chroma=422 -define heic:cicp=1/1/1/0 | tol=0 size=1.05
+write | avif-write-speed0 | photo:301x207:rgb | AVIF -depth 8 -quality 60 -define heic:speed=0 | lossy size=1.1
+write | avif-write-speed2 | photo:301x207:rgb | AVIF -depth 8 -quality 60 -define heic:speed=2 | lossy size=1.1
+write | avif-write-speed4 | photo:301x207:rgb | AVIF -depth 8 -quality 60 -define heic:speed=4 | lossy size=1.1
+write | avif-write-speed8 | photo:301x207:rgb | AVIF -depth 8 -quality 60 -define heic:speed=8 | lossy size=1.1 bench
+write | avif-write-speed9 | photo:301x207:rgb | AVIF -depth 8 -quality 60 -define heic:speed=9 | lossy size=1.1 bench
+write | avif-write-graphic | file:www/image/wizard.png | AVIF -depth 8 -quality 60 | lossy size=1.1
