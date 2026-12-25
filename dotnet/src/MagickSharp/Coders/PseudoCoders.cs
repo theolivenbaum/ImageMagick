@@ -7,7 +7,9 @@ internal static partial class BuiltinCoders
     static partial void RegisterPseudo(List<IImageCoder> coders)
     {
         coders.Add(new CanvasCoder());
-        coders.Add(new GradientCoder());
+        GradientCoder gradient = new();
+        coders.Add(gradient);
+        coders.Add(new PlasmaCoder(gradient));
         coders.Add(new PatternCoder());
         coders.Add(new TileCoder());
         coders.Add(new LabelCoder());

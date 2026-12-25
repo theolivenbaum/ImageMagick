@@ -20,12 +20,23 @@ public enum ImageFunction { Undefined, Arcsin, Arctan, Polynomial, Sinusoid }
 /// <summary>-evaluate, -function, -evaluate-sequence and -poly (MagickCore/statistic.c).</summary>
 public static class Evaluation
 {
-    /// <summary>EvaluateImage(). The noise operators are random and not supported here.</summary>
-    public static void Evaluate(Image image, EvaluateOperator op, double value)
+    /// <summary>EvaluateImage(). The noise operators take their -seed from the settings.</summary>
+    public static void Evaluate(Image image, EvaluateOperator op, double value, MagickSettings? settings = null)
     {
         bool clamp = image.Attributes.Artifacts.TryGetValue("evaluate:clamp", out string? text)
             && text.ToLowerInvariant() is ("true" or "on" or "yes" or "1");
-        if (op == EvaluateOperator.Mean) PointMap.ApplyDouble(image, new MeanWith(value, clamp));
+        NoiseType noise = op switch
+        {
+            EvaluateOperator.GaussianNoise => NoiseType.Gaussian,
+            EvaluateOperator.ImpulseNoise => NoiseType.Impulse,
+            EvaluateOperator.LaplacianNoise => NoiseType.Laplacian,
+            EvaluateOperator.MultiplicativeNoise => NoiseType.Multiplicative,
+            EvaluateOperator.PoissonNoise => NoiseType.Poisson,
+            EvaluateOperator.UniformNoise => NoiseType.Uniform,
+            _ => NoiseType.Undefined,
+        };
+        if (noise != NoiseType.Undefined) Visual.AddNoise(image, noise, value, settings ?? new(), clamp);
+        else if (op == EvaluateOperator.Mean) PointMap.ApplyDouble(image, new MeanWith(value, clamp));
         else Dispatch(op, new SingleImage(image, value, clamp));
     }
 

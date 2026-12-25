@@ -31,7 +31,7 @@ public sealed class CommandLine
     }
 
     /// <summary>
-    /// The `magick` program: options, then the output. Also "magick identify FILE...". Returns the exit code.
+    /// The `magick` program: options, then the output. Also "magick identify FILE..." and "magick montage". Returns the exit code.
     /// </summary>
     public static int Main(ReadOnlySpan<string> arguments, Stream output, TextWriter errors)
     {
@@ -41,6 +41,11 @@ public sealed class CommandLine
         {
             if (arguments.Length > 0 && arguments[0].Equals("identify", StringComparison.OrdinalIgnoreCase)) c.Identify(arguments[1..]);
             else if (arguments.Length > 0 && arguments[0].Equals("-list", StringComparison.OrdinalIgnoreCase)) c.List(arguments[1..]);
+            else if (arguments.Length > 2 && arguments[0].Equals("montage", StringComparison.OrdinalIgnoreCase))
+            {
+                c._context.Images = MontageCommand.Run(arguments[1..^1]);
+                c.Write(arguments[^1]);
+            }
             else
             {
                 if (arguments.Length < 2) throw new MagickException("an input and an output are required");
@@ -339,7 +344,7 @@ public sealed class CommandLine
     }
 
     /// <summary>Parses "0,2-4,-1".</summary>
-    private static IEnumerable<int> SceneList(string text, int count)
+    internal static IEnumerable<int> SceneList(string text, int count)
     {
         foreach (string part in text.Split(',', StringSplitOptions.RemoveEmptyEntries))
         {

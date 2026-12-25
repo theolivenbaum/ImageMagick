@@ -1,0 +1,40 @@
+# fourier.c. The reference uses FFTW for -fft and -ift; FourierTests also compares them with a direct DFT.
+op | complex-add            | photo:61x47:rgb+noise:61x47:rgb                                   | -complex add
+op | complex-add-4          | photo:61x47:rgb+noise:61x47:rgb+flat:61x47:rgb+photo:61x47:rgb    | -complex add
+op | complex-subtract-4     | photo:61x47:rgba+noise:61x47:rgba+flat:61x47:rgba+photo:61x47:rgba | -complex subtract
+op | complex-multiply       | photo:61x47:gray+noise:61x47:gray                                 | -complex multiply
+op | complex-multiply-4     | photo:61x47:cmyk+noise:61x47:cmyk+photo:61x47:cmyk+flat:61x47:cmyk | -complex multiply | bench
+op | complex-divide-4       | photo:61x47:rgb+noise:61x47:rgb+photo:61x47:rgb+flat:61x47:rgb    | -complex divide | bench
+op | complex-divide-snr     | photo:61x47:rgb+noise:61x47:rgb+noise:61x47:rgb+photo:61x47:rgb   | -define complex:snr=0.05 -complex divide
+op | complex-conjugate      | photo:61x47:rgb+noise:61x47:rgb                                   | -complex conjugate
+op | complex-polar          | photo:61x47:rgb+noise:61x47:rgb                                   | -complex magnitude-phase | bench
+op | complex-cartesian      | photo:61x47:rgb+noise:61x47:rgb                                   | -complex real-imaginary | bench
+op | complex-mixed-channels | photo:61x47:rgba+noise:61x47:gray                                 | -complex multiply
+op | complex-mixed-sizes    | photo:61x47:rgb+noise:41x67:rgb+photo:33x21:rgb+flat:90x80:rgb    | -complex multiply
+op | complex-three          | photo:61x47:rgb+noise:61x47:rgb+photo:33x21:rgb                   | -complex add
+op | fft-cartesian   | photo:123x77:rgb | +fft | bench
+op | fft-polar | photo:123x77:rgb | -fft | bench
+op | fft-gray | noise:64x64:gray | -fft | bench
+op | fft-rgba | photo:61x43:rgba | -fft
+op | fft-cmyk | noise:34x90:cmyk | -fft
+op | fft-graya | photo:35x21:graya | +fft
+op | fft-norm | photo:61x43:rgb | -define fourier:normalize=inverse -fft
+op | fft-prime | photo:97x101:rgb | +fft
+op | fft-34x17 | noise:34x17:rgb | +fft
+op | fft-118x74 | noise:118x74:rgb | -fft
+op | fft-small | noise:1x1:rgb | +fft
+op | fft-row | noise:50x1:rgb | -fft
+op | fft-col | noise:1x35:rgb | -fft
+op | ift-round | photo:123x77:rgb | -fft -ift | bench
+op | ift-round-cart | photo:123x77:rgba | +fft +ift | bench
+op | ift-odd | photo:61x43:rgb+noise:61x43:rgb | -ift
+op | ift-odd-cart | photo:61x43:cmyk+noise:61x43:cmyk | +ift
+op | ift-even | photo:60x44:rgb+noise:60x44:rgb | +ift
+op | ift-norm | photo:60x44:rgb+noise:60x44:rgb | -define fourier:normalize=inverse -ift
+op | ift-mixed | photo:60x44:rgba+noise:60x44:gray | -ift
+op | ift-mixed2 | photo:60x44:cmyk+noise:60x44:rgb | -ift
+op | ift-gray-rgb | photo:60x44:gray+noise:60x44:rgb | -ift
+op | ift-three | photo:60x44:rgb+noise:60x44:rgb+flat:60x44:rgb | -ift
+op | ift-prime | photo:59x97:rgb+noise:59x97:rgb | +ift
+op | ift-narrow | photo:1x37:rgb+noise:1x37:rgb | +ift
+op | fft-filter | photo:123x77:rgb+photo:123x77:rgb | -fft -complex multiply

@@ -36,7 +36,7 @@ internal static class Kuwahara
                     if (above[x + reach] < least) (least, left) = (above[x + reach], x);
                     if (below[x] < least) (least, left, top) = (below[x], x - reach, y);
                     if (below[x + reach] < least) (left, top) = (x, y);
-                    FilterSampler.Sample(image, left + size / 2.0, top + size / 2.0, d.Slice(x * ch, ch));
+                    Interpolation.SampleChannels(image, InterpolateMethod.Undefined, left + size / 2.0, top + size / 2.0, d.Slice(x * ch, ch));
                 }
             }
         });

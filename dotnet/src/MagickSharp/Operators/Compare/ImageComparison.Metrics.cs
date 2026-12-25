@@ -24,6 +24,16 @@ public static partial class ImageComparison
     /// <summary>The value of each channel of the first image, then the overall one.</summary>
     private static double[] Measure(Image a, Image b, Metric metric)
     {
+        double[] result = MeasureRaw(a, b, metric);
+        if (metric is Metric.DPC or Metric.NCC or Metric.PHASE or Metric.SSIM)
+            foreach (ref double v in result.AsSpan()) v = (1.0 - v) / 2.0;
+        foreach (ref double v in result.AsSpan()) if (double.IsNaN(v) || Math.Abs(v) < Quantum.Epsilon) v = 0.0;
+        return result;
+    }
+
+    /// <summary>As the Get...Similarity() functions return it: correlations and SSIM are highest for equal images.</summary>
+    private static double[] MeasureRaw(Image a, Image b, Metric metric)
+    {
         ChannelPairs pairs = new(a, b);
         double[] result = new double[a.Channels + 1];
         switch (metric)
@@ -38,9 +48,6 @@ public static partial class ImageComparison
             case Metric.PHASE: EdgeCorrelation(pairs, result); break;
             default: SumErrors(pairs, metric, result); break;
         }
-        if (metric is Metric.DPC or Metric.NCC or Metric.PHASE or Metric.SSIM)
-            foreach (ref double v in result.AsSpan()) v = (1.0 - v) / 2.0;
-        foreach (ref double v in result.AsSpan()) if (double.IsNaN(v) || Math.Abs(v) < Quantum.Epsilon) v = 0.0;
         return result;
     }
 

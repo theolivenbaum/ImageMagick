@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using MagickSharp.Coders;
 using MagickSharp.Harness;
 using MagickSharp.Operators;
 using Xunit;
@@ -11,7 +12,7 @@ namespace MagickSharp.Tests;
 /// <summary>Checks the numbers of <see cref="ImageComparison"/> against the original "magick compare".</summary>
 public partial class ImageComparisonTests
 {
-    private static readonly string Magick = Path.Combine(Path.GetDirectoryName(Paths.OracleExecutable)!, "install", "bin", "magick");
+    internal static readonly string Magick = Path.Combine(Path.GetDirectoryName(Paths.OracleExecutable)!, "install", "bin", "magick");
 
     public static TheoryData<Metric, string, string, string> Inputs()
     {
@@ -93,6 +94,66 @@ public partial class ImageComparisonTests
             if (!line.Success) continue; // MEPP and DPC print no channels.
             AssertClose(Parse(line.Groups[line.Groups[2].Success ? 2 : 1].Value) / scale, channels[c], metric);
         }
+    }
+
+    public static TheoryData<Metric, string, string, string> Searches()
+    {
+        TheoryData<Metric, string, string, string> data = [];
+        foreach (Metric metric in Enum.GetValues<Metric>().Where(m => m != Metric.Undefined))
+        {
+            foreach (string kind in (string[])["rgb", "rgba", "gray", "graya", "cmyk"])
+            {
+                // The chroma of gray is constant, so that most of its moments are rounding noise; so small a crop with alpha shows it.
+                if ((metric, kind) == (Metric.PHASH, "graya")) continue;
+                data.Add(metric, $"photo:23x19:{kind}", $"near:12x11:{kind}", "");
+            }
+            data.Add(metric, "photo:23x19:rgb", "near:12x11:rgb", "-define compare:subimage-overlap=0");
+        }
+        foreach (Metric metric in (Metric[])[Metric.NCC, Metric.DPC, Metric.PSNR, Metric.RMSE])
+        {
+            data.Add(metric, "photo:61x43:rgb", "flat:9x20:rgb", "");
+            data.Add(metric, "flat:61x43:rgba", "photo:9x20:rgba", "");
+            data.Add(metric, "photo:61x43:gray", "photo:7x6:rgb", "");
+            data.Add(metric, "photo:61x43:rgb", "photo:7x6:gray", "");
+            data.Add(metric, "photo:30x20:rgb", "noise:1x1:rgb", "");
+        }
+        return data;
+    }
+
+    /// <summary>The whole map and the best place, against "magick compare -subimage-search".</summary>
+    [Theory]
+    [MemberData(nameof(Searches))]
+    public void SearchMatches(Metric metric, string first, string second, string options)
+    {
+        using Image a = Load(first), b = Load(second);
+        string[] tokens = options.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        for (int i = 0; i < tokens.Length; i += 2)
+            foreach (Image image in (Image[])[a, b]) image.Attributes.Artifacts[tokens[i + 1].Split('=')[0]] = tokens[i + 1].Split('=')[1];
+        using Image map = ImageComparison.Search(a, b, metric, out Rect offset, out double similarity)!;
+
+        string output = Path.Combine(Paths.Artifacts, "compare", Path.GetRandomFileName() + ".miff");
+        try
+        {
+            string report = Run(["compare", "-precision", "15", "-subimage-search", "-metric", metric.ToString(), .. tokens,
+                .. Arguments(first, a), .. Arguments(second, b), "-define", "quantum:format=floating-point", "-depth", "64", output]);
+            Match found = Regex.Match(report, @"@ (\S+),(\S+) \[(\S+)\]");
+            Assert.True(found.Success, report);
+            AssertClose(Parse(found.Groups[3].Value), similarity, metric);
+            List<Image> images = ImageFile.Read(File.ReadAllBytes(output));
+            Image expected = images[^1];
+            Assert.Equal((expected.Width, expected.Height, true), (map.Width, map.Height, expected.IsGray));
+            for (int y = 0; y < map.Height; y++)
+                for (int x = 0; x < map.Width; x++)
+                {
+                    float e = expected.Row(y)[x], v = map.Row(y)[x];
+                    // Hashes amplify the rounding of moments; see AssertClose.
+                    float tolerance = metric == Metric.PHASH ? Math.Max(1f, 1e-4f * Math.Abs(e)) : 1f;
+                    Assert.True(e == v || Math.Abs(e - v) <= tolerance, $"({x},{y}): expected {e}, got {v}");
+                }
+            Assert.Equal((Parse(found.Groups[1].Value), Parse(found.Groups[2].Value)), ((double)offset.X, (double)offset.Y));
+            foreach (Image image in images) image.Dispose();
+        }
+        finally { File.Delete(output); }
     }
 
     private static void AssertClose(double expected, double actual, Metric metric)

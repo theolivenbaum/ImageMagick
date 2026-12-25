@@ -63,11 +63,18 @@ public static partial class Transform
     /// <summary>ExtentImage(): sets the canvas size, compositing the image over the background colour.</summary>
     public static void Extent(Image image, Rect r)
     {
-        string compose = (image.Attributes.Compose ?? "Over").Replace("-", "").ToLowerInvariant();
-        if (compose is not ("over" or "srcover" or "undefined"))
-            throw new NotSupportedException($"-extent with -compose {image.Attributes.Compose}");
+        ComposeOperator compose = ComposeOperators.Parse(image.Attributes.Compose);
         PixelColor background = image.Attributes.Background;
         Image canvas = NewBackground(image, r.Width, r.Height, ref background);
+        if (compose is not (ComposeOperator.Over or ComposeOperator.SrcOver))
+        {
+            // DisableCompositeClampUnlessSpecified()
+            bool clampByDefault = canvas.Attributes.Artifacts.TryAdd("compose:clamp", "off");
+            Compositor.Composite(canvas, image, compose, true, -Math.Max(r.X, -int.MaxValue), -Math.Max(r.Y, -int.MaxValue));
+            if (clampByDefault) canvas.Attributes.Artifacts.Remove("compose:clamp");
+            Adopt(image, canvas);
+            return;
+        }
         long x = -(long)r.X, y = -(long)r.Y;
         int left = (int)Math.Clamp(x, 0, canvas.Width), right = (int)Math.Clamp(x + image.Width, left, canvas.Width);
         int top = (int)Math.Clamp(y, 0, canvas.Height), bottom = (int)Math.Clamp(y + image.Height, top, canvas.Height);

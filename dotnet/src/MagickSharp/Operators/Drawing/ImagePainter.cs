@@ -143,8 +143,10 @@ internal static class ImagePainter
 
     private static PixelColor Other(Image source, InterpolateMethod method, PointD p)
     {
-        Vector512<double> v = PixelInterpolation.Sample(source, method, p.X, p.Y);
-        return new(v[0], v[1], v[2], v[4], v[3]);
+        Span<double> v = stackalloc double[5];
+        Interpolation.Sample(source, method, p.X, p.Y, v);
+        double alpha = source.HasAlpha ? v[source.AlphaIndex] : Quantum.Range;
+        return source.IsGray ? new(v[0], v[0], v[0], alpha) : new(v[0], v[1], v[2], alpha, source.ColorChannels == 4 ? v[3] : 0);
     }
 
     private static PixelColor Tap(Image source, int x, int y, Span<float> tap)

@@ -88,7 +88,7 @@ public sealed class ResampleFilter : IDisposable
         double root = Math.Sqrt(discriminant > 0.0 ? discriminant : 0.0);
         double s1 = 0.5 * (norm2 + root), s2 = 0.5 * (norm2 - root), d1 = s1 - n11, d2 = s1 - n22;
         bool first = d1 * d1 >= d2 * d2;
-        double x = first ? n12 : d2, y = first ? d1 : n12, length = Math.Sqrt(Dot(x, x, y, y));
+        double x = first ? n12 : d2, y = first ? d1 : n12, length = Math.Sqrt(Dot(n12, n12, first ? d1 : d2, first ? d1 : d2));
         (x, y) = length > 0.0 ? (x / length, y / length) : (1.0, 0.0);
         double major = s1 <= 1.0 ? 1.0 : Math.Sqrt(s1), minor = s2 <= 1.0 ? 1.0 : Math.Sqrt(s2);
         double majorX = x * major, majorY = y * major, minorX = -y * minor, minorY = x * minor;
