@@ -1,10 +1,11 @@
 using System.Buffers;
+using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 using V = System.Runtime.Intrinsics.Vector512<double>;
 
 namespace MagickSharp.Operators;
 
-/// <summary>The clusters of KmeansImage(). Distances to all clusters are computed eight at a time.</summary>
+/// <summary>The clusters of KmeansImage(). Distances are computed for eight pixels at a time.</summary>
 internal sealed class KmeansClusters : IDisposable
 {
     internal const int Components = 5;          // red, green, blue, alpha, black
@@ -31,8 +32,6 @@ internal sealed class KmeansClusters : IDisposable
         (_image, _means, _count, _stride, _opaque) = (image, means, count, PaddedLength(count), opaque);
         _assigned = ArrayPool<int>.Shared.Rent(image.Width * image.Height);
         _hue = image.Colorspace is Colorspace.HCL or Colorspace.HCLp or Colorspace.HSB or Colorspace.HSI or Colorspace.HSL or Colorspace.HSV;
-        // NaN never compares as closer, so the padding can not win.
-        for (int c = 0; c < Components; c++) means.AsSpan(c * _stride + count, _stride - count).Fill(double.NaN);
     }
 
     public void Dispose() => ArrayPool<int>.Shared.Return(_assigned);
@@ -74,96 +73,123 @@ internal sealed class KmeansClusters : IDisposable
 
     private void Accumulate(int firstRow, int endRow, Span<double> sums)
     {
-        int width = _image.Width, n = _image.Channels, stride = _stride;
+        int width = _image.Width, n = _image.Channels, stride = PaddedLength(width);
         bool cmyk = _image.ColorChannels == 4, hasAlpha = _image.HasAlpha;
-        double[] scratch = ArrayPool<double>.Shared.Rent(stride);
-        Span<double> metrics = scratch.AsSpan(0, stride);
+        // Component rows of the distinct runs, then their distance and cluster.
+        double[] scratch = ArrayPool<double>.Shared.Rent((Components + 2) * stride);
+        Span<double> red = scratch.AsSpan(0, stride), green = scratch.AsSpan(stride, stride), blue = scratch.AsSpan(2 * stride, stride),
+            alpha = scratch.AsSpan(3 * stride, stride), black = scratch.AsSpan(4 * stride, stride),
+            distances = scratch.AsSpan(5 * stride, stride), nearest = scratch.AsSpan(6 * stride, stride);
+        alpha.Fill(Quantum.Range);
+        black.Clear();
         for (int y = firstRow; y < endRow; y++)
         {
             ReadOnlySpan<float> row = _image.Row(y);
             Span<int> assigned = _assigned.AsSpan(y * width, width);
-            int nearest = 0;
-            double distance = 0.0;
+            int runs = 0;
             for (int x = 0; x < width; x++)
             {
                 ReadOnlySpan<float> pixel = row.Slice(x * n, n);
-                double red = pixel[0], green = red, blue = red, black = 0.0;
-                if (n > 2) (green, blue) = (pixel[1], pixel[2]);
-                if (cmyk) black = pixel[3];
-                double alpha = hasAlpha ? pixel[^1] : Quantum.Range;
-                if (x == 0 || !pixel.SequenceEqual(row.Slice((x - 1) * n, n)))
-                    nearest = Nearest(red, green, blue, alpha, black, cmyk, hasAlpha, metrics, out distance);
+                if (x == 0 || !Same(pixel, row.Slice((x - 1) * n, n)))
+                {
+                    red[runs] = green[runs] = blue[runs] = pixel[0];
+                    if (n > 2) (green[runs], blue[runs]) = (pixel[1], pixel[2]);
+                    if (cmyk) black[runs] = pixel[3];
+                    if (hasAlpha) alpha[runs] = pixel[^1];
+                    runs++;
+                }
+                assigned[x] = runs - 1;
+            }
+            FindNearest(scratch, stride, runs, cmyk, hasAlpha);
+            foreach (ref int entry in assigned)
+            {
+                int run = entry;
+                double distance = distances[run];
                 if (double.IsNaN(distance))
                 {
-                    assigned[x] = 0;
+                    entry = 0;
                     continue;
                 }
-                assigned[x] = nearest;
-                Span<double> s = sums.Slice(nearest * Sums, Sums);
-                V add = Vector512.Create(Vector256.Create(red, green, blue, alpha) * Vector256.Create(Quantum.Scale),
-                    Vector256.Create(black * Quantum.Scale, 1.0, distance, 0.0));
+                entry = (int)nearest[run];
+                Span<double> s = sums.Slice(entry * Sums, Sums);
+                V add = Vector512.Create(
+                    Vector256.Create(red[run], green[run], blue[run], alpha[run]) * Vector256.Create(Quantum.Scale),
+                    Vector256.Create(black[run] * Quantum.Scale, 1.0, distance, 0.0));
                 (Vector512.Create<double>(s) + add).CopyTo(s);
             }
         }
         ArrayPool<double>.Shared.Return(scratch);
     }
 
-    /// <summary>KmeansMetrics() and the search for its minimum: the first cluster that is closest, or close to exact.</summary>
-    private int Nearest(double red, double green, double blue, double alpha, double black, bool cmyk, bool hasAlpha,
-        Span<double> metrics, out double distance)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool Same(ReadOnlySpan<float> a, ReadOnlySpan<float> b)
     {
-        int stride = _stride;
+        for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;
+        return true;
+    }
+
+    /// <summary>
+    /// KmeansMetrics() and the search for its minimum, for eight pixels at once: the first cluster that is closest, or
+    /// the first one that is as good as exact.
+    /// </summary>
+    private void FindNearest(Span<double> scratch, int stride, int count, bool cmyk, bool hasAlpha)
+    {
         ReadOnlySpan<double> means = _means;
-        ReadOnlySpan<double> r = means.Slice(0, stride), g = means.Slice(stride, stride), b = means.Slice(2 * stride, stride),
-            a = means.Slice(3 * stride, stride), k = means.Slice(4 * stride, stride);
-        V scale = Vector512.Create(Quantum.Scale), opacity = Vector512.Create(hasAlpha ? Quantum.Scale * alpha : 1.0);
-        V vr = Vector512.Create(red), vg = Vector512.Create(green), vb = Vector512.Create(blue), va = Vector512.Create(alpha),
-            vk = Vector512.Create(black), notBlack = Vector512.Create(Quantum.Scale * (Quantum.Range - black));
-        V best = Vector512.Create(double.PositiveInfinity), found = V.Zero, position = Vector512.Create(0.0, 1, 2, 3, 4, 5, 6, 7);
-        for (int i = 0; i < stride; i += V.Count)
+        ReadOnlySpan<double> meanRed = means.Slice(0, _count), meanGreen = means.Slice(_stride, _count),
+            meanBlue = means.Slice(2 * _stride, _count), meanAlpha = means.Slice(3 * _stride, _count), meanBlack = means.Slice(4 * _stride, _count);
+        V scale = Vector512.Create(Quantum.Scale), range = Vector512.Create((double)Quantum.Range);
+        bool plain = !cmyk && !hasAlpha && !meanAlpha.ContainsAnyExcept((double)Quantum.Range);
+        for (int x = 0; x < count; x += V.Count)
         {
-            V clusterAlpha = Vector512.Create(a[i..]), p = scale * (va - clusterAlpha);
-            V metric = p * p, gamma = opacity * (scale * clusterAlpha);
-            if (cmyk)
+            V red = Vector512.Create<double>(scratch.Slice(x, V.Count)), green = Vector512.Create<double>(scratch.Slice(stride + x, V.Count)),
+                blue = Vector512.Create<double>(scratch.Slice(2 * stride + x, V.Count)),
+                alpha = Vector512.Create<double>(scratch.Slice(3 * stride + x, V.Count)),
+                black = Vector512.Create<double>(scratch.Slice(4 * stride + x, V.Count));
+            V opacity = hasAlpha ? scale * alpha : V.One, notBlack = scale * (range - black);
+            V best = V.Zero, found = V.Zero;
+            for (int i = 0; i < meanRed.Length; i++)
             {
-                V clusterBlack = Vector512.Create(k[i..]);
-                p = scale * (vk - clusterBlack);
-                metric += gamma * p * p;
-                gamma *= notBlack;
-                gamma *= scale * (Vector512.Create((double)Quantum.Range) - clusterBlack);
+                V metric = V.Zero, gamma = V.One, p;
+                if (!plain)
+                {
+                    V clusterAlpha = Vector512.Create(meanAlpha[i]);
+                    p = scale * (alpha - clusterAlpha);
+                    metric = p * p;
+                    gamma = opacity * (scale * clusterAlpha);
+                    if (cmyk)
+                    {
+                        V clusterBlack = Vector512.Create(meanBlack[i]);
+                        p = scale * (black - clusterBlack);
+                        metric = Vector512.MultiplyAddEstimate(gamma * p, p, metric);
+                        gamma *= notBlack;
+                        gamma *= scale * (range - clusterBlack);
+                    }
+                    metric *= Vector512.Create(3.0);
+                }
+                p = scale * (red - Vector512.Create(meanRed[i]));
+                if (_hue)
+                {
+                    // Hue is an angle, the shorter arc counts.
+                    p = Vector512.Abs(p);
+                    p = Vector512.ConditionalSelect(Vector512.GreaterThan(p, Vector512.Create(0.5)), V.One - p, p) * 2.0;
+                }
+                metric = Vector512.MultiplyAddEstimate(gamma * p, p, metric);
+                p = scale * (green - Vector512.Create(meanGreen[i]));
+                metric = Vector512.MultiplyAddEstimate(gamma * p, p, metric);
+                p = scale * (blue - Vector512.Create(meanBlue[i]));
+                metric = Vector512.MultiplyAddEstimate(gamma * p, p, metric);
+                if (i == 0)
+                {
+                    best = metric;
+                    continue;
+                }
+                V closer = Vector512.LessThan(metric, best) & Vector512.GreaterThan(best, Vector512.Create(Quantum.Epsilon));
+                best = Vector512.ConditionalSelect(closer, metric, best);
+                found = Vector512.ConditionalSelect(closer, Vector512.Create((double)i), found);
             }
-            p = scale * (vr - Vector512.Create(r[i..]));
-            if (_hue)
-            {
-                // Hue is an angle, the shorter arc counts.
-                p = Vector512.Abs(p);
-                p = Vector512.ConditionalSelect(Vector512.GreaterThan(p, Vector512.Create(0.5)), V.One - p, p) * 2.0;
-            }
-            metric = Vector512.Create(3.0) * metric + gamma * p * p;
-            p = scale * (vg - Vector512.Create(g[i..]));
-            metric += gamma * p * p;
-            p = scale * (vb - Vector512.Create(b[i..]));
-            metric += gamma * p * p;
-            metric.CopyTo(metrics[i..]);
-            V closer = Vector512.LessThan(metric, best);
-            best = Vector512.ConditionalSelect(closer, metric, best);
-            found = Vector512.ConditionalSelect(closer, position, found);
-            position += Vector512.Create((double)V.Count);
+            best.CopyTo(scratch.Slice(5 * stride + x, V.Count));
+            found.CopyTo(scratch.Slice(6 * stride + x, V.Count));
         }
-        distance = metrics[0];
-        if (double.IsNaN(distance)) return 0;
-        double index = double.PositiveInfinity;
-        distance = double.PositiveInfinity;
-        for (int lane = 0; lane < V.Count; lane++)
-        {
-            double d = best.GetElement(lane), f = found.GetElement(lane);
-            if (d < distance || (d == distance && f < index)) (distance, index) = (d, f);
-        }
-        if (distance > Quantum.Epsilon) return (int)index;
-        int near = 0;
-        while (!(metrics[near] <= Quantum.Epsilon)) near++;
-        distance = metrics[near];
-        return near;
     }
 
     /// <summary>Gives every pixel the mean colour of its cluster.</summary>
