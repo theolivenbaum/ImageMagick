@@ -7,7 +7,9 @@ internal sealed class TiffLayout
     private const int ChopSize = 8192;
 
     internal readonly TiffDirectory Directory;
-    internal readonly int Width, Height, Bits, Samples, Format, FillOrder, Predictor, SubsamplingH = 1, SubsamplingV = 1;
+    internal readonly int Width, Height, Samples, Format, FillOrder, Predictor, SubsamplingH = 1, SubsamplingV = 1;
+    /// <summary>Bits per sample; TIFFReadRGBAImage() asks for 8 where the codec converts.</summary>
+    internal int Bits { get; private set; }
     internal readonly TiffCompression Compression;
     internal readonly TiffPhotometric Photometric;
     internal readonly bool Separate, Tiled;
@@ -33,20 +35,23 @@ internal sealed class TiffLayout
         Width = d.Int(TiffTag.ImageWidth, 0);
         Height = d.Int(TiffTag.ImageLength, 0);
         if (Width <= 0 || Height <= 0) throw new MagickException("improper image header");
-        Bits = d.Int(TiffTag.BitsPerSample, 1);
-        Samples = d.Int(TiffTag.SamplesPerPixel, 1);
+        Compression = (TiffCompression)d.Int(TiffTag.Compression, 1);
+        bool old = Compression == TiffCompression.OldJpeg;
+        Bits = d.Int(TiffTag.BitsPerSample, old ? 8 : 1);
+        Photometric = d.Integer(TiffTag.Photometric) is { } p ? (TiffPhotometric)Math.Min(p, 65535) : old ? TiffPhotometric.YCbCr : throw new MagickException("improper image header");
+        // libtiff finds that files of this kind that say RGB are wrong.
+        if (old && Photometric == TiffPhotometric.Rgb) Photometric = TiffPhotometric.YCbCr;
+        Samples = d.Int(TiffTag.SamplesPerPixel, old && Photometric == TiffPhotometric.YCbCr ? 3 : 1);
         Format = d.Int(TiffTag.SampleFormat, 1);
         if (Bits is < 1 or > 32 && !(Bits == 64 && Format == 3)) throw new MagickException("unsupported bits per pixel");
         if (Samples is < 1 or > 64) throw new MagickException("maximum channels exceeded");
-        Compression = (TiffCompression)d.Int(TiffTag.Compression, 1);
-        Photometric = d.Integer(TiffTag.Photometric) is { } p ? (TiffPhotometric)Math.Min(p, 65535) : throw new MagickException("improper image header");
         if (Photometric == TiffPhotometric.Palette && !d.Has(TiffTag.ColorMap))
         {
             if (Bits < 8) throw new MagickException("missing required \"Colormap\" field");
             Photometric = Samples == 3 ? TiffPhotometric.Rgb : TiffPhotometric.MinIsBlack;
         }
         FillOrder = d.Int(TiffTag.FillOrder, 1);
-        Separate = d.Int(TiffTag.PlanarConfiguration, 1) == 2 && Samples > 1;
+        Separate = d.Int(TiffTag.PlanarConfiguration, 1) == 2 && Samples > 1 && !(old && d.Count(TiffTag.StripOffsets) == 1 && d.Count(TiffTag.StripByteCounts) == 1);
         Predictor = d.Int(TiffTag.Predictor, 1);
         int colors = Photometric switch
         {
@@ -168,6 +173,11 @@ internal sealed class TiffLayout
         return rows < RowsPerStrip && rows < Height;
     }
 
+    internal bool Logarithmic => Compression is TiffCompression.SgiLog or TiffCompression.SgiLog24;
+
+    /// <summary>Makes the codec deliver bytes of gray or RGB instead of logarithms.</summary>
+    internal void ConvertLogarithms() => Bits = 8;
+
     /// <summary>Bytes in one decoded row of a strip or tile (of one block row, per image row, when subsampled).</summary>
     internal long RowBytes => ((long)ChunkWidth * SamplesPerPlane * Bits + 7) / 8;
 
@@ -182,16 +192,15 @@ internal sealed class TiffLayout
     /// <summary>Rows stored in the chunks of a chunk row: strips end with the image, tiles do not.</summary>
     internal int StoredRows(int chunkRow) => Tiled ? ChunkHeight : Math.Min(ChunkHeight, Height - chunkRow * ChunkHeight);
 
+    /// <summary>Offset and length of a strip or tile as the file has them.</summary>
+    internal (long Offset, long Count) Location(int index) => _offsets is not null ? (_offsets[index], _counts![index])
+        : (Position(Tiled && Directory.Has(TiffTag.TileOffsets) ? TiffTag.TileOffsets : TiffTag.StripOffsets, index),
+            Position(Tiled && Directory.Has(TiffTag.TileByteCounts) ? TiffTag.TileByteCounts : TiffTag.StripByteCounts, index));
+
     /// <summary>The encoded bytes of a strip or tile; empty for a tile past the end of the file.</summary>
     internal ReadOnlyMemory<byte> Encoded(ReadOnlyMemory<byte> file, int index)
     {
-        long offset, count;
-        if (_offsets is not null) (offset, count) = (_offsets[index], _counts![index]);
-        else
-        {
-            offset = Position(Tiled && Directory.Has(TiffTag.TileOffsets) ? TiffTag.TileOffsets : TiffTag.StripOffsets, index);
-            count = Position(Tiled && Directory.Has(TiffTag.TileByteCounts) ? TiffTag.TileByteCounts : TiffTag.StripByteCounts, index);
-        }
+        (long offset, long count) = Location(index);
         if (count <= 0) throw new MagickException($"invalid byte count of strip or tile {index}");
         if (offset <= file.Length - count) return file.Slice((int)offset, (int)count);
         // libtiff does not call this an error for tiles.

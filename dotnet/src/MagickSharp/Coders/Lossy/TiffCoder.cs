@@ -101,6 +101,8 @@ namespace MagickSharp.Coders.Lossy
                 TiffPhotometric.Mask => "MASK",
                 TiffPhotometric.Separated => "separated",
                 TiffPhotometric.YCbCr => "YCBCR",
+                TiffPhotometric.LogL => "CIE Log2(L)",
+                TiffPhotometric.LogLuv => "LOGLUV",
                 _ => "unknown",
             };
             p["tiff:endian"] = d.BigEndian ? "msb" : "lsb";
