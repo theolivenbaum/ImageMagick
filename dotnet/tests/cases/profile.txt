@@ -162,3 +162,36 @@ op | bench-srgb-cmyk | photo:301x203:rgb | -profile {repo}/config/sRGB.icm -prof
 op | bench-cmyk-srgb | photo:301x203:cmyk | -profile {repo}/config/cmyk.icm -profile {repo}/config/sRGB.icm | bench
 op | bench-parametric-v4-lut-v4 | photo:301x203:rgb | -profile {repo}/dotnet/tests/profiles/parametric-v4.icc -profile {repo}/dotnet/tests/profiles/lut-v4.icc | bench
 op | bench-gray-v4-srgb | photo:301x203:gray | -profile {repo}/dotnet/tests/profiles/gray-v4.icc -profile {repo}/config/sRGB.icm | bench
+
+# Floating-point elements (multiProcessElementsType), written by a script: segmented curves with all functions, matrices
+# with offsets, tables with 1 to 6 inputs, Lab and XYZ as connection space.
+op | srgb-to-mpe-rgb-perceptual | photo:61x47:rgb | -intent Perceptual -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/mpe-rgb.icc
+op | mpe-rgb-to-srgb-perceptual | photo:61x47:rgb | -intent Perceptual -profile {repo}/dotnet/tests/profiles/mpe-rgb.icc -profile {repo}/config/sRGB.icm
+op | srgb-to-mpe-cmyk-perceptual | photo:61x47:rgb | -intent Perceptual -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/mpe-cmyk.icc
+op | mpe-cmyk-to-srgb-perceptual | photo:61x47:cmyk | -intent Perceptual -profile {repo}/dotnet/tests/profiles/mpe-cmyk.icc -profile {repo}/config/sRGB.icm
+op | srgb-to-mpe-gray-perceptual | photo:61x47:rgb | -intent Perceptual -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/mpe-gray.icc
+op | mpe-gray-to-srgb-perceptual | photo:61x47:gray | -intent Perceptual -profile {repo}/dotnet/tests/profiles/mpe-gray.icc -profile {repo}/config/sRGB.icm
+op | srgb-to-mpe-lab-perceptual | photo:61x47:rgb | -intent Perceptual -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/mpe-lab.icc
+op | mpe-lab-to-srgb-perceptual | photo:61x47:rgb | -intent Perceptual -profile {repo}/dotnet/tests/profiles/mpe-lab.icc -profile {repo}/config/sRGB.icm
+op | mpe-link-perceptual | photo:61x47:rgb | -intent Perceptual -profile {repo}/dotnet/tests/profiles/mpe-link.icc
+op | srgb-to-mpe-rgb-relative | photo:61x47:rgb | -intent Relative -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/mpe-rgb.icc
+op | mpe-rgb-to-srgb-relative | photo:61x47:rgb | -intent Relative -profile {repo}/dotnet/tests/profiles/mpe-rgb.icc -profile {repo}/config/sRGB.icm
+op | srgb-to-mpe-cmyk-relative | photo:61x47:rgb | -intent Relative -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/mpe-cmyk.icc
+op | mpe-cmyk-to-srgb-relative | photo:61x47:cmyk | -intent Relative -profile {repo}/dotnet/tests/profiles/mpe-cmyk.icc -profile {repo}/config/sRGB.icm
+op | mpe-link-relative | photo:61x47:rgb | -intent Relative -profile {repo}/dotnet/tests/profiles/mpe-link.icc
+op | srgb-to-mpe-cmyk-absolute | photo:61x47:rgb | -intent Absolute -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/mpe-cmyk.icc
+op | mpe-cmyk-to-srgb-absolute | photo:61x47:cmyk | -intent Absolute -profile {repo}/dotnet/tests/profiles/mpe-cmyk.icc -profile {repo}/config/sRGB.icm
+op | mpe-link-absolute | photo:61x47:rgb | -intent Absolute -profile {repo}/dotnet/tests/profiles/mpe-link.icc
+op | mpe-link-saturation | photo:61x47:rgb | -intent Saturation -profile {repo}/dotnet/tests/profiles/mpe-link.icc
+op | mpe-rgb-to-cmyk | photo:61x47:rgba | -profile {repo}/dotnet/tests/profiles/mpe-rgb.icc -profile {repo}/dotnet/tests/profiles/mpe-cmyk.icc
+op | mpe-rgb-to-cmyk-bpc | photo:61x47:rgb | -black-point-compensation -intent Relative -profile {repo}/dotnet/tests/profiles/mpe-rgb.icc -profile {repo}/dotnet/tests/profiles/mpe-cmyk.icc
+op | mpe-cmyk-to-mpe-cmyk-bpc | photo:61x47:cmyk | -black-point-compensation -intent Relative -profile {repo}/dotnet/tests/profiles/mpe-cmyk.icc -profile {repo}/dotnet/tests/profiles/mpe-cmyk.icc
+op | mpe-wide-range | photo:61x47:rgb | -evaluate Multiply 1.5 -evaluate Subtract 20% -profile {repo}/dotnet/tests/profiles/mpe-rgb.icc -profile {repo}/dotnet/tests/profiles/mpe-cmyk.icc
+
+# What ImageMagick rejects: other numbers of inks and named colours, as source or target.
+cli | to-two-inks | photo:61x47:rgb | {in} -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/two-inks.icc {out}/a.miff | errors
+cli | from-two-inks | photo:61x47:rgb | {in} -profile {repo}/dotnet/tests/profiles/two-inks.icc -profile {repo}/config/sRGB.icm {out}/a.miff | errors
+cli | to-five-inks | photo:61x47:rgb | {in} -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/five-inks.icc {out}/a.miff | errors
+cli | from-five-inks | photo:61x47:rgb | {in} -profile {repo}/dotnet/tests/profiles/five-inks.icc -profile {repo}/config/sRGB.icm {out}/a.miff | errors
+cli | to-named | photo:61x47:rgb | {in} -print start -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/named.icc {out}/a.miff
+cli | from-named | photo:61x47:rgb | {in} -print start -profile {repo}/dotnet/tests/profiles/named.icc -profile {repo}/config/sRGB.icm {out}/a.miff

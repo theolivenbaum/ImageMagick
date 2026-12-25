@@ -9,6 +9,9 @@ internal static class IccTransform
     /// <summary>Converts the pixels from the colours of one profile to those of another, or through a device link.</summary>
     public static void Apply(Image image, IccProfile source, IccProfile? target, IccIntent intent, bool blackPointCompensation)
     {
+        // Images have 1, 3 or 4 colour channels: profiles for other numbers of inks are for nothing here.
+        IccProfile.ChannelsOf(source.Space);
+        IccProfile.ChannelsOf(target?.Space ?? source.Connection);
         IccPipeline pipeline = IccPipeline.Link(target is null ? [(source, intent)] : [(source, intent), (target, intent)], blackPointCompensation);
         // The original goes by the input side of the second profile, which only device links distinguish.
         IccSpace declared = target?.Space ?? source.Connection;
