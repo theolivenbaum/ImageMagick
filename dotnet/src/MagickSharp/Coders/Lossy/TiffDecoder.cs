@@ -19,7 +19,7 @@ internal sealed class TiffDecoder
 
     internal static Image Decode(ReadOnlyMemory<byte> file, TiffDirectory directory, MagickSettings settings)
     {
-        TiffLayout t = new(directory, file.Length);
+        TiffLayout t = new(directory, file);
         TiffPhotometric photometric = t.Photometric;
         Colorspace space = photometric switch
         {
@@ -43,17 +43,38 @@ internal sealed class TiffDecoder
             }
             if (!alpha && settings.Option("tiff:assume-alpha") is { } o && o.Equals("true", StringComparison.OrdinalIgnoreCase)) alpha = true;
         }
-        // Damaged files must not reserve much more memory than they can fill; no codec packs better than Group 4.
-        if ((double)t.Width * t.Height > 16384.0 * file.Length + (1 << 24)) throw CoderSupport.Truncated();
+        // Damaged files must not reserve much more memory than they can fill. A strip that is missing at the end is an error in any case.
+        if (!t.Tiled) t.Encoded(file, t.ChunksPerPlane * t.Planes - 1);
+        int channels = (space == Colorspace.Gray ? 1 : space == Colorspace.CMYK ? 4 : 3) + (alpha ? 1 : 0);
+        // Fax takes a bit for each row at least.
+        bool plausible = t.Compression is TiffCompression.Group3 or TiffCompression.Group4 ? t.Width <= 1 << 17 && t.Height <= 8L * file.Length
+            : (double)t.Width * t.Height * channels <= 32768.0 * file.Length + (1 << 25);
+        if (!plausible) throw CoderSupport.Truncated();
+        if (t.Compression == TiffCompression.WebP && Math.Max(t.ChunkWidth, t.ChunkHeight) > 16383) throw new MagickException("strip or tile too large for WebP");
         Image image = CoderSupport.NewImage(t.Width, t.Height, space, alpha, file.Length, double.PositiveInfinity);
         try
         {
             ImageAttributes a = image.Attributes;
             a.Depth = t.Bits;
+            a.Compression = t.Compression switch
+            {
+                TiffCompression.None => "None",
+                TiffCompression.Group3 => "Fax",
+                TiffCompression.Group4 => "Group4",
+                TiffCompression.Jbig => "RLE",
+                TiffCompression.OldJpeg or TiffCompression.Jpeg => "JPEG",
+                TiffCompression.Lzma => "LZMA",
+                TiffCompression.Lzw => "LZW",
+                TiffCompression.Deflate or TiffCompression.AdobeDeflate => "Zip",
+                TiffCompression.WebP => "WebP",
+                TiffCompression.Zstd => "Zstd",
+                _ => "RLE",
+            };
             if (alpha) a.Properties["tiff:alpha"] = kind ?? "unspecified";
             if (t.HasRowsPerStrip) a.Properties["tiff:rows-per-strip"] = ((uint)t.RowsPerStrip).ToString();
             if (photometric == TiffPhotometric.Palette && t.Bits <= 16) ReadColormap(directory, t, a);
             new TiffDecoder(file, t, image, associated).Run(photometric);
+            if (photometric is TiffPhotometric.MinIsBlack or TiffPhotometric.MinIsWhite) a.Type = t.Bits == 1 ? ImageType.Bilevel : ImageType.Grayscale;
             return image;
         }
         catch { image.Dispose(); throw; }
@@ -86,7 +107,7 @@ internal sealed class TiffDecoder
     {
         bool jpeg = _t.Compression == TiffCompression.Jpeg;
         bool generic = photometric is TiffPhotometric.LogLuv or TiffPhotometric.YCbCr || _t.Compression == TiffCompression.Group3
-            || !_t.Tiled && !_t.HasRowsPerStrip && _t.Bits <= 8 || jpeg && _t.Tiled;
+            || _t.Compression == TiffCompression.OldJpeg || !_t.Tiled && !_t.HasRowsPerStrip && _t.Bits <= 8 || jpeg && _t.Tiled;
         if (photometric is TiffPhotometric.LogLuv or TiffPhotometric.LogL) throw new MagickException("LogLuv images are not supported");
         if (generic)
         {
@@ -98,7 +119,7 @@ internal sealed class TiffDecoder
         int needed = _colormap is not null ? 1 + (_image.HasAlpha ? 1 : 0) : used;
         if (!_t.Separate && _t.Samples < needed) throw new MagickException("corrupt image");
         if (_t.Format == 3 && _t.Bits < 16) throw new MagickException("unsupported bits per pixel");
-        TiffCodec codec = new(_t, _file);
+        using TiffCodec codec = new(_t, _file);
         int total = _t.ChunksPerPlane * _t.Planes;
         // Planes that nothing is stored for stay black, or opaque.
         if (_t.Separate && (_t.Samples < used || used == 2)) Blank(0);

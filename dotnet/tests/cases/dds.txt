@@ -1,0 +1,53 @@
+# DirectDraw surfaces (coders/dds.c).
+write | dds-write-rgb | photo:71x47:rgb | DDS | bytes bench
+write | dds-write-rgba | photo:71x47:rgba | DDS | bytes bench
+write | dds-write-gray | photo:33x18:gray | DDS | bytes
+write | dds-write-flat | flat:71x47:rgba | DDS | bytes
+write | dds-write-noise | noise:71x47:rgba | DDS | bytes
+write | dds-write-bilevel | photo:70x46:bilevel | DDS | bytes
+write | dds-write-dxt1-alpha | photo:71x47:rgba | DXT1 | bytes
+write | dds-write-dxt5-opaque | photo:71x47:rgb | DDS -define dds:compression=dxt5 | bytes
+write | dds-write-cluster | photo:71x47:rgb | DDS -define dds:cluster-fit=true | bytes
+write | dds-write-cluster-weight | photo:71x47:rgba | DDS -define dds:cluster-fit=true -define dds:weight-by-alpha=true | bytes bench=480x270
+write | dds-write-cluster-noise | noise:71x47:rgba | DDS -define dds:cluster-fit=true | bytes
+write | dds-write-none-rgb | photo:71x47:rgb | DDS -define dds:compression=none | bytes
+write | dds-write-none-rgba | photo:71x47:rgba | DDS -compress None | bytes
+write | dds-write-raw | photo:71x47:rgb | DDS -define dds:raw=true | bytes
+write | dds-write-mipmaps | photo:64x32:rgba | DDS | bytes
+write | dds-write-mipmaps-2 | photo:64x32:rgb | DDS -define dds:mipmaps=2 | bytes
+write | dds-write-mipmaps-fast | photo:64x32:rgb | DDS -define dds:fast-mipmaps=true | bytes
+write | dds-write-mipmaps-none | photo:64x32:rgb | DDS -define dds:mipmaps=0 -define dds:compression=none | bytes
+write | dds-write-cmyk | photo:31x32:cmyk | DDS | bytes
+write | dds-write-1x1 | photo:1x1:rgb | DDS | bytes
+
+read | dds-dxt1 | photo:71x47:rgb | DDS | bench
+read | dds-dxt5 | photo:71x47:rgba | DDS | bench
+read | dds-none-rgb | photo:71x47:rgb | DDS -compress None
+read | dds-none-rgba | photo:71x47:rgba | DDS -compress None
+read | dds-mipmaps | photo:64x32:rgba | DDS
+
+# Files of tests/data/make-dds.py.
+file | dds-a8 | dotnet/tests/data/dds/a8.dds |  | tol=0
+file | dds-ati2 | dotnet/tests/data/dds/ati2.dds |  | tol=0
+file | dds-b5g5r5a1 | dotnet/tests/data/dds/b5g5r5a1.dds |  | tol=0
+file | dds-b5g6r5 | dotnet/tests/data/dds/b5g6r5.dds |  | tol=0
+file | dds-b8g8r8a8 | dotnet/tests/data/dds/b8g8r8a8.dds |  | tol=0
+file | dds-b8g8r8x8 | dotnet/tests/data/dds/b8g8r8x8.dds |  | tol=0
+file | dds-bc7 | dotnet/tests/data/dds/bc7.dds |  | tol=0
+file | dds-cube | dotnet/tests/data/dds/cube.dds |  | tol=0
+file | dds-dxt1 | dotnet/tests/data/dds/dxt1.dds |  | tol=0
+file | dds-dxt3 | dotnet/tests/data/dds/dxt3.dds |  | tol=0
+file | dds-dxt5 | dotnet/tests/data/dds/dxt5.dds |  | tol=0
+file | dds-l8 | dotnet/tests/data/dds/l8.dds |  | tol=0
+file | dds-la88 | dotnet/tests/data/dds/la88.dds |  | tol=0
+file | dds-r10g10b10a2 | dotnet/tests/data/dds/r10g10b10a2.dds |  | tol=0
+file | dds-r8 | dotnet/tests/data/dds/r8.dds |  | tol=0
+file | dds-r8g8b8a8 | dotnet/tests/data/dds/r8g8b8a8.dds |  | tol=0
+file | dds-rgb565 | dotnet/tests/data/dds/rgb565.dds |  | tol=0
+file | dds-rgb888 | dotnet/tests/data/dds/rgb888.dds |  | tol=0
+file | dds-rgba | dotnet/tests/data/dds/rgba.dds |  | tol=0
+file | dds-rgba4444 | dotnet/tests/data/dds/rgba4444.dds |  | tol=0
+file | dds-volume | dotnet/tests/data/dds/volume.dds |  | tol=0
+file | dds-xrgb | dotnet/tests/data/dds/xrgb.dds |  | tol=0
+cli | dds-cube-mipmaps | - | -define dds:skip-mipmaps=false {repo}/dotnet/tests/data/dds/cube.dds {out}/r%d.miff
+cli | dds-info | - | {repo}/dotnet/tests/data/dds/cube.dds {repo}/dotnet/tests/data/dds/bc7.dds {repo}/dotnet/tests/data/dds/la88.dds -format '%m %wx%h %z %[type] %[colorspace] %[channels] %C\n' info:

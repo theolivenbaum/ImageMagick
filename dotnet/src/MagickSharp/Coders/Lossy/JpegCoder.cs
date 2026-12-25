@@ -1,5 +1,6 @@
 using System.Buffers;
 using MagickSharp.Coders.Lossy;
+using MagickSharp.Coders.Metadata;
 
 namespace MagickSharp.Coders
 {
@@ -27,7 +28,6 @@ namespace MagickSharp.Coders.Lossy
             try
             {
                 SetAttributes(decoder, data.Span, image.Attributes, settings);
-                ProfileReader.Finish(image);
                 return [image];
             }
             catch
@@ -42,6 +42,9 @@ namespace MagickSharp.Coders.Lossy
             if (decoder.Components.Count is 2 or > 4) throw new MagickException("image type not supported");
             if (decoder.ColorSpace == JpegColorSpace.YCbCr && settings.Option("colorspace") is { } wanted
                 && wanted.Contains("YCbCr", StringComparison.OrdinalIgnoreCase)) decoder.OutputSpace = JpegColorSpace.YCbCr;
+            if (decoder.OutputSpace != JpegColorSpace.YCbCr && settings.Option("jpeg:size") is { } size) decoder.SetScale(Scale(decoder, size));
+            if (settings.Option("jpeg:fancy-upsampling") is { } fancy) decoder.FancyUpsampling = IsTrue(fancy);
+            if (settings.Option("jpeg:block-smoothing") is { } smoothing) decoder.BlockSmoothing = IsTrue(smoothing);
             CodecSimd.CheckPixelCount(decoder.Width, decoder.Height, long.MaxValue, decoder.Components.Count);
             Image image = new(decoder.Width, decoder.Height, decoder.OutputSpace switch
             {
@@ -74,6 +77,7 @@ namespace MagickSharp.Coders.Lossy
                         ArrayPool<byte>.Shared.Return(rented);
                     }
                 });
+                if (settings.Option("jpeg:colors") is { } colors) ReduceColors(image, colors);
                 return image;
             }
             catch
@@ -83,9 +87,46 @@ namespace MagickSharp.Coders.Lossy
             }
         }
 
+        private static void ReduceColors(Image image, string option)
+        {
+            int n = image.Channels, w = image.Width, p = 0;
+            byte[] samples = new byte[checked(image.Stride * image.Height)];
+            for (int y = 0; y < image.Height; y++) CodecSimd.QuantaToBytes(image.Row(y), samples.AsSpan(y * image.Stride, image.Stride));
+            if (n == 4) CodecSimd.Invert(samples);
+            JpegColorQuantizer q = new();
+            byte[] indices = q.Quantize(samples, w, image.Height, n, (int)Geometry.ReadDouble(option, ref p));
+            float[] palette = new float[q.Count * n];
+            for (int i = 0; i < palette.Length; i++) palette[i] = Quantum.FromByte((byte)(n == 4 ? ~q.Palette[i % n][i / n] : q.Palette[i % n][i / n]));
+            for (int y = 0; y < image.Height; y++)
+            {
+                Span<float> d = image.MutableRow(y);
+                ReadOnlySpan<byte> s = indices.AsSpan(y * w, w);
+                for (int x = 0; x < s.Length; x++) palette.AsSpan(s[x] * n, n).CopyTo(d[(x * n)..]);
+            }
+            if (n == 4) return;
+            ImageAttributes a = image.Attributes;
+            a.StorageClass = StorageClass.Pseudo;
+            a.Colormap = new PixelColor[q.Count];
+            for (int i = 0; i < q.Count; i++)
+                a.Colormap[i] = new(palette[i * n], palette[i * n + (n == 3 ? 1 : 0)], palette[i * n + (n == 3 ? 2 : 0)]);
+        }
+
+        internal static bool IsTrue(string? option) => option?.ToLowerInvariant() is "true" or "on" or "yes" or "1";
+
+        /// <summary>The smallest scale in eighths, up to twice the size, whose output covers the size hint.</summary>
+        private static int Scale(JpegDecoder d, string size)
+        {
+            GeometryFlags f = Geometry.Parse(size, out GeometryInfo g);
+            double sigma = (f & GeometryFlags.Sigma) == 0 ? g.Rho : g.Sigma, scale = 1;
+            if (g.Rho > 0) scale = d.ImageWidth / g.Rho;
+            if (sigma > 0) scale = Math.Min(scale, d.ImageHeight / sigma);
+            return (int)Math.Clamp(Math.Ceiling(Math.Min(8 / scale, 16) - 1e-12), 1, 16);
+        }
+
         private static void SetAttributes(JpegDecoder d, ReadOnlySpan<byte> data, ImageAttributes a, MagickSettings settings)
         {
             a.Depth = 8;
+            a.Compression = "JPEG";
             a.Interlace = d.Progressive ? Interlace.JPEG : Interlace.None;
             if (d.SawJfif)
             {
@@ -105,6 +146,7 @@ namespace MagickSharp.Coders.Lossy
             a.Quality = EstimateQuality(d.QuantTable(0), d.QuantTable(1), d.QuantTable(2), d.QuantTable(3));
             a.Properties["jpeg:sampling-factor"] = string.Join(',', d.Components.Select(c => $"{c.H}x{c.V}"));
             a.Properties["jpeg:colorspace"] = ((int)d.OutputSpace).ToString();
+            if (d.Arithmetic) a.Properties["jpeg:arithmetic-coding"] = "true";
             ReadProfiles(d, data, a, settings);
         }
 

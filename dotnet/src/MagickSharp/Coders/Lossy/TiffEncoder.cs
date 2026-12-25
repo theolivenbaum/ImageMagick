@@ -11,6 +11,8 @@ internal sealed class TiffPlan
     internal int Width, Height, Bits = 8, Samples, Predictor, Level, ChunkWidth, ChunkHeight;
     /// <summary>ExtraSamples value of the alpha channel, or -1.</summary>
     internal int Extra = -1;
+    /// <summary>What the JPEGTables field holds instead of the strips: 1 quantisation tables, 2 Huffman tables.</summary>
+    internal int JpegTablesMode = 3;
     internal bool Real, Separate, Tiled, BigEndian, LsbFirst;
     internal TiffCompression Compression;
     internal TiffPhotometric Photometric;
@@ -96,7 +98,11 @@ internal sealed class TiffEncoder(Image image, TiffPlan plan)
     private JpegEncoder NewJpeg(int rows)
     {
         if (plan.SamplesPerPlane > 4) throw new MagickException("too many color components for JPEG");
-        JpegEncoder e = new(plan.ChunkWidth, rows, JpegColorSpace.Unknown, plan.SamplesPerPlane) { Abbreviated = true, Optimize = false };
+        JpegEncoder e = new(plan.ChunkWidth, rows, JpegColorSpace.Unknown, plan.SamplesPerPlane) 
+        {
+            OmitQuantTables = (plan.JpegTablesMode & 1) != 0, OmitHuffmanTables = (plan.JpegTablesMode & 2) != 0,
+            Optimize = (plan.JpegTablesMode & 2) == 0,
+        };
         if (plan.Photometric == TiffPhotometric.YCbCr) for (int i = 1; i < e.Components.Length; i++) e.Components[i].Table = i < 3 ? 1 : 0;
         e.SetQuality(plan.Level, plan.Level);
         return e;
@@ -105,7 +111,7 @@ internal sealed class TiffEncoder(Image image, TiffPlan plan)
     internal byte[] JpegTables()
     {
         ArrayBufferWriter<byte> w = new();
-        NewJpeg(8).WriteTables(w);
+        NewJpeg(8).WriteTables(w, (plan.JpegTablesMode & 1) != 0, (plan.JpegTablesMode & 2) != 0);
         return w.WrittenSpan.ToArray();
     }
 
@@ -203,6 +209,20 @@ internal sealed class TiffEncoder(Image image, TiffPlan plan)
                 target = Rent(CoderSupport.Size(ZstandardEncoder.GetMaxCompressedLength(raw.Length)));
                 if (!ZstandardEncoder.TryCompress(raw.Span, target, out n, plan.Level, 0)) throw new MagickException("unable to compress strip");
                 break;
+            case TiffCompression.Lzma:
+                target = Rent(CoderSupport.Size(LzmaEncoder.MaxBytes(raw.Length)));
+                // libtiff chooses the distance of the delta filter before it knows the size of the samples.
+                n = LzmaEncoder.Encode(raw.Span, target, plan.Level, 1);
+                break;
+            case TiffCompression.WebP:
+            {
+                using PooledBufferWriter w = new();
+                WebPCoder.EncodeBytes(raw.Span, plan.ChunkWidth, rows, plan.SamplesPerPlane, new WebPConfig { Quality = plan.Level, Lossless = plan.Level >= 100, Exact = plan.Level >= 100 }, w);
+                n = w.WrittenCount;
+                target = Rent(n);
+                w.WrittenSpan.CopyTo(target);
+                break;
+            }
             case TiffCompression.Group3 or TiffCompression.Group4:
                 target = Rent(TiffFax.MaxBytes(plan.ChunkWidth, rows));
                 if (plan.Photometric == TiffPhotometric.MinIsWhite || plan.Photometric == TiffPhotometric.MinIsBlack)

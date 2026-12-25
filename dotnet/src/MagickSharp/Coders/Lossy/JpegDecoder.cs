@@ -20,8 +20,13 @@ internal sealed class JpegComponent
     internal Vector256<short>[]? Dequant;
     internal short[] Coefficients = [];
     internal byte[] Samples = [];
-    internal int Stride => BlockStride * 8;
-    internal int LastDc;
+    /// <summary>Samples per block side after the inverse DCT, and that transform unless it is the usual 8.</summary>
+    internal int Size = 8;
+    internal JpegScaledIdct? Scaled;
+    /// <summary>Rows of blocks that are stored: whole iMCUs.</summary>
+    internal int BlockRows => (BlocksHigh + V - 1) / V * V;
+    internal int Stride => BlockStride * Size + (Size == 8 ? 0 : 32);
+    internal int LastDc, DcContext;
 }
 
 /// <summary>
@@ -46,10 +51,18 @@ internal sealed partial class JpegDecoder : IDisposable
     private int[,]? _coefficientBits, _previousBits;
     private int _lastGoodRow;
 
+    /// <summary>Size of the coded image; <see cref="Width"/> and <see cref="Height"/> are those of the output.</summary>
+    internal int ImageWidth { get; private set; }
+    internal int ImageHeight { get; private set; }
     internal int Width { get; private set; }
     internal int Height { get; private set; }
+    /// <summary>Triangle filters rather than pixel replication for subsampled components.</summary>
+    internal bool FancyUpsampling { get; set; } = true;
+    internal bool BlockSmoothing { get; set; } = true;
+    private int _minSize = 8;
     internal int Precision { get; private set; }
     internal bool Progressive => _progressive;
+    internal bool Arithmetic => _arithmetic;
     internal bool SawJfif { get; private set; }
     internal int DensityUnit { get; private set; }
     internal int DensityX { get; private set; } = 1;
@@ -113,7 +126,26 @@ internal sealed partial class JpegDecoder : IDisposable
             c.BlockStride = (DivideUp(c.BlocksWide, c.H) * c.H + 1) & ~1;
         }
         _imcuRows = DivideUp(Height, _maxV * 8);
+        (ImageWidth, ImageHeight) = (Width, Height);
         GuessColorSpace();
+    }
+
+    /// <summary>
+    /// Scales the output by <paramref name="eighths"/>/8 during the inverse DCT (jpeg_calc_output_dimensions()). Subsampled
+    /// components are transformed at a larger size where that saves upsampling.
+    /// </summary>
+    internal void SetScale(int eighths)
+    {
+        _minSize = eighths;
+        (Width, Height) = (DivideUp(ImageWidth * eighths, 8), DivideUp(ImageHeight * eighths, 8));
+        foreach (JpegComponent c in _components)
+        {
+            int size = eighths;
+            while (size < 8 && _maxH * eighths % (c.H * size * 2) == 0 && _maxV * eighths % (c.V * size * 2) == 0) size *= 2;
+            c.Size = size;
+            c.SamplesWide = DivideUp(ImageWidth * c.H * size, _maxH * 8);
+            c.SamplesHigh = DivideUp(ImageHeight * c.V * size, _maxV * 8);
+        }
     }
 
     private static int DivideUp(int a, int b) => (a + b - 1) / b;
@@ -191,8 +223,10 @@ internal sealed partial class JpegDecoder : IDisposable
                     if (_sawSoi) throw new MagickException("invalid JPEG file structure: two SOI markers");
                     _sawSoi = true;
                     break;
-                case 0xC0 or 0xC1 or 0xC2: ReadFrame(m == 0xC2); break;
-                case 0xC9 or 0xCA: throw new MagickException("arithmetic-coded JPEG is not supported");
+                case 0xC0 or 0xC1 or 0xC2 or 0xC9 or 0xCA:
+                    _arithmetic = m >= 0xC9;
+                    ReadFrame(m is 0xC2 or 0xCA);
+                    break;
                 case 0xC3 or 0xC5 or 0xC6 or 0xC7 or 0xC8 or 0xCB or 0xCD or 0xCE or 0xCF:
                     throw new MagickException($"unsupported JPEG process: SOF type 0x{m:x2}");
                 case 0xDA: ReadScanHeader(); _marker = 0; return true;
@@ -205,7 +239,8 @@ internal sealed partial class JpegDecoder : IDisposable
                     break;
                 case >= 0xE0 and <= 0xEF or 0xFE: ReadSegment(m); break;
                 case >= 0xD0 and <= 0xD7 or 0x01: break;
-                case 0xCC or 0xDC: Skip(NextWord() - 2); break;
+                case 0xCC: ReadConditioning(); break;
+                case 0xDC: Skip(NextWord() - 2); break;
                 default: throw new MagickException($"unsupported JPEG marker type 0x{m:x2}");
             }
             _marker = 0;
@@ -347,18 +382,18 @@ internal sealed partial class JpegDecoder : IDisposable
     /// </summary>
     internal void Decode(Action<JpegDecoder, int, int> emit)
     {
-        CodecSimd.CheckPixelCount(Width, Height, _data.Length, 4);
+        CodecSimd.CheckPixelCount(ImageWidth, ImageHeight, _data.Length, 4);
         if (_components.Length > 4) throw new MagickException("image type not supported");
         foreach (JpegComponent c in _components)
-            if (_maxH % c.H != 0 || _maxV % c.V != 0) throw new MagickException("fractional sampling is not implemented");
+            if (_maxH * _minSize % (c.H * c.Size) != 0 || _maxV * _minSize % (c.V * c.Size) != 0) throw new MagickException("fractional sampling is not implemented");
         JpegHuffmanTable.SetStandard(_dcTables, _acTables);
         bool multiple = MultipleScans;
-        int threads = RowParallel.ThreadCount(Height, Width * 8L);
+        int threads = RowParallel.ThreadCount(ImageHeight, ImageWidth * 8L);
         bool whole = multiple || threads > 1;
         foreach (JpegComponent c in _components)
         {
             long rows = whole ? DivideUp(c.BlocksHigh, c.V) * c.V : c.V;
-            long samples = (long)DivideUp(c.BlocksHigh, c.V) * c.V * c.BlockStride * 64;
+            long samples = (long)DivideUp(c.BlocksHigh, c.V) * c.V * c.Stride * c.Size;
             if (samples > Array.MaxLength - 64) throw new MagickException("width or height exceeds limit");
             c.Coefficients = ArrayPool<short>.Shared.Rent((int)(rows * c.BlockStride * 64));
             c.Samples = ArrayPool<byte>.Shared.Rent((int)samples + 64);
@@ -383,8 +418,9 @@ internal sealed partial class JpegDecoder : IDisposable
             foreach (JpegComponent c in _components) c.Dequant ??= new Vector256<short>[8];
         }
         else StartScan();
+        foreach (JpegComponent c in _components) if (c.Size != 8) c.Scaled = new(c.Size, c.Quant);
 
-        bool smooth = multiple && SmoothingUseful();
+        bool smooth = multiple && BlockSmoothing && SmoothingUseful();
         if (threads == 1)
         {
             int done = 0;
@@ -392,7 +428,7 @@ internal sealed partial class JpegDecoder : IDisposable
             {
                 if (!multiple) DecodeImcuRow(r, 0);
                 InverseTransform(r, multiple ? r : 0, smooth);
-                int ready = r == _imcuRows - 1 ? Height : (r + 1) * _maxV * 8 - (_maxV > 1 ? _maxV : 0);
+                int ready = r == _imcuRows - 1 ? Height : (r + 1) * _maxV * _minSize - (_maxV > 1 && _minSize > 1 ? _maxV : 0);
                 if (ready <= done) continue;
                 emit(this, done, ready);
                 done = ready;
@@ -401,7 +437,7 @@ internal sealed partial class JpegDecoder : IDisposable
         else
         {
             if (!multiple) for (int r = 0; r < _imcuRows; r++) DecodeImcuRow(r, r);
-            RowParallel.ForRange(_imcuRows, Width * _maxV * 8L * 8, (from, to) =>
+            RowParallel.ForRange(_imcuRows, ImageWidth * _maxV * 8L * 8, (from, to) =>
             {
                 for (int r = from; r < to; r++) InverseTransform(r, r, smooth);
             });
@@ -421,13 +457,14 @@ internal sealed partial class JpegDecoder : IDisposable
     {
         foreach (JpegComponent c in _components)
         {
-            int first = row * c.V, last = Math.Min(first + c.V, c.BlocksHigh), size = c.BlockStride * 64;
+            int first = row * c.V, last = Math.Min(first + c.V, c.BlocksHigh), size = c.BlockStride * 64, stored = c.Stride * c.Size;
             for (int b = first; b < last; b++)
             {
-                Span<byte> target = c.Samples.AsSpan(b * size, size);
+                Span<byte> target = c.Samples.AsSpan(b * stored, stored);
                 if (smooth) { SmoothRow(c, b, target); continue; }
-                JpegIdct.InverseRow(c.Coefficients.AsSpan((storedRow * c.V + b - first) * size, size), c.BlockStride / 2, c.Dequant,
-                    target, c.Stride);
+                ReadOnlySpan<short> coefficients = c.Coefficients.AsSpan((storedRow * c.V + b - first) * size, size);
+                if (c.Scaled is { } scaled) scaled.InverseRow(coefficients, c.BlocksWide, target, c.Stride);
+                else JpegIdct.InverseRow(coefficients, c.BlockStride / 2, c.Dequant, target, c.Stride);
             }
         }
     }
@@ -504,12 +541,12 @@ internal sealed partial class JpegDecoder : IDisposable
 
         private readonly ReadOnlySpan<byte> Component(JpegComponent c, int y)
         {
-            int h = _d._maxH / c.H, v = _d._maxV / c.V;
+            int h = _d._maxH * _d._minSize / (c.H * c.Size), v = _d._maxV * _d._minSize / (c.V * c.Size);
             if (h == 1 && v == 1) return Row(c, y);
             Span<byte> output = _scratch.AsSpan(c.Index * _size, _size);
-            bool fancy = c.SamplesWide > 2;
+            bool any = _d.FancyUpsampling && _d._minSize > 1, fancy = any && c.SamplesWide > 2;
             if (h == 2 && v == 1 && fancy) JpegUpsampler.H2V1(Row(c, y), c.SamplesWide, output, _sums);
-            else if (v == 2 && (h == 1 || h == 2 && fancy))
+            else if (v == 2 && (h == 1 && any || h == 2 && fancy))
             {
                 int near = y >> 1, far = Math.Clamp((y & 1) == 0 ? near - 1 : near + 1, 0, c.SamplesHigh - 1);
                 if (h == 1) JpegUpsampler.H1V2(Row(c, near), Row(c, far), c.SamplesWide, output, 1 + (y & 1));

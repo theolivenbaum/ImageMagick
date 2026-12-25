@@ -17,7 +17,7 @@ internal sealed class TiffGenericReader(ReadOnlyMemory<byte> file, TiffLayout t,
     internal void Run()
     {
         if (!Prepare()) throw new MagickException("sorry, can not handle this kind of TIFF image");
-        TiffCodec codec = new(t, file) { JpegToRgb = photometric == TiffPhotometric.YCbCr && !t.Separate };
+        using TiffCodec codec = new(t, file) { JpegToRgb = photometric == TiffPhotometric.YCbCr && !t.Separate };
         int across = t.ChunksAcross, perPlane = t.ChunksPerPlane, planes = t.Planes;
         int orientation = t.Directory.Int(TiffTag.Orientation, 1);
         bool flipY = orientation is 3 or 4 or 7 or 8, flipX = orientation is 2 or 3 or 6 or 7;

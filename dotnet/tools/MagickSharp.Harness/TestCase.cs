@@ -36,6 +36,17 @@ public sealed record TestCase(string Area, string Kind, string Name, string Inpu
         }
     }
 
+    /// <summary>
+    /// For "raw" cases, whose arguments are "FORMAT [write options] -- [read options]": the options of one side. In
+    /// both, {size} stands for the size of the first input.
+    /// </summary>
+    public string[] RawOptions(bool reading, string input)
+    {
+        int split = Array.IndexOf(Arguments, "--");
+        string[] part = split < 0 ? reading ? [] : Arguments[1..] : reading ? Arguments[(split + 1)..] : Arguments[1..split];
+        return [.. part.Select(a => a.Replace("{size}", input.Split('+')[0].Split(':')[1]))];
+    }
+
     public double Flag(string name, double fallback)
         => Flags.TryGetValue(name, out string? v) ? double.Parse(v, CultureInfo.InvariantCulture) : fallback;
 

@@ -168,6 +168,40 @@ internal sealed partial class WebPCoder
         if ((data.Length & 1) != 0) output.WriteByte(0);
     }
 
+    /// <summary>A whole WebP file from interleaved RGB or RGBA bytes.</summary>
+    internal static void EncodeBytes(ReadOnlySpan<byte> pixels, int width, int height, int channels, WebPConfig config, IBufferWriter<byte> output)
+    {
+        if (width > MaxSize || height > MaxSize) throw new MagickException("width or height exceeds limit");
+        uint[] argb = ArrayPool<uint>.Shared.Rent(width * height);
+        byte[] row = ArrayPool<byte>.Shared.Rent(width * channels + 16);
+        try
+        {
+            for (int y = 0; y < height; y++)
+            {
+                pixels.Slice(y * width * channels, width * channels).CopyTo(row);
+                Pack(row, channels, argb.AsSpan(y * width, width));
+            }
+            Encoded e = Encode(argb, width, height, config);
+            output.Write("RIFF");
+            output.WriteU32LE((uint)(4 + e.Size + (e.Simple ? 0 : 18)));
+            output.Write("WEBP");
+            if (!e.Simple)
+            {
+                output.Write("VP8X");
+                output.WriteU32LE(10);
+                output.WriteU32LE(WebPContainer.AlphaFlag);
+                WriteU24(output, width - 1);
+                WriteU24(output, height - 1);
+            }
+            e.Write(output);
+        }
+        finally
+        {
+            ArrayPool<uint>.Shared.Return(argb);
+            ArrayPool<byte>.Shared.Return(row);
+        }
+    }
+
     /// <summary>The image as 0xAARRGGBB in a pooled array.</summary>
     private static uint[] ToArgb(Image source)
     {

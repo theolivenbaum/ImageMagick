@@ -8,6 +8,7 @@ using Xunit;
 namespace MagickSharp.Tests;
 
 /// <summary>Damaged files may only ever raise a MagickException, quickly and without large allocations.</summary>
+[Collection(typeof(MeasuresAllocations))]
 public class CoderRobustnessTests
 {
     private sealed record Seed(string Name, string Format, byte[] Data, MagickSettings Settings);
@@ -61,6 +62,53 @@ public class CoderRobustnessTests
         yield return Encode("gif", "GIF", Flat);
         yield return Encode("gif-interlace", "GIF", Flat, "-interlace GIF");
         yield return Encode("gif-animation", "GIF", "flat:23x17:rgb+flat:9x7:rgba+flat:23x17:gray");
+        yield return Encode("psd-rgba", "PSD", Rgba, "-depth 8 -compress RLE");
+        yield return Encode("psd-zip", "PSD", "photo:23x17:rgba+flat:9x7:rgba", "-compress Zip");
+        yield return Encode("psd-palette-alpha", "PSD", "flat:23x17:rgba", "-colors 8 -depth 8");
+        yield return Encode("psb-cmyk", "PSB", "photo:23x17:cmyk", "-depth 16 -compress RLE");
+        yield return Encode("psd-bilevel", "PSD", Bilevel, "-depth 1");
+        yield return Encode("tiff-lzma", "TIFF", Rgb, "-compress LZMA");
+        yield return Encode("tiff-lzma-flat", "TIFF", "flat:101x57:rgb", "-compress LZMA");
+        yield return Encode("tiff-webp", "TIFF", Rgba, "-depth 8 -compress WebP");
+        foreach (string f in (string[])["jif-scan", "strips-420-1", "tables-gray"]) yield return FromFile($"dotnet/tests/data/ojpeg/{f}.tif", "TIFF");
+        yield return Encode("hdr", "HDR", Rgb);
+        yield return Encode("hdr-narrow", "HDR", "photo:7x13:rgb");
+        yield return Encode("dpx-10", "DPX", Rgb, "-depth 10");
+        yield return Encode("dpx-gray", "DPX", Gray, "-depth 12");
+        yield return Encode("cin", "CIN", Rgb, "-depth 10");
+        yield return Encode("dds-dxt5", "DDS", Rgba);
+        foreach (string f in (string[])["bc7", "ati2", "cube", "rgba4444"]) yield return FromFile($"dotnet/tests/data/dds/{f}.dds", "DDS");
+        foreach (string f in (string[])["SUN", "AAI", "AVS", "MTV"])
+        {
+            yield return Encode(f.ToLowerInvariant(), f, Rgba);
+            yield return Encode(f.ToLowerInvariant() + "-bilevel", f, Bilevel);
+        }
+        yield return Encode("sun-palette", "SUN", Flat, "-type Palette");
+        yield return Encode("sun-rle", "SUN", Flat, "-compress RLE");
+        yield return Encode("xbm", "XBM", Bilevel);
+        yield return Encode("xpm", "XPM", Flat);
+        yield return Encode("xpm-wide", "XPM", Rgba);
+        yield return Encode("wbmp", "WBMP", Bilevel);
+        yield return Encode("otb", "OTB", Bilevel);
+        yield return Encode("art", "ART", Bilevel);
+        yield return Encode("hrz", "HRZ", Rgb);
+        yield return Encode("mono", "MONO", Bilevel, "-size 23x17");
+        yield return Encode("map", "MAP", Flat, "-size 23x17+8 -depth 8 -colors 8");
+        yield return Encode("uyvy", "UYVY", Rgb, "-size 24x17");
+        yield return Encode("yuv", "YUV", "photo:24x18:rgb", "-size 24x18 -depth 8");
+        yield return Encode("yuv-422", "YUV", "photo:24x18:rgb", "-size 24x18 -depth 16 -sampling-factor 2x1");
+        foreach (string f in (string[])["bit.viff", "f64-rgb.viff", "i16-map.viff", "i16.fits", "f32-planes.fits", "real.vicar", "doub.vicar"])
+            yield return FromFile("dotnet/tests/data/science/" + f, Path.GetExtension(f)[1..].ToUpperInvariant());
+        foreach (string f in Directory.EnumerateFiles(Path.Combine(Paths.Repository, "dotnet/tests/data/readonly")).Order())
+            if (new FileInfo(f).Length < 5000) yield return FromFile("dotnet/tests/data/readonly/" + Path.GetFileName(f), Path.GetExtension(f)[1..].ToUpperInvariant());
+        yield return Encode("txt", "TXT", Flat, "-resize 12x8!");
+        yield return FromFile("dotnet/tests/data/levels.pcd", "PCD") with { Settings = new() { FirstScene = 5 } };
+        yield return Encode("sixel", "SIXEL", Rgba);
+        yield return Encode("palm-fax", "PALM", Flat, "-compress Fax");
+        yield return Encode("ipl", "IPL", Rgb);
+        yield return Encode("fl32", "FL32", Rgba);
+        yield return new("inline", "INLINE", "data:image/gif;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQBADs="u8.ToArray(), new());
+        yield return Encode("viff", "VIFF", Rgba);
         yield return Encode("qoi", "QOI", Rgba);
         yield return Encode("farbfeld", "FARBFELD", Rgba);
         yield return Encode("tga", "TGA", Rgba);
@@ -106,7 +154,8 @@ public class CoderRobustnessTests
         allocated = GC.GetTotalAllocatedBytes() - allocated;
         Assert.True(Stopwatch.GetElapsedTime(time).TotalSeconds < 10, $"{seed.Name}, {what}: took {Stopwatch.GetElapsedTime(time)}");
         // The checked pools never use an array again, so the total says nothing then.
-        Assert.True(PoolCheck.Enabled || allocated < 256L << 20, $"{seed.Name}, {what}: allocated {allocated >> 20} MB for {data.Length} bytes");
+        // In JBIG a stripe of blank lines takes two bytes: there, small files can well be large images.
+        Assert.True(PoolCheck.Enabled || allocated < (seed.Format is "JBIG" or "JBG" or "BIE" ? 1024L : 256L) << 20, $"{seed.Name}, {what}: allocated {allocated >> 20} MB for {data.Length} bytes");
     }
 
     [Theory, MemberData(nameof(Names))]
@@ -178,3 +227,7 @@ public class CoderRobustnessTests
         }
     }
 }
+
+/// <summary>The allocation count is that of the whole process, so nothing else may run meanwhile.</summary>
+[CollectionDefinition(DisableParallelization = true)]
+public class MeasuresAllocations;

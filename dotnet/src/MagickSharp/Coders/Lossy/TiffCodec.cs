@@ -3,6 +3,7 @@ using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Numerics.Tensors;
 using System.Runtime.Intrinsics;
+using MagickSharp.Coders.Formats;
 
 namespace MagickSharp.Coders.Lossy;
 
@@ -10,11 +11,12 @@ namespace MagickSharp.Coders.Lossy;
 /// Decompresses strips and tiles. Damage that libtiff reports as an error makes the original refuse the image, so it
 /// throws; what only causes a warning makes <see cref="Decode"/> return false, with the good part in place.
 /// </summary>
-internal sealed class TiffCodec
+internal sealed class TiffCodec : IDisposable
 {
     private readonly TiffLayout _layout;
     private readonly ReadOnlyMemory<byte> _file;
     private readonly JpegDecoder? _tables;
+    private readonly TiffOldJpeg? _old;
     /// <summary>JPEG only: let the JPEG decoder upsample and convert YCbCr to RGB.</summary>
     internal bool JpegToRgb { get; init; }
 
@@ -25,15 +27,19 @@ internal sealed class TiffCodec
         switch (layout.Compression)
         {
             case TiffCompression.None or TiffCompression.PackBits or TiffCompression.Lzw or TiffCompression.AdobeDeflate or TiffCompression.Deflate
-                or TiffCompression.Zstd: break;
-            case TiffCompression.Rle or TiffCompression.RleWord or TiffCompression.Group3 or TiffCompression.Group4:
-                if (layout.Bits != 1) throw new MagickException("bits per sample must be 1 for Group 3/4 decoding");
+                or TiffCompression.Zstd or TiffCompression.Lzma: break;
+            case TiffCompression.WebP:
+                if (layout.Bits != 8 || layout.Format != 1 || layout.SamplesPerPlane is not (3 or 4)) throw new MagickException("WebP in TIFF needs 3 or 4 samples of 8 bits");
+                break;
+            case TiffCompression.Rle or TiffCompression.RleWord or TiffCompression.Group3 or TiffCompression.Group4 or TiffCompression.Jbig:
+                if (layout.Bits != 1) throw new MagickException("bits per sample must be 1 for bilevel compression");
                 break;
             case TiffCompression.Jpeg:
                 if (layout.Bits != 8) throw new MagickException("JPEG in TIFF needs 8 bits per sample");
                 _tables = new(default);
                 if (layout.Directory.Memory(TiffTag.JpegTables) is { Length: > 0 } t) _tables.LoadTables(t);
                 break;
+            case TiffCompression.OldJpeg: _old = new(layout, file); break;
             default: throw new MagickException($"compression {layout.Compression} is not supported");
         }
         if (HasPredictor && layout.Predictor != 1)
@@ -43,10 +49,27 @@ internal sealed class TiffCodec
         }
     }
 
-    private bool HasPredictor => _layout.Compression is TiffCompression.Lzw or TiffCompression.AdobeDeflate or TiffCompression.Deflate or TiffCompression.Zstd;
+    public void Dispose() => _old?.Dispose();
+
+    private bool HasPredictor => _layout.Compression is TiffCompression.Lzw or TiffCompression.AdobeDeflate or TiffCompression.Deflate or TiffCompression.Zstd
+        or TiffCompression.Lzma;
 
     /// <summary>Whether decoded samples of more than one byte are big-endian. Predictors leave them little-endian.</summary>
     internal bool BigEndian => _layout.Directory.BigEndian && !(HasPredictor && _layout.Predictor != 1);
+
+    private bool DecodeJbig(ReadOnlySpan<byte> source, Span<byte> target)
+    {
+        using JbigBitmap bitmap = JbigCodec.Decode(source);
+        int rowBytes = (bitmap.Width + 7) / 8;
+        if ((long)rowBytes * bitmap.Height > target.Length || rowBytes != _layout.RowBytes) return false;
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            ReadOnlySpan<byte> s = bitmap.Row(y);
+            Span<byte> t = target.Slice(y * rowBytes, rowBytes);
+            for (int x = 0; x < s.Length; x++) t[x >> 3] |= (byte)(s[x] << (7 - (x & 7)));
+        }
+        return true;
+    }
 
     /// <summary>The stored bytes when they need no decoding.</summary>
     internal bool TryGetRaw(int index, int length, out ReadOnlyMemory<byte> raw)
@@ -60,6 +83,7 @@ internal sealed class TiffCodec
     /// <summary>Decodes a strip or tile into <paramref name="target"/>, which must be zeroed and exactly as long as the chunk.</summary>
     internal bool Decode(int index, int rows, Span<byte> target)
     {
+        if (_old is not null) { _old.Read(index, rows, target); return true; }
         ReadOnlyMemory<byte> encoded = _layout.Encoded(_file, index);
         if (encoded.IsEmpty) return false;
         if (_layout.Compression == TiffCompression.Jpeg)
@@ -80,7 +104,8 @@ internal sealed class TiffCodec
         try
         {
             ReadOnlySpan<byte> source = encoded.Span;
-            if (_layout.FillOrder == 2)
+            // libtiff has it the wrong way round for JBIG, in its encoder too.
+            if (_layout.FillOrder == 2 != (_layout.Compression == TiffCompression.Jbig))
             {
                 reversed = ArrayPool<byte>.Shared.Rent(source.Length);
                 for (int i = 0; i < source.Length; i++) reversed[i] = TiffFax.Reverse(source[i]);
@@ -95,6 +120,9 @@ internal sealed class TiffCodec
                     break;
                 case TiffCompression.PackBits: good = UnpackBits(source, target); break;
                 case TiffCompression.Lzw: good = TiffLzw.Decode(source, target); break;
+                case TiffCompression.Jbig: good = DecodeJbig(source, target); break;
+                case TiffCompression.Lzma: good = LzmaDecoder.Decode(source, target); break;
+                case TiffCompression.WebP: good = WebPCoder.DecodeBytes(reversed is null ? encoded : reversed.AsMemory(0, source.Length), _layout.ChunkWidth, rows, _layout.SamplesPerPlane, target); break;
                 case TiffCompression.Zstd:
                 {
                     using ZstandardDecoder z = new();
@@ -241,7 +269,7 @@ internal sealed class TiffCodec
         var all = new (Vector128<byte>, Vector128<byte>, Vector128<byte>, Vector128<byte>, Vector128<byte>)[5];
         for (int stride = 1; stride <= 4; stride++)
         {
-            int bpp = stride * size, step = 16 / bpp * bpp;
+            int bpp = stride * size, step = stride == 3 ? 12 : 16;
             all[stride] = (Shift(bpp), Shift(2 * bpp), Shift(4 * bpp), Shift(8 * bpp), Repeat(bpp, step));
         }
         return all;

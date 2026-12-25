@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Collections.Frozen;
 using System.Globalization;
 using System.Text;
+using MagickSharp.Coders.Metadata;
 using MagickSharp.Operators;
 
 namespace MagickSharp.Coders;
@@ -13,9 +14,11 @@ public static class ImageFile
 
     /// <summary>Formats that hold one image, so that a list is written to several files.</summary>
     private static readonly FrozenSet<string> SingleImage = FrozenSet.ToFrozenSet(
-        ["BMP", "BMP2", "BMP3", "CUR", "DIB", "FARBFELD", "FF", "GIF87", "GROUP4", "ICB", "ICODIB", "ICON", "J2C", "J2K", "JNG", "JP2", "JPC", "JPE",
-            "JPEG", "JPG", "JPM", "JPS", "JPT", "MAP", "MONO", "MPR", "MPRI", "NULL", "PAL", "PCX", "PICON", "PJPEG", "PM", "PNG", "PNG00", "PNG24", "PNG32",
-            "PNG48", "PNG64", "PNG8", "QOI", "TGA", "VDA", "VST", "WBMP", "XBM", "XPM", "XWD", "YUV"], StringComparer.OrdinalIgnoreCase);
+        ["ART", "BIE", "BMP", "BMP2", "BMP3", "CIN", "CUR", "DIB", "DPX", "EPI", "EPS", "EPSF", "EPSI", "FARBFELD", "FF", "FL32",
+            "GIF87", "GROUP4", "HRZ", "ICB", "ICODIB", "ICON", "J2C", "J2K", "JBG", "JBIG", "JNG", "JP2", "JPC", "JPE", "JPEG",
+            "JPG", "JPM", "JPS", "JPT", "MAP", "MONO", "MPR", "MPRI", "NULL", "OTB", "PAL", "PCD", "PCDS", "PCT", "PCX", "PICON",
+            "PICT", "PJPEG", "PM", "PNG", "PNG00", "PNG24", "PNG32", "PNG48", "PNG64", "PNG8", "QOI", "RGF", "RLA", "RLE", "SCR", "TGA",
+            "UYVY", "VDA", "VICAR", "VST", "WBMP", "XBM", "XPM", "XWD", "YUV"], StringComparer.OrdinalIgnoreCase);
 
     private static List<IImageCoder> Build()
     {
@@ -29,7 +32,7 @@ public static class ImageFile
     public static IImageCoder? Find(string format)
         => Coders.Find(c => c.Formats.Contains(format, StringComparer.OrdinalIgnoreCase));
 
-    private static IImageCoder? Sniff(ReadOnlySpan<byte> data)
+    internal static IImageCoder? Sniff(ReadOnlySpan<byte> data)
     {
         data = data[..Math.Min(data.Length, 512)];
         foreach (IImageCoder c in Coders) if (c.Matches(data)) return c;
@@ -47,6 +50,7 @@ public static class ImageFile
         {
             ImageAttributes a = images[i].Attributes;
             if (a.Format.Length == 0) a.Format = format;
+            MetadataSync.AfterRead(images[i], settings);
             Finish(images[i], settings, "", i == images.Count - 1 ? data.Length : 0);
         }
         return images;
@@ -127,7 +131,9 @@ public static class ImageFile
             byte[] data = path == "-" ? ReadStandardInput() : ReadBytes(path);
             size = data.Length;
             if (format is null && Sniff(data) is null && Extension(path) is { } e && Find(e) is not null) format = e;
-            try { images = Read(data, format, settings); }
+            MagickSettings reader = settings;
+            if (scenes is not null && PathParts.Scenes(scenes, int.MaxValue).DefaultIfEmpty(0).Min() is >= 0 and int scene) (reader = settings.Clone()).FirstScene = scene;
+            try { images = Read(data, format, reader); }
             // Coders do not know the name of the file, but some messages of the original contain it.
             catch (MagickException error) when (error.Message.EndsWith(" `'", StringComparison.Ordinal)) { throw new MagickException($"{error.Message[..^1]}{path}'"); }
         }
@@ -189,7 +195,7 @@ public static class ImageFile
         static string Format(DateTime t) => t.ToString("yyyy-MM-ddTHH:mm:ss+00:00", CultureInfo.InvariantCulture);
     }
 
-    private static byte[] ReadBytes(string path)
+    internal static byte[] ReadBytes(string path)
     {
         try { return File.ReadAllBytes(path); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -220,6 +226,7 @@ public static class ImageFile
     {
         IImageCoder? coder = Find(format);
         if (coder is not { CanWrite: true }) throw new MagickException($"no encode delegate for this image format `{format}'");
+        foreach (Image image in images) MetadataSync.BeforeWrite(image);
         coder.Write(images, output, format.ToUpperInvariant(), settings ?? new());
     }
 
@@ -322,8 +329,17 @@ public static class ImageFile
                 return 0;
             }
             using PooledBufferWriter w = new();
-            if (format == "INFO") Encoding.UTF8.GetBytes(Describe(images, all.Count, name, spec, settings), w);
-            else Write(images, w, format, settings);
+            if (format == "INFO")
+            {
+                foreach (Image i in images) MetadataSync.BeforeWrite(i);
+                Encoding.UTF8.GetBytes(Describe(images, all.Count, name, spec, settings), w);
+            }
+            else
+            {
+                // Formats made of C source name their variables after the file; others store the name.
+                foreach (Image i in images) i.Attributes.FileName = name;
+                Write(images, w, format, settings);
+            }
             if (name is "" or "-")
             {
                 settings.StandardOutput.Write(w.WrittenSpan);

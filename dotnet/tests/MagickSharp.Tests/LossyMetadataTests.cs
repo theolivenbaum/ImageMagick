@@ -26,6 +26,14 @@ public class LossyMetadataTests
         0, 0, 0, 0, 144, 0, 0, 0, 1, 0, 0, 0, 72, 0, 0, 0, 1, 0, 0, 0,
     ];
 
+    /// <summary>Attributes that agree with the profile, because writing brings it up to date.</summary>
+    private static void AddExif(Image image)
+    {
+        ImageAttributes a = image.Attributes;
+        a.Profiles["exif"] = Exif();
+        (a.Orientation, a.ResolutionX, a.ResolutionY, a.Units) = (Orientation.RightTop, 144, 72, ResolutionUnits.PixelsPerInch);
+    }
+
     private static readonly byte[] Xmp = Encoding.UTF8.GetBytes("<?xpacket begin=''?><x:xmpmeta xmlns:x='adobe:ns:meta/'/><?xpacket end=\"w\"?>");
 
     [Theory]
@@ -34,7 +42,7 @@ public class LossyMetadataTests
     {
         using Image image = new(16, 16);
         image.Attributes.Properties["comment"] = "a comment";
-        image.Attributes.Profiles["exif"] = Exif();
+        AddExif(image);
         image.Attributes.Profiles["xmp"] = Xmp;
         byte[] icc = Blob(150_001, 1), iptc = [0x1c, 2, 5, 0, 3, .. "abc"u8];
         image.Attributes.Profiles["icc"] = icc;
@@ -158,7 +166,8 @@ public class LossyMetadataTests
         using Image image = new(33, 21, Colorspace.sRGB, alpha);
         byte[] icc = Blob(1501, 1);
         ImageAttributes a = image.Attributes;
-        (a.Quality, a.Profiles["icc"], a.Profiles["exif"], a.Profiles["xmp"]) = (quality, icc, Exif(), Xmp);
+        (a.Quality, a.Profiles["icc"], a.Profiles["xmp"]) = (quality, icc, Xmp);
+        AddExif(image);
         using PooledBufferWriter w = new();
         ImageFile.Write([image], w, "WEBP");
         using MagickImage check = new(w.WrittenSpan);

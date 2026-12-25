@@ -70,6 +70,14 @@ public static partial class Validator
                     actual = ImageFile.ReadFile(file);
                     break;
                 }
+                case "raw":
+                {
+                    string[] tokens = RawTokens(c, EncodeWithOracle(c, oracle, directory), c.Input);
+                    oracle.Send(["run", TestImages.Materialize(RawPlaceholder), reference, .. tokens]);
+                    expected = MsfFile.Read(reference);
+                    actual = CommandLine.Apply(TestImages.Load(RawPlaceholder), tokens);
+                    break;
+                }
                 case "file":
                 {
                     string path = Path.Combine(Paths.Repository, c.Input);
@@ -92,6 +100,12 @@ public static partial class Validator
             Directory.Delete(directory, recursive: true);
         }
     }
+
+    /// <summary>Reading with options goes through the command line, whose list starts with this image until it is deleted.</summary>
+    internal const string RawPlaceholder = "flat:1x1:rgb";
+
+    internal static string[] RawTokens(TestCase c, string file, string input)
+        => [.. c.RawOptions(true, input), $"{c.Arguments[0]}:{file}", "-delete", "0"];
 
     private static CaseResult RunCommandLine(TestCase c, Oracle oracle, string directory)
     {
@@ -133,11 +147,8 @@ public static partial class Validator
         string detail = $"{names.Length} files, {actual.Length} characters";
         foreach (string name in names)
         {
-            if (c.Flags.ContainsKey("bytes"))
-            {
-                if (!File.ReadAllBytes(Path.Combine(ours, name)).AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(theirs, name)))) return new(c, false, $"{name} is not identical");
-                continue;
-            }
+            if (c.Flags.ContainsKey("bytes") && CompareBytes(c, Path.Combine(ours, name), Path.Combine(theirs, name)) is { Passed: false } bad) return bad;
+            if (c.Flags.ContainsKey("bytes")) continue;
             string a = Path.Combine(ours, name + ".msf"), e = Path.Combine(theirs, name + ".msf");
             oracle.Send("read", Path.Combine(ours, name), a);
             oracle.Send("read", Path.Combine(theirs, name), e);
@@ -154,6 +165,13 @@ public static partial class Validator
 
         // Processing times and file dates differ from run to run.
         static string Normalize(string text, string folder) => Dates().Replace(Timing().Replace(Version().Replace(text.Replace(folder, "{out}"), "VERSION"), "TIME"), "");
+    }
+
+    private static CaseResult CompareBytes(TestCase c, string ours, string theirs)
+    {
+        ReadOnlySpan<byte> x = File.ReadAllBytes(ours), y = File.ReadAllBytes(theirs);
+        int at = x.CommonPrefixLength(y);
+        return new(c, x.SequenceEqual(y), at == x.Length && at == y.Length ? "identical" : $"differs at byte {at}, size {x.Length} vs {y.Length}");
     }
 
     /// <summary>Two different texts, from the line on where they part.</summary>
@@ -198,7 +216,7 @@ public static partial class Validator
     {
         string format = c.Arguments[0];
         string file = Path.Combine(directory, "reference." + format.ToLowerInvariant());
-        oracle.Send(["write", TestImages.Materialize(input ?? c.Input), $"{format}:{file}", .. c.Arguments[1..]]);
+        oracle.Send(["write", TestImages.Materialize(input ?? c.Input), $"{format}:{file}", .. c.Kind == "raw" ? c.RawOptions(false, input ?? c.Input) : c.Arguments[1..]]);
         return file;
     }
 
@@ -216,12 +234,7 @@ public static partial class Validator
         foreach (Image i in images) i.Dispose();
 
         // For headerless formats, which cannot be decoded without knowing their geometry: the files must be identical.
-        if (c.Flags.ContainsKey("bytes"))
-        {
-            ReadOnlySpan<byte> x = File.ReadAllBytes(ours), y = File.ReadAllBytes(reference);
-            int at = x.CommonPrefixLength(y);
-            return new(c, x.SequenceEqual(y), at == x.Length && at == y.Length ? "identical" : $"differs at byte {at}, size {x.Length} vs {y.Length}");
-        }
+        if (c.Flags.ContainsKey("bytes")) return CompareBytes(c, ours, reference);
 
         List<Image> Decode(string path)
         {

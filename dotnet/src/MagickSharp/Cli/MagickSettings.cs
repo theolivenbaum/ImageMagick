@@ -64,6 +64,9 @@ public sealed class MagickSettings
 
     public string? Option(string key) => Options.GetValueOrDefault(key);
 
+    /// <summary>The first number in brackets behind a file name, for formats where it selects a resolution.</summary>
+    internal int? FirstScene { get; set; }
+
     public MagickSettings Clone()
     {
         MagickSettings c = (MagickSettings)MemberwiseClone();

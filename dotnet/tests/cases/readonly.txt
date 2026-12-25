@@ -1,0 +1,51 @@
+# Formats that the original reads but does not write (files: tests/data/make-readonly.py), FL32 and INLINE.
+file | rle-sample | PerlMagick/t/input.rle | RLE: | tol=0
+file | tim-sample | PerlMagick/t/input.tim | TIM: | tol=0
+file | readonly-1.cut | dotnet/tests/data/readonly/1.cut | CUT: | tol=0
+file | readonly-16-clut.tim | dotnet/tests/data/readonly/16-clut.tim | TIM: | tol=0
+file | readonly-16.tim | dotnet/tests/data/readonly/16.tim | TIM: | tol=0
+file | readonly-24.tim | dotnet/tests/data/readonly/24.tim | TIM: | tol=0
+file | readonly-4.cut | dotnet/tests/data/readonly/4.cut | CUT: | tol=0
+file | readonly-4.tim | dotnet/tests/data/readonly/4.tim | TIM: | tol=0
+file | readonly-8-binary.cut | dotnet/tests/data/readonly/8-binary.cut | CUT: | tol=0
+file | readonly-8.cut | dotnet/tests/data/readonly/8.cut | CUT: | tol=0
+file | readonly-8.tim | dotnet/tests/data/readonly/8.tim | TIM: | tol=0
+file | readonly-four.rle | dotnet/tests/data/readonly/four.rle | RLE: | tol=0
+file | readonly-full.mac | dotnet/tests/data/readonly/full.mac | MAC: | tol=0
+file | readonly-gray-matte.rla | dotnet/tests/data/readonly/gray-matte.rla | RLA: | tol=0
+file | readonly-gray.pix | dotnet/tests/data/readonly/gray.pix | PIX: | tol=0
+file | readonly-gray.rle | dotnet/tests/data/readonly/gray.rle | RLE: | tol=0
+file | readonly-header.mac | dotnet/tests/data/readonly/header.mac | MAC: | tol=0
+file | readonly-map-1-rgb.rle | dotnet/tests/data/readonly/map-1-rgb.rle | RLE: | tol=0
+file | readonly-map-1.rle | dotnet/tests/data/readonly/map-1.rle | RLE: | tol=0
+file | readonly-map-3.rle | dotnet/tests/data/readonly/map-3.rle | RLE: | tol=0
+file | readonly-no-background.rle | dotnet/tests/data/readonly/no-background.rle | RLE: | tol=0
+file | readonly-no-clut.tim | dotnet/tests/data/readonly/no-clut.tim | TIM: | tol=0
+file | readonly-rgb.rla | dotnet/tests/data/readonly/rgb.rla | RLA: | tol=0
+file | readonly-rgb.rle | dotnet/tests/data/readonly/rgb.rle | RLE: | tol=0
+file | readonly-rgba-comment.rle | dotnet/tests/data/readonly/rgba-comment.rle | RLE: | tol=0
+file | readonly-rgba.rla | dotnet/tests/data/readonly/rgba.rla | RLA: | tol=0
+file | readonly-screen.scr | dotnet/tests/data/readonly/screen.scr | SCR: | tol=0
+file | readonly-short.pix | dotnet/tests/data/readonly/short.pix | PIX: | tol=0
+file | readonly-two.pix | dotnet/tests/data/readonly/two.pix | PIX: | tol=0
+file | readonly-two.tim | dotnet/tests/data/readonly/two.tim | TIM: | tol=0
+write | fl32-write-rgb | photo:71x47:rgb | FL32 | bytes
+read | fl32-read-rgb | photo:71x47:rgb | FL32 | tol=0
+write | fl32-write-rgba | photo:71x47:rgba | FL32 | bytes
+read | fl32-read-rgba | photo:71x47:rgba | FL32 | tol=0
+write | fl32-write-gray | photo:71x47:gray | FL32 | bytes
+read | fl32-read-gray | photo:71x47:gray | FL32 | tol=0
+write | fl32-write-graya | photo:71x47:graya | FL32 | bytes
+read | fl32-read-graya | photo:71x47:graya | FL32 | tol=0
+write | fl32-write-cmyk | photo:71x47:cmyk | FL32
+read | fl32-read-cmyk | photo:71x47:cmyk | FL32 | tol=0
+write | fl32-write-bilevel | photo:71x47:bilevel | FL32 | bytes
+read | fl32-read-bilevel | photo:71x47:bilevel | FL32 | tol=0
+read | fl32-read | photo:71x47:rgb | FL32 | bench
+write | fl32-write | photo:71x47:rgb | FL32 | bytes bench
+cli | inline-gif | - | {repo}/PerlMagick/t/input.gif inline:-
+cli | inline-bmp | - | {repo}/PerlMagick/t/input.bmp inline:-
+cli | inline-read | flat:41x27:rgb | -size 41x27 {repo}/PerlMagick/t/input.gif -write inline:{in} -delete 0 inline:{in} {out}/b.miff
+cli | data-url | - | inline:data:image/gif;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQBADs= {out}/a.miff
+cli | data-url-type | - | inline:data:image/gif+foo;charset=x;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQBADs= -format '%m %wx%h' info:
+cli | readonly-info | - | rle:{repo}/dotnet/tests/data/readonly/map-3.rle rla:{repo}/dotnet/tests/data/readonly/rgba.rla tim:{repo}/dotnet/tests/data/readonly/8.tim mac:{repo}/dotnet/tests/data/readonly/full.mac pix:{repo}/dotnet/tests/data/readonly/two.pix cut:{repo}/dotnet/tests/data/readonly/8.cut scr:{repo}/dotnet/tests/data/readonly/screen.scr -format '%m %wx%h %z %[type] %[colorspace] [%c] %g\n' info:

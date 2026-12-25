@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using MagickSharp.Coders.Metadata;
 
 namespace MagickSharp.Coders.Lossy;
 
@@ -8,9 +9,10 @@ internal enum TiffTag
     DocumentName = 269, ImageDescription = 270, Make = 271, Model = 272, StripOffsets = 273, Orientation = 274, SamplesPerPixel = 277,
     RowsPerStrip = 278, StripByteCounts = 279, XResolution = 282, YResolution = 283, PlanarConfiguration = 284, PageName = 285,
     XPosition = 286, YPosition = 287, T4Options = 292, ResolutionUnit = 296, PageNumber = 297, Software = 305, DateTime = 306,
-    Artist = 315, HostComputer = 316, Predictor = 317, WhitePoint = 318, PrimaryChromaticities = 319, ColorMap = 320, TileWidth = 322,
+    Artist = 315, ExifIfd = 34665, GpsIfd = 34853, HostComputer = 316, Predictor = 317, WhitePoint = 318, PrimaryChromaticities = 319, ColorMap = 320, TileWidth = 322,
     TileLength = 323, TileOffsets = 324, TileByteCounts = 325, InkSet = 332, ExtraSamples = 338, SampleFormat = 339,
-    MinSampleValue = 340, MaxSampleValue = 341, JpegTables = 347, YCbCrCoefficients = 529, YCbCrSubsampling = 530,
+    MinSampleValue = 340, MaxSampleValue = 341, JpegTables = 347, JpegInterchangeFormat = 513, JpegInterchangeFormatLength = 514, JpegQTables = 519, JpegDcTables = 520, JpegAcTables = 521,
+     YCbCrCoefficients = 529, YCbCrSubsampling = 530,
     ReferenceBlackWhite = 532, Xmp = 700, ImageId = 32781, Copyright = 33432, Kodak33423 = 33423, Iptc = 33723, Microscope = 34118,
     Photoshop = 34377, IccProfile = 34675, Kodak36867 = 36867, PhotoshopLayers = 37724,
 }
@@ -19,7 +21,7 @@ internal enum TiffType { Byte = 1, Ascii, Short, Long, Rational, SByte, Undefine
 
 internal enum TiffCompression
 {
-    None = 1, Rle = 2, Group3 = 3, Group4 = 4, OldJpeg = 6, Lzw = 5, Jpeg = 7, AdobeDeflate = 8, RleWord = 32771, PackBits = 32773,
+    None = 1, Rle = 2, Group3 = 3, Group4 = 4, OldJpeg = 6, Lzw = 5, Jpeg = 7, AdobeDeflate = 8, RleWord = 32771, PackBits = 32773, Jbig = 34661,
     Deflate = 32946, Lzma = 34925, Zstd = 50000, WebP = 50001,
 }
 
@@ -69,6 +71,15 @@ internal sealed class TiffDirectory
             offset = d.Next;
         }
     }
+
+    /// <summary>A directory that a field of this one points to; null when damaged.</summary>
+    internal TiffDirectory? ReadAt(ulong offset)
+    {
+        TiffDirectory d = new(_file, BigEndian);
+        return d.Read(offset, _file.Span[BigEndian ? 3 : 2] == 43) ? d : null;
+    }
+
+    internal IEnumerable<TiffTag> Tags => _entries.Keys;
 
     private static int WidthOf(TiffType t) => t switch
     {
@@ -155,7 +166,10 @@ internal sealed class TiffDirectory
     /// <summary>A small integer value, or the default when missing or out of range.</summary>
     internal int Int(TiffTag tag, int fallback, int index = 0) => Integer(tag, index) is { } v and <= int.MaxValue ? (int)v : fallback;
 
-    internal double Real(TiffTag tag, double fallback, int index = 0)
+    internal double Real(TiffTag tag, double fallback, int index = 0) => (float)Precise(tag, fallback, index);
+
+    /// <summary>The value in double precision, which libtiff only gives for GPS data.</summary>
+    internal double Precise(TiffTag tag, double fallback, int index)
     {
         if (!_entries.TryGetValue(tag, out Entry e) || (uint)index >= (uint)e.Count) return fallback;
         ReadOnlySpan<byte> v = _file.Span[(e.Offset + index * WidthOf(e.Type))..];
@@ -164,11 +178,10 @@ internal sealed class TiffDirectory
             case TiffType.Rational or TiffType.SRational:
             {
                 uint n = U32(v, BigEndian), d = U32(v[4..], BigEndian);
-                // libtiff keeps these as float.
-                return d == 0 ? 0 : e.Type == TiffType.SRational ? (float)((int)n / (double)(int)d) : (float)(n / (double)d);
+                return d == 0 ? 0 : e.Type == TiffType.SRational ? (int)n / (double)(int)d : n / (double)d;
             }
             case TiffType.Float: return BitConverter.UInt32BitsToSingle(U32(v, BigEndian));
-            case TiffType.Double: return (float)BitConverter.UInt64BitsToDouble(U64(v, BigEndian));
+            case TiffType.Double: return BitConverter.UInt64BitsToDouble(U64(v, BigEndian));
             default: return Integer(tag, index) ?? fallback;
         }
     }

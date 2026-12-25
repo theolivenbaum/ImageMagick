@@ -1,5 +1,6 @@
 using System.Buffers;
 using MagickSharp.Coders.Lossy;
+using MagickSharp.Coders.Metadata;
 
 namespace MagickSharp.Coders
 {
@@ -33,7 +34,7 @@ namespace MagickSharp.Coders.Lossy
                     images.Add(image);
                     image.Attributes.Scene = images.Count - 1;
                     SetAttributes(d, image.Attributes);
-                    ProfileReader.Finish(image);
+                    TiffSubdirectory.ReadProperties(d, image.Attributes.Properties, settings);
                 }
                 if (images.Count == 0) throw new MagickException("cannot read TIFF directory");
                 return images;
@@ -66,7 +67,6 @@ namespace MagickSharp.Coders.Lossy
                 if (!TiffFax.Decode(data.Span, bits.AsSpan(0, size), width, row, TiffFax.Mode.Group4, false)) bits.AsSpan(0, size).Clear();
                 for (int y = 0; y < height; y++) TiffSamples.ToQuanta(bits.AsSpan(y * row, row), image.MutableRow(y), 1, false, false);
                 image.Attributes.Depth = 1;
-                ProfileReader.Finish(image);
                 return image;
             }
             catch { image.Dispose(); throw; }
@@ -121,6 +121,13 @@ namespace MagickSharp.Coders.Lossy
                 3 => ResolutionUnits.PixelsPerCentimeter,
                 _ => a.Units,
             };
+            Chromaticity c = a.Chromaticity;
+            if (d.Count(TiffTag.WhitePoint) >= 2 && d.Real(TiffTag.WhitePoint, 0) != 0)
+                c = c with { WhiteX = d.Real(TiffTag.WhitePoint, 0), WhiteY = d.Real(TiffTag.WhitePoint, 0, 1) };
+            if (d.Count(TiffTag.PrimaryChromaticities) >= 6 && d.Real(TiffTag.PrimaryChromaticities, 0) != 0)
+                c = c with { RedX = Primary(0), RedY = Primary(1), GreenX = Primary(2), GreenY = Primary(3), BlueX = Primary(4), BlueY = Primary(5) };
+            a.Chromaticity = c;
+            double Primary(int i) => d.Real(TiffTag.PrimaryChromaticities, 0, i);
             if (d.Has(TiffTag.XPosition) && d.Has(TiffTag.YPosition))
             {
                 a.Page = a.Page with
