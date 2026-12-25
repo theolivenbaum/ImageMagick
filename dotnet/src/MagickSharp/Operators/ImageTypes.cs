@@ -40,6 +40,43 @@ public static class ImageTypes
 {
     public static bool IsGray(ImageType type) => type is ImageType.Bilevel or ImageType.Grayscale or ImageType.GrayscaleAlpha;
 
+    /// <summary>The option name of a type. "Matte" is the older spelling of "Alpha".</summary>
+    internal static string Name(ImageType type) => type.ToString().Replace("Matte", "Alpha");
+
+    /// <summary>GetImageDepth(): the fewest bits per sample that hold the updatable channels exactly.</summary>
+    public static int IdentifyDepth(Image image)
+    {
+        bool[] update = new bool[image.Channels];
+        image.GetUpdateFlags(update);
+        int depth = 1;
+        if (image.Attributes is { StorageClass: StorageClass.Pseudo, Colormap: { } map } && !image.HasAlpha)
+        {
+            bool gray = image.ColorChannels == 1;
+            foreach (PixelColor c in map)
+            {
+                if (update[0]) Raise((float)c.Red);
+                if (update[gray ? 0 : 1]) Raise((float)c.Green);
+                if (update[gray ? 0 : 2]) Raise((float)c.Blue);
+            }
+            return depth;
+        }
+        for (int y = 0; y < image.Height && depth < 16; y++)
+        {
+            ReadOnlySpan<float> row = image.Row(y);
+            for (int i = 0, c = 0; i < row.Length; i++)
+            {
+                if (update[c]) Raise(row[i]);
+                if (++c == update.Length) c = 0;
+            }
+        }
+        return depth;
+
+        void Raise(float v)
+        {
+            while (depth < 16 && new DepthRounding((1 << depth) - 1).Round(v) != v) depth++;
+        }
+    }
+
     /// <summary>GetImageType(): the type by metadata only.</summary>
     public static ImageType GetType(Image image)
     {
@@ -257,28 +294,21 @@ public static class ImageTypes
     private static void DiffuseDepth(Image image, double range)
     {
         SetDirect(image);
-        Span<bool> update = stackalloc bool[5];
-        image.GetUpdateFlags(update);
         int n = image.Channels;
+        bool[] update = new bool[n];
+        image.GetUpdateFlags(update);
         DepthRounding rounding = new(range);
+        _ = image.MutablePixels;
         // The original also passes errors to the next row, but clears them when it gets there. So only the 7/16 to the
         // right have an effect, and rows are independent.
-        Span<double> error = stackalloc double[5];
-        for (int y = 0; y < image.Height; y++)
+        RowParallel.ForRange(image.Height, image.Stride * 12L, (from, to) =>
         {
-            Span<float> row = image.MutableRow(y);
-            error.Clear();
-            for (int i = 0, c = 0; i < row.Length; i++)
+            for (int y = from; y < to; y++)
             {
-                if (update[c])
-                {
-                    double pixel = row[i] + 7.0 * error[c] / 16.0;
-                    row[i] = rounding.Round((float)pixel);
-                    error[c] = pixel - row[i];
-                }
-                if (++c == n) c = 0;
+                if (n is 3 or 4 && !update.Contains(false)) rounding.Diffuse(image.MutableRow(y), n);
+                else for (int c = 0; c < n; c++) if (update[c]) rounding.DiffuseChannel(image.MutableRow(y), c, n);
             }
-        }
+        });
     }
 }
 
@@ -292,6 +322,37 @@ internal readonly struct DepthRounding(double range)
         if (!(value > 0f)) return 0f;
         double level = value >= Quantum.Range ? range : Math.Min(Math.Floor(range * value / 65535.0 + 0.5), range);
         return (float)(65535.0 * (level * _step));
+    }
+
+    public void DiffuseChannel(Span<float> row, int first, int step)
+    {
+        double error = 0;
+        for (int i = first; i < row.Length; i += step)
+        {
+            double pixel = row[i] + 7.0 * error / 16.0;
+            row[i] = Round((float)pixel);
+            error = pixel - row[i];
+        }
+    }
+
+    /// <summary>The same for all of 3 or 4 channels at once.</summary>
+    public void Diffuse(Span<float> row, int n)
+    {
+        Vector256<double> levels = Vector256.Create(range), white = Vector256.Create(65535.0), half = Vector256.Create(0.5),
+            step = Vector256.Create(_step), share = Vector256.Create(7.0 / 16.0), error = default;
+        for (; row.Length >= n; row = row[n..])
+        {
+            Vector128<float> s = n == 4 ? Vector128.Create<float>(row) : Vector128.Create(row[0], row[1], row[2], 0f);
+            Vector256<double> pixel = Vector256.WidenLower(s.ToVector256()) + share * error;
+            Vector128<float> narrow = Vector256.Narrow(pixel, pixel).GetLower();
+            narrow = Vector128.Min(Vector128.ConditionalSelect(Vector128.GreaterThan(narrow, default), narrow, default), Vector128.Create(Quantum.Range));
+            Vector256<double> level = Vector256.Min(Vector256.Floor(levels * Vector256.WidenLower(narrow.ToVector256()) / white + half), levels) * step;
+            level *= white;
+            Vector128<float> result = Vector256.Narrow(level, level).GetLower();
+            error = pixel - Vector256.WidenLower(result.ToVector256());
+            if (n == 4) result.CopyTo(row);
+            else (row[0], row[1], row[2]) = (result[0], result[1], result[2]);
+        }
     }
 
     public void Apply(Span<float> row)

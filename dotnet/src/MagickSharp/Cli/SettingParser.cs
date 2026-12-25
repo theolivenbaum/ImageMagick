@@ -12,10 +12,11 @@ internal static class SettingParser
         "extract", "format", "label", "caption", "comment", "scene", "treedepth", "quantize", "authenticate", "attenuate",
         "direction", "encoding", "affine", "endian", "title", "texture", "highlight-color", "lowlight-color",
         "masklight-color", "dissimilarity-threshold", "similarity-threshold", "preview", "limit",
+        "precision",
     };
 
     private static readonly HashSet<string> Flags = new(StringComparer.OrdinalIgnoreCase)
-        { "antialias", "adjoin", "taint", "verbose", "quiet", "regard-warnings", "respect-parenthesis", "noop", "synchronize" };
+        { "antialias", "adjoin", "taint", "verbose", "quiet", "regard-warnings", "respect-parenthesis", "noop", "synchronize", "ping" };
 
     /// <summary>
     /// -fill and -stroke take a colour or else an image to tile, which leaves the colour as it was. The plus form means
@@ -73,10 +74,21 @@ internal static class SettingParser
             case "interlace": s.Interlace = plus ? null : OptionParser.Enum<Interlace>(v); break;
             case "compress": s.Compression = plus ? null : v; break;
             case "sampling-factor": s.SamplingFactor = plus ? null : v; break;
-            case "delay": s.Delay = plus ? null : OptionParser.Integer(v); break;
-            case "dispose": s.Dispose = plus ? null : OptionParser.Enum<DisposeMethod>(v); break;
+            case "delay": s.Delay = plus ? "0" : v; break;
+            case "dispose": s.Dispose = plus ? DisposeMethod.Undefined : OptionParser.Enum<DisposeMethod>(v); break;
             case "loop": s.Loop = plus ? null : OptionParser.Integer(v); break;
-            case "page": s.Page = plus ? null : v; break;
+            case "page":
+                if (plus)
+                {
+                    s.Page = s.PendingPage = null;
+                    break;
+                }
+                Rect page = default;
+                PageGeometry.Apply(s.PendingPage ?? "", ref page);
+                GeometryFlags given = PageGeometry.Apply(v, ref page);
+                s.Page = s.PendingPage = (given & (GeometryFlags.X | GeometryFlags.Y)) == 0 ? $"{page.Width}x{page.Height}"
+                    : $"{page.Width}x{page.Height}{CFormat.Signed(page.X)}{CFormat.Signed(page.Y)}";
+                break;
             case "type": s.Type = plus ? null : v; break;
             case "dither": s.Dither = v; break;
             case "define":

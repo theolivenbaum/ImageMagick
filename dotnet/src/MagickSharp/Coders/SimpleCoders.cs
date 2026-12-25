@@ -518,6 +518,7 @@ internal sealed class SgiCoder : IImageCoder
         try
         {
             image.Attributes.Depth = 8 * bytes;
+            image.Attributes.Compression = storage == 0 ? "None" : "RLE";
             int zero = name.IndexOf((byte)0);
             if (zero != 0) image.Attributes.Properties["label"] = CoderSupport.Latin1(zero < 0 ? name[..79] : name[..zero]);
             if (storage == 1)
@@ -589,7 +590,7 @@ internal sealed class SgiCoder : IImageCoder
             if (source.Width > 65535 || source.Height > 65535) throw new MagickException("width or height exceeds limit");
             using Image image = CoderSupport.ToRgbCompatible(source);
             int width = image.Width, height = image.Height, bytes = source.Attributes.Depth > 8 ? 2 : 1;
-            bool runs = bytes == 1 && !string.Equals(settings.Compression, "None", StringComparison.OrdinalIgnoreCase);
+            bool runs = bytes == 1 && !string.Equals(settings.Compression ?? image.Attributes.Compression, "None", StringComparison.OrdinalIgnoreCase);
             bool gray = !image.HasAlpha && settings.ImageType != ImageType.TrueColor && CoderSupport.IdentifyGray(image) != GrayKind.Color;
             int planes = image.HasAlpha ? 4 : gray ? 1 : 3, row = width * bytes;
             output.WriteU16BE(0x1da);
@@ -698,7 +699,7 @@ internal sealed class TgaCoder : IImageCoder
         if (type is < 1 or > 3 || bits is < 1 or (>= 17 and not 24 and not 32) || width == 0 || height == 0 || type == ColorMapped && mapLength == 0)
             throw CoderSupport.Corrupt("improper image header");
         bool alpha = type != Monochrome && ((flags & 15) > 0 || bits == 32 || mapSize == 32);
-        ImageAttributes a = new() { Page = new(x, y, 0, 0), Orientation = Orientation.TopLeft };
+        ImageAttributes a = new() { Page = new(x, y, 0, 0), Orientation = Orientation.TopLeft, Compression = type >= 9 ? "RLE" : "None" };
         int depthSource = type == ColorMapped ? mapSize : bits;
         a.Depth = depthSource <= 8 ? 8 : depthSource <= 16 ? 5 : 8;
         if (idLength > 0)
@@ -855,7 +856,7 @@ internal sealed class TgaCoder : IImageCoder
         ImageAttributes a = images[0].Attributes;
         int width = image.Width, height = image.Height;
         if (width > 65535 || height > 65535) throw new MagickException("width or height exceeds limit");
-        bool runs = string.Equals(settings.Compression, "RLE", StringComparison.OrdinalIgnoreCase), five = settings.Depth == 5;
+        bool runs = string.Equals(settings.Compression ?? a.Compression, "RLE", StringComparison.OrdinalIgnoreCase), five = settings.Depth == 5;
         bool gray = settings.ImageType is not (ImageType.TrueColor or ImageType.TrueColorAlpha or ImageType.Palette) && !image.HasAlpha
             && CoderSupport.IdentifyGray(image) != GrayKind.Color;
         using IndexedImage? indexed = gray ? null : IndexedImage.ForWriter(image);

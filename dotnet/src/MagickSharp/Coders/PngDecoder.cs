@@ -46,6 +46,7 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
         {
             image.Attributes = _attributes;
             _attributes.Gamma = _gamma;
+            _attributes.Compression = "Zip";
             _attributes.Depth = _type == Palette ? 8 : _depth;
             _attributes.Type = _type switch
             {

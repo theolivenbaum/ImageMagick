@@ -59,7 +59,7 @@ internal sealed class GifCoder : IImageCoder
                         : PixelColor.FromBytes(0, 0, 0, i == opacity ? (byte)0 : (byte)255);
                 ImageAttributes a = new()
                 {
-                    StorageClass = StorageClass.Pseudo, Colormap = colormap, Depth = 8, Interlace = (local & 0x40) != 0 ? Interlace.GIF : Interlace.None,
+                    StorageClass = StorageClass.Pseudo, Colormap = colormap, Depth = 8, Compression = "LZW", Interlace = (local & 0x40) != 0 ? Interlace.GIF : Interlace.None,
                     Page = new(x, y, canvasWidth, canvasHeight), Delay = delay, Dispose = dispose, Iterations = iterations, Scene = images.Count, Gamma = gamma,
                 };
                 if ((local & 0x80) == 0)

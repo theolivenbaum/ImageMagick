@@ -1,4 +1,8 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using MagickSharp.Coders;
 
 namespace MagickSharp.Harness;
@@ -6,7 +10,7 @@ namespace MagickSharp.Harness;
 public readonly record struct CaseResult(TestCase Case, bool Passed, string Detail);
 
 /// <summary>Runs cases through MagickSharp and through the original, and compares the pixels.</summary>
-public static class Validator
+public static partial class Validator
 {
     public static List<CaseResult> Run(IEnumerable<TestCase> cases)
     {
@@ -65,6 +69,7 @@ public static class Validator
                     break;
                 }
                 case "write": return RunWrite(c, oracle, directory);
+                case "cli": return RunCommandLine(c, oracle, directory);
                 default: throw new FormatException($"unknown case kind '{c.Kind}'");
             }
             Difference d = Comparison.Compare(actual, expected);
@@ -77,6 +82,51 @@ public static class Validator
             Directory.Delete(directory, recursive: true);
         }
     }
+
+    private static CaseResult RunCommandLine(TestCase c, Oracle oracle, string directory)
+    {
+        string input = Path.Combine(directory, "in.miff");
+        if (c.Input != "-") oracle.Send("write", TestImages.Materialize(c.Input), "MIFF:" + input);
+        string ours = Directory.CreateDirectory(Path.Combine(directory, "a")).FullName, theirs = Directory.CreateDirectory(Path.Combine(directory, "b")).FullName;
+        string[] Arguments(string output) => Array.ConvertAll(c.Arguments, a => a.Replace("{in}", input).Replace("{out}", output));
+
+        ProcessStartInfo info = new(Paths.MagickExecutable) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        info.Environment["MAGICK_THREAD_LIMIT"] = "1";
+        foreach (string a in Arguments(theirs)) info.ArgumentList.Add(a);
+        using Process process = Process.Start(info)!;
+        Task<string> errors = process.StandardError.ReadToEndAsync();
+        string expected = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+
+        using MemoryStream output = new();
+        StringWriter problems = new();
+        int exit = CommandLine.Main(Arguments(ours), output, problems);
+        if (exit != 0 && process.ExitCode == 0) return new(c, false, $"failed: {problems.ToString().Trim()}");
+        string actual = Normalize(Encoding.UTF8.GetString(output.ToArray()), ours);
+        expected = Normalize(expected, theirs);
+        if (actual != expected) return new(c, false, $"printed {JsonSerializer.Serialize(actual)}, expected {JsonSerializer.Serialize(expected)} {errors.Result.Trim()}");
+
+        string[] Names(string folder) => [.. Directory.EnumerateFiles(folder).Select(f => Path.GetFileName(f)).Order()];
+        string[] names = Names(ours);
+        if (!names.SequenceEqual(Names(theirs))) return new(c, false, $"wrote {string.Join(' ', names)}, expected {string.Join(' ', Names(theirs))} {errors.Result.Trim()}");
+        string detail = $"{names.Length} files, {actual.Length} characters";
+        foreach (string name in names)
+        {
+            string a = Path.Combine(ours, name + ".msf"), e = Path.Combine(theirs, name + ".msf");
+            oracle.Send("read", Path.Combine(ours, name), a);
+            oracle.Send("read", Path.Combine(theirs, name), e);
+            Difference d = Comparison.Compare(MsfFile.Read(a), MsfFile.Read(e));
+            if (d.Mismatch is not null || d.Max > c.Tolerance) return new(c, false, $"{name}: {d}");
+        }
+        // A case that shows nothing proves nothing.
+        return new(c, names.Length > 0 || actual.Length > 0, detail);
+
+        // Processing times differ from run to run.
+        static string Normalize(string text, string folder) => Timing().Replace(text.Replace(folder, "{out}"), "TIME");
+    }
+
+    [GeneratedRegex(@"\d+\.\d+u \d+:\d+\.\d+")]
+    private static partial Regex Timing();
 
     internal static string EncodeWithOracle(TestCase c, Oracle oracle, string directory, string? input = null)
     {

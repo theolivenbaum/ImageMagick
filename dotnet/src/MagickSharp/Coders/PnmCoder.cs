@@ -17,6 +17,11 @@ internal sealed class PnmCoder : IImageCoder
 
     public bool Matches(ReadOnlySpan<byte> h) => h.Length >= 2 && h[0] == 'P' && "1234567FfHh"u8.Contains(h[1]);
 
+    public string Name(ReadOnlySpan<byte> h) => (char)h[1] switch
+    {
+        '1' or '4' => "PBM", '2' or '5' => "PGM", '3' or '6' => "PPM", '7' => "PAM", 'F' or 'f' => "PFM", _ => "PHM",
+    };
+
     /// <summary>Header and plain-text tokenizer; collects comments like PNMComment().</summary>
     private ref struct Parser(ReadOnlySpan<byte> data, int position)
     {

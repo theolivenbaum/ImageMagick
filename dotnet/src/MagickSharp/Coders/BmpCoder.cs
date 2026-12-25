@@ -274,6 +274,8 @@ internal sealed class BmpCoder : IImageCoder
         if (bits < 16 && colors > 1u << bits) throw CoderSupport.Corrupt("unrecognized number of colors");
         if (offset == previousOffset) throw CoderSupport.Corrupt("improper image header");
         previousOffset = offset;
+        a.Compression = compression switch { WindowsBitmap.Rgb => "None", WindowsBitmap.Rle8 or WindowsBitmap.Rle4 => "RLE", _ => null };
+        a.Format = size switch { 12 => "BMP2", 40 => "BMP3", _ => "BMP" };
         a.Depth = bits <= 8 ? bits : bits == 64 ? 16 : 8;
         int rows = Math.Abs(height);
         bool runs = compression is WindowsBitmap.Rle8 or WindowsBitmap.Rle4, fields = compression is WindowsBitmap.Bitfields or WindowsBitmap.AlphaBitfields;
