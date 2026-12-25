@@ -44,6 +44,7 @@ internal static class AnnotatePainter
             if (lines[i].Length == 0) continue;
             DrawInfo line = info.Clone();
             line.Text = lines[i];
+            line.Hinting = !image.Attributes.Properties.TryGetValue("type:hinting", out string? hinting) || !hinting.Equals("off", StringComparison.OrdinalIgnoreCase);
             TextMetrics m = Measure(line);
             double height = Math.Floor(m.Ascent - m.Descent + 0.5);
             if (height <= 0) height = Math.Floor(info.PointSize);
@@ -163,7 +164,7 @@ internal static class AnnotatePainter
         (long rx, long ry) = ((long)Math.Clamp(x, 0, uint.MaxValue), (long)Math.Clamp(y, 0, uint.MaxValue));
         if (rx == 0) rx = ry;
         if (ry == 0) ry = rx;
-        return font.Size(Scale(size, rx), Scale(size, ry), hinted: true);
+        return font.Size(Scale(size, rx), Scale(size, ry), info.Hinting);
 
         static int Scale(long size, long resolution)
         {

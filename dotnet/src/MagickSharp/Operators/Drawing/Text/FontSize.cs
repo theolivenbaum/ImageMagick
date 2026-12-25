@@ -109,6 +109,8 @@ internal sealed class FontSize
         Glyph glyph = builder.Finish(advance, overlap);
         if (glyph.IsEmpty) return glyph;
         FindMiddles(glyph, flags);
+        // Known gap: FreeType rounds the parts of a composite glyph (é) before it places them; here the sum is rounded, so
+        // unhinted accents can be 1/64 pixel off.
         if (builder.Fixed) Scale(glyph, glyph, scaleY: true);
         else if (Width != HeightPerEm)
         {
