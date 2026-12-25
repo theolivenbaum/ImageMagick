@@ -96,7 +96,11 @@ internal sealed class DrawSurface
     public Vector256<double> Samples(in PixelColor c) => Vector256.Create(c.Red, c.Green, c.Blue, c.Black);
 
     /// <summary>Applies the masks to a part of a row that starts at column <paramref name="x"/>.</summary>
-    public void ApplyMasks(ReadOnlySpan<float> old, Span<float> row, int x, int y) => _masks.Apply(old, row, x, y, Image.Channels, Image.AlphaIndex, _all.AsSpan(0, Image.Channels));
+    public void ApplyMasks(ReadOnlySpan<float> old, Span<float> row, int x, int y)
+    {
+        if (Image.MetaChannels > 0) Image.BlendMeta(_masks, old, row, x, y);
+        _masks.Apply(old, row, x, y, Image.Channels, Image.AlphaIndex, _all.AsSpan(0, Image.Channels));
+    }
 
     internal static double RoundToUnity(double v) => v > 0.0 ? v < 1.0 ? v : 1.0 : 0.0;
 

@@ -172,11 +172,12 @@ internal static class Vp8LEntropy
 }
 
 /// <summary>Symbol counts of one Huffman group: green with lengths and cache, red, blue, alpha, distance.</summary>
-internal sealed class Vp8LHistogram
+internal sealed class Vp8LHistogram : IDisposable
 {
     internal const int Lengths = 256, Cache = 280, Distances = 40;
 
     internal readonly uint[] Counts;
+    private readonly bool _rented;
     internal readonly int Offset, GreenSize;
     internal float Cost, GreenCost, RedCost, BlueCost;
     /// <summary>The colour when alpha, red and blue each have one symbol, else 0xFFFFFFFF.</summary>
@@ -193,7 +194,16 @@ internal sealed class Vp8LHistogram
         (Counts, Offset, GreenSize) = (counts, offset, GreenSizeFor(cacheBits));
     }
 
-    internal Vp8LHistogram(int cacheBits) : this(cacheBits, new uint[Size(cacheBits)], 0) { }
+    internal Vp8LHistogram(int cacheBits) : this(cacheBits, System.Buffers.ArrayPool<uint>.Shared.Rent(Size(cacheBits)), 0)
+    {
+        _rented = true;
+        All.Clear();
+    }
+
+    public void Dispose()
+    {
+        if (_rented) System.Buffers.ArrayPool<uint>.Shared.Return(Counts);
+    }
 
     internal Span<uint> All => Counts.AsSpan(Offset, GreenSize + 768 + Distances);
 

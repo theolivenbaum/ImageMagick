@@ -22,6 +22,7 @@ internal sealed class IccProfile
 {
     private const uint Magic = 0x61637370, Curve = 0x63757276, Parametric = 0x70617261;
     private const uint Lut8 = 0x6D667431, Lut16 = 0x6D667432, LutAToB = 0x6D414220, LutBToA = 0x6D424120;
+    private const uint Elements = 0x6D706574;
     private const int MaxTags = 100;
 
     private readonly byte[] _data;
@@ -66,7 +67,7 @@ internal sealed class IccProfile
     public static int ChannelsOf(IccSpace space) => space switch
     {
         IccSpace.Gray => 1, IccSpace.Cmyk => 4, IccSpace.Rgb or IccSpace.Lab or IccSpace.Xyz => 3,
-        _ => throw new MagickException("unsupported color space in ICC profile"),
+        _ => throw new MagickException("color profile operates on another colorspace `icc'"),
     };
 
     /// <summary>cmsIsMatrixShaper()</summary>
@@ -118,6 +119,129 @@ internal sealed class IccProfile
         int inputs = U8(at), outputs = U8(at + 1);
         if (inputs is not (1 or 3 or 4) || outputs is not (1 or 3 or 4)) throw Invalid("unsupported number of channels");
         return type is Lut8 or Lut16 ? ReadLut(at, inputs, outputs, isLut16) : ReadLutAToB(at, inputs, outputs, type == LutAToB);
+    }
+
+    /// <summary>Type_MPE_Read(): floating-point curves, matrices and tables in any order (multiProcessElementsType).</summary>
+    public List<IccStage> ReadElements(string tag)
+    {
+        int at = Open(tag, out _, Elements), start = at - 8;
+        int inputs = Channels(at), outputs = Channels(at + 2);
+        uint count = U32(at + 4);
+        List<IccStage> stages = [];
+        for (int i = 0, field = at + 8; i < count; i++, field += 8)
+        {
+            int p = Position(start, field);
+            switch (U32(p))
+            {
+                case 0x62414353 or 0x65414353: break; // Placeholders of the specification: bACS and eACS.
+                case 0x63767374: stages.Add(ReadElementCurves(p)); break;
+                case 0x6D617466: stages.Add(ReadElementMatrix(p + 8)); break;
+                case 0x636C7574: stages.Add(ReadElementTable(p + 8)); break;
+                default: throw Invalid("unknown processing element");
+            }
+            // The file bounds the count, but elements may share their data.
+            if (stages.Count > MaxElements) throw Invalid("too many processing elements");
+        }
+        int channels = inputs;
+        foreach (IccStage s in stages)
+        {
+            if (s.Inputs != channels) throw Invalid("damaged processing elements");
+            channels = s.Outputs;
+        }
+        return stages.Count > 0 && channels == outputs ? stages : throw Invalid("damaged processing elements");
+    }
+
+    private const int MaxElements = 1024;
+    private long _spent;
+
+    /// <summary>Elements may share data in the file, but not so often that a small file fills the memory.</summary>
+    private void Charge(int numbers)
+    {
+        if ((_spent += numbers) > 4L * _data.Length) throw Invalid("processing elements overlap too much");
+    }
+
+    private int Channels(int at) => U16(at) is > 0 and < IccStage.MaxChannels and int n ? n : throw Invalid("unsupported number of channels");
+
+    private int Position(int start, int field)
+        => U32(field) is < int.MaxValue / 2 and uint offset ? start + (int)offset : throw Invalid("damaged profile");
+
+    /// <summary>Type_MPEcurve_Read()</summary>
+    private CurvesStage ReadElementCurves(int start)
+    {
+        ToneCurve[] curves = new ToneCurve[Channels(start + 8)];
+        if (U16(start + 10) != curves.Length) throw Invalid("damaged curve");
+        for (int i = 0; i < curves.Length; i++) curves[i] = ReadSegments(Position(start, start + 12 + 8 * i));
+        return new(curves);
+    }
+
+    /// <summary>ReadSegmentedCurve()</summary>
+    private ToneCurve ReadSegments(int at)
+    {
+        if (U32(at) != 0x63757266 || U16(at + 8) is not (> 0 and int count)) throw Invalid("damaged curve");
+        Take(at + 12, 4 * (count - 1) + 12 * count);
+        ToneCurve.Segment[] segments = new ToneCurve.Segment[count];
+        int breaks = at + 12;
+        at = breaks + 4 * (count - 1);
+        float from = -(float)ToneCurve.Infinity;
+        for (int i = 0; i < count; i++)
+        {
+            float to = i + 1 < count ? Single(breaks + 4 * i) : (float)ToneCurve.Infinity;
+            uint type = U32(at);
+            Charge(3);
+            if (type == 0x70617266)
+            {
+                int function = U16(at + 8);
+                if (function > 2) throw Invalid("unsupported curve");
+                double[] p = new double[5];
+                at += 12;
+                for (int k = 0; k < (function == 0 ? 4 : 5); k++, at += 4) p[k] = Single(at);
+                segments[i] = new(from, to, function + 6, p, []);
+            }
+            else if (type == 0x73616D66)
+            {
+                uint n = U32(at + 8);
+                if (n > _data.Length / 4) throw Invalid("damaged curve");
+                float[] samples = new float[n + 1];
+                at += 12;
+                for (int k = 1; k < samples.Length; k++, at += 4) samples[k] = Single(at);
+                segments[i] = new(from, to, 0, [], samples);
+            }
+            else throw Invalid("unsupported curve");
+            from = to;
+        }
+        return new(segments);
+    }
+
+    /// <summary>Type_MPEmatrix_Read()</summary>
+    private MatrixStage ReadElementMatrix(int at)
+    {
+        int inputs = Channels(at), outputs = Channels(at + 2);
+        double[] matrix = new double[inputs * outputs], offset = new double[outputs];
+        at += 4;
+        foreach (double[] target in new[] { matrix, offset })
+            for (int i = 0; i < target.Length; i++, at += 4) target[i] = Single(at);
+        return new(StageKind.Matrix, inputs, outputs, matrix, offset);
+    }
+
+    /// <summary>Type_MPEclut_Read()</summary>
+    private FloatClutStage ReadElementTable(int at)
+    {
+        int[] sides = new int[Channels(at)];
+        int outputs = Channels(at + 2);
+        for (int i = 0; i < sides.Length; i++) if ((sides[i] = U8(at + 4 + i)) < 2) throw Invalid("damaged table");
+        float[] table = new float[Count(sides, outputs)];
+        at += 20;
+        Take(at, 4 * table.Length);
+        for (int i = 0; i < table.Length; i++, at += 4) table[i] = Single(at);
+        return new(sides, outputs, table);
+    }
+
+    /// <summary>_cmsReadFloat32Number()</summary>
+    private float Single(int at)
+    {
+        Charge(1);
+        float v = BinaryPrimitives.ReadSingleBigEndian(Take(at, 4));
+        return v is >= -1E+20f and <= 1E+20f && (v == 0 || float.IsNormal(v)) ? v : throw Invalid("damaged number");
     }
 
     /// <summary>Type_LUT8_Read() and Type_LUT16_Read()</summary>

@@ -28,6 +28,9 @@ public sealed record ChannelStatistics
 /// </summary>
 public sealed class PixelStatistics
 {
+    /// <summary>The number of the first meta channel (MetaPixelChannels).</summary>
+    internal const int FirstMeta = 10;
+
     private const int Bins = 65536;
 
     private readonly ChannelStatistics[] _channels;
@@ -37,12 +40,13 @@ public sealed class PixelStatistics
     /// <summary>The average over the channels (extremes: over all samples).</summary>
     public ChannelStatistics Composite { get; }
 
-    /// <summary>Statistics by channel in the order of <see cref="ChannelMask"/>'s bits: R G B K A.</summary>
-    public ChannelStatistics this[int channel] => _channels[channel];
+    /// <summary>Statistics by channel in the order of <see cref="ChannelMask"/>'s bits: R G B K A, and meta channels from 10.</summary>
+    public ChannelStatistics this[int channel] => channel < _channels.Length ? _channels[channel] : new();
 
     public static PixelStatistics Measure(Image image)
     {
-        ChannelStatistics[] all = [new(), new(), new(), new(), new()];
+        ChannelStatistics[] all = new ChannelStatistics[image.MetaChannels == 0 ? 5 : FirstMeta + image.MetaChannels];
+        for (int i = 0; i < all.Length; i++) all[i] = new();
         ChannelStatistics composite = new();
         Span<bool> update = stackalloc bool[5];
         image.GetUpdateFlags(update);
@@ -55,17 +59,16 @@ public sealed class PixelStatistics
             ChannelStatistics s = all[c == image.AlphaIndex ? 4 : c];
             if (image.Masks is { Read: { } read }) MeasureReadable(image, c, read, s);
             else MeasureChannel(image, c, s);
-            minima = Math.Min(minima, s.Minima);
-            maxima = Math.Max(maxima, s.Maxima);
-            composite.Depth = Math.Max(composite.Depth, s.Depth);
-            composite.Area += s.Area;
-            composite.Mean += s.Mean;
-            composite.Median += s.Median;
-            composite.Variance += s.Variance;
-            composite.StandardDeviation += s.StandardDeviation;
-            composite.Skewness += s.Skewness;
-            composite.Kurtosis += s.Kurtosis;
-            composite.Entropy += s.Entropy;
+            Add(s);
+        }
+        for (int m = 0; m < image.MetaChannels; m++)
+        {
+            if (!image.UpdatesMeta(m)) continue;
+            used++;
+            using Image plane = image.MetaPlane(m);
+            if (image.Masks is { Read: { } read }) MeasureReadable(plane, 0, read, all[FirstMeta + m]);
+            else MeasureChannel(plane, 0, all[FirstMeta + m]);
+            Add(all[FirstMeta + m]);
         }
         (composite.Minima, composite.Maxima) = (minima, maxima);
         // A gray image has no channel left under a mask without red.
@@ -79,6 +82,21 @@ public sealed class PixelStatistics
         composite.Kurtosis /= used;
         composite.Entropy /= used;
         return new(all, composite);
+
+        void Add(ChannelStatistics s)
+        {
+            minima = Math.Min(minima, s.Minima);
+            maxima = Math.Max(maxima, s.Maxima);
+            composite.Depth = Math.Max(composite.Depth, s.Depth);
+            composite.Area += s.Area;
+            composite.Mean += s.Mean;
+            composite.Median += s.Median;
+            composite.Variance += s.Variance;
+            composite.StandardDeviation += s.StandardDeviation;
+            composite.Skewness += s.Skewness;
+            composite.Kurtosis += s.Kurtosis;
+            composite.Entropy += s.Entropy;
+        }
     }
 
     /// <summary>Statistics of the pixels where the read mask is light.</summary>
@@ -115,6 +133,11 @@ public sealed class PixelStatistics
                 if (d > 1) Raise(ref depth, d);
             }
         });
+        for (int m = 0; m < image.MetaChannels && depth < 16; m++)
+        {
+            if (!image.UpdatesMeta(m)) continue;
+            foreach (float v in image.MetaPixels(m)) depth = SampleDepth(v, depth);
+        }
         return depth;
     }
 

@@ -11,9 +11,11 @@ internal sealed class TiffPlan
     internal int Width, Height, Bits = 8, Samples, Predictor, Level, ChunkWidth, ChunkHeight;
     /// <summary>ExtraSamples value of the alpha channel, or -1.</summary>
     internal int Extra = -1;
+    /// <summary>Meta channels, all of them stored as further extra samples.</summary>
+    internal int Meta;
     /// <summary>What the JPEGTables field holds instead of the strips: 1 quantisation tables, 2 Huffman tables.</summary>
     internal int JpegTablesMode = 3;
-    internal bool Real, Separate, Tiled, BigEndian, LsbFirst;
+    internal bool Real, Signed, Separate, Tiled, BigEndian, LsbFirst;
     internal TiffCompression Compression;
     internal TiffPhotometric Photometric;
     internal ushort[]? Indexes;
@@ -40,10 +42,20 @@ internal sealed class TiffEncoder(Image image, TiffPlan plan)
     {
         ReadOnlySpan<float> p = image.Pixels;
         foreach (float v in p) if (!(v >= 0f && v <= Quantum.Range) || v != MathF.Floor(v)) return true;
+        for (int m = 0; m < image.MetaChannels; m++) if (!SampleConversion.AreIntegers(image.MetaPixels(m))) return true;
         return false;
     }
 
-    internal static (float Low, float High) Range(Image image) => (TensorPrimitives.Min(image.Pixels), TensorPrimitives.Max(image.Pixels));
+    internal static (float Low, float High) Range(Image image)
+    {
+        (float low, float high) = (TensorPrimitives.Min(image.Pixels), TensorPrimitives.Max(image.Pixels));
+        for (int m = 0; m < image.MetaChannels; m++)
+        {
+            if (!image.UpdatesMeta(m)) continue;
+            (low, high) = (Math.Min(low, TensorPrimitives.Min(image.MetaPixels(m))), Math.Max(high, TensorPrimitives.Max(image.MetaPixels(m))));
+        }
+        return (low, high);
+    }
 
     /// <summary>The colormap index of every pixel, or null when the pixels do not come from the map any more.</summary>
     internal static ushort[]? TryIndex(Image image, PixelColor[] map)
@@ -222,6 +234,8 @@ internal sealed class TiffEncoder(Image image, TiffPlan plan)
                 // libtiff chooses the distance of the delta filter before it knows the size of the samples.
                 n = LzmaEncoder.Encode(raw.Span, target, plan.Level, 1);
                 break;
+            case TiffCompression.Lerc:
+                return EncodeLerc(raw.Span, rows);
             case TiffCompression.WebP:
             {
                 using PooledBufferWriter w = new();
@@ -258,6 +272,64 @@ internal sealed class TiffEncoder(Image image, TiffPlan plan)
         }
         if (plan.LsbFirst) Reverse(target.AsSpan(0, n));
         return target.AsMemory(0, n);
+    }
+
+    private ReadOnlyMemory<byte> EncodeLerc(ReadOnlySpan<byte> raw, int rows)
+    {
+        int pixels = checked(plan.ChunkWidth * rows), samples = plan.SamplesPerPlane, size = plan.Bits / 8;
+        Lerc.DataType type = (plan.Bits, plan.Real) switch
+        {
+            (8, false) => plan.Signed ? Lerc.DataType.Char : Lerc.DataType.Byte,
+            (16, false) => plan.Signed ? Lerc.DataType.Short : Lerc.DataType.UShort,
+            (32, false) => plan.Signed ? Lerc.DataType.Int : Lerc.DataType.UInt,
+            (32, true) => Lerc.DataType.Float,
+            _ => Lerc.DataType.Double,
+        };
+        // libtiff gives up when the result is larger than this.
+        byte[] target = Rent(CoderSupport.Size(Math.Max(Lerc.MaxBytes((long)pixels * samples, size, samples, pixels), 100 + raw.Length + raw.Length / 3L)));
+        byte[] mask = ArrayPool<byte>.Shared.Rent((pixels + 7) / 8);
+        byte[]? colors = null;
+        try
+        {
+            Span<byte> valid = mask.AsSpan(0, (pixels + 7) / 8);
+            valid.Fill(255);
+            bool masked = false;
+            if (!plan.Separate && plan.Extra == 2 && plan.Meta == 0 && type == Lerc.DataType.Byte)
+            {
+                // Alpha that is on or off everywhere becomes the mask of the pixels that exist.
+                masked = true;
+                for (int i = 0, p = samples - 1; i < pixels; i++, p += samples)
+                {
+                    if (raw[p] == 0) valid[i >> 3] &= (byte)~(0x80 >> (i & 7));
+                    else if (raw[p] != 255) { masked = false; break; }
+                }
+                if (masked)
+                {
+                    int kept = --samples;
+                    colors = ArrayPool<byte>.Shared.Rent(pixels * kept);
+                    for (int i = 0; i < pixels; i++) raw.Slice(i * (kept + 1), kept).CopyTo(colors.AsSpan(i * kept));
+                    raw = colors.AsSpan(0, pixels * kept);
+                }
+            }
+            else if (samples == 1 && plan.Real)
+            {
+                for (int i = 0; i < pixels; i++)
+                {
+                    bool nan = size == 4 ? float.IsNaN(BinaryPrimitives.ReadSingleLittleEndian(raw[(4 * i)..])) : double.IsNaN(BinaryPrimitives.ReadDoubleLittleEndian(raw[(8 * i)..]));
+                    if (!nan) continue;
+                    masked = true;
+                    valid[i >> 3] &= (byte)~(0x80 >> (i & 7));
+                }
+            }
+            int n = Lerc.Encode(raw, target, type, samples, plan.ChunkWidth, rows, masked ? valid : default);
+            if (plan.LsbFirst) Reverse(target.AsSpan(0, n));
+            return target.AsMemory(0, n);
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(mask);
+            if (colors is not null) ArrayPool<byte>.Shared.Return(colors);
+        }
     }
 
     private static int PackBits(ReadOnlySpan<byte> source, int rowBytes, Span<byte> d)
@@ -300,7 +372,9 @@ internal sealed class TiffEncoder(Image image, TiffPlan plan)
         Span<byte> bytes = plan.Predictor > 1 ? spare.AsSpan(0, target.Length) : target;
         bool big = plan.BigEndian && plan.Predictor <= 1;
         if (plan.Predictor > 1) bytes[used..].Clear();
-        if (plan.Indexes is { } indexes) PackIndexes(indexes.AsSpan(y * plan.Width + x, columns), bytes, big);
+        if (plan.Meta > 0 && (!plan.Separate || plane >= plan.Samples - plan.Meta))
+            TiffSamples.FromQuanta(SamplesWithMeta(y, x, plane, scratch, columns), bytes, plan.Bits, plan.Real, big);
+        else if (plan.Indexes is { } indexes) PackIndexes(indexes.AsSpan(y * plan.Width + x, columns), bytes, big);
         else TiffSamples.FromQuanta(Samples(image.Row(y).Slice(x * image.Channels, columns * image.Channels), plane, scratch, columns), bytes, plan.Bits, plan.Real, big);
         int stride = plan.SamplesPerPlane;
         switch (plan.Predictor)
@@ -348,6 +422,47 @@ internal sealed class TiffEncoder(Image image, TiffPlan plan)
         for (int i = 0; i < s.Length; i++) d[i / perByte] |= (byte)(s[i] << (8 - bits - i % perByte * bits));
     }
 
+    /// <summary>
+    /// MultispectralQuantum: the channels as they are in memory, whatever the photometric interpretation says, as many as the
+    /// channel mask covers. The file has room for what was announced, so what is missing stays zero.
+    /// </summary>
+    private ReadOnlySpan<float> SamplesWithMeta(int y, int x, int plane, float[] scratch, int columns)
+    {
+        bool associate = plan.Extra == 1 && image.HasAlpha;
+        int own = image.Channels, selected = MiffCoder.CountSelected(image), whole = columns * plan.SamplesPerPlane;
+        Span<float> s = scratch.AsSpan(0, whole);
+        ReadOnlySpan<float> row = image.Row(y).Slice(x * own, columns * own);
+        if (plan.Separate)
+        {
+            image.MetaRow(plane - plan.Samples + plan.Meta, y).Slice(x, columns).CopyTo(s);
+            if (associate) for (int i = 0; i < columns; i++) s[i] = Quantum.FromDouble(Quantum.Scale * row[i * own + own - 1] * s[i]);
+            return s;
+        }
+        s.Clear();
+        // The indexes of a palette image are a channel between the others and the meta channels.
+        int index = plan.Indexes is null ? int.MaxValue : own;
+        for (int c = 0; c < selected; c++)
+        {
+            ReadOnlySpan<float> meta = c < own || c == index ? default : image.MetaRow(c > index ? c - own - 1 : c - own, y).Slice(x, columns);
+            for (int i = 0, o = c; i < columns && o < whole; i++, o += selected)
+            {
+                s[o] = c == index ? plan.Indexes![y * plan.Width + x + i] : c < own ? row[i * own + c] : meta[i];
+                if (associate && c != own - 1) s[o] = Quantum.FromDouble(Quantum.Scale * row[i * own + own - 1] * s[o]);
+            }
+        }
+        if (plan.Photometric == TiffPhotometric.CieLab)
+            for (int i = 0; i < whole; i += selected) for (int k = i + 1; k <= i + 2 && k < whole; k++) s[k] = EncodeLab(s[k]);
+        return s;
+    }
+
+    /// <summary>EncodeLabImage(): a and b are signed in the file.</summary>
+    private static float EncodeLab(float sample)
+    {
+        double v = Quantum.Scale * sample - 0.5;
+        if (v < 0.0) v += 1.0;
+        return (float)(65535.0 * v);
+    }
+
     /// <summary>The samples of a row in file order.</summary>
     private ReadOnlySpan<float> Samples(ReadOnlySpan<float> row, int plane, float[] scratch, int columns)
     {
@@ -357,7 +472,7 @@ internal sealed class TiffEncoder(Image image, TiffPlan plan)
         {
             int c = plane == 3 ? n - 1 : colors == 1 ? 0 : plane;
             for (int i = 0, p = c; i < s.Length; i++, p += n) s[i] = row[p];
-            if (plan.Extra == 1 && plane < 3)
+            if (plan.Extra == 1 && image.HasAlpha && plane < 3)
                 for (int i = 0, p = n - 1; i < s.Length; i++, p += n) s[i] = Quantum.FromDouble(Quantum.Scale * row[p] * s[i]);
             return s;
         }
@@ -386,12 +501,7 @@ internal sealed class TiffEncoder(Image image, TiffPlan plan)
         if (plan.Photometric == TiffPhotometric.CieLab)
         {
             for (int i = 0; i < s.Length; i += stored)
-                for (int k = 1; k <= 2; k++)
-                {
-                    double v = Quantum.Scale * s[i + k] - 0.5;
-                    if (v < 0.0) v += 1.0;
-                    s[i + k] = (float)(65535.0 * v);
-                }
+                for (int k = 1; k <= 2; k++) s[i + k] = EncodeLab(s[i + k]);
         }
         if (plan.Extra == 1) TiffSamples.Associate(s, stored);
         return s;

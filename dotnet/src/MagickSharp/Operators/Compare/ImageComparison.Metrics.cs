@@ -35,7 +35,7 @@ public static partial class ImageComparison
     private static double[] MeasureRaw(Image a, Image b, Metric metric)
     {
         using ChannelPairs pairs = new(a, b);
-        double[] result = new double[a.Channels + 1];
+        double[] result = new double[a.Channels + a.MetaChannels + 1];
         switch (metric)
         {
             case Metric.DPC or Metric.NCC: Correlate(pairs, metric == Metric.NCC, result); break;
@@ -199,7 +199,7 @@ public static partial class ImageComparison
                     a = a[..reader.Count];
                     b = b[..reader.Count];
                     // Statistics of a gray image exist for its red alias only, so green and blue see a mean of 0.
-                    Accumulate(a, b, meanA[pair.A], pairs.ImageB.IsGray && !pair.IsAlpha && pair.A > 0 ? 0.0 : meanB[pair.B], ref sums[c]);
+                    Accumulate(a, b, meanA[pair.A], pairs.ImageB.IsGray && !pair.IsAlpha && pair.Meta < 0 && pair.A > 0 ? 0.0 : meanB[pair.B], ref sums[c]);
                 }
             }
             ArrayPool<double>.Shared.Return(rows);
@@ -281,6 +281,10 @@ public static partial class ImageComparison
             }
         });
         foreach (ref double v in totals.AsSpan()) v = count == 0 ? 0.0 : v / count;
-        return totals;
+        if (image.MetaChannels == 0) return totals;
+        Image[] planes = MetaPlanes.All(image, withAlpha: false);
+        double[] all = [.. totals, .. planes.Select(static p => Means(p)[0])];
+        foreach (Image plane in planes) plane.Dispose();
+        return all;
     }
 }

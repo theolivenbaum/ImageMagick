@@ -25,6 +25,7 @@ public static partial class ImageComparison
             float[] rowA = ArrayPool<float>.Shared.Rent((width + size) * pairs.ChannelsA), rowB = ArrayPool<float>.Shared.Rent((width + size) * pairs.ChannelsB);
             // Per source row five sums over the window: x, y, x*x, y*y, x*y. The last 'size' rows are kept.
             double[] kept = ArrayPool<double>.Shared.Rent(size * count * 5 * width), line = ArrayPool<double>.Shared.Rent(5 * (width + size));
+            float[] metaA = new float[pairs.MetaA.Length == 0 ? 0 : width + size], metaB = new float[metaA.Length];
             using RowReader? mask = pairs.IsMasked ? new(pairs) : null;
             long counted = 0;
             double[] sums = new double[count], down = ArrayPool<double>.Shared.Rent(5 * width);
@@ -37,10 +38,17 @@ public static partial class ImageComparison
                 {
                     ChannelPair pair = pairs.Channels[c];
                     int n = width + size;
-                    Span<double> x = line.AsSpan(0, n), z = line.AsSpan(n, n), xx = line.AsSpan(2 * n, n), zz = line.AsSpan(3 * n, n), xz = line.AsSpan(4 * n, n);
-                    for (int i = 0, p = pair.A, q = pair.B; i < n; i++, p += pairs.ChannelsA, q += pairs.ChannelsB)
+                    if (pair.Meta >= 0)
                     {
-                        double u = Quantum.Scale * rowA[p], v = Quantum.Scale * rowB[q];
+                        VirtualPixels.CopyRow(pairs.MetaA[pair.Meta], -half, y, n, metaA);
+                        VirtualPixels.CopyRow(pairs.MetaB[pair.Meta], -half, y, n, metaB);
+                    }
+                    (float[] sourceA, int p, int stepA) = pair.Meta < 0 ? (rowA, pair.A, pairs.ChannelsA) : (metaA, 0, 1);
+                    (float[] sourceB, int q, int stepB) = pair.Meta < 0 ? (rowB, pair.B, pairs.ChannelsB) : (metaB, 0, 1);
+                    Span<double> x = line.AsSpan(0, n), z = line.AsSpan(n, n), xx = line.AsSpan(2 * n, n), zz = line.AsSpan(3 * n, n), xz = line.AsSpan(4 * n, n);
+                    for (int i = 0; i < n; i++, p += stepA, q += stepB)
+                    {
+                        double u = Quantum.Scale * sourceA[p], v = Quantum.Scale * sourceB[q];
                         x[i] = u;
                         z[i] = v;
                         xx[i] = u * u;
@@ -163,6 +171,7 @@ public static partial class ImageComparison
         double[,] totals = new double[count, 5];
         using ChannelPairs edges = new(edgesA, edgesB);
         using RowReader reader = new(edges), mask = new(pairs);
+        float[] meta = new float[pairs.MetaA.Length == 0 ? 0 : width];
         long readable = 0;
         for (int y = 0; y < pairs.Height; y++)
         {
@@ -172,10 +181,15 @@ public static partial class ImageComparison
             for (int c = 0; c < count; c++)
             {
                 double sumA = 0, sumB = 0, squareA = 0, squareB = 0, both = 0;
-                for (int x = 0, p = pairs.Channels[c].A, q = pairs.Channels[c].B; x < width; x++, p += edges.ChannelsA, q += edges.ChannelsB)
+                ChannelPair pair = pairs.Channels[c];
+                if (pair.Meta >= 0) reader.Meta(pair, false)[..width].CopyTo(meta);
+                ReadOnlySpan<float> a = pair.Meta >= 0 ? meta : reader.A, b = pair.Meta >= 0 ? reader.Meta(pair, true) : reader.B;
+                (int p, int stepA) = pair.Meta >= 0 ? (0, 1) : (pair.A, edges.ChannelsA);
+                (int q, int stepB) = pair.Meta >= 0 ? (0, 1) : (pair.B, edges.ChannelsB);
+                for (int x = 0; x < width; x++, p += stepA, q += stepB)
                 {
                     if (!mask.IsReadable(x)) continue;
-                    double u = Quantum.Scale * reader.A[p], v = Quantum.Scale * reader.B[q];
+                    double u = Quantum.Scale * a[p], v = Quantum.Scale * b[q];
                     sumA += u;
                     sumB += v;
                     squareA += u * u;
@@ -219,10 +233,12 @@ public static partial class ImageComparison
             // The original indexes hashes, which are stored by channel number, with sample offsets. These differ for alpha
             // outside CMYK, where a channel without content is compared.
             double difference = 0;
+            int index = pair.Meta < 0 ? pair.A : pair.A + (pairs.ImageA.Masks?.Count ?? 0);
+            if (index >= Math.Min(a.GetLength(0), b.GetLength(0))) continue;
             for (int j = 0; j < Math.Min(a.GetLength(1), b.GetLength(1)); j++)
                 for (int k = 0; k < ImageMoments.HashCount; k++)
                 {
-                    double error = b[pair.A, j, k] - a[pair.A, j, k];
+                    double error = b[index, j, k] - a[index, j, k];
                     if (!double.IsNaN(error)) difference += error * error;
                 }
             result[pair.A] = difference;

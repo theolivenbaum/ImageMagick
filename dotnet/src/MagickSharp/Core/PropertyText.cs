@@ -260,7 +260,7 @@ public static class PropertyText
             case "channels":
                 // An image with a colormap also has a channel of indices.
                 int channels = image.ChannelsWithMasks + (a.StorageClass == StorageClass.Pseudo ? 1 : 0);
-                return $"{ColorspaceTransform.Name(image.Colorspace)}{(image.HasAlpha ? "a" : " ")} {channels}.0".ToLowerInvariant();
+                return $"{ColorspaceTransform.Name(image.Colorspace)}{(image.HasAlpha ? "a" : " ")} {channels}.{image.MetaChannels}".ToLowerInvariant();
             case "colors": return Text(CountColors(image));
             case "colorspace": return ColorspaceTransform.Name(image.Colorspace);
             case "compose": return a.Compose ?? "Over";

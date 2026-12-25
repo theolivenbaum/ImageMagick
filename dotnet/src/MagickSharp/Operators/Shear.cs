@@ -52,7 +52,7 @@ public static class Shear
 
     /// <summary>
     /// ShearImage(): slides rows, then columns, in proportion to their distance from the centre, in degrees. The canvas
-    /// grows, filled with the background colour.
+    /// grows, filled with the background colour. Meta channels stay where they are.
     /// </summary>
     public static void Apply(Image image, double degreesX, double degreesY)
     {

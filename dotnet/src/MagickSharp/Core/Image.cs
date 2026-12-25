@@ -141,15 +141,22 @@ public sealed partial class Image : IDisposable
     /// <summary>Number of samples per pixel as the original counts them, with masks and meta channels (Image.number_channels).</summary>
     internal int ChannelsWithMasks => Channels + (_masks?.Count ?? 0) + MetaChannels;
 
+    /// <summary>
+    /// Whether the original counts more channels than <see cref="Channels"/>; it takes the sample of a single channel for the
+    /// intensity as it is. Remembers meta channels that are being worked on apart.
+    /// </summary>
+    internal bool HasHiddenChannels => ChannelsWithMasks > Channels || Guide is { MetaChannels: > 0 };
+
     private void SynchronizeMasked(Rect area)
     {
         PixelBuffer before = _before!;
-        if (ReferenceEquals(before, _buffer)) return;
+        if (ReferenceEquals(before, _buffer) && !IsMetaWritten && _loses.First < 0) return;
         PixelMasks masks = _masks!;
         Span<bool> flags = stackalloc bool[Channels];
         GetUpdateFlags(flags);
         bool[] update = flags.ToArray();
         _before = null;
+        if (_metaBefore is not null) SynchronizeMeta(before, masks, area);
         Detach();
         RowParallel.For(area.Height, area.Width * Channels * 4L, row =>
         {
@@ -168,6 +175,24 @@ public sealed partial class Image : IDisposable
     {
         source.Pixels.CopyTo(MutablePixels);
         Synchronize();
+    }
+
+    /// <summary>
+    /// What the colormap says each pixel is, where a mask kept the pixels from getting these colours. The original has a
+    /// channel of indexes for that. It counts as long as nobody writes to the pixels, which would detach the buffer.
+    /// </summary>
+    private (Image Picture, PixelBuffer Pixels)? _indexed;
+
+    /// <summary>Remembers the colours that the colormap gives to the pixels; <paramref name="picture"/> must not change any more.</summary>
+    internal void KeepIndexed(Image picture) => _indexed = (picture, _buffer.AddReference());
+
+    /// <summary>The colours that the colormap gives to the pixels, if that is known and differs from the pixels. Forgets them.</summary>
+    internal Image? TakeIndexed()
+    {
+        if (_indexed is not { } known) return null;
+        _indexed = null;
+        known.Pixels.Release();
+        return ReferenceEquals(known.Pixels, _buffer) ? known.Picture : null;
     }
 
     /// <summary>Whether writing blends with a mask.</summary>
@@ -214,6 +239,13 @@ public sealed partial class Image : IDisposable
             for (int i = c; i < d.Length && i < s.Length; i += Channels) d[i] = s[i];
             Synchronize();
         }
+        for (int m = 0; m < Math.Min(MetaChannels, result.MetaChannels); m++)
+        {
+            if (!UpdatesMeta(m)) continue;
+            _ = MutablePixels;
+            result.MetaPixels(m).CopyTo(MutableMetaPixels(m));
+            Synchronize();
+        }
     }
 
     /// <summary>
@@ -234,6 +266,7 @@ public sealed partial class Image : IDisposable
         PixelBuffer? before = _before;
         _before = _masks is { Applies: true } ? _buffer.AddReference() : null;
         before?.Release();
+        if (_meta is not null || _metaBefore is not null) HoldMeta(this);
     }
 
     /// <summary>All samples, read-only.</summary>
@@ -290,6 +323,7 @@ public sealed partial class Image : IDisposable
         clone._masks = _masks;
         clone.ShareMetaChannels(this);
         clone.Settle();
+        if (_indexed is { } known) clone._indexed = (known.Picture, known.Pixels.AddReference());
         return clone;
     }
 
@@ -307,6 +341,7 @@ public sealed partial class Image : IDisposable
             Synchronize();
             image._masks = _masks;
             if (_masks.Applies) image._before = _buffer.AddReference();
+            if (_meta is not null) image.HoldMeta(this);
         }
         return image;
     }
@@ -341,6 +376,7 @@ public sealed partial class Image : IDisposable
         if (result.Width != Width || result.Height != Height || result.Channels == Channels) Attributes.FileMode = 0;
         if (result.Colorspace != Colorspace) Attributes.Describe(result.Colorspace);
         IsTainted = true;
+        if (IsMasked && _meta is not null && result._meta is null && result.Width == Width && result.Height == Height) result.ShareMetaChannels(this);
         result.Synchronize();
         bool blends = false;
         if (_masks is not null)
@@ -415,7 +451,10 @@ public sealed partial class Image : IDisposable
             Span<float> d = r.MutableRow(y);
             for (int i = 0, o = 0; o + cc <= d.Length; i += cc + 1, o += cc) s.Slice(i, cc).CopyTo(d[o..]);
         });
+        // The original only forgets that there is one.
+        bool tainted = IsTainted;
         ReplacePixels(r);
+        IsTainted = tainted;
     }
 
     /// <summary>
@@ -459,8 +498,10 @@ public sealed partial class Image : IDisposable
     public void Dispose()
     {
         Interlocked.Exchange(ref _before, null)?.Release();
+        TakeIndexed();
         PixelBuffer? b = Interlocked.Exchange(ref _buffer!, null);
         b?.Release();
         SetMetaChannels(0);
+        ReleaseHeldMeta();
     }
 }

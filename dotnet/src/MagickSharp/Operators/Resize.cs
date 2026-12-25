@@ -1,4 +1,6 @@
 using System.Buffers;
+using System.Numerics.Tensors;
+using System.Runtime.Intrinsics;
 
 namespace MagickSharp.Operators;
 
@@ -60,6 +62,7 @@ public static partial class Resize
     /// <summary>ResizeImage(): separable filtering, by default Lanczos to shrink and Mitchell to enlarge.</summary>
     public static void Apply(Image image, int width, int height, FilterType filter = FilterType.Undefined)
     {
+        if (MetaPlanes.Split(image, plane => Apply(plane, width, height, filter))) return;
         if (width <= 0 || height <= 0) throw new MagickException($"negative or zero image size `{image.Attributes.FileName}'");
         if (width == image.Width && height == image.Height && filter == FilterType.Undefined) return;
         double fx = width * Quantum.SafeReciprocal(image.Width), fy = height * Quantum.SafeReciprocal(image.Height);
@@ -197,6 +200,7 @@ public static partial class Resize
     /// <summary>InterpolativeResizeImage(): one interpolated lookup per output pixel, whatever the reduction.</summary>
     public static void Interpolate(Image image, int width, int height, InterpolateMethod method)
     {
+        if (MetaPlanes.Split(image, plane => Interpolate(plane, width, height, method))) return;
         if (width <= 0 || height <= 0) throw new MagickException($"negative or zero image size `{image.Attributes.FileName}'");
         if (width == image.Width && height == image.Height) return;
         Image result = Transform.NewCanvas(image, width, height);
@@ -204,7 +208,10 @@ public static partial class Resize
         Span<bool> flags = stackalloc bool[image.Channels];
         image.GetUpdateFlags(flags);
         bool[]? update = flags.Contains(false) ? flags.ToArray() : null;
-        RowParallel.ForRange(height, 20L * width, (from, to) =>
+        if (method == InterpolateMethod.Undefined) method = image.Attributes.Interpolate;
+        if (method is InterpolateMethod.Catrom or InterpolateMethod.Spline && (update is null || !image.HasAlpha)
+            && image.Attributes.VirtualPixel != VirtualPixelMethod.Random) InterpolateBicubic(image, result, sx, sy, method);
+        else RowParallel.ForRange(height, 20L * width, (from, to) =>
         {
             for (int y = from; y < to; y++)
             {
@@ -216,6 +223,93 @@ public static partial class Resize
         });
         Transform.Adopt(image, result);
         MakeDirect(image);
+    }
+
+    /// <summary>
+    /// The 4x4 interpolations of <see cref="Interpolation"/> for a grid: the weights of rows and columns multiply, so each row
+    /// is a mix of four rows of the source, sampled along.
+    /// </summary>
+    private static void InterpolateBicubic(Image image, Image result, double sx, double sy, InterpolateMethod method)
+    {
+        const int margin = 3;
+        int width = result.Width, ch = image.Channels, cc = image.ColorChannels, samples = (image.Width + 2 * margin) * ch;
+        bool alpha = image.HasAlpha;
+        int[] starts = ArrayPool<int>.Shared.Rent(width);
+        double[] weights = ArrayPool<double>.Shared.Rent(4 * width);
+        for (int x = 0; x < width; x++) starts[x] = (Weights((x + 0.5) * sx - 0.5, weights.AsSpan(4 * x, 4)) - 1 + margin) * ch;
+        RowParallel.ForRange(result.Height, 12L * result.Stride + 4L * samples, (from, to) =>
+        {
+            float[] row = ArrayPool<float>.Shared.Rent(samples);
+            double[] rows = ArrayPool<double>.Shared.Rent(5 * samples + Vector256<double>.Count);
+            Span<double> mix = rows.AsSpan(4 * samples, samples + Vector256<double>.Count), wy = stackalloc double[4];
+            int held = int.MinValue;
+            for (int y = from; y < to; y++)
+            {
+                int top = Weights((y + 0.5) * sy - 0.5, wy) - 1;
+                for (int j = held == int.MinValue ? top : Math.Max(top, held); j < top + 4; j++)
+                {
+                    Span<float> source = row.AsSpan(0, samples);
+                    VirtualPixels.CopyRow(image, -margin, j, image.Width + 2 * margin, source);
+                    Span<double> d = rows.AsSpan((j & 3) * samples, samples);
+                    TensorPrimitives.ConvertTruncating<float, double>(source, d);
+                    if (!alpha) continue;
+                    for (; d.Length >= ch; d = d[ch..])
+                        for (int c = 0; c < cc; c++) d[c] *= Quantum.Scale * d[cc];
+                }
+                held = top + 4;
+                Span<double> m = mix[..samples];
+                TensorPrimitives.Multiply(rows.AsSpan((top & 3) * samples, samples), wy[0], m);
+                for (int j = 1; j < 4; j++) TensorPrimitives.MultiplyAdd(rows.AsSpan(((top + j) & 3) * samples, samples), wy[j], m, m);
+                // Pixels are read four samples at a time, whatever their size.
+                mix[samples..].Clear();
+                Span<float> o = result.MutableRow(y);
+                if (ch <= 4) Sample(mix, starts.AsSpan(0, width), weights, o, ch, alpha);
+                else
+                {
+                    for (int x = 0; x < width; x++)
+                    {
+                        Span<double> w = weights.AsSpan(4 * x, 4);
+                        ReadOnlySpan<double> s = mix.Slice(starts[x], 4 * ch);
+                        Span<float> d = o.Slice(x * ch, ch);
+                        double gamma = 1.0;
+                        for (int c = ch - 1; c >= 0; c--)
+                        {
+                            double v = w[0] * s[c] + w[1] * s[c + ch] + w[2] * s[c + 2 * ch] + w[3] * s[c + 3 * ch];
+                            d[c] = Quantum.FromDouble(alpha && c < cc ? gamma * v : v);
+                            if (alpha && c == cc) gamma = Quantum.SafeReciprocal(Quantum.Scale * v);
+                        }
+                    }
+                }
+            }
+            ArrayPool<float>.Shared.Return(row);
+            ArrayPool<double>.Shared.Return(rows);
+        });
+        ArrayPool<int>.Shared.Return(starts);
+        ArrayPool<double>.Shared.Return(weights);
+
+        // The pixel at or before a position.
+        int Weights(double position, Span<double> w)
+        {
+            int first = Interpolation.Floor(position);
+            if (method == InterpolateMethod.Catrom) Interpolation.CatromWeights(position - first, w);
+            else Interpolation.SplineWeights(position - first, w);
+            return first;
+        }
+
+        static void Sample(ReadOnlySpan<double> mix, ReadOnlySpan<int> starts, ReadOnlySpan<double> weights, Span<float> o, int ch, bool alpha)
+        {
+            for (int x = 0; x < starts.Length; x++, weights = weights[4..], o = o[ch..])
+            {
+                ReadOnlySpan<double> s = mix.Slice(starts[x], 3 * ch + 4);
+                Vector256<double> v = Vector256.Create(weights[0]) * Vector256.Create(s) + Vector256.Create(weights[1]) * Vector256.Create(s[ch..])
+                    + Vector256.Create(weights[2]) * Vector256.Create(s[(2 * ch)..]) + Vector256.Create(weights[3]) * Vector256.Create(s[(3 * ch)..]);
+                if (alpha) v = (v * Quantum.SafeReciprocal(Quantum.Scale * v.GetElement(ch - 1))).WithElement(ch - 1, v.GetElement(ch - 1));
+                Vector128<float> f = Vector128.Narrow(v.GetLower(), v.GetUpper());
+                f &= Vector128.Equals(f, f);
+                if (o.Length >= 4) f.CopyTo(o);
+                else for (int c = 0; c < ch; c++) o[c] = f.GetElement(c);
+            }
+        }
     }
 
     /// <summary>ResampleImage(): resizes so that the image keeps its physical size at a new resolution.</summary>
@@ -258,6 +352,7 @@ public static partial class Resize
     /// <summary>ScaleImage(): averages the source area each output pixel covers.</summary>
     public static void Scale(Image image, int width, int height)
     {
+        if (MetaPlanes.Split(image, plane => Scale(plane, width, height))) return;
         if (width <= 0 || height <= 0) throw new MagickException($"negative or zero image size `{image.Attributes.FileName}'");
         if (width == image.Width && height == image.Height) return;
         Image result = Transform.NewCanvas(image, width, height);
@@ -294,6 +389,7 @@ public static partial class Resize
     /// <summary>SampleImage(): picks one source pixel per output pixel.</summary>
     public static void Sample(Image image, int width, int height)
     {
+        if (MetaPlanes.Split(image, plane => Sample(plane, width, height))) return;
         if (width <= 0 || height <= 0) throw new MagickException($"negative or zero image size `{image.Attributes.FileName}'");
         if (width == image.Width && height == image.Height) return;
         double offsetX = 0.5 - Quantum.Epsilon, offsetY = offsetX;

@@ -57,7 +57,7 @@ public static partial class Interpolation
                 Bicubic(Block(image, left - 1, top - 1, 4, storage), pixel, cx, cy, colors);
                 break;
             }
-            case InterpolateMethod.Mesh: Mesh(image, Block(image, left, top, 2, storage), pixel, x - left, y - top, colors, premultiply: true); break;
+            case InterpolateMethod.Mesh: Mesh(image, left, top, storage, pixel, x - left, y - top, colors, premultiply: true); break;
             default: Bilinear(image, left, top, x - left, y - top, pixel, colors, storage); break;
         }
     }
@@ -97,7 +97,7 @@ public static partial class Interpolation
             Span<float> storage = stackalloc float[4 * 5];
             int left = Floor(x), top = Floor(y);
             pixel = pixel[..image.Channels];
-            Mesh(image, Block(image, left, top, 2, storage), pixel, x - left, y - top, colors, premultiply: false);
+            Mesh(image, left, top, storage, pixel, x - left, y - top, colors, premultiply: false);
         }
         else Sample(image, method, x, y, pixel, colors, colors);
         for (int c = 0; c < destination.Length; c++) destination[c] = Quantum.FromDouble(pixel[c]);
@@ -284,11 +284,16 @@ public static partial class Interpolation
     }
 
     /// <summary>Splits the square along the diagonal with the smaller contrast and interpolates within the triangle.</summary>
-    private static void Mesh(Image image, ReadOnlySpan<float> p, Span<double> pixel, double dx, double dy, int colors, bool premultiply)
+    private static void Mesh(Image image, int left, int top, Span<float> storage, Span<double> pixel, double dx, double dy, int colors, bool premultiply)
     {
-        int n = pixel.Length, corner, i, j;
-        double main = Math.Abs(Luma(image, p) - Luma(image, p[(3 * n)..]));
-        double anti = Math.Abs(Luma(image, p[n..]) - Luma(image, p[(2 * n)..]));
+        // The block of the guide first, since both share the storage.
+        Image guide = image.Guide ?? image;
+        ReadOnlySpan<float> p = Block(guide, left, top, 2, storage);
+        int n = guide.Channels, corner, i, j;
+        double main = Math.Abs(Luma(guide, p) - Luma(guide, p[(3 * n)..]));
+        double anti = Math.Abs(Luma(guide, p[n..]) - Luma(guide, p[(2 * n)..]));
+        if (guide != image) p = Block(image, left, top, 2, storage);
+        n = pixel.Length;
         if (main < anti)
         {
             if (dx <= dy) { (corner, i, j) = (2, 3, 0); dy = 1.0 - dy; }

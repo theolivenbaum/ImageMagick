@@ -12,6 +12,8 @@ internal static class DistancePasses
     public static Image Apply(Image source, Kernel kernel)
     {
         Image image = source.Clone();
+        // From the start with pixels of its own, as their generator supplies the random virtual pixels.
+        _ = image.MutablePixels;
         int kw = kernel.Width, kh = kernel.Height, ch = image.Channels, w = image.Width;
         int offsetX = kw - kernel.X - 1, offsetY = kh - kernel.Y - 1;
         ReadOnlySpan<double> values = kernel.Values;

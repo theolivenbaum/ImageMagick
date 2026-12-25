@@ -1,10 +1,11 @@
 using System.Buffers;
 using System.Buffers.Binary;
 using System.IO.Compression;
+using System.Runtime.CompilerServices;
 
 namespace MagickSharp.Coders.Lossy;
 
-/// <summary>Reads .xz streams with the LZMA2 and delta filters, as LZMA-compressed TIFF files hold them.</summary>
+/// <summary>Reads .xz streams with the LZMA2 and delta filters, as LZMA-compressed TIFF and MIFF files hold them.</summary>
 internal static class LzmaDecoder
 {
     internal static ReadOnlySpan<byte> Magic => [0xFD, (byte)'7', (byte)'z', (byte)'X', (byte)'Z', 0];
@@ -16,7 +17,7 @@ internal static class LzmaDecoder
     internal static bool Decode(ReadOnlySpan<byte> source, Span<byte> target)
     {
         if (source.Length < 12 || !source.StartsWith(Magic) || source[6] != 0 || source[7] > 15) return false;
-        int check = source[7] switch { 0 => 0, <= 3 => 4, <= 6 => 8, <= 9 => 16, <= 12 => 32, _ => 64 }, done = 0;
+        int check = CheckSize(source[7]), done = 0;
         source = source[12..];
         ushort[] model = ArrayPool<ushort>.Shared.Rent(LzmaModel.Size);
         try
@@ -41,6 +42,59 @@ internal static class LzmaDecoder
         }
         finally { ArrayPool<ushort>.Shared.Return(model); }
     }
+
+    /// <summary>Follows the parts of a stream that arrives in pieces.</summary>
+    internal struct Extent
+    {
+        private int _at;
+        private long _size;
+        private bool _inBlock;
+
+        /// <summary>Whether <paramref name="s"/>, which begins with what it was before, holds that many bytes when expanded, or is damaged.</summary>
+        internal bool Covers(ReadOnlySpan<byte> s, long wanted)
+        {
+            if (_at == 0)
+            {
+                if (s.Length < 12) return false;
+                _at = 12;
+            }
+            while (_size < wanted)
+            {
+                if (_at >= s.Length) return false;
+                int first = s[_at], next;
+                if (!_inBlock)
+                {
+                    if (first == 0) return true;
+                    next = _at + (first + 1) * 4;
+                }
+                else if (first == 0) next = (_at + 4 & ~3) + CheckSize(s[7]);
+                else if (_at + 6 > s.Length) return false;
+                else if (first < 0x80)
+                {
+                    int n = BinaryPrimitives.ReadUInt16BigEndian(s[(_at + 1)..]) + 1;
+                    next = _at + 3 + n;
+                    if (next <= s.Length) _size += n;
+                }
+                else
+                {
+                    int n = ((first & 0x1F) << 16 | BinaryPrimitives.ReadUInt16BigEndian(s[(_at + 1)..])) + 1, packed = BinaryPrimitives.ReadUInt16BigEndian(s[(_at + 3)..]) + 1;
+                    // The longest match takes a third of a bit at least.
+                    if (n > 8192L * packed) return true;
+                    next = _at + (first >= 0xC0 ? 6 : 5) + packed;
+                    if (next <= s.Length) _size += n;
+                }
+                if (next > s.Length) return false;
+                if (!_inBlock || first == 0) _inBlock = !_inBlock;
+                _at = next;
+            }
+            return true;
+        }
+
+        /// <summary>Whether all is there: false after damage.</summary>
+        internal readonly bool Holds(long wanted) => _size >= wanted;
+    }
+
+    private static int CheckSize(int kind) => kind switch { 0 => 0, <= 3 => 4, <= 6 => 8, <= 9 => 16, <= 12 => 32, _ => 64 };
 
     private static bool ReadHeader(ReadOnlySpan<byte> h, ref int delta)
     {
@@ -74,7 +128,7 @@ internal static class LzmaDecoder
         bool dictionary = false, properties = false, state = false;
         while (true)
         {
-            if (at >= s.Length) return -1;
+            if (at >= s.Length) return written == target.Length ? at : -1;
             int control = s[at++];
             if (control == 0) return at;
             if (written == target.Length) return at;
@@ -141,35 +195,26 @@ internal static class LzmaDecoder
             Span<ushort> p = model.AsSpan(0, LzmaModel.Size);
             int state = _state, lc = _lc, literalMask = (1 << _lp) - 1, positionMask = (1 << _pb) - 1;
             (uint rep0, uint rep1, uint rep2, uint rep3) = (_rep0, _rep1, _rep2, _rep3);
+            (uint range, uint code) = rc.State;
             while (position < window.Length)
             {
                 int ps = position & positionMask;
-                if (rc.Bit(ref p[LzmaModel.IsMatch + state * LzmaModel.PositionStates + ps]) == 0)
+                if (Bit(ref rc, ref range, ref code, ref p[LzmaModel.IsMatch + state * LzmaModel.PositionStates + ps]) == 0)
                 {
                     int before = position > 0 ? window[position - 1] : 0;
                     Span<ushort> literal = p.Slice(LzmaModel.Literals + 0x300 * (((position & literalMask) << lc) + (before >> (8 - lc))), 0x300);
-                    int symbol = 1;
-                    if (state >= 7)
-                    {
-                        int match = window[position - (int)rep0 - 1];
-                        do
-                        {
-                            match <<= 1;
-                            int bit = match & 0x100;
-                            int got = rc.Bit(ref literal[0x100 + bit + symbol]);
-                            symbol = symbol << 1 | got;
-                            if (bit >> 8 != got) break;
-                        } while (symbol < 0x100);
-                    }
-                    while (symbol < 0x100) symbol = symbol << 1 | rc.Bit(ref literal[symbol]);
-                    window[position++] = (byte)symbol;
+                    rc.Put(range, code);
+                    window[position] = (byte)(state >= 7 ? rc.Literal(literal, window[position - (int)rep0 - 1]) : rc.Literal(literal));
+                    (range, code) = rc.State;
+                    position++;
                     state = LzmaModel.AfterLiteral(state);
                     continue;
                 }
                 int length;
-                if (rc.Bit(ref p[LzmaModel.IsRep + state]) == 0)
+                if (Bit(ref rc, ref range, ref code, ref p[LzmaModel.IsRep + state]) == 0)
                 {
                     (rep3, rep2, rep1) = (rep2, rep1, rep0);
+                    rc.Put(range, code);
                     length = Length(ref rc, p.Slice(LzmaModel.MatchLength, LzmaModel.LengthSize), ps);
                     state = LzmaModel.AfterMatch(state);
                     int slot = rc.Tree(p.Slice(LzmaModel.Slots + 64 * Math.Min(length - LzmaModel.MinMatch, 3), 64), 6);
@@ -185,13 +230,14 @@ internal static class LzmaDecoder
                             rep0 += (uint)rc.ReverseTree(p.Slice(LzmaModel.Align, 16), 4);
                         }
                     }
+                    (range, code) = rc.State;
                 }
                 else
                 {
                     if (position == 0) return false;
-                    if (rc.Bit(ref p[LzmaModel.IsRep0 + state]) == 0)
+                    if (Bit(ref rc, ref range, ref code, ref p[LzmaModel.IsRep0 + state]) == 0)
                     {
-                        if (rc.Bit(ref p[LzmaModel.IsLongRep + state * LzmaModel.PositionStates + ps]) == 0)
+                        if (Bit(ref rc, ref range, ref code, ref p[LzmaModel.IsLongRep + state * LzmaModel.PositionStates + ps]) == 0)
                         {
                             if (rep0 >= (uint)position) return false;
                             window[position] = window[position - (int)rep0 - 1];
@@ -200,10 +246,12 @@ internal static class LzmaDecoder
                             continue;
                         }
                     }
-                    else if (rc.Bit(ref p[LzmaModel.IsRep1 + state]) == 0) (rep0, rep1) = (rep1, rep0);
-                    else if (rc.Bit(ref p[LzmaModel.IsRep2 + state]) == 0) (rep0, rep1, rep2) = (rep2, rep0, rep1);
+                    else if (Bit(ref rc, ref range, ref code, ref p[LzmaModel.IsRep1 + state]) == 0) (rep0, rep1) = (rep1, rep0);
+                    else if (Bit(ref rc, ref range, ref code, ref p[LzmaModel.IsRep2 + state]) == 0) (rep0, rep1, rep2) = (rep2, rep0, rep1);
                     else (rep0, rep1, rep2, rep3) = (rep3, rep0, rep1, rep2);
+                    rc.Put(range, code);
                     length = Length(ref rc, p.Slice(LzmaModel.RepLength, LzmaModel.LengthSize), ps);
+                    (range, code) = rc.State;
                     state = LzmaModel.AfterRep(state);
                 }
                 if (rep0 >= (uint)position) return false;
@@ -217,8 +265,27 @@ internal static class LzmaDecoder
                 else for (int i = 0; i < length; i++) window[position + i] = window[position + i - distance];
                 position += length;
             }
+            rc.Put(range, code);
             (_state, _rep0, _rep1, _rep2, _rep3) = (state, rep0, rep1, rep2, rep3);
             return rc.Finish(whole);
+        }
+
+        /// <summary>A bit that decides what comes next.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static int Bit(ref RangeDecoder rc, ref uint range, ref uint code, ref ushort p)
+        {
+            if (range < 1u << 24) (range, code) = (range << 8, code << 8 | rc.Next());
+            uint probability = p, bound = (range >> 11) * probability;
+            if (code < bound)
+            {
+                range = bound;
+                p = (ushort)(probability + ((2048 - probability) >> 5));
+                return 0;
+            }
+            range -= bound;
+            code -= bound;
+            p = (ushort)(probability - (probability >> 5));
+            return 1;
         }
 
         private static int Length(ref RangeDecoder rc, Span<ushort> p, int ps)
@@ -266,10 +333,70 @@ internal static class LzmaDecoder
             return 1;
         }
 
+        /// <summary>A byte, without branches on its bits: they are hard to predict.</summary>
+        internal int Literal(Span<ushort> p)
+        {
+            uint range = _range, code = _code;
+            int symbol = 1;
+            while (symbol < 0x100)
+            {
+                if (range < 1u << 24) (range, code) = (range << 8, code << 8 | Next());
+                symbol = symbol << 1 | Step(ref p[symbol], ref range, ref code) + 1;
+            }
+            (_range, _code) = (range, code);
+            return symbol;
+        }
+
+        /// <summary>A byte after a match, which is coded relative to the byte that would have continued it.</summary>
+        internal int Literal(Span<ushort> p, int match)
+        {
+            uint range = _range, code = _code;
+            int symbol = 1, offset = 0x100;
+            while (symbol < 0x100)
+            {
+                if (range < 1u << 24) (range, code) = (range << 8, code << 8 | Next());
+                match <<= 1;
+                int expected = match & offset, zero = Step(ref p[offset + expected + symbol], ref range, ref code);
+                symbol = symbol << 1 | zero + 1;
+                offset &= expected ^ zero;
+            }
+            (_range, _code) = (range, code);
+            return symbol;
+        }
+
+        internal readonly (uint Range, uint Code) State => (_range, _code);
+        internal void Put(uint range, uint code) => (_range, _code) = (range, code);
+
+        internal uint Next()
+        {
+            int at = _at++;
+            return (uint)at < (uint)_s.Length ? _s[at] : 0u;
+        }
+
+        /// <summary>Decodes a bit: -1 for 0, 0 for 1.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static int Step(ref ushort p, ref uint range, ref uint code)
+        {
+            int probability = p;
+            uint bound = (range >> 11) * (uint)probability, rest = range - bound;
+            ulong difference = (ulong)code - bound;
+            uint zero = (uint)(difference >> 32);
+            code = (uint)difference + (bound & zero);
+            range = rest ^ ((rest ^ bound) & zero);
+            p = (ushort)(probability - (probability + ((int)zero & 31 - 2048) >> 5));
+            return (int)zero;
+        }
+
         internal int Tree(Span<ushort> p, int bits)
         {
+            uint range = _range, code = _code;
             int m = 1;
-            for (int i = 0; i < bits; i++) m = m << 1 | Bit(ref p[m]);
+            for (int i = 0; i < bits; i++)
+            {
+                if (range < 1u << 24) (range, code) = (range << 8, code << 8 | Next());
+                m = m << 1 | Step(ref p[m], ref range, ref code) + 1;
+            }
+            (_range, _code) = (range, code);
             return m - (1 << bits);
         }
 

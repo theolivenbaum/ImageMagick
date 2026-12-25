@@ -250,3 +250,19 @@ op | color-rgb-1-2 | flat:31x17:rgba | -fill 'rgb(1,2)' -draw 'rectangle 3,2 20,
 op | color-cmyka-10-20-30-40-0-5 | flat:31x17:rgb | -fill 'cmyka(10,20,30,40,0.5)' -draw 'rectangle 3,2 20,11' | tol=0
 op | color-lineargray-50 | flat:31x17:rgba | -fill 'lineargray(50%)' -draw 'rectangle 3,2 20,11' | tol=0
 op | color-rgba-10-20-30-5 | flat:31x17:rgb | -fill 'rgba( 10% , 20% , 30% , .5 )' -draw 'rectangle 3,2 20,11' | tol=0
+op | tile-size | photo:61x43:rgb | -size 9x7 -tile gradient:red-blue -draw 'rectangle 5,5 50,30'
+# After an error the older programs go on with what was drawn so far.
+cli | partial-bogus | photo:61x43:rgb | convert {in} -fill red -draw 'rectangle 5,5 20,20 bogus 3,4 rectangle 30,5 50,20' -depth 32 {out}/a.miff | errors
+cli | partial-short | photo:61x43:rgb | convert {in} -fill red -draw 'rectangle 5,5 20,20 circle 3 ' -negate -depth 32 {out}/a.miff | errors
+cli | partial-pop | photo:61x43:rgb | convert {in} -fill red -draw 'push graphic-context rectangle 5,5 20,20 pop graphic-context pop graphic-context' -depth 32 {out}/a.miff | errors
+cli | partial-path | photo:61x43:rgb | convert {in} -fill red -draw 'rectangle 5,5 20,20 path "M 3,3 L x" rectangle 30,5 50,20' -depth 32 {out}/a.miff | errors
+cli | partial-unfinished | photo:61x43:rgb | convert {in} -fill red -draw 'rectangle 5,5 20,20 push graphic-context rectangle 30,5 50,20' -depth 32 {out}/a.miff | errors
+cli | partial-magick | photo:61x43:rgb | {in} -fill red -draw 'rectangle 5,5 20,20 bogus 3,4 rectangle 30,5 50,20' -depth 32 {out}/a.miff | errors
+cli | partial-points | photo:61x43:rgb | convert {in} -fill red -draw 'rectangle 5,5 20,20 rectangle 30,5 50,20 25,30' -depth 32 {out}/a.miff | errors
+cli | partial-skew | photo:61x43:rgb | convert {in} -draw 'translate 5,5 fill blue rectangle 5,5 20,20 skewX a rectangle 30,5 50,20' -depth 32 {out}/a.miff | errors
+cli | partial-fill | photo:61x43:rgb | convert {in} -draw 'rectangle 5,5 20,20 fill nocolor rectangle 30,5 50,20' -depth 32 {out}/a.miff | errors
+cli | partial-stroke | photo:61x43:rgb | convert {in} -draw 'rectangle 5,5 20,20 stroke zork line 30,5 50,20' -depth 32 {out}/a.miff | errors
+cli | partial-border | photo:61x43:rgb | convert {in} -draw 'rectangle 5,5 20,20 border-color zork line 30,5 50,20' -depth 32 {out}/a.miff | errors
+cli | partial-stop | photo:61x43:rgb | convert {in} -draw 'rectangle 5,5 20,20 stop-color zork 1 line 30,5 50,20' -depth 32 {out}/a.miff | errors
+cli | partial-file | photo:61x43:rgb | convert {in} -draw 'rectangle 5,5 20,20 image over 1,1 3,3 missing.png rectangle 30,5 50,20' -depth 32 {out}/a.miff | errors
+cli | partial-arc | photo:61x43:gray | convert {in} -draw 'fill red rectangle 5,5 20,20 arc 1,2 3,4' -depth 32 {out}/a.miff | errors

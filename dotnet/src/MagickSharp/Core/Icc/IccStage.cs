@@ -3,7 +3,8 @@ using System.Runtime.Intrinsics;
 namespace MagickSharp.Icc;
 
 /// <summary>What a stage is, for finding neighbours that cancel out (the "Implements" signatures of cmsStage).</summary>
-internal enum StageKind { Curves, Matrix, Clut, LabToXyz, XyzToLab, LabV2ToV4, LabV4ToV2 }
+internal enum StageKind { Curves, Matrix, Clut, LabToXyz, XyzToLab, LabV2ToV4, LabV4ToV2,
+    FloatToLab, LabToFloat, FloatToXyz, XyzToFloat }
 
 /// <summary>
 /// One step of a colour transform (cmsStage), run on blocks of samples in planes of <see cref="Block"/> each. Between steps
@@ -11,7 +12,7 @@ internal enum StageKind { Curves, Matrix, Clut, LabToXyz, XyzToLab, LabV2ToV4, L
 /// </summary>
 internal abstract class IccStage(StageKind kind, int inputs, int outputs)
 {
-    public const int Block = 256, MaxChannels = 4;
+    public const int Block = 256, MaxChannels = 16;
 
     public StageKind Kind { get; } = kind;
     public int Inputs { get; } = inputs;
@@ -67,10 +68,19 @@ internal sealed class MatrixStage(StageKind kind, int inputs, int outputs, doubl
                     Vector512.Narrow(x0 * a + y0 * b + z0 * c + add, x1 * a + y1 * b + z1 * c + add).CopyTo(d[i..]);
                 }
             }
-            else
+            else if (Inputs == 1)
             {
                 ReadOnlySpan<float> x = Plane(source, 0, count);
                 for (int i = 0; i < d.Length && i < x.Length; i++) d[i] = (float)(x[i] * matrix[o] + add[0]);
+            }
+            else
+            {
+                for (int i = 0; i < d.Length; i++)
+                {
+                    double sum = 0;
+                    for (int c = 0; c < Inputs; c++) sum += source[c * Block + i] * matrix[o * Inputs + c];
+                    d[i] = (float)(sum + add[0]);
+                }
             }
         }
     }

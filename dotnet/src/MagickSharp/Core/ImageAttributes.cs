@@ -38,6 +38,8 @@ public sealed class ImageAttributes
     internal Rect TileGeometry { get; set; }
     /// <summary>Whether the coder built the image from several others, so that it knows nothing of the file.</summary>
     internal bool IsDetached { get; set; }
+    /// <summary>Whether the image came from a name like "xc:red" instead of a file.</summary>
+    internal bool IsGenerated { get; set; }
     /// <summary>Permission bits of the file, or 0.</summary>
     internal int FileMode { get; set; }
     /// <summary>GetImageQuantizeError(): mean per pixel, normalised mean and maximum; measured with -verbose.</summary>

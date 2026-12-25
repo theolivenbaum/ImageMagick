@@ -34,7 +34,7 @@ internal static class FilterIntensity
 
     public static void Row(Image image, int y, Span<double> target)
         => Row(image.Row(y), image.Channels, image.ColorChannels, image.Colorspace, image.Attributes.Intensity,
-            target[..image.Width], image.ChannelsWithMasks > image.Channels);
+            target[..image.Width], image.HasHiddenChannels);
 
     public static double Pixel(double r, double g, double b, Colorspace colorspace, PixelIntensity method)
     {

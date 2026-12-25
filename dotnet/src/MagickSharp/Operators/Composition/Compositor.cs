@@ -15,6 +15,12 @@ public static partial class Compositor
     {
         x = Math.Clamp(x, -source.Width, image.Width);
         y = Math.Clamp(y, -source.Height, image.Height);
+        // Turning the source into alpha leaves meta channels alone, except that masks blend them like the rest.
+        if (image.MetaChannels > 0 && !(compose == ComposeOperator.CopyAlpha || compose == ComposeOperator.Intensity && Contains(image, source, x, y)))
+        {
+            CompositeWithMeta(image, source, compose, clipToSelf, x, y);
+            return;
+        }
         bool inside = compose is (ComposeOperator.Copy or ComposeOperator.Intensity) && Contains(image, source, x, y);
         // The relaxing operators blend at each of their many steps.
         bool relaxes = compose is ComposeOperator.SaliencyBlend or ComposeOperator.SeamlessBlend;
@@ -72,12 +78,14 @@ public static partial class Compositor
     /// overlay touches it, but only the overlay when copying within the image. Copying also skips what the source's read
     /// mask hides.
     /// </summary>
-    private static void CompositeMasked(Image image, Image source, ComposeOperator compose, bool clipToSelf, int x, int y, bool inside)
+    private static void CompositeMasked(Image image, Image source, ComposeOperator compose, bool clipToSelf, int x, int y, bool inside,
+        ChannelMask missing = ChannelMask.None)
     {
         if (compose is ComposeOperator.CopyAlpha or ComposeOperator.ChangeMask) image.AddAlpha();
         image.Synchronize();
         using Image work = image.Clone();
         work.DropMasks();
+        work.Attributes.ChannelMask &= ~missing;
         using Image overlay = source.Clone();
         if (inside)
         {
@@ -167,6 +175,7 @@ public static partial class Compositor
         {
             Image copy = source.Clone();
             copy.Colorspace = image.Colorspace;
+            copy.SetMetaChannels(0);
             image.ReplacePixels(copy);
             return;
         }

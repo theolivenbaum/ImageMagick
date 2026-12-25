@@ -9,11 +9,11 @@ public static class Magnify
     private delegate void Scaler(in Neighborhood n);
 
     /// <summary>The square of pixels around the current one, numbered row by row, and the enlarged pixel to write.</summary>
-    private readonly ref struct Neighborhood(Image image, ReadOnlySpan<float> pixels, Span<float> result)
+    private readonly ref struct Neighborhood(Image image, int channels, ReadOnlySpan<float> pixels, Span<float> result)
     {
         private readonly ReadOnlySpan<float> _pixels = pixels;
         private readonly Span<float> _result = result;
-        private readonly int _channels = image.Channels;
+        private readonly int _channels = channels;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private ReadOnlySpan<float> Pixel(int i) => _pixels.Slice(i * _channels, _channels);
@@ -63,7 +63,7 @@ public static class Magnify
         public float Intensity(int i)
         {
             ReadOnlySpan<float> p = Pixel(i);
-            if (image.Channels == 1) return p[0];
+            if (_channels == 1) return p[0];
             double r = p[0], g = image.IsGray ? r : p[1], b = image.IsGray ? r : p[2];
             if (image.Colorspace is Colorspace.RGB or Colorspace.LinearGray)
                 (r, g, b) = (PixelGamma.Encode(r), PixelGamma.Encode(g), PixelGamma.Encode(b));
@@ -93,33 +93,72 @@ public static class Magnify
             or Colorspace.ProPhoto or Colorspace.DisplayP3 or Colorspace.Transparent or Colorspace.Gray or Colorspace.LinearGray))
             ColorspaceTransform.Convert(image, Colorspace.sRGB);
         Image result = Transform.NewCanvas(image, image.Width * factor, image.Height * factor);
-        int ch = image.Channels, border = size / 2, padded = (image.Width + 2 * border) * ch;
+        // Meta channels take part in comparing and in mixing: they join the pixels here.
+        int own = image.Channels, meta = image.MetaChannels, ch = own + meta;
+        int border = size / 2, columns = image.Width + 2 * border, padded = columns * ch;
+        result.SetMetaChannels(meta);
+        Image[] planes = new Image[meta];
+        for (int m = 0; m < meta; m++) planes[m] = MetaPlanes.Plane(image, m, withAlpha: false);
+        // Fetched anew for each pixel, random ones differ.
+        bool random = image.Attributes.VirtualPixel == VirtualPixelMethod.Random && meta == 0;
         // Slices by result row: each image row owns `factor` of them.
         RowParallel.ForRange(image.Height, (long)result.Stride * factor * 4, (from, to) =>
         {
-            float[] rows = ArrayPool<float>.Shared.Rent(padded * size);
+            float[] rows = ArrayPool<float>.Shared.Rent(padded * size + columns * own);
             try
             {
-                Span<float> block = stackalloc float[25 * 5], enlarged = stackalloc float[9 * 5];
+                Span<float> block = stackalloc float[25 * ch], enlarged = stackalloc float[9 * ch];
                 for (int y = from; y < to; y++)
                 {
-                    for (int j = 0; j < size; j++)
-                        VirtualPixels.CopyRow(image, -border, y - border + j, image.Width + 2 * border, rows.AsSpan(j * padded, padded));
+                    for (int j = 0; j < size && !random; j++)
+                    {
+                        Span<float> line = rows.AsSpan(j * padded, padded);
+                        if (meta == 0) VirtualPixels.CopyRow(image, -border, y - border + j, columns, line);
+                        else Join(image, planes, -border, y - border + j, rows.AsSpan(padded * size, columns * own), line);
+                    }
                     for (int x = 0; x < image.Width; x++)
                     {
                         for (int j = 0; j < size; j++)
-                            rows.AsSpan(j * padded + x * ch, size * ch).CopyTo(block[(j * size * ch)..]);
-                        scaler(new Neighborhood(image, block, enlarged));
-                        for (int j = 0; j < factor; j++)
-                            enlarged.Slice(j * factor * ch, factor * ch).CopyTo(result.MutableRow(y * factor + j)[(x * factor * ch)..]);
+                        {
+                            Span<float> line = block.Slice(j * size * ch, size * ch);
+                            if (random) VirtualPixels.CopyRow(image, x - border, y - border + j, size, line);
+                            else rows.AsSpan(j * padded + x * ch, size * ch).CopyTo(line);
+                        }
+                        scaler(new Neighborhood(image, ch, block, enlarged));
+                        if (meta == 0)
+                        {
+                            for (int j = 0; j < factor; j++)
+                                enlarged.Slice(j * factor * ch, factor * ch).CopyTo(result.MutableRow(y * factor + j)[(x * factor * ch)..]);
+                            continue;
+                        }
+                        for (int j = 0; j < factor * factor; j++)
+                        {
+                            int row = y * factor + j / factor, column = x * factor + j % factor;
+                            enlarged.Slice(j * ch, own).CopyTo(result.MutableRow(row)[(column * own)..]);
+                            for (int m = 0; m < meta; m++) result.MutableMetaRow(m, row)[column] = enlarged[j * ch + own + m];
+                        }
                     }
                 }
             }
             finally { ArrayPool<float>.Shared.Return(rows); }
         });
+        foreach (Image plane in planes) plane.Dispose();
         Transform.Adopt(image, result);
         image.Attributes.StorageClass = StorageClass.Direct;
         image.Attributes.Colormap = null;
+    }
+
+    /// <summary>A row of pixels with their meta channels. <paramref name="row"/> is scratch for the pixels without.</summary>
+    private static void Join(Image image, Image[] planes, int x, int y, Span<float> row, Span<float> joined)
+    {
+        int own = image.Channels, ch = own + planes.Length, columns = row.Length / own;
+        VirtualPixels.CopyRow(image, x, y, columns, row);
+        for (int i = 0; i < columns; i++) row.Slice(i * own, own).CopyTo(joined[(i * ch)..]);
+        for (int m = 0; m < planes.Length; m++)
+        {
+            VirtualPixels.CopyRow(planes[m], x, y, columns, row);
+            for (int i = 0; i < columns; i++) joined[i * ch + own + m] = row[i];
+        }
     }
 
     private static void Scale2X(in Neighborhood n)

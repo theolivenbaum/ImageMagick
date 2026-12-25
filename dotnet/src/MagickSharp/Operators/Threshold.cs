@@ -94,7 +94,8 @@ public static class Thresholds
     private static double[] ParseThresholds(Image image, string text)
     {
         GeometryFlags f = Geometry.Parse(text, out GeometryInfo g);
-        double[] t = [g.Rho, g.Rho, g.Rho, g.Rho, 100.0];
+        // Meta channels have no threshold in a PixelInfo and get 0.
+        double[] t = [g.Rho, g.Rho, g.Rho, g.Rho, 100.0, 0.0];
         if ((f & GeometryFlags.Sigma) != 0) t[1] = g.Sigma;
         if ((f & GeometryFlags.Xi) != 0) t[2] = g.Xi;
         if ((f & GeometryFlags.Psi) != 0) t[4] = g.Psi;
@@ -121,7 +122,16 @@ public static class Thresholds
         Span<bool> update = stackalloc bool[5];
         image.GetUpdateFlags(update);
         bool shared = image.Attributes.ChannelMask == ChannelMask.Default;
-        if (shared && image.Channels > 1)
+        if (image.MetaChannels > 0)
+            MetaPlanes.UpdateRows(image, (_, y, row) =>
+            {
+                double[] levels = ArrayPool<double>.Shared.Rent(row.Length);
+                if (shared) FilterIntensity.Row(image, y, levels);
+                for (int x = 0; x < row.Length; x++)
+                    row[x] = Quantum.FromDouble(rule.Invoke(Vector512.Create((double)row[x]), Vector512.Create(shared ? levels[x] : row[x]), 5)[0]);
+                ArrayPool<double>.Shared.Return(levels);
+            });
+        if (shared && (image.Channels > 1 || image.MetaChannels > 0))
         {
             // The luma methods read plain samples unless the colorspace is linear; that common case skips the gamma tests.
             PixelMap.Apply(image, new SharedKernel<TRule>(rule, IntensityKernel.For(image), new(update, image)), 3);
@@ -229,6 +239,7 @@ public static class Thresholds
     public static void Adaptive(Image image, int width, int height, double bias)
     {
         if (width <= 0 || height <= 0) return;
+        if (MetaPlanes.Split(image, plane => Adaptive(plane, width, height, bias))) return;
         int n = image.Channels, bits = PointMap.UpdateBits(image);
         double area = (double)width * height;
         Image result = image.CloneEmpty(image.Width, image.Height);
@@ -403,7 +414,8 @@ public static class Thresholds
         text = text.TrimStart(' ', '\t', '\n', ',');
         int end = text.IndexOfAny([' ', '\t', '\n', ',']);
         ThresholdMap map = ThresholdMap.Find(end < 0 ? text : text[..end]);
-        double[] levels = [2.0, 2.0, 2.0, 2.0, 2.0];
+        double[] levels = new double[64];
+        levels.AsSpan().Fill(2.0);
         int comma = text.IndexOf(',');
         if (comma >= 0 && comma + 1 < text.Length && char.IsAsciiDigit(text[comma + 1]))
         {
@@ -415,17 +427,28 @@ public static class Thresholds
         for (int i = 0; i < levels.Length; i++)
             if (Math.Abs(levels[i]) >= 1.0) levels[i] -= 1.0;
 
-        int n = image.Channels, stride = image.Stride, bits = PointMap.UpdateBits(image);
-        double steps = map.Divisor - 1;
+        int n = image.Channels, bits = PointMap.UpdateBits(image), k = 0;
         // Levels go to the selected channels in turn.
         double[] channelLevels = new double[n];
-        for (int c = 0, k = 0; c < n; c++)
+        for (int c = 0; c < n; c++)
         {
             if ((bits >> c & 1) == 0) continue;
             channelLevels[c] = levels[k++];
             if (Math.Abs(channelLevels[c]) < Quantum.Epsilon) bits &= ~(1 << c);
         }
-        if (bits == 0) return;
+        if (bits != 0) OrderedDither(image, map, channelLevels, bits);
+        if (image.MetaChannels > 0)
+            MetaPlanes.Update(image, plane =>
+            {
+                double level = levels[k++];
+                if (Math.Abs(level) >= Quantum.Epsilon) OrderedDither(plane, map, [level], 1);
+            });
+    }
+
+    private static void OrderedDither(Image image, ThresholdMap map, double[] channelLevels, int bits)
+    {
+        int n = image.Channels, stride = image.Stride;
+        double steps = map.Divisor - 1;
         // One full row of map entries per pattern line, padded so that whole vectors can be read.
         int padded = stride + F.Count;
         float[] pattern = ArrayPool<float>.Shared.Rent(map.Height * padded);
@@ -511,6 +534,18 @@ public static class Thresholds
         ColorRangeKernel kernel = new(start, stop, new(update, image));
         Image result = image.CloneEmpty(image.Width, image.Height, Colorspace.sRGB);
         PixelMap.Apply(image, result, kernel, 2);
+        // A PixelInfo has no meta channels, so that their limits are 0 and 0.
+        for (int m = 0; m < image.MetaChannels; m++)
+        {
+            if (!image.UpdatesMeta(m)) continue;
+            int step = result.Channels;
+            for (int y = 0; y < image.Height; y++)
+            {
+                ReadOnlySpan<float> s = image.MetaRow(m, y);
+                Span<float> d = result.MutableRow(y);
+                for (int x = 0; x < s.Length; x++) if (s[x] is < 0f or > 0f) d.Slice(x * step, 3).Clear();
+            }
+        }
         if (image.IsMasked)
         {
             // One pass for the indexes, one for the colours.

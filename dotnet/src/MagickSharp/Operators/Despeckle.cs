@@ -15,6 +15,17 @@ internal static class Despeckle
 
     public static void Apply(Image image)
     {
+        if (image.MetaChannels > 0 && image.IsMasked)
+        {
+            // Every channel is a pass that blends all of them.
+            Image filtered = image.Clone();
+            filtered.Masks = null;
+            Apply(filtered);
+            image.ReplaceChannels(filtered);
+            filtered.Dispose();
+            return;
+        }
+        if (MetaPlanes.Split(image, plane => Apply(plane))) return;
         int ch = image.Channels, stride = checked((image.Width + 2) * ch), length = checked(stride * (image.Height + 2));
         float[] pixels = ArrayPool<float>.Shared.Rent(length), buffer = ArrayPool<float>.Shared.Rent(length);
         // Both start with a black border; only the inside is ever written.

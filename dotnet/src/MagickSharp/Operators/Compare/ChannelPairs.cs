@@ -2,8 +2,11 @@ using System.Buffers;
 
 namespace MagickSharp.Operators;
 
-/// <summary>A channel present in both images: its sample offset in each.</summary>
-internal readonly record struct ChannelPair(int A, int B, bool IsAlpha);
+/// <summary>
+/// A channel present in both images: its sample offset in each. Meta channels count on after the interleaved ones, and
+/// <paramref name="Meta"/> is their index, otherwise -1.
+/// </summary>
+internal readonly record struct ChannelPair(int A, int B, bool IsAlpha, int Meta = -1);
 
 /// <summary>Which samples of two images are compared, and over what area (SetImageCompareBounds).</summary>
 internal sealed class ChannelPairs : IDisposable
@@ -18,6 +21,9 @@ internal sealed class ChannelPairs : IDisposable
     /// <summary>The read masks as gray images, or null. Pixels that are dark in either do not count.</summary>
     public Image? ReadA { get; }
     public Image? ReadB { get; }
+    /// <summary>The meta channels as gray images.</summary>
+    public Image[] MetaA { get; } = [];
+    public Image[] MetaB { get; } = [];
     public bool IsMasked => (ReadA ?? ReadB) is not null;
 
     public ChannelPairs(Image a, Image b)
@@ -37,6 +43,10 @@ internal sealed class ChannelPairs : IDisposable
             if (other >= 0 && updateA[c] && (updateB[other] || (b.IsGray && c > 0))) pairs.Add(new(c, other, false));
         }
         if (a.HasAlpha && b.HasAlpha && updateA[a.AlphaIndex] && updateB[b.AlphaIndex]) pairs.Add(new(a.AlphaIndex, b.AlphaIndex, true));
+        int meta = Math.Min(a.MetaChannels, b.MetaChannels);
+        for (int m = 0; m < meta; m++)
+            if (a.UpdatesMeta(m) && b.UpdatesMeta(m)) pairs.Add(new(ChannelsA + m, ChannelsB + m, false, m));
+        if (meta > 0) (MetaA, MetaB) = (MetaPlanes.All(a, withAlpha: false), MetaPlanes.All(b, withAlpha: false));
         Channels = [.. pairs];
         ReadA = Mask(a);
         ReadB = Mask(b);
@@ -55,6 +65,8 @@ internal sealed class ChannelPairs : IDisposable
     {
         ReadA?.Dispose();
         ReadB?.Dispose();
+        foreach (Image plane in MetaA) plane.Dispose();
+        foreach (Image plane in MetaB) plane.Dispose();
     }
 }
 
@@ -64,6 +76,7 @@ internal sealed class RowReader(ChannelPairs pairs) : IDisposable
     private readonly float[] _a = ArrayPool<float>.Shared.Rent(pairs.Width * pairs.ChannelsA);
     private readonly float[] _b = ArrayPool<float>.Shared.Rent(pairs.Width * pairs.ChannelsB);
     private readonly double[] _errors = ArrayPool<double>.Shared.Rent(pairs.Width);
+    private readonly float[] _meta = pairs.MetaA.Length == 0 ? [] : ArrayPool<float>.Shared.Rent(pairs.Width);
     private readonly bool[] _readable = new bool[pairs.IsMasked ? pairs.Width : 0];
     private int _y;
     private bool _insideA, _insideB;
@@ -109,8 +122,8 @@ internal sealed class RowReader(ChannelPairs pairs) : IDisposable
     public ReadOnlySpan<double> Errors(ChannelPair pair)
     {
         Span<double> d = _errors.AsSpan(0, pairs.Width);
-        Weigh(A, pairs.ChannelsA, pair.A, pair.IsAlpha ? -1 : pairs.ImageA.AlphaIndex, d, 1.0, false);
-        Weigh(B, pairs.ChannelsB, pair.B, pair.IsAlpha ? -1 : pairs.ImageB.AlphaIndex, d, -1.0, true);
+        Weigh(pair, false, d, 1.0, false);
+        Weigh(pair, true, d, -1.0, true);
         for (int x = 0; x < _readable.Length; x++) if (!_readable[x]) d[x] = 0.0;
         return d;
     }
@@ -118,8 +131,33 @@ internal sealed class RowReader(ChannelPairs pairs) : IDisposable
     /// <summary>Samples of one channel in units of 1, premultiplied by alpha.</summary>
     public void Values(ChannelPair pair, bool second, Span<double> d)
     {
-        if (second) Weigh(B, pairs.ChannelsB, pair.B, pair.IsAlpha ? -1 : pairs.ImageB.AlphaIndex, d, 1.0, false);
-        else Weigh(A, pairs.ChannelsA, pair.A, pair.IsAlpha ? -1 : pairs.ImageA.AlphaIndex, d, 1.0, false);
+        Weigh(pair, second, d, 1.0, false);
+    }
+
+    /// <summary>A row of a meta channel.</summary>
+    public ReadOnlySpan<float> Meta(ChannelPair pair, bool second)
+    {
+        Image plane = (second ? pairs.MetaB : pairs.MetaA)[pair.Meta];
+        if (second ? _insideB : _insideA) return plane.Row(_y);
+        VirtualPixels.CopyRow(plane, 0, _y, pairs.Width, _meta);
+        return _meta;
+    }
+
+    private void Weigh(ChannelPair pair, bool second, Span<double> d, double sign, bool add)
+    {
+        ReadOnlySpan<float> s = second ? B : A;
+        int channels = second ? pairs.ChannelsB : pairs.ChannelsA, alpha = pair.IsAlpha ? -1 : (second ? pairs.ImageB : pairs.ImageA).AlphaIndex;
+        if (pair.Meta < 0)
+        {
+            Weigh(s, channels, second ? pair.B : pair.A, alpha, d, sign, add);
+            return;
+        }
+        ReadOnlySpan<float> meta = Meta(pair, second);
+        for (int x = 0; x < d.Length; x++)
+        {
+            double v = alpha < 0 ? sign * meta[x] : sign * Quantum.Scale * s[x * channels + alpha] * meta[x];
+            d[x] = add ? d[x] + v : v;
+        }
     }
 
     private static void Weigh(ReadOnlySpan<float> s, int channels, int offset, int alpha, Span<double> d, double sign, bool add)
@@ -144,5 +182,6 @@ internal sealed class RowReader(ChannelPairs pairs) : IDisposable
         ArrayPool<float>.Shared.Return(_a);
         ArrayPool<float>.Shared.Return(_b);
         ArrayPool<double>.Shared.Return(_errors);
+        if (_meta.Length > 0) ArrayPool<float>.Shared.Return(_meta);
     }
 }

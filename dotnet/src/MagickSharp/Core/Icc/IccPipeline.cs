@@ -33,7 +33,8 @@ internal sealed class IccPipeline
                 current = IccSpace.Lab;
                 continue;
             }
-            if (profile.Class == IccClass.NamedColor) throw new MagickException("named color profiles are not supported");
+            // Their input is an index into the list of colours, which no image has: the original fails too.
+            if (profile.Class == IccClass.NamedColor) throw new MagickException("named color profiles cannot transform images");
             bool toConnection = i == 0 && !profile.IsLink || current is not (IccSpace.Xyz or IccSpace.Lab);
             (IccSpace from, IccSpace to) = toConnection || profile.IsLink ? (profile.Space, profile.Connection) : (profile.Connection, profile.Space);
             if (from != current && !(from is IccSpace.Xyz or IccSpace.Lab && current is IccSpace.Xyz or IccSpace.Lab))
@@ -103,10 +104,28 @@ internal sealed class IccPipeline
     {
         isLut16 = false;
         string direction = name == "A2B" ? "D2B" : "B2D";
-        if (p.Has(direction + (int)intent)) throw new MagickException("floating-point tables in ICC profiles are not supported");
+        if (p.Has(direction + (int)intent))
+        {
+            (IccSpace from, IccSpace to) = name == "A2B" ? (p.Space, p.Connection) : (p.Connection, p.Space);
+            return Normalize(p.ReadElements(direction + (int)intent), from, to);
+        }
+        // Without the intent asked for, a link falls back on the perceptual elements as they are.
+        if (p.IsLink && p.Has(direction + "0")) return p.ReadElements(direction + "0");
         string tag = name + (intent == IccIntent.Absolute ? 1 : (int)intent);
         if (!p.Has(tag)) tag = name + "0";
         return p.Has(tag) ? p.ReadTable(tag, out isLut16) : null;
+    }
+
+    /// <summary>Floating-point elements work on Lab and XYZ values as such, not on their encoding.</summary>
+    private static List<IccStage> Normalize(List<IccStage> stages, IccSpace from, IccSpace to)
+    {
+        const double toXyz = 65535.0 / 32768.0, fromXyz = 32768.0 / 65535.0;
+        if (from == IccSpace.Lab) stages.Insert(0, new MatrixStage(StageKind.FloatToLab, 3, 3, [100, 0, 0, 0, 255, 0, 0, 0, 255], [0, -128, -128]));
+        else if (from == IccSpace.Xyz) stages.Insert(0, new MatrixStage(StageKind.FloatToXyz, 3, 3, Matrix3.Identity.Scale(toXyz).ToArray()));
+        if (to == IccSpace.Lab)
+            stages.Add(new MatrixStage(StageKind.LabToFloat, 3, 3, [1.0 / 100, 0, 0, 0, 1.0 / 255, 0, 0, 0, 1.0 / 255], [0, 128.0 / 255, 128.0 / 255]));
+        else if (to == IccSpace.Xyz) stages.Add(new MatrixStage(StageKind.XyzToFloat, 3, 3, Matrix3.Identity.Scale(fromXyz).ToArray()));
+        return stages;
     }
 
     /// <summary>_cmsReadInputLUT(): from the device to the connection space.</summary>
@@ -193,7 +212,8 @@ internal sealed class IccPipeline
             {
                 IccStage a = stages[i], b = stages[i + 1];
                 bool undone = (a.Kind, b.Kind) is (StageKind.XyzToLab, StageKind.LabToXyz) or (StageKind.LabToXyz, StageKind.XyzToLab)
-                    or (StageKind.LabV2ToV4, StageKind.LabV4ToV2) or (StageKind.LabV4ToV2, StageKind.LabV2ToV4);
+                    or (StageKind.LabV2ToV4, StageKind.LabV4ToV2) or (StageKind.LabV4ToV2, StageKind.LabV2ToV4)
+                    or (StageKind.LabToFloat, StageKind.FloatToLab) or (StageKind.XyzToFloat, StageKind.FloatToXyz);
                 if (undone) stages.RemoveRange(i, 2);
                 else if (a is MatrixStage { Kind: StageKind.Matrix, HasOffset: false, Inputs: 3, Outputs: 3 } m
                     && b is MatrixStage { Kind: StageKind.Matrix, HasOffset: false, Inputs: 3, Outputs: 3 } n)

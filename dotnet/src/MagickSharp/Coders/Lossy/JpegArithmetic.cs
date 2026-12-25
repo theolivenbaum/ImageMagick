@@ -45,16 +45,16 @@ internal sealed partial class JpegDecoder
         for (; length > 0; length -= 2)
         {
             int index = NextByte(), value = NextByte();
-            if (index >= 32) throw new MagickException($"bogus DAC index {index}");
+            if (index >= 32) throw new MagickException($"Bogus DAC index {index}");
             if (index >= 16)
             {
                 _arithmeticK[index - 16] = (byte)value;
                 continue;
             }
             (_arithmeticL[index], _arithmeticU[index]) = ((byte)(value & 15), (byte)(value >> 4));
-            if (_arithmeticL[index] > _arithmeticU[index]) throw new MagickException($"bogus DAC value 0x{value:x}");
+            if (_arithmeticL[index] > _arithmeticU[index]) throw new MagickException($"Bogus DAC value 0x{value:x}");
         }
-        if (length != 0) throw new MagickException("bogus JPEG marker length");
+        if (length != 0) throw new MagickException("Bogus marker length");
     }
 
     private void StartArithmetic()

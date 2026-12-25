@@ -27,7 +27,7 @@ internal static class ImageLists
             if (Follows(scenes, ref p) && !Next(scenes, ref p, out last)) break;
             last = Limit(last);
             long by = first > last ? -step : step;
-            bool match = false;
+            bool match = false, reported = false;
             for (; by > 0 ? first <= last : first >= last; first += by)
             {
                 if (first >= 0 && first < length)
@@ -35,7 +35,9 @@ internal static class ImageLists
                     result.Add(images[(int)first].Clone());
                     match = true;
                 }
-                if (!match) session.Error($"invalid image index {CFormat.G(offset)} `{images[0].Attributes.SourceName}'");
+                if (match || reported) continue;
+                session.Error($"invalid image index {CFormat.G(offset)} `{images[0].Attributes.FileName}'");
+                reported = true;
             }
         }
         return result;

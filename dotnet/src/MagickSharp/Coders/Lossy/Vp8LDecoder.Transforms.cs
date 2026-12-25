@@ -58,7 +58,8 @@ internal sealed partial class Vp8LDecoder
         private readonly object _gate = new();
         private volatile int _available;
         private volatile bool _cancelled;
-        private int _done;
+        private int _done, _claimed;
+        private bool _finished;
 
         public RowPipeline(Vp8LDecoder decoder, uint[] pixels, ArgbRowSink sink, bool parallel)
         {
@@ -89,11 +90,19 @@ internal sealed partial class Vp8LDecoder
         public void Complete()
         {
             Advance(_decoder.Height);
-            _worker?.GetAwaiter().GetResult();
+            if (_worker == null) return;
+            _finished = Claim();
+            if (_finished) Process(_decoder.Height);
+            else _worker.GetAwaiter().GetResult();
+            _finished = true;
         }
+
+        /// <summary>Whether the rows are this caller's to process: a worker that has not started by the end is not waited for.</summary>
+        private bool Claim() => Interlocked.Exchange(ref _claimed, 1) == 0;
 
         private void Work()
         {
+            if (!Claim()) return;
             while (_done < _decoder.Height)
             {
                 lock (_gate)
@@ -139,7 +148,7 @@ internal sealed partial class Vp8LDecoder
 
         public void Dispose()
         {
-            if (_worker != null)
+            if (_worker != null && !_finished && !Claim())
             {
                 lock (_gate)
                 {

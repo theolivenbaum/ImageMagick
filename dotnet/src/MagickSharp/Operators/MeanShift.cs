@@ -24,6 +24,7 @@ internal sealed class MeanShift
     private readonly (int Dx, int Dy)[] _runs;
     private readonly V[] _columns, _masks;
     private readonly double _limit;
+    private readonly bool _random;
 
     public static void Apply(Image image, int width, int height, double colorDistance)
     {
@@ -59,6 +60,13 @@ internal sealed class MeanShift
             }
         }
         (_runs, _columns, _masks) = ([.. runs], [.. columns], [.. masks]);
+        // Random pixels are drawn at each step, in the order of the original.
+        _random = image.Attributes.VirtualPixel == VirtualPixelMethod.Random;
+        if (_random)
+        {
+            _planes = [];
+            return;
+        }
         // The disc rarely drifts far outside; when it does the slow path takes over.
         _border = Math.Min(Math.Max(radiusX, radiusY), 4096) * 2 + 16;
         _stride = image.Width + 2 * _border;
@@ -91,10 +99,15 @@ internal sealed class MeanShift
         int n = _image.Channels, colors = _image.ColorChannels;
         bool gray = colors == 1, alpha = _image.HasAlpha;
         ReadOnlySpan<float> input = _image.Row(y);
+        Span<float> pixel = stackalloc float[5];
+        if (_random)
+        {
+            for (int x = 0; x < _image.Width; x++) Settle(exact: true, x, y, default, default, default, default, input, output, pixel);
+            return;
+        }
         ReadOnlySpan<float> red = _planes.AsSpan(0, _planeSize), green = gray ? red : _planes.AsSpan(_planeSize, _planeSize);
         ReadOnlySpan<float> blue = gray ? red : _planes.AsSpan(2 * _planeSize, _planeSize);
         ReadOnlySpan<float> opacity = alpha ? _planes.AsSpan((_planeCount - 1) * _planeSize, _planeSize) : default;
-        Span<float> pixel = stackalloc float[5];
         for (int x = 0, o = 0; x < _image.Width; x++, o += n)
         {
             if (!Settle(exact: false, x, y, red, green, blue, opacity, input, output, pixel))

@@ -53,6 +53,7 @@ public static class Morphology
     /// </summary>
     public static void Apply(Image image, MorphologyMethod method, int iterations, Kernel kernel)
     {
+        if (method is MorphologyMethod.Distance or MorphologyMethod.Voronoi && MetaPlanes.Split(image, plane => Apply(plane, method, iterations, kernel))) return;
         Dictionary<string, string> settings = image.Attributes.Artifacts;
         double bias = 0;
         if (method is MorphologyMethod.Convolve or MorphologyMethod.Correlate)
@@ -127,8 +128,15 @@ public static class Morphology
                     bool changed = true;
                     for (int i = 0; i < kernelLimit && changed; i++)
                     {
-                        work ??= image.CloneEmpty(image.Width, image.Height);
+                        if (work is null)
+                        {
+                            work = image.CloneEmpty(image.Width, image.Height);
+                            work.SetMetaChannels(image.MetaChannels);
+                        }
                         changed = ApplyPrimitive(current, work, primitive, selected, bias);
+                        // The other methods treat meta channels like colours. These choose whole pixels.
+                        if (primitive is not (MorphologyMethod.ErodeIntensity or MorphologyMethod.DilateIntensity))
+                            changed |= ApplyToMeta(current, work, primitive, selected, bias);
                         methodChanged |= changed;
                         work.Synchronize();
                         (work, current) = (current, work);
@@ -193,6 +201,19 @@ public static class Morphology
         MorphologyMethod.Correlate => (MorphologyMethod.Convolve, true),
         _ => (method, false),
     };
+
+    private static bool ApplyToMeta(Image source, Image target, MorphologyMethod method, Kernel kernel, double bias)
+    {
+        bool changed = false;
+        for (int m = 0; m < source.MetaChannels; m++)
+        {
+            using Image from = MetaPlanes.Unmasked(source, m, withAlpha: true), to = from.CloneEmpty(from.Width, from.Height);
+            changed |= ApplyPrimitive(from, to, method, kernel, bias);
+            to.Synchronize();
+            target.SetMetaPlane(m, to);
+        }
+        return changed;
+    }
 
     private static bool ApplyPrimitive(Image source, Image target, MorphologyMethod method, Kernel kernel, double bias)
         => method switch
@@ -333,12 +354,14 @@ public static class Morphology
         bool[] update = new bool[source.Channels];
         source.GetUpdateFlags(update);
         bool all = !update.Contains(false);
-        int changed = 0;
-        RowParallel.ForRange(source.Height, (long)source.Width * (elements.Count / 2 + 2), (from, to) =>
+        int changed = 0, meta = source.MetaChannels;
+        Image[] planes = MetaPlanes.All(source, withAlpha: false);
+        RowParallel.ForRange(source.Height, (long)source.Width * (elements.Count / 2 + 2 + meta), (from, to) =>
         {
             int ch = source.Channels, width = source.Width, padded = width + kw - 1, stride = padded + 8;
             bool different = false;
             using KernelRows<float> rows = new(source, kw, kh, offsetX, offsetY);
+            KernelRows<float>[] others = Array.ConvertAll(planes, plane => new KernelRows<float>(plane, kw, kh, offsetX, offsetY));
             double[] intensity = ArrayPool<double>.Shared.Rent(checked(stride * kh));
             double[] best = ArrayPool<double>.Shared.Rent(width + 8);
             long[] index = ArrayPool<long>.Shared.Rent(width + 8);
@@ -350,7 +373,7 @@ public static class Morphology
                 {
                     int start = rows.RowStart(y, v);
                     FilterIntensity.Row(rows.Ring.Slice(start, padded * ch), ch, source.ColorChannels, source.Colorspace,
-                        source.Attributes.Intensity, intensity.AsSpan(start / rows.Stride * stride, padded));
+                        source.Attributes.Intensity, intensity.AsSpan(start / rows.Stride * stride, padded), source.HasHiddenChannels);
                 }
                 loaded = y - offsetY + kh;
                 best.AsSpan(0, width + 8).Fill(dilate ? double.MinValue : double.MaxValue);
@@ -370,12 +393,25 @@ public static class Morphology
                 }
                 if (!all) Convolution.RestoreChannels(s, d, update);
                 different = different || !s.SequenceEqual(d);
+                for (int m = 0; m < others.Length; m++)
+                {
+                    others[m].MoveTo(y);
+                    ReadOnlySpan<float> own = source.MetaRow(m, y), near = others[m].Ring;
+                    Span<float> q = target.MutableMetaRow(m, y);
+                    own.CopyTo(q);
+                    if (!source.UpdatesMeta(m)) continue;
+                    for (int x = 0; x < width; x++)
+                        if (index[x] >= 0) q[x] = near[(int)(index[x] / rows.Stride) * others[m].Stride + (int)(index[x] % rows.Stride) / ch + x];
+                    different = different || !own.SequenceEqual(q);
+                }
             }
+            foreach (KernelRows<float> other in others) other.Dispose();
             ArrayPool<double>.Shared.Return(intensity);
             ArrayPool<double>.Shared.Return(best);
             ArrayPool<long>.Shared.Return(index);
             if (different) Volatile.Write(ref changed, 1);
         });
+        foreach (Image plane in planes) plane.Dispose();
         return changed != 0;
     }
 

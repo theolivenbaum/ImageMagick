@@ -90,7 +90,13 @@ internal sealed class MvgInterpreter
     private static T Option<T>(string token) where T : struct, Enum =>
         OptionParser.TryEnum(token, out T v) ? v : throw MvgReader.Error(token);
 
-    private static PixelColor Color(string token) => ColorParser.TryParse(token, out PixelColor c) ? c : throw MvgReader.Error(token);
+    /// <param name="keyword">What the colour is for; the error names this, and a warning before it the colour.</param>
+    private static PixelColor Color(string token, string keyword)
+    {
+        if (ColorParser.TryParse(token, out PixelColor c, out string rejected)) return c;
+        Session.Notify($"unrecognized color `{rejected}'");
+        throw MvgReader.Error(keyword);
+    }
 
     private void Run()
     {
@@ -157,7 +163,7 @@ internal sealed class MvgInterpreter
                 _affine.Tx = r.ListNumber();
                 _affine.Ty = r.ListNumber();
                 break;
-            case "border-color": c.BorderColor = Color(r.Next()); break;
+            case "border-color": c.BorderColor = Color(r.Next(), "border-color"); break;
             case "class": InsertClass(start); break;
             case "clip-path": ClipPath(); break;
             case "clip-rule" or "fill-rule": c.FillRule = Option<FillRule>(r.Next()); break;
@@ -178,7 +184,7 @@ internal sealed class MvgInterpreter
             {
                 string t = r.Next();
                 if (c.ClipPath || Pattern(t, ref c.FillPattern)) break;
-                c.Fill = Color(t);
+                c.Fill = Color(t, "fill");
                 if (c.FillAlpha != Quantum.Range && (c.Compliance != Compliance.SVG || c.Fill.Alpha != 0))
                     c.Fill = c.Fill with { Alpha = c.FillAlpha };
                 break;
@@ -276,7 +282,7 @@ internal sealed class MvgInterpreter
                 break;
             case "stop-color":
             {
-                PixelColor color = Color(r.Next());
+                PixelColor color = Color(r.Next(), "stop-color");
                 string t = r.Next();
                 _stops.Add(new(color, (t.Contains('%') ? 0.01 : 1.0) * MvgReader.Value(t)));
                 break;
@@ -285,7 +291,7 @@ internal sealed class MvgInterpreter
             {
                 string t = r.Next();
                 if (c.ClipPath || Pattern(t, ref c.StrokePattern)) break;
-                c.Stroke = Color(t);
+                c.Stroke = Color(t, "stroke");
                 if (c.StrokeAlpha != Quantum.Range && (c.Compliance != Compliance.SVG || c.Stroke.Alpha != 0))
                     c.Stroke = c.Stroke with { Alpha = c.StrokeAlpha };
                 break;
@@ -310,7 +316,7 @@ internal sealed class MvgInterpreter
             }
             case "text-align" or "text-anchor": c.Align = Option<TextAlign>(r.Next()); break;
             case "text-antialias": c.TextAntialias = Integer(r.Next()) != 0; break;
-            case "text-undercolor": c.Undercolor = Color(r.Next()); break;
+            case "text-undercolor": c.Undercolor = Color(r.Next(), "text-undercolor"); break;
             case "use":
             {
                 string t = r.Next();
@@ -409,7 +415,7 @@ internal sealed class MvgInterpreter
             case "symbol": _context.Render = --_symbols <= 0; break;
             case "graphic-context":
             {
-                if (!_parents.TryPop(out DrawInfo? parent)) throw new MagickException("unbalanced graphic context push/pop");
+                if (!_parents.TryPop(out DrawInfo? parent)) throw new MagickException($"unbalanced graphic context push-pop `{t}'");
                 if (_context.ClipMask is { } mask && _context.Compliance != Compliance.SVG && !(parent.ClipMask is { } other && Is(mask, other)))
                     _surface.SetWriteMask(null);
                 _context = parent;
@@ -707,7 +713,7 @@ internal sealed class MvgInterpreter
 
         void Need(bool condition)
         {
-            if (!condition) throw MvgReader.Error(type.ToString());
+            if (!condition) throw MvgReader.Error(char.ToLowerInvariant(type.ToString()[0]) + type.ToString()[1..]);
         }
     }
 }

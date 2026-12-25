@@ -11,7 +11,7 @@ internal static class Intensity
     /// <summary>Writes the intensity of each pixel of a row.</summary>
     public static void Row(Image image, ReadOnlySpan<float> row, Span<float> output)
     {
-        if (image.Channels == 1)
+        if (image.Channels == 1 && !image.HasHiddenChannels)
         {
             row.CopyTo(output);
             return;
@@ -20,7 +20,8 @@ internal static class Intensity
         output = output[..image.Width];
         switch (image.ColorChannels, image.HasAlpha)
         {
-            case (1, _): PixelMap.Row<IntensityKernel, GrayAlphaLayout, GrayLayout>(row, output, ref k); break;
+            case (1, false): PixelMap.Row<IntensityKernel, GrayLayout, GrayLayout>(row, output, ref k); break;
+            case (1, true): PixelMap.Row<IntensityKernel, GrayAlphaLayout, GrayLayout>(row, output, ref k); break;
             case (3, false): PixelMap.Row<IntensityKernel, RgbLayout, GrayLayout>(row, output, ref k); break;
             case (3, true): PixelMap.Row<IntensityKernel, RgbAlphaLayout, GrayLayout>(row, output, ref k); break;
             case (4, false): PixelMap.Row<IntensityKernel, CmykLayout, GrayLayout>(row, output, ref k); break;

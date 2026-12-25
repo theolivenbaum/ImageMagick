@@ -78,6 +78,53 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
 
     private bool Marker() => Key().Equals("8BIM", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>TIFFReadPhotoshopLayers(): the layers that Photoshop keeps in a tag of TIFF files. Defects are ignored.</summary>
+    internal static void AppendTiffLayers(List<Image> images, MagickSettings settings, bool bigEndian)
+    {
+        Image image = images[0];
+        ImageAttributes a = image.Attributes;
+        if (images.Count != 1 || settings.Option("tiff:ignore-layers") is not null || !a.Profiles.TryGetValue("tiff:37724", out byte[]? data)) return;
+        int i = 0;
+        for (; i < data.Length - 8; i++)
+        {
+            if (!Is(data.AsSpan(i), "8BIM")) continue;
+            i += 4;
+            if (Is(data.AsSpan(i), "Layr") || Is(data.AsSpan(i), "LMsk") || Is(data.AsSpan(i), "Lr16") || Is(data.AsSpan(i), "Lr32")) break;
+        }
+        i += 4;
+        if (i >= data.Length - 8) return;
+        bool indexed = ImageTypes.IsIndexed(image);
+        PsdDecoder d = new(data, settings, bigEndian)
+        {
+            _at = i, _depth = a.Depth <= 1 ? 1 : a.Depth <= 8 ? 8 : a.Depth <= 16 ? 16 : 32, _mode = indexed ? PsdMode.Indexed : PsdMode.Tiff,
+            _channels = indexed ? 1 : image.Channels, _minimum = indexed ? 1 : Math.Min(3, image.ColorChannels),
+        };
+        d._palette = indexed ? new(a.Colormap!) : null;
+        d._colors = indexed ? a.Colormap!.Length : image.ColorChannels;
+        using Image source = image.Clone();
+        source.Attributes.Profiles.Remove("tiff:37724");
+        List<Image> layers = [source];
+        try { d.ReadLayers(layers); }
+        catch (MagickException)
+        {
+            for (int k = 1; k < layers.Count; k++) layers[k].Dispose();
+            return;
+        }
+        if (layers.Count == 1) return;
+        images.AddRange(layers[1..]);
+        for (int k = 0; k < images.Count; k++)
+        {
+            images[k].Attributes.Artifacts["tiff:has-layers"] = "true";
+            images[k].Attributes.Scene = a.Scene + k;
+        }
+
+        bool Is(ReadOnlySpan<byte> s, string key)
+        {
+            for (int k = 0; k < 4; k++) if (k >= s.Length || char.ToLowerInvariant((char)s[bigEndian ? k : 3 - k]) != char.ToLowerInvariant(key[k])) return false;
+            return true;
+        }
+    }
+
     public List<Image> Decode()
     {
         if (!Take(4).SequenceEqual("8BPS"u8)) throw CoderSupport.Corrupt("improper image header");
@@ -91,7 +138,7 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
         if (width > limit || height > limit) throw new MagickException("width or height exceeds limit");
         _depth = U16();
         _mode = (PsdMode)U16();
-        if (_depth is not (1 or 8 or 16 or 32) || !Enum.IsDefined(_mode) || _mode == PsdMode.Indexed && _channels > 3)
+        if (_depth is not (1 or 8 or 16 or 32) || !Enum.IsDefined(_mode) || _mode == PsdMode.Tiff || _mode == PsdMode.Indexed && _channels > 3)
             throw CoderSupport.Corrupt("improper image header");
         Colorspace space = Colorspace.sRGB;
         switch (_mode)
@@ -344,6 +391,7 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
 
     private int KindOf(int index)
     {
+        if (_mode == PsdMode.Tiff) return index is < -2 or > MaxChannels ? Unsupported : index < _colors ? index : Unsupported;
         int colors = _mode switch
         {
             PsdMode.Bitmap or PsdMode.Indexed or PsdMode.Grayscale or PsdMode.Duotone => 1,
@@ -421,7 +469,12 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
             ReadLayerChannel(layer, image, c, compression);
         }
         PsdCoder.ApplyOpacity(image, Quantum.FromByte(layer.Opacity), revert: false);
-        if (image.Colorspace == Colorspace.CMYK) PsdCoder.Negate(image);
+        if (image.Colorspace == Colorspace.CMYK)
+        {
+            PsdCoder.Negate(image);
+            // Nothing is read into the meta channels of layers in TIFF files.
+            if (_mode == PsdMode.Tiff) for (int m = 0; m < image.MetaChannels; m++) for (int y = 0; y < image.Height; y++) image.MutableMetaRow(m, y).Fill(Quantum.Range);
+        }
         if (layer.MaskImage is not null && (layer.MaskFlags & 2) == 0) ApplyMask(image, layer);
         layer.MaskImage?.Dispose();
         layer.MaskImage = null;

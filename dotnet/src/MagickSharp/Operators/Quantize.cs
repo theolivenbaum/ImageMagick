@@ -240,7 +240,7 @@ public static class Quantization
         if (settings.Dither != DitherMethod.None) tree.PrepareCache();
         bool back = settings.Colorspace != Colorspace.Undefined && !AlphaChannel.IsSrgbCompatible(original);
         byte[]? indices = null;
-        if (image.IsMasked) AssignUnderMask(image, tree, output, back && image.Colorspace != original);
+        if (image.IsMasked) AssignUnderMask(image, tree, output);
         else
         {
             if (output.Length <= 256) indices = IndexPlane.Rent(image.Width * image.Height);
@@ -271,9 +271,9 @@ public static class Quantization
     /// The original writes twice: with the indexes the plain colours, and then everything the colormap says (SyncImage()).
     /// A mask blends both times.
     /// </summary>
-    private static void AssignUnderMask(Image image, ColorOctree tree, S[] output, bool twice)
+    private static void AssignUnderMask(Image image, ColorOctree tree, S[] output)
     {
-        using Image last = image.Clone();
+        Image last = image.Clone();
         last.DropMasks();
         if (tree.Settings.MeasureError) image.Rewrite();
         else
@@ -290,7 +290,7 @@ public static class Quantization
         AssignPixels(last, tree, output);
         image.Overwrite(last);
         // A change of colorspace begins by writing the colours of the colormap once more.
-        if (twice) image.Overwrite(last);
+        image.KeepIndexed(last);
     }
 
     /// <summary>GetImageQuantizeError(): how far the image is from what it was.</summary>
@@ -669,9 +669,9 @@ public static class Quantization
     public static void UniqueColors(Image image)
     {
         using ColorSet set = new(image);
-        Rect page = ImageGeometry.ScalePage(image, set.Count, 1);
         Image result = image.CloneEmpty(set.Count, 1);
         set.CopyTo(result.MutableRow(0));
+        Rect page = ImageGeometry.ScalePage(image, set.Count, 1);
         image.ReplacePixels(result);
         image.Attributes.Page = page;
         image.Attributes.StorageClass = StorageClass.Direct;

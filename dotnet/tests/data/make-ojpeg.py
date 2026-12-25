@@ -124,3 +124,59 @@ q, dc, ac, scans, _ = parse(j)
 gray = {258: (3, [8]), 262: (3, [1]), 277: (3, [1])}
 tiff("jif-gray", {**gray, 512: (3, [1]), 513: (4, ["jpeg"]), 514: (4, [len(j)]), 273: (4, ["jpeg"]), 279: (4, [len(j)])}, {"jpeg": j})
 tiff("tables-gray", {**gray, 512: (3, [1]), 519: (4, ["q"]), 520: (4, ["d"]), 521: (4, ["a"]), 273: (4, ["scan"]), 279: (4, [len(scans[0][1])])}, {"q": q[0], "d": dc[0], "a": ac[0], "scan": scans[0][1]})
+
+
+def picture(options, *more):
+    """A JPEG file made from the usual picture cut into pieces of the given size, one below the other."""
+    picture = [sys.argv[1], "-size", "%dx%d" % (W, H), "plasma:tomato-steelblue"]
+    return subprocess.run([picture[0], "-seed", "3", *picture[1:], *more, *options, "-strip", "jpeg:-"], check=True, capture_output=True).stdout
+
+
+def tiles(w, h, *more):
+    return ["-background", "teal", "-extent", "%dx%d" % ((W + w - 1) // w * w, (H + h - 1) // h * h), "-crop", "%dx%d" % (w, h), "+repage", "-append", *more]
+
+
+TW, TH = 16, 32
+for s, (h, v) in SAMPLINGS.items():
+    tw = TW * 2 if s == "411" else TW
+    stacked = ((W + tw - 1) // tw) * ((H + TH - 1) // TH)
+    j = picture([*BASE, "-sampling-factor", "%dx%d" % (h, v), "-define", "jpeg:restart-interval=%d" % (tw // (8 * h) * (TH // (8 * v)))], *tiles(tw, TH))
+    tags, blobs, scans = tables(j)
+    parts = segments(scans[0][1])
+    names = {"t%d" % i: p for i, p in enumerate(parts)}
+    where = {278: None, 322: (4, [tw]), 323: (4, [TH]), 324: (4, list(names)), 325: (4, [len(p) for p in parts]), 530: (3, [h, v])}
+    # A header made from the tags has room for the first column of tiles only.
+    tiff("tiles-tables-" + s, {**tags, **where}, {**blobs, **names})
+    tiff("tiles-narrow-" + s, {**tags, **where, 324: (4, list(names)[:2]), 325: (4, [len(p) for p in parts[:2]])}, {**blobs, **names}, (tw - 3, H))
+    head = j[:scans[0][0]]
+    tiff("tiles-jif-" + s, {512: (3, [1]), 513: (4, ["head"]), 514: (4, [len(head)]), **where}, {"head": head, **names})
+
+# Planes, each with a scan of its own, made from gray files, which all have the same tables.
+for name, photometric in (("rgb", 2), ("ycc", 6)):
+    space = ["-colorspace", "sRGB" if name == "rgb" else "YCbCr"]
+    for kind in ("one", "strips", "tiles"):
+        cut, w, h = [], W, H
+        if kind == "strips":
+            h = 16
+        elif kind == "tiles":
+            w, h, cut = TW, 16, tiles(TW, 16)
+        restart = ["-define", "jpeg:restart-interval=%d" % ((w + 7) // 8 * (h // 8))] if kind != "one" else []
+        files = [picture([*BASE, *restart], *cut, *space, "-channel", "RGB"[c], "-separate", "+channel", "-colorspace", "gray") for c in range(3)]
+        q, dc, ac, scans, sof = parse(files[0])
+        head = b"\xff\xd8\xff\xdb\0\x43\0" + q[0]
+        for i, t in ((0, dc[0]), (16, ac[0])):
+            head += b"\xff\xc4" + struct.pack(">HB", 3 + len(t), i) + t
+        head += b"\xff\xc0" + struct.pack(">H", 17) + sof[:5] + b"\3" + b"".join(bytes([c, 0x11, 0]) for c in range(3))
+        names, first = {}, None
+        for c in range(3):
+            sos = b"\xff\xda\0\x08\1" + bytes([c, 0, 0, 63, 0])
+            parts = segments(parse(files[c])[3][0][1])
+            for i, p in enumerate(parts):
+                names["p%d-%d" % (c, i)] = (sos if i == 0 and c > 0 else b"") + p
+            if c == 0:
+                head += sos
+        where = {273: (4, list(names)), 279: (4, [len(p) for p in names.values()])}
+        if kind == "tiles":
+            where = {322: (4, [w]), 323: (4, [h]), 324: where[273], 325: where[279]}
+        tiff("planes-%s-%s" % (name, kind), {512: (3, [1]), 513: (4, ["head"]), 514: (4, [len(head)]), 262: (3, [photometric]), 278: (4, [h]) if kind != "tiles" else None,
+             284: (3, [2]), **where, **({530: (3, [1, 1])} if name == "ycc" else {})}, {"head": head, **names})

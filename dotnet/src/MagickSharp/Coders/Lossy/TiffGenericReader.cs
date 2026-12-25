@@ -7,15 +7,30 @@ namespace MagickSharp.Coders.Lossy;
 /// The equivalent of TIFFReadRGBAImage(): everything becomes 8-bit RGBA, damaged chunks keep what was decoded, and
 /// mirrored orientations are undone.
 /// </summary>
-internal sealed class TiffGenericReader(ReadOnlyMemory<byte> file, TiffLayout t, Image image, TiffPhotometric photometric)
+internal sealed class TiffGenericReader(ReadOnlyMemory<byte> file, TiffLayout t, Image image, TiffPhotometric interpretation)
 {
+    /// <summary>What decoded samples mean; logarithmic ones come as gray or RGB.</summary>
+    private readonly TiffPhotometric photometric = interpretation switch
+    {
+        TiffPhotometric.LogL => TiffPhotometric.MinIsBlack,
+        TiffPhotometric.LogLuv => TiffPhotometric.Rgb,
+        _ => interpretation,
+    };
     private readonly byte[] _map = new byte[256];
     private byte[]? _palette;
     private int[]? _crR, _cbB, _crG, _cbG, _lumaTable;
     private int _alpha;
+    private TiffLabConverter? _lab;
 
     internal void Run()
     {
+        if (interpretation is TiffPhotometric.LogL or TiffPhotometric.LogLuv)
+        {
+            if (!t.Logarithmic || interpretation == TiffPhotometric.LogL && t.Compression != TiffCompression.SgiLog)
+                throw new MagickException(interpretation == TiffPhotometric.LogL ? "sorry, LogL data must have Compression=34676" : "sorry, LogLuv data must have Compression=34676 or 34677");
+            if (t.Separate) throw new MagickException("sorry, can not handle LogLuv images with Planarconfiguration=2");
+            t.ConvertLogarithms();
+        }
         if (!Prepare()) throw new MagickException("sorry, can not handle this kind of TIFF image");
         using TiffCodec codec = new(t, file) { JpegToRgb = photometric == TiffPhotometric.YCbCr && !t.Separate };
         int across = t.ChunksAcross, perPlane = t.ChunksPerPlane, planes = t.Planes;
@@ -128,6 +143,10 @@ internal sealed class TiffGenericReader(ReadOnlyMemory<byte> file, TiffLayout t,
                     for (int c = 0; c < 3; c++) _palette[3 * i + c] = (byte)(t.Directory.Int(TiffTag.ColorMap, 0, c * n + i) >> shift);
                 return true;
             }
+            case TiffPhotometric.CieLab:
+                if (t.Bits != 8 || t.Samples != 3 || t.Extra.Length != 0 || t.Separate) return false;
+                _lab = new((float)t.Directory.Real(TiffTag.WhitePoint, 96.4250f / (96.4250f + 100f + 82.4680f)), (float)t.Directory.Real(TiffTag.WhitePoint, 100f / (96.4250f + 100f + 82.4680f), 1));
+                return true;
             case TiffPhotometric.Rgb: return t.Bits == 8 && t.Samples - Math.Max(t.Extra.Length, t.Samples == 4 ? 1 : 0) >= 3;
             case TiffPhotometric.Separated: return t.Bits == 8 && t.Samples >= 4 && t.Directory.Int(TiffTag.InkSet, 1) == 1;
             case TiffPhotometric.YCbCr:
@@ -222,6 +241,9 @@ internal sealed class TiffGenericReader(ReadOnlyMemory<byte> file, TiffLayout t,
                     d[3] = 255;
                 }
                 return;
+            case TiffPhotometric.CieLab:
+                for (int x = 0; x < columns; x++, s = s[3..], d = d[4..]) _lab!.ToRgb(s[0], (sbyte)s[1], (sbyte)s[2], d);
+                return;
             case TiffPhotometric.YCbCr when t.Compression != TiffCompression.Jpeg || t.Separate:
                 for (int x = 0; x < columns; x++, s = s[n..], d = d[4..]) ToRgb(s[0], s[1], s[2], d);
                 return;
@@ -234,5 +256,52 @@ internal sealed class TiffGenericReader(ReadOnlyMemory<byte> file, TiffLayout t,
                 }
                 return;
         }
+    }
+}
+
+/// <summary>libtiff's conversion of 8-bit CIE L*a*b* to sRGB (tif_color.c, see licenses/libtiff.txt).</summary>
+internal sealed class TiffLabConverter
+{
+    private const int Range = 1500;
+    private readonly byte[] _table = new byte[Range + 1];
+    private readonly float _x0, _z0;
+    private const float Y0 = 100f, Step = (100f - 1f) / Range;
+
+    internal TiffLabConverter(float x, float y)
+    {
+        if (y == 0f) throw new MagickException("invalid value for WhitePoint tag");
+        _x0 = x / y * Y0;
+        _z0 = (1f - x - y) / y * Y0;
+        double gamma = 1.0 / 2.4f;
+        for (int i = 0; i <= Range; i++) _table[i] = (byte)Math.Min(255 * (float)Math.Pow((double)i / Range, gamma) + 0.5, 255.0);
+    }
+
+    internal void ToRgb(int l, int a, int b, Span<byte> target)
+    {
+        float light = (float)(l * 257) * 100f / 65535f, y, root;
+        if (light < 8.856f)
+        {
+            y = light * Y0 / 903.292f;
+            root = 7.787f * (y / Y0) + 16f / 116f;
+        }
+        else
+        {
+            root = (light + 16f) / 116f;
+            y = Y0 * root * root * root;
+        }
+        float t = (float)(a * 256) / 256f / 500f + root;
+        float x = t < 0.2069f ? _x0 * (t - 0.13793f) / 7.787f : _x0 * t * t * t;
+        t = root - (float)(b * 256) / 256f / 200f;
+        float z = t < 0.2069f ? _z0 * (t - 0.13793f) / 7.787f : _z0 * t * t * t;
+        target[0] = Level(3.2410f * x + -1.5374f * y + -0.4986f * z);
+        target[1] = Level(-0.9692f * x + 1.8760f * y + 0.0416f * z);
+        target[2] = Level(0.0556f * x + -0.2040f * y + 1.0570f * z);
+        target[3] = 255;
+    }
+
+    private byte Level(float v)
+    {
+        v = !(v > 1f) ? 1f : v > 100f ? 100f : v;
+        return _table[Math.Min((int)((v - 1f) / Step), Range)];
     }
 }

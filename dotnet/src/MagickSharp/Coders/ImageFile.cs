@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Collections.Frozen;
 using System.Globalization;
 using System.Text;
+using MagickSharp.Coders.Lossy;
 using MagickSharp.Coders.Metadata;
 using MagickSharp.Operators;
 
@@ -60,7 +61,8 @@ public static class ImageFile
             ImageAttributes a = images[i].Attributes;
             if (a.Format.Length == 0) a.Format = format;
             MetadataSync.AfterRead(images[i], settings);
-            Finish(images[i], settings, "", i == images.Count - 1 ? data.Length : 0);
+            // The original opens a multi-picture file once for every picture.
+            Finish(images[i], settings, "", coder is MpoCoder || i == (coder is Lossy.WebPCoder ? 0 : images.Count - 1) ? data.Length : 0);
         }
         return images;
     }
@@ -133,6 +135,7 @@ public static class ImageFile
             if (extract is not null && (Geometry.ParseRect(extract, ref area) & (GeometryFlags.X | GeometryFlags.Y)) != 0)
                 (sized = settings.Clone()).Size = $"{area.Width}x{area.Height}";
             images = pseudo.Read(path, format!, sized);
+            foreach (Image i in images) i.Attributes.IsGenerated = i.Attributes.FileSize == 0;
             if (settings.Depth is { } depth) foreach (Image i in images) i.Attributes.Depth = depth;
         }
         else
@@ -145,7 +148,7 @@ public static class ImageFile
                 : path == "-" ? ReadStandardInput() : ReadBytes(path, format ?? Extension(path) ?? "", settings.Session);
             size = data.Length;
             if (format is null && Extension(path) is { } e && Find(e) is { } named && Sniff(data.Span) is var sniffed
-                && (sniffed is null || sniffed == named && named.TrustsExtension(e.ToUpperInvariant()))) format = e;
+                && (sniffed is null || named is MpoCoder && sniffed is JpegCoder || sniffed == named && named.TrustsExtension(e.ToUpperInvariant()))) format = e;
             MagickSettings reader = settings;
             if (scenes is not null && PathParts.SceneRange(scenes) is { } range)
             {

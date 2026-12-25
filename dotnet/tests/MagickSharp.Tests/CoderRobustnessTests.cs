@@ -73,10 +73,29 @@ public class CoderRobustnessTests
         yield return Encode("psd-palette-alpha", "PSD", "flat:23x17:rgba", "-colors 8 -depth 8");
         yield return Encode("psb-cmyk", "PSB", "photo:23x17:cmyk", "-depth 16 -compress RLE");
         yield return Encode("psd-bilevel", "PSD", Bilevel, "-depth 1");
+        yield return Encode("heic", "HEIC", Rgba, "-depth 8");
+        yield return Encode("heic-lossless", "HEIC", Rgb, "-depth 8 -quality 100");
+        yield return Encode("heic-gray", "HEIC", Gray, "-depth 10");
+        foreach (string f in (string[])["grid-alpha", "overlay", "identity", "transform-1", "exif", "item-offset", "in-band-sets", "slices", "transform-skip", "scaling-lists-422", "color-identity"])
+            yield return FromFile($"dotnet/tests/data/heif/{f}.heic", "HEIC") with { Name = "heic-" + f };
         yield return Encode("tiff-lzma", "TIFF", Rgb, "-compress LZMA");
         yield return Encode("tiff-lzma-flat", "TIFF", "flat:101x57:rgb", "-compress LZMA");
         yield return Encode("tiff-webp", "TIFF", Rgba, "-depth 8 -compress WebP");
-        foreach (string f in (string[])["jif-scan", "strips-420-1", "tables-gray"]) yield return FromFile($"dotnet/tests/data/ojpeg/{f}.tif", "TIFF");
+        foreach (string f in (string[])["jif-scan", "strips-420-1", "tables-gray", "tiles-jif-420", "tiles-tables-411", "tiles-narrow-440", "planes-ycc-strips", "planes-rgb-tiles"]) yield return FromFile($"dotnet/tests/data/ojpeg/{f}.tif", "TIFF");
+        foreach (string f in Directory.GetFiles(Path.Combine(Paths.Repository, "dotnet/tests/data/tiff"), "*.tif").Order(StringComparer.Ordinal))
+            yield return FromFile($"dotnet/tests/data/tiff/{Path.GetFileName(f)}", "TIFF");
+        foreach (string f in (string[])["exif-second", "no-index", "three"]) yield return FromFile($"dotnet/tests/data/jpeg/{f}.mpo", "MPO") with { Name = "mpo-" + f };
+        yield return Encode("jpeg-colors", "JPEG", Rgb) with { Settings = new() { Options = { ["jpeg:colors"] = "16", ["jpeg:dct-method"] = "float" } } };
+        foreach (string f in (string[])["MIFF", "PSD", "TXT"]) yield return Encode($"{f.ToLowerInvariant()}-meta", f, "photo:23x17:rgba/3");
+        foreach (string s in (string[])["photo:23x17:rgb/2", "photo:23x17:rgba/3", "photo:23x17:graya/2", "flat:23x17:cmyk/2"])
+        {
+            string name = $"tiff-meta-{s[(s.LastIndexOf(':') + 1)..].Replace('/', '-')}";
+            yield return Encode(name, "TIFF", s);
+            if (s.Contains("rgba")) yield return Encode(name + "-planes", "TIFF", s, "-interlace plane -define tiff:alpha=associated");
+        }
+        yield return Encode("miff-meta-zip", "MIFF", "photo:23x17:rgb/20", "-compress Zip");
+        yield return Encode("miff-meta-rle", "MIFF", "photo:23x17:gray/2", "-compress RLE");
+        yield return FromFile("dotnet/tests/data/meta5.fl32", "FL32");
         yield return Encode("hdr", "HDR", Rgb);
         yield return Encode("hdr-narrow", "HDR", "photo:7x13:rgb");
         yield return Encode("dpx-10", "DPX", Rgb, "-depth 10");
@@ -138,12 +157,20 @@ public class CoderRobustnessTests
         yield return Encode("miff-palette", "MIFF", Flat, "-depth 8 -type Palette");
         yield return Encode("miff-bzip", "MIFF", Rgba, "-depth 8 -compress BZip");
         yield return Encode("miff-bzip-flat", "MIFF", Flat, "-depth 8 -compress BZip");
+        yield return Encode("miff-lzma", "MIFF", Rgba, "-depth 8 -compress LZMA");
+        yield return Encode("webp-sequence", "WEBP", "photo:23x17:rgba+flat:23x17:rgba+photo:23x17:rgb", "-quality 60");
         yield return Encode("miff-sequence", "MIFF", "photo:9x7:rgb+flat:9x7:gray", "-depth 8");
         yield return FromFile("PerlMagick/t/input.miff", "MIFF");
         yield return FromFile("tests/input_256c.miff", "MIFF");
         yield return FromFile("PerlMagick/t/input.tga", "TGA");
         yield return FromFile("PerlMagick/t/input.pcx", "PCX");
         yield return FromFile("PerlMagick/t/input.sgi", "SGI");
+        yield return Encode("jxl", "JXL", Rgba, "-quality 100");
+        yield return Encode("jxl-lossy", "JXL", "photo:40x33:rgba", "-quality 80");
+        yield return Encode("jxl-gray", "JXL", GrayA, "-quality 100 -define jxl:effort=3");
+        yield return Encode("jxl-animation", "JXL", "photo:23x17:rgba+noise:23x17:rgba", "-delay 20 -quality 100");
+        foreach (string f in Directory.EnumerateFiles(Path.Combine(Paths.Repository, "dotnet/tests/data/jxl")).Order())
+            if (new FileInfo(f).Length < 9500) yield return FromFile("dotnet/tests/data/jxl/" + Path.GetFileName(f), "JXL");
     }
 
     public static TheoryData<string> Names() => [.. Seeds.Value.Keys];
@@ -203,8 +230,26 @@ public class CoderRobustnessTests
                 what.Add($"[{at}]={data[at]}");
             }
             if (name.StartsWith("png") && round % 4 != 0) RepairChecksums(data);
+            if (name.Contains("lerc0") && round % 4 != 0) RepairLercChecksums(data);
             Decode(s, data, string.Join(' ', what));
         }
+    }
+
+    /// <summary>Damaged sizes of old-style JPEG data, of which the first once took 256 MB: a few bytes too much, or not, by what the pool held.</summary>
+    [Theory]
+    [InlineData("jif-scan", 1258, 8, 105, 242, 51, 15)]
+    [InlineData("tiles-narrow-411", 130, 255, 1550, 4)]
+    [InlineData("jif-422", 1348, 4, 1234, 0)]
+    [InlineData("tiles-jif-422", 1456, 2)]
+    public void OldJpegSizesAreBounded(string name, params int[] damage)
+    {
+        byte[] data = File.ReadAllBytes(Path.Combine(Paths.Repository, $"dotnet/tests/data/ojpeg/{name}.tif"));
+        for (int i = 0; i < damage.Length; i += 2) data[damage[i]] = (byte)damage[i + 1];
+        long allocated = GC.GetTotalAllocatedBytes();
+        try { foreach (Image i in ImageFile.Find("TIFF")!.Read(data, "TIFF", new())) i.Dispose(); }
+        catch (MagickException) { }
+        allocated = GC.GetTotalAllocatedBytes() - allocated;
+        Assert.True(PoolCheck.Enabled || allocated < 100 << 20, $"allocated {allocated >> 20} MB");
     }
 
     /// <summary>Recomputes the CRC of every chunk, so that damage gets past that check.</summary>
@@ -216,6 +261,18 @@ public class CoderRobustnessTests
             if (at + 12 + length > png.Length) return;
             BinaryPrimitives.WriteUInt32BigEndian(png.AsSpan((int)(at + 8 + length)), Crc32.HashToUInt32(png.AsSpan((int)at + 4, (int)length + 4)));
             at += 12 + length;
+        }
+    }
+
+    private static void RepairLercChecksums(byte[] file)
+    {
+        for (int at = 0; file.AsSpan(at).IndexOf("Lerc2 "u8) is >= 0 and int next; at += 6)
+        {
+            at += next;
+            if (file.Length < at + 38) return;
+            // The size of the blob, checksum and what precedes it included.
+            int size = BinaryPrimitives.ReadInt32LittleEndian(file.AsSpan(at + 34));
+            if (size > 38 && size <= file.Length - at) BinaryPrimitives.WriteUInt32LittleEndian(file.AsSpan(at + 10), Coders.Lossy.Lerc.Checksum(file.AsSpan(at + 14, size - 14)));
         }
     }
 

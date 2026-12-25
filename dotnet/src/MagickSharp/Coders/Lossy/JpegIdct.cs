@@ -66,11 +66,11 @@ internal static class JpegIdct
 
     /// <summary>One coefficient row of two consecutive blocks.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static Vector256<short> Load(ReadOnlySpan<short> c, int offset)
+    internal static Vector256<short> Load(ReadOnlySpan<short> c, int offset)
         => Vector256.Create(Vector128.Create(c.Slice(offset, 8)), Vector128.Create(c.Slice(offset + 64, 8)));
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Store(Vector256<sbyte> v, Span<byte> d, int offset, int stride)
+    internal static void Store(Vector256<sbyte> v, Span<byte> d, int offset, int stride)
     {
         Vector256<long> o = Vector256.Shuffle(v.AsInt64(), Vector256.Create(0L, 2, 1, 3));
         o.GetLower().AsByte().CopyTo(d.Slice(offset, 16));

@@ -16,6 +16,11 @@ internal static class Kuwahara
         using Image image = original.Clone();
         // In double precision, as the last digit can decide between two squares.
         Effect.Blur(image, radius, sigma, precise: true);
+        if (RandomWindows.Applies(original))
+        {
+            RandomWindows.Kuwahara(original, image, size);
+            return;
+        }
         // Variance of the square whose top-left corner is (x - reach, y - reach).
         int columns = image.Width + reach, rows = image.Height + reach;
         double[] variance = ArrayPool<double>.Shared.Rent(checked(columns * rows));
@@ -24,10 +29,14 @@ internal static class Kuwahara
             Variances(image, size, from, to, columns, variance);
         });
         Image result = original.CloneEmpty(image.Width, image.Height);
+        int meta = image.MetaChannels;
+        result.SetMetaChannels(meta);
+        Image[] planes = MetaPlanes.All(image);
         (double[] lefts, double[] tops) = image.Masks is null ? ([], []) : (new double[image.Width * image.Height], new double[image.Width * image.Height]);
         RowParallel.ForRange(image.Height, image.Stride * 4, (from, to) =>
         {
             int ch = image.Channels;
+            Span<float> sample = stackalloc float[2];
             for (int y = from; y < to; y++)
             {
                 ReadOnlySpan<double> above = variance.AsSpan(y * columns, columns), below = variance.AsSpan((y + reach) * columns, columns);
@@ -41,10 +50,16 @@ internal static class Kuwahara
                     if (below[x + reach] < least) (left, top) = (x, y);
                     if (lefts.Length > 0) (lefts[y * image.Width + x], tops[y * image.Width + x]) = (left + size / 2.0, top + size / 2.0);
                     Interpolation.SampleChannels(image, InterpolateMethod.Undefined, left + size / 2.0, top + size / 2.0, d.Slice(x * ch, ch));
+                    for (int m = 0; m < planes.Length; m++)
+                    {
+                        Interpolation.SampleChannels(planes[m], InterpolateMethod.Undefined, left + size / 2.0, top + size / 2.0, sample[..planes[m].Channels]);
+                        result.MutableMetaRow(m, y)[x] = sample[0];
+                    }
                 }
             }
         });
         ArrayPool<double>.Shared.Return(variance);
+        foreach (Image plane in planes) plane.Dispose();
         original.ReplacePixels(result);
         if (lefts.Length > 0) original.Masks = image.Masks!.Resample(image, lefts, tops);
     }

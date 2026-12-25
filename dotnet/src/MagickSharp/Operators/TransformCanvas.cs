@@ -27,12 +27,14 @@ public static partial class Transform
             });
         }
         finally { ArrayPool<float>.Shared.Return(row); }
+        canvas.SetMetaChannels(image.MetaChannels);
         return canvas;
     }
 
     /// <summary>ExtentImage(): sets the canvas size, compositing the image over the background colour.</summary>
     public static void Extent(Image image, Rect r)
     {
+        if (MetaPlanes.Split(image, plane => Extent(plane, r))) return;
         ComposeOperator compose = ComposeOperators.Parse(image.Attributes.Compose);
         PixelColor background = image.Attributes.Background;
         Image canvas = NewBackground(image, r.Width, r.Height, ref background);
@@ -103,6 +105,7 @@ public static partial class Transform
     /// <summary>SpliceImage(): inserts a background-coloured cross of columns and rows.</summary>
     public static void Splice(Image image, Rect r)
     {
+        if (MetaPlanes.Split(image, plane => Splice(plane, r))) return;
         long width = (long)image.Width + r.Width, height = (long)image.Height + r.Height;
         if (width > int.MaxValue || height > int.MaxValue) throw new MagickException("image size limit exceeded");
         PixelColor background = image.Attributes.Background;

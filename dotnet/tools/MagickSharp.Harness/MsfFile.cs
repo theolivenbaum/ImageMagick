@@ -45,7 +45,11 @@ public static class MsfFile
             Image image = new(N(1), N(2), OptionParser.Enum<Colorspace>(t[3]), t[4] == "1", clear: false);
             image.Attributes.Page = new(N(7), N(8), N(5), N(6));
             int meta = t.Length > 9 ? N(9) : 0, n = image.Channels + meta;
-            if (meta > 0) image.SetMetaChannels(meta);
+            if (meta > 0)
+            {
+                image.SetMetaChannels(meta);
+                image.Attributes.Type = ImageType.Undefined;
+            }
             byte[] bytes = ArrayPool<byte>.Shared.Rent(image.Width * n * sizeof(float));
             for (int y = 0; y < image.Height; y++)
             {

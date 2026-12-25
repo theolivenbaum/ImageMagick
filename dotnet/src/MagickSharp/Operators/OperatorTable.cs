@@ -97,7 +97,6 @@ public sealed class OperatorTable
 
     private static Action<PipelineContext, OperatorArguments> Wrap(string signedName, Action<PipelineContext, OperatorArguments> run)
     {
-        run = MetaPlanes.Wrap(signedName[1..], run);
         if (MakesNew.Contains(signedName[1..]))
         {
             Action<PipelineContext, OperatorArguments> inner = run;

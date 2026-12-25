@@ -3,7 +3,7 @@ using MagickSharp.Operators;
 
 namespace MagickSharp.Coders.Formats;
 
-internal enum PsdMode { Bitmap = 0, Grayscale = 1, Indexed = 2, Rgb = 3, Cmyk = 4, Multichannel = 7, Duotone = 8, Lab = 9 }
+internal enum PsdMode { Bitmap = 0, Grayscale = 1, Indexed = 2, Rgb = 3, Cmyk = 4, Multichannel = 7, Duotone = 8, Lab = 9, /* Layers in TIFF files: no colour space of their own. */ Tiff = 10 }
 
 internal enum PsdCompression { Raw = 0, Rle = 1, Zip = 2, ZipWithPrediction = 3 }
 

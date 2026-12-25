@@ -1,0 +1,172 @@
+# kind | name | input | arguments | flags
+raw | jpeg-dct-ifast | photo:123x77:rgb | JPEG -quality 85 -- -define jpeg:dct-method=ifast | tol=0 bench
+raw | jpeg-dct-fastest | noise:123x77:rgb | JPEG -quality 100 -- -define jpeg:dct-method=fastest | tol=0
+raw | jpeg-dct-float | photo:123x77:rgb | JPEG -quality 85 -- -define jpeg:dct-method=float | tol=0 bench
+raw | jpeg-dct-float-noise | noise:123x77:rgb | JPEG -quality 100 -- -define jpeg:dct-method=float | tol=0
+raw | jpeg-dct-islow | photo:123x77:rgb | JPEG -quality 85 -- -define jpeg:dct-method=islow | tol=0
+raw | jpeg-dct-default | photo:123x77:rgb | JPEG -quality 85 -- -define jpeg:dct-method=default | tol=0
+raw | jpeg-dct-ifast-q5 | noise:131x67:rgb | JPEG -quality 5 -- -define jpeg:dct-method=ifast | tol=0
+raw | jpeg-dct-float-q5 | noise:131x67:rgb | JPEG -quality 5 -- -define jpeg:dct-method=float | tol=0
+raw | jpeg-dct-ifast-gray | noise:75x91:gray | JPEG -quality 90 -- -define jpeg:dct-method=ifast | tol=0
+raw | jpeg-dct-float-cmyk | photo:75x91:cmyk | JPEG -quality 80 -- -define jpeg:dct-method=float | tol=0
+raw | jpeg-dct-float-progressive | photo:75x91:rgb | JPEG -quality 80 -interlace JPEG -- -define jpeg:dct-method=float | tol=0
+raw | jpeg-dct-ifast-scaled | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x2 -- -define jpeg:dct-method=ifast -define jpeg:size=60x40 | tol=0
+raw | jpeg-dct-float-scaled-up | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x1 -- -define jpeg:dct-method=float -define jpeg:size=240x140 | tol=0
+raw | jpeg-dct-float-box | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x2 -- -define jpeg:dct-method=float -define jpeg:fancy-upsampling=false | tol=0
+write | jpeg-write-dct-float | photo:123x77:rgb | JPEG -quality 85 -define jpeg:dct-method=float | tol=0 size=1.0 bench
+write | jpeg-write-dct-float-q100 | noise:131x67:rgb | JPEG -quality 100 -define jpeg:dct-method=float | tol=0 size=1.0
+write | jpeg-write-dct-float-gray | noise:75x91:gray | JPEG -quality 30 -define jpeg:dct-method=float | tol=0 size=1.0
+write | jpeg-write-dct-ifast-q95 | photo:123x77:rgb | JPEG -quality 95 -define jpeg:dct-method=ifast | tol=0 size=1.0
+write | jpeg-write-dct-islow-q50 | photo:123x77:rgb | JPEG -quality 50 -define jpeg:dct-method=islow | tol=0 size=1.0
+file | mpo-three | dotnet/tests/data/jpeg/three.mpo |  | tol=0
+file | mpo-no-index | dotnet/tests/data/jpeg/no-index.mpo |  | tol=0
+file | mpo-exif-second | dotnet/tests/data/jpeg/exif-second.mpo |  | tol=0
+file | mpo-other-second | dotnet/tests/data/jpeg/other-second.mpo |  | tol=0
+cli | mpo-as-jpeg | - | JPEG:{repo}/dotnet/tests/data/jpeg/three.mpo {out}/o.png | tol=0
+file | mpo-as-mpo | dotnet/tests/data/jpeg/three.mpo | MPO: | tol=0
+cli | mpo-as-jps | - | JPS:{repo}/dotnet/tests/data/jpeg/three.mpo {out}/o.png | tol=0
+cli | mpo-verbose | - | {repo}/dotnet/tests/data/jpeg/three.mpo[0,2] -verbose info: | digits=5
+cli | mpo-list | - | {repo}/dotnet/tests/data/jpeg/three.mpo[0,2] info:
+cli | mpo-to-jpeg | - | {repo}/dotnet/tests/data/jpeg/three.mpo {out}/o.jpg | tol=0
+cli | mpo-to-mpo | - | {repo}/dotnet/tests/data/jpeg/three.mpo {out}/o.mpo | errors
+cli | mpo-scene | - | {repo}/dotnet/tests/data/jpeg/three.mpo[1] {out}/o.png | tol=0
+cli | jps-write | photo:75x91:rgb | {in} {out}/o.jps | bytes
+cli | jpeg-12-bit | - | {repo}/dotnet/tests/data/jpeg/12-bit.jpg {out}/o.png | errors
+cli | jpeg-lossless | - | {repo}/dotnet/tests/data/jpeg/lossless.jpg {out}/o.png | errors
+file | jpeg-g3fax | dotnet/tests/data/jpeg/g3fax.jpg |  | tol=0
+
+# TIFF: LERC. The files must be the same size, and mostly are the same bytes
+write | lerc-rgb | photo:213x111:rgb | TIFF -compress lerc | bench
+write | lerc-rgba | photo:213x111:rgba | TIFF -compress lerc
+write | lerc-gray | photo:213x111:gray | TIFF -compress lerc
+write | lerc-graya | noise:77x59:graya | TIFF -compress lerc
+write | lerc-cmyk | photo:97x55:cmyk | TIFF -compress lerc
+write | lerc-flat | flat:300x200:rgb | TIFF -compress lerc
+write | lerc-noise | noise:131x64:rgb | TIFF -compress lerc
+write | lerc-8 | photo:213x111:rgb | TIFF -depth 8 -compress lerc | bench
+write | lerc-8a | photo:213x111:rgba | TIFF -depth 8 -compress lerc
+write | lerc-8-flat | flat:300x200:rgb | TIFF -depth 8 -compress lerc
+write | lerc-8-noise | noise:131x64:rgb | TIFF -depth 8 -compress lerc
+write | lerc-float | photo:213x111:rgb | TIFF -depth 32 -define quantum:format=floating-point -compress lerc
+write | lerc-double | photo:213x111:gray | TIFF -depth 64 -define quantum:format=floating-point -compress lerc
+write | lerc-uint | photo:97x55:gray | TIFF -depth 32 -define quantum:format=unsigned -compress lerc
+write | lerc-msb | photo:97x55:rgb | TIFF -endian msb -compress lerc
+write | lerc-planar | photo:97x55:rgb | TIFF -interlace plane -compress lerc
+write | lerc-tiles | photo:97x55:rgb | TIFF -define tiff:tile-geometry=32x32 -compress lerc
+write | lerc-signed-8 | photo:97x55:rgb | TIFF -depth 8 -define quantum:format=signed -compress lerc
+write | lerc-signed-16 | photo:97x55:rgb | TIFF -depth 16 -define quantum:format=signed -compress lerc
+write | lerc-signed-32 | photo:97x55:gray | TIFF -depth 32 -define quantum:format=signed -compress lerc
+
+# TIFF: LERC written by the original
+read | lerc-read | photo:213x111:rgb | TIFF -compress lerc | tol=0 bench
+read | lerc-read-8 | photo:213x111:rgba | TIFF -depth 8 -compress lerc | tol=0 bench
+read | lerc-read-float | photo:213x111:rgb | TIFF -depth 32 -define quantum:format=floating-point -compress lerc | tol=0 bench
+
+# TIFF: files made by tests/data/mktiff.c (with libtiff), make-tiff.py and, layers, by the original
+file | tiff-bw32771-k-t-le | dotnet/tests/data/tiff/bw32771-k-t-le.tif | TIFF: | tol=0.01
+file | tiff-bw32771-lsb-s-le | dotnet/tests/data/tiff/bw32771-lsb-s-le.tif | TIFF: | tol=0.01
+file | tiff-bw32771-s-le | dotnet/tests/data/tiff/bw32771-s-le.tif | TIFF: | tol=0.01
+file | tiff-bw32771-t-be | dotnet/tests/data/tiff/bw32771-t-be.tif | TIFF: | tol=0.01
+file | tiff-layers-cmyk-lsb-none-8 | dotnet/tests/data/tiff/layers-cmyk-lsb-none-8.tif | TIFF: | tol=0.01
+file | tiff-layers-gray-msb-rle-8 | dotnet/tests/data/tiff/layers-gray-msb-rle-8.tif | TIFF: | tol=0.01
+file | tiff-layers-rgb-lsb-rle-8 | dotnet/tests/data/tiff/layers-rgb-lsb-rle-8.tif | TIFF: | tol=0.01
+file | tiff-layers-rgba-lsb-none-16 | dotnet/tests/data/tiff/layers-rgba-lsb-none-16.tif | TIFF: | tol=0.01
+file | tiff-layers-rgba-msb-zip-16 | dotnet/tests/data/tiff/layers-rgba-msb-zip-16.tif | TIFF: | tol=0.01
+file | tiff-lerc0-16i-e0-rgba-s-be | dotnet/tests/data/tiff/lerc0-16i-e0-rgba-s-be.tif | TIFF: | tol=0.01
+file | tiff-lerc0-16u-e2-rgb-t-le | dotnet/tests/data/tiff/lerc0-16u-e2-rgb-t-le.tif | TIFF: | tol=0.01
+file | tiff-lerc0-32f-e0-gray-t-le | dotnet/tests/data/tiff/lerc0-32f-e0-gray-t-le.tif | TIFF: | tol=0.01
+file | tiff-lerc0-32f-e2-rgb-s-be | dotnet/tests/data/tiff/lerc0-32f-e2-rgb-s-be.tif | TIFF: | tol=0.01
+file | tiff-lerc0-32i-e0-rgb-s-le | dotnet/tests/data/tiff/lerc0-32i-e0-rgb-s-le.tif | TIFF: | tol=0.01
+file | tiff-lerc0-32u-e1-gray-t-le | dotnet/tests/data/tiff/lerc0-32u-e1-gray-t-le.tif | TIFF: | tol=0.01
+file | tiff-lerc0-64f-e0-gray-s-be | dotnet/tests/data/tiff/lerc0-64f-e0-gray-s-be.tif | TIFF: | tol=0.01
+file | tiff-lerc0-64f-e1-rgba-s-le | dotnet/tests/data/tiff/lerc0-64f-e1-rgba-s-le.tif | TIFF: | tol=0.01
+file | tiff-lerc0-8i-e0-gray-s-be | dotnet/tests/data/tiff/lerc0-8i-e0-gray-s-be.tif | TIFF: | tol=0.01
+file | tiff-lerc0-8u-e0-rgb-s-le | dotnet/tests/data/tiff/lerc0-8u-e0-rgb-s-le.tif | TIFF: | tol=0.01
+file | tiff-lerc0-8u-e1-rgba-t-be | dotnet/tests/data/tiff/lerc0-8u-e1-rgba-t-be.tif | TIFF: | tol=0.01
+file | tiff-lerc1-16u-e0-rgb-s-le | dotnet/tests/data/tiff/lerc1-16u-e0-rgb-s-le.tif | TIFF: | tol=0.01
+file | tiff-lerc2-32f-e1-rgb-t-be | dotnet/tests/data/tiff/lerc2-32f-e1-rgb-t-be.tif | TIFF: | tol=0.01
+file | tiff-logl-16-t-be | dotnet/tests/data/tiff/logl-16-t-be.tif | TIFF: | tol=0.01
+file | tiff-logl-f-s-le | dotnet/tests/data/tiff/logl-f-s-le.tif | TIFF: | tol=0.01
+file | tiff-logluv-16-t-be | dotnet/tests/data/tiff/logluv-16-t-be.tif | TIFF: | tol=0.01
+file | tiff-logluv-f-s-le | dotnet/tests/data/tiff/logluv-f-s-le.tif | TIFF: | tol=0.01
+file | tiff-logluv-raw-s-le | dotnet/tests/data/tiff/logluv-raw-s-le.tif | TIFF: | tol=0.01
+file | tiff-logluv24-16-t-le | dotnet/tests/data/tiff/logluv24-16-t-le.tif | TIFF: | tol=0.01
+file | tiff-logluv24-f-s-be | dotnet/tests/data/tiff/logluv24-f-s-be.tif | TIFF: | tol=0.01
+file | tiff-logluv24-raw-s-le | dotnet/tests/data/tiff/logluv24-raw-s-le.tif | TIFF: | tol=0.01
+file | tiff-next-mixed-be | dotnet/tests/data/tiff/next-mixed-be.tif | TIFF: | tol=0.01
+file | tiff-next-mixed-le | dotnet/tests/data/tiff/next-mixed-le.tif | TIFF: | tol=0.01
+file | tiff-next-runs-be | dotnet/tests/data/tiff/next-runs-be.tif | TIFF: | tol=0.01
+file | tiff-next-runs-le | dotnet/tests/data/tiff/next-runs-le.tif | TIFF: | tol=0.01
+file | tiff-next-white | dotnet/tests/data/tiff/next-white.tif | TIFF: | tol=0.01
+file | tiff-none-32803-3-s-le | dotnet/tests/data/tiff/none-32803-3-s-le.tif | TIFF: | tol=0.01
+file | tiff-none-4-12-s-be | dotnet/tests/data/tiff/none-4-12-s-be.tif | TIFF: | tol=0.01
+file | tiff-pixar0-1-s-be | dotnet/tests/data/tiff/pixar0-1-s-be.tif | TIFF: | tol=0.01
+file | tiff-pixar0-3-ps-le | dotnet/tests/data/tiff/pixar0-3-ps-le.tif | TIFF: | tol=0.01
+file | tiff-pixar4-1-s-be | dotnet/tests/data/tiff/pixar4-1-s-be.tif | TIFF: | tol=0.01
+file | tiff-pixar4-3-s-le | dotnet/tests/data/tiff/pixar4-3-s-le.tif | TIFF: | tol=0.01
+file | tiff-pixar5-4-ps-le | dotnet/tests/data/tiff/pixar5-4-ps-le.tif | TIFF: | tol=0.01
+file | tiff-thunder-be | dotnet/tests/data/tiff/thunder-be.tif | TIFF: | tol=0.01
+file | tiff-thunder-le | dotnet/tests/data/tiff/thunder-le.tif | TIFF: | tol=0.01
+file | tiff-thunder-white | dotnet/tests/data/tiff/thunder-white.tif | TIFF: | tol=0.01
+
+# TIFF: old-style JPEG in tiles and planes
+file | ojpeg-tiles-jif-411 | dotnet/tests/data/ojpeg/tiles-jif-411.tif | TIFF: | tol=0
+file | ojpeg-tiles-jif-420 | dotnet/tests/data/ojpeg/tiles-jif-420.tif | TIFF: | tol=0
+file | ojpeg-tiles-jif-422 | dotnet/tests/data/ojpeg/tiles-jif-422.tif | TIFF: | tol=0
+file | ojpeg-tiles-jif-440 | dotnet/tests/data/ojpeg/tiles-jif-440.tif | TIFF: | tol=0
+file | ojpeg-tiles-jif-444 | dotnet/tests/data/ojpeg/tiles-jif-444.tif | TIFF: | tol=0
+file | ojpeg-tiles-narrow-411 | dotnet/tests/data/ojpeg/tiles-narrow-411.tif | TIFF: | tol=0
+file | ojpeg-tiles-narrow-420 | dotnet/tests/data/ojpeg/tiles-narrow-420.tif | TIFF: | tol=0
+file | ojpeg-tiles-narrow-422 | dotnet/tests/data/ojpeg/tiles-narrow-422.tif | TIFF: | tol=0
+file | ojpeg-tiles-narrow-440 | dotnet/tests/data/ojpeg/tiles-narrow-440.tif | TIFF: | tol=0
+file | ojpeg-tiles-narrow-444 | dotnet/tests/data/ojpeg/tiles-narrow-444.tif | TIFF: | tol=0
+file | ojpeg-tiles-tables-411 | dotnet/tests/data/ojpeg/tiles-tables-411.tif | TIFF: | tol=0
+file | ojpeg-tiles-tables-420 | dotnet/tests/data/ojpeg/tiles-tables-420.tif | TIFF: | tol=0
+file | ojpeg-tiles-tables-422 | dotnet/tests/data/ojpeg/tiles-tables-422.tif | TIFF: | tol=0
+file | ojpeg-tiles-tables-440 | dotnet/tests/data/ojpeg/tiles-tables-440.tif | TIFF: | tol=0
+file | ojpeg-tiles-tables-444 | dotnet/tests/data/ojpeg/tiles-tables-444.tif | TIFF: | tol=0
+file | ojpeg-planes-rgb-one | dotnet/tests/data/ojpeg/planes-rgb-one.tif | TIFF: | tol=0
+file | ojpeg-planes-rgb-strips | dotnet/tests/data/ojpeg/planes-rgb-strips.tif | TIFF: | tol=0
+file | ojpeg-planes-rgb-tiles | dotnet/tests/data/ojpeg/planes-rgb-tiles.tif | TIFF: | tol=0
+file | ojpeg-planes-ycc-one | dotnet/tests/data/ojpeg/planes-ycc-one.tif | TIFF: | tol=0
+file | ojpeg-planes-ycc-strips | dotnet/tests/data/ojpeg/planes-ycc-strips.tif | TIFF: | tol=0
+file | ojpeg-planes-ycc-tiles | dotnet/tests/data/ojpeg/planes-ycc-tiles.tif | TIFF: | tol=0
+
+# TIFF: Photoshop layers, which the original reads back
+cli | layers-rgb | photo:60x40:rgb | {in} ( -size 20x15 xc:tomato -page +4+3 ) ( -size 25x11 xc:#12345680 -page +10-2 -set label Zwei ) -define tiff:write-layers=true {out}/a.tif | tol=0
+cli | layers-rgba-rle | photo:60x40:rgba | {in} ( {in} -crop 31x17+5+6 ) ( {in} -flop -crop 9x8+20+20 ) -define tiff:write-layers=true -define tiff:endian=msb -compress rle {out}/a.tif | tol=0
+cli | layers-msb-zip | photo:60x40:rgba | {in} ( {in} -crop 31x17+5+6 ) -define tiff:write-layers=true -define tiff:endian=msb -compress zip {out}/a.tif | tol=0
+cli | layers-16 | photo:60x40:rgb | {in} ( {in} -crop 31x17+5+6 ) -depth 16 -define tiff:write-layers=true -define tiff:endian=msb {out}/a.tif | tol=0
+cli | layers-gray | photo:60x40:gray | {in} ( {in} -crop 31x17+5+6 ) -define tiff:write-layers=true {out}/a.tif | tol=0
+cli | layers-cmyk | photo:60x40:cmyk | {in} ( {in} -crop 31x17+5+6 ) -depth 8 -define tiff:write-layers=true {out}/a.tif | tol=0
+cli | layers-single | photo:60x40:rgb | {in} -define tiff:write-layers=true {out}/a.tif | tol=0
+cli | layers-ignored | - | -define tiff:ignore-layers=true {repo}/dotnet/tests/data/tiff/layers-rgba-msb-zip-16.tif -format %s:%wx%h\n info:
+cli | layers-listed | - | {repo}/dotnet/tests/data/tiff/layers-rgba-msb-zip-16.tif -format %s:%wx%h%O:%[label]\n info:
+
+# MIFF with LZMA
+read | miff-lzma-read | photo:213x111:rgb | MIFF -compress lzma | tol=0 bench
+read | miff-lzma-read-gray | photo:37x211:graya | MIFF -compress lzma -quality 80 -depth 8 | tol=0
+read | miff-lzma-read-list | photo:213x111:rgba+flat:55x33:rgb | MIFF -compress lzma -quality 60 | tol=0
+read | miff-lzma-read-noise | noise:213x111:cmyk | MIFF -compress lzma -quality 10 | tol=0
+write | miff-lzma | photo:213x111:rgb | MIFF -compress lzma | tol=0 size=1.001 bench
+write | miff-lzma-75 | photo:213x111:rgba | MIFF -compress lzma -quality 75 | tol=0 size=1.001 bench
+write | miff-lzma-flat | flat:213x111:rgb | MIFF -compress lzma -depth 8 -quality 90 | tol=0 size=1.001
+write | miff-lzma-tiny | photo:300x1:gray | MIFF -compress lzma -depth 8 | tol=0
+write | miff-lzma-list | photo:213x111:rgba+flat:55x33:rgb+noise:44x55:gray | MIFF -compress lzma -quality 60 | tol=0
+write | miff-lzma-float | photo:213x111:rgb | MIFF -compress lzma -depth 32 -define quantum:format=floating-point | tol=0
+
+# TIFF with LZMA: the streams are those of liblzma
+write | tiff-lzma-0 | photo:213x111:rgb | TIFF -compress lzma -quality 5 | tol=0 size=1
+write | tiff-lzma-2 | photo:213x111:rgb | TIFF -compress lzma -quality 25 | tol=0 size=1
+write | tiff-lzma-4 | photo:213x111:rgb | TIFF -compress lzma -quality 45 | tol=0 size=1
+write | tiff-lzma-6 | photo:213x111:rgb | TIFF -compress lzma -quality 65 | tol=0 size=1 bench
+write | tiff-lzma-strip | photo:613x511:rgb | TIFF -compress lzma -define tiff:rows-per-strip=5000 | tol=0 size=1
+
+# WebP animations: which frames are parts and which are whole pictures, as WebPAnimEncoder decides it
+cli | webp-animation-lossy | photo:90x70:rgb | {in} ( +clone -region 13x9+5+6 -negate +region ) ( -clone 0 -region 11x17+50+36 -negate +region ) -duplicate 6 -set delay 7 -quality 75 {out}/o.webp | tol=0 bytes
+cli | webp-animation-rough | photo:90x70:rgb | {in} ( +clone -modulate 101 ) ( +clone -modulate 101 ) ( +clone -modulate 102 ) ( +clone -modulate 103 ) ( +clone -modulate 110 ) ( +clone -modulate 101 ) ( +clone -modulate 101 ) -set delay 20 -quality 20 {out}/o.webp | tol=0 bytes
+cli | webp-animation-alpha | photo:90x70:rgba | {in} ( +clone -region 13x9+5+6 -negate +region ) ( -clone 0 -region 11x17+50+36 -negate +region ) -duplicate 3 -set delay 7 -quality 60 -write {out}/a.webp -delete 0--1 {out}/a.webp -format %wx%h%O:%T:%D\n info: | tol=0
+cli | webp-animation-lossless | photo:90x70:rgb | {in} ( +clone -region 13x9+5+6 -negate +region ) ( -clone 0 -region 11x17+50+36 -negate +region ) -duplicate 7 -set delay 7 -define webp:lossless=true -write {out}/a.webp -delete 0--1 {out}/a.webp -format %wx%h%O:%T:%D:%[webp:mux-blend]\n info: | tol=0
+cli | webp-animation-exact | flat:90x70:rgba | {in} ( +clone -roll +21+3 ) ( +clone -roll +21+3 ) ( +clone -roll +21+33 ) -duplicate 4 -set delay 7 -define webp:lossless=true -define webp:exact=true -write {out}/a.webp -delete 0--1 {out}/a.webp -format %wx%h%O:%T:%D:%[webp:mux-blend]\n info: | tol=0
+cli | webp-animation-same | photo:90x70:rgb | {in} -duplicate 2 -set delay 7 -quality 75 {out}/o.webp | tol=0 bytes
+cli | webp-animation-sizes | photo:90x70:rgb | {in} ( +clone -negate ) -set delay 7 -quality 75 -write {out}/a.webp -delete 0--1 {out}/a.webp -format %b:%wx%h\n info: | tol=0 bytes

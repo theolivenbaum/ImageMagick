@@ -112,7 +112,9 @@ internal static class PngEncoder
         }
         // -type only decides when there is no palette; an explicit color type always does.
         if (byType && census.Exact && (!census.HasColor || samples == 8 && type != Palette)) type = -1;
-        Metadata metadata = new(output, settings, a, embedding?.Without);
+        // The original builds a colormap when there are few colours, which counts as a change like other conversions, and makes generated images late.
+        bool changed = source.IsTainted || a.IsGenerated || kind == "PNG8" || census.Exact || ImageTypes.IsIndexed(source) || !ReferenceEquals(image, source) && image.Colorspace != source.Colorspace;
+        Metadata metadata = new(output, settings, a, changed, embedding?.Without);
         // Without a colour key, transparency needs a channel.
         if (!fixedLayout && census.Transparent + census.Semitransparent > 0 && metadata.Excludes("tRNS")) type = census.HasColor ? Rgba : GrayAlpha;
         if (embedding is not null)
@@ -585,7 +587,7 @@ internal static class PngEncoder
     }
 
     /// <summary>Everything that is not pixels, in the order the original writes it.</summary>
-    private sealed class Metadata(IBufferWriter<byte> output, MagickSettings settings, ImageAttributes a, IReadOnlyCollection<string>? without)
+    private sealed class Metadata(IBufferWriter<byte> output, MagickSettings settings, ImageAttributes a, bool changed, IReadOnlyCollection<string>? without)
     {
         private readonly HashSet<string> _excluded = without is null ? Exclusions(settings, a) : new(without, StringComparer.OrdinalIgnoreCase);
 
@@ -652,6 +654,26 @@ internal static class PngEncoder
             }
         }
 
+        /// <summary>What sscanf() finds of "%d-%d-%dT%d:%d:%d%d:%d".</summary>
+        private static int DateFields(string date)
+        {
+            const string After = "--T:: :";
+            int at = 0;
+            for (int found = 0; ; found++)
+            {
+                while (at < date.Length && char.IsWhiteSpace(date[at])) at++;
+                int start = at;
+                if (at < date.Length && (date[at] is '+' or '-')) at++;
+                int digits = at;
+                while (at < date.Length && char.IsAsciiDigit(date[at])) at++;
+                if (at == digits) return start >= date.Length && found == 0 ? -1 : found;
+                if (found == After.Length) return found + 1;
+                if (After[found] == ' ') continue;
+                if (at >= date.Length || date[at] != After[found]) return found + 1;
+                at++;
+            }
+        }
+
         /// <param name="palette">Colours of a palette image, else null.</param>
         public void WriteAfterPalette(Image image, int type, int depth, ulong[]? palette, int size)
         {
@@ -685,8 +707,11 @@ internal static class PngEncoder
                 t[8] = 0;
                 Chunk(output, "oFFs"u8, t[..9]);
             }
-            // The time in the file is that of writing, but only images that have a date get one.
-            if (!Excludes("tIME") && (a.Properties.ContainsKey("date:modify") || settings.Option("png:tIME") is not null))
+            // The time in the file is that of writing, but only images that have a date get one: that of the pixels once they have changed.
+            string? date = Excludes("tIME") ? null : changed ? a.Properties.GetValueOrDefault("date:modify") : settings.Option("png:tIME") ?? a.Properties.GetValueOrDefault("png:tIME");
+            if (date is not null && DateFields(date) is < 6 and int fields)
+                settings.Session.Error($"Invalid date format specified for png:tIME `{a.FileName}' (ret={fields})");
+            else if (date is not null)
             {
                 DateTime now = DateTime.UtcNow;
                 BinaryPrimitives.WriteUInt16BigEndian(t, (ushort)now.Year);

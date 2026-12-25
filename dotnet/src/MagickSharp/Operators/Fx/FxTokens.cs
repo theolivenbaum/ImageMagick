@@ -31,7 +31,7 @@ internal enum FxOp : byte
 /// <summary>Channel qualifiers beyond the real channels 0..4 (R G B K A).</summary>
 internal static class FxChannel
 {
-    public const int None = -1, This = -2, Hue = -3, Saturation = -4, Lightness = -5, Intensity = -6, Composite = 64, Alpha = 4;
+    public const int None = -1, This = -2, Hue = -3, Saturation = -4, Lightness = -5, Intensity = -6, Composite = 64, Alpha = 4, Meta = PixelStatistics.FirstMeta;
 
     public static bool IsVirtual(int channel) => channel is Hue or Saturation or Lightness or Intensity;
     public static bool IsHsl(int channel) => channel is Hue or Saturation or Lightness;

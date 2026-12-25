@@ -117,6 +117,7 @@ public static partial class Transform
     /// <summary>FlipImage(): mirrors rows vertically.</summary>
     public static void Flip(Image image)
     {
+        if (MetaPlanes.Split(image, plane => Flip(plane))) return;
         Image result = image.CloneEmpty(image.Width, image.Height);
         RowParallel.ForRange(image.Height, image.Stride, (from, to) =>
         {
@@ -131,6 +132,7 @@ public static partial class Transform
     /// <summary>FlopImage(): mirrors columns horizontally.</summary>
     public static void Flop(Image image)
     {
+        if (MetaPlanes.Split(image, plane => Flop(plane))) return;
         MirrorRows(image, flip: false);
         Rect page = image.Attributes.Page;
         if (page.Width != 0) page.X = page.Width - image.Width - page.X;
@@ -172,6 +174,7 @@ public static partial class Transform
     /// <summary>TransposeImage(): mirrors along the top-left to bottom-right diagonal.</summary>
     public static void Transpose(Image image)
     {
+        if (MetaPlanes.Split(image, plane => Transpose(plane))) return;
         Image result = NewCanvas(image, image.Height, image.Width);
         SwapAxes(image, result, flipColumns: false, flipRows: false);
         result.Attributes.Page = Swap(result.Attributes.Page);
@@ -181,6 +184,7 @@ public static partial class Transform
     /// <summary>TransverseImage(): mirrors along the bottom-left to top-right diagonal.</summary>
     public static void Transverse(Image image)
     {
+        if (MetaPlanes.Split(image, plane => Transverse(plane))) return;
         Image result = NewCanvas(image, image.Height, image.Width);
         SwapAxes(image, result, flipColumns: true, flipRows: true);
         Rect page = Swap(result.Attributes.Page);
@@ -193,6 +197,7 @@ public static partial class Transform
     /// <summary>IntegralRotateImage(): rotates clockwise by <paramref name="rotations"/> quarter turns.</summary>
     public static void RotateQuarterTurns(Image image, int rotations)
     {
+        if (MetaPlanes.Split(image, plane => RotateQuarterTurns(plane, rotations))) return;
         rotations &= 3;
         Rect page = image.Attributes.Page;
         switch (rotations)
@@ -286,6 +291,7 @@ public static partial class Transform
     /// <summary>RollImage(): shifts pixels cyclically.</summary>
     public static void Roll(Image image, int dx, int dy)
     {
+        if (MetaPlanes.Split(image, plane => Roll(plane, dx, dy))) return;
         int w = image.Width, h = image.Height, ch = image.Channels;
         dx = ((dx % w) + w) % w;
         dy = ((dy % h) + h) % h;
@@ -315,6 +321,7 @@ public static partial class Transform
     /// <summary>ExcerptImage(): any rectangle, resolving pixels outside the image with the virtual-pixel method.</summary>
     public static void Excerpt(Image image, Rect r)
     {
+        if (MetaPlanes.Split(image, plane => Excerpt(plane, r))) return;
         Image result = NewCanvas(image, r.Width, r.Height);
         RowParallel.ForRange(r.Height, result.Stride, (from, to) =>
         {
@@ -326,6 +333,7 @@ public static partial class Transform
     /// <summary>ChopImage(): removes a rectangle's columns and rows.</summary>
     public static bool Chop(Image image, Rect r)
     {
+        if (MetaPlanes.Split(image, plane => Chop(plane, r))) return true;
         long x = r.X, y = r.Y, w = r.Width, h = r.Height;
         if (x < 0) { w += x; x = 0; }
         if (y < 0) { h += y; y = 0; }

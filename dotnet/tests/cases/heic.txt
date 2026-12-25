@@ -1,0 +1,173 @@
+# HEIC and HEIF: container, HEVC and colour conversion.
+read | heic-default | photo:123x77:rgb | HEIC -depth 8 | tol=0 bench
+read | heic-even | photo:128x96:rgb | HEIC -depth 8 -quality 75 | tol=0
+read | heic-q10 | photo:123x77:rgb | HEIC -depth 8 -quality 10 | tol=0
+read | heic-q50 | photo:123x77:rgb | HEIC -depth 8 -quality 50 | tol=0 bench
+read | heic-q90 | photo:201x133:rgb | HEIC -depth 8 -quality 90 | tol=0 bench
+read | heic-lossless | photo:123x77:rgb | HEIC -depth 8 -quality 100 | tol=0 bench
+read | heic-444 | photo:123x77:rgb | HEIC -depth 8 -quality 80 -define heic:chroma=444 | tol=0 bench
+read | heic-422 | photo:123x77:rgb | HEIC -depth 8 -quality 80 -define heic:chroma=422 | tol=0
+read | heic-444-lossless | photo:123x77:rgb | HEIC -depth 8 -quality 100 -define heic:chroma=444 | tol=0
+read | heic-10bit | photo:123x77:rgb | HEIC -quality 80 -depth 10 | tol=0 bench
+read | heic-10bit-444 | photo:123x77:rgb | HEIC -quality 80 -depth 10 -define heic:chroma=444 | tol=0
+read | heic-10bit-422 | photo:123x77:rgb | HEIC -quality 80 -depth 10 -define heic:chroma=422 | tol=0
+read | heic-12bit | photo:123x77:rgb | HEIC -quality 80 -depth 12 | tol=0
+read | heic-12bit-444 | photo:123x77:rgb | HEIC -quality 80 -depth 12 -define heic:chroma=444 | tol=0
+read | heic-12bit-lossless | photo:123x77:rgb | HEIC -quality 100 -depth 12 | tol=0
+read | heic-rgba | photo:97x101:rgba | HEIC -depth 8 -quality 80 | tol=0 bench
+read | heic-rgba-10bit | photo:97x101:rgba | HEIC -quality 80 -depth 10 | tol=0
+read | heic-gray | photo:75x91:gray | HEIC -depth 8 -quality 80 | tol=0 bench
+read | heic-gray-12bit | photo:75x91:gray | HEIC -quality 80 -depth 12 | tol=0
+read | heic-graya | photo:75x91:graya | HEIC -depth 8 -quality 80 | tol=0
+read | heic-cmyk | photo:75x91:cmyk | HEIC -depth 8 -quality 80 | tol=0
+read | heic-bilevel | photo:75x91:bilevel | HEIC -depth 8 -quality 80 | tol=0
+read | heic-noise | noise:131x67:rgb | HEIC -quality 80 | tol=0
+read | heic-flat | flat:200x120:rgb | HEIC -depth 8 -quality 30 | tol=0
+read | heic-1x1 | photo:1x1:rgb | HEIC -depth 8 -quality 80 | tol=0
+read | heic-2x3 | photo:2x3:rgba | HEIC -quality 80 | tol=0
+read | heic-65x1 | photo:65x1:rgb | HEIC -depth 8 -quality 80 | tol=0
+read | heic-1x65 | photo:1x65:rgb | HEIC -quality 80 | tol=0
+read | heic-large | photo:1201x803:rgb | HEIC -quality 85 | tol=0
+read | heic-orient-2 | photo:123x77:rgb | HEIC -depth 8 -orient TopRight | tol=0
+read | heic-orient-3 | photo:123x77:rgb | HEIC -depth 8 -orient BottomRight | tol=0
+read | heic-orient-4 | photo:123x77:rgb | HEIC -depth 8 -orient BottomLeft | tol=0
+read | heic-orient-5 | photo:123x77:rgb | HEIC -depth 8 -orient LeftTop | tol=0
+read | heic-orient-6 | photo:123x77:rgba | HEIC -depth 8 -orient RightTop | tol=0
+read | heic-orient-7 | photo:123x77:rgb | HEIC -depth 8 -orient RightBottom | tol=0
+read | heic-orient-8 | photo:123x77:rgb | HEIC -depth 8 -orient LeftBottom | tol=0
+read | heic-cicp-identity | photo:123x77:rgb | HEIC -depth 8 -define heic:cicp=1/13/0/1 | tol=0
+read | heic-cicp-709 | photo:123x77:rgb | HEIC -depth 8 -define heic:cicp=1/1/1/1 | tol=0
+read | heic-cicp-limited | photo:123x77:rgb | HEIC -depth 8 -define heic:cicp=1/13/6/0 | tol=0
+read | heic-cicp-2020 | photo:123x77:rgb | HEIC -depth 10 -define heic:cicp=9/16/9/1 | tol=0
+raw | heic-bilinear | photo:123x77:rgb | HEIC -depth 8 -quality 80 -- -define heic:chroma-upsampling=bilinear | tol=0
+raw | heic-bilinear-422 | photo:123x77:rgb | HEIC -depth 8 -quality 80 -define heic:chroma=422 -- -define heic:chroma-upsampling=bilinear | tol=0
+raw | heic-preserve-6 | photo:123x77:rgb | HEIC -depth 8 -orient RightTop -- -define heic:preserve-orientation=true | tol=0
+raw | heic-preserve-5 | photo:123x77:rgb | HEIC -depth 8 -orient LeftTop -- -define heic:preserve-orientation=true | tol=0
+read | heic-multiple | photo:123x77:rgb+photo:64x90:rgba+flat:77x55:gray | HEIC -depth 8 -quality 80 | tol=0
+raw | heic-multiple-primary | photo:123x77:rgb+photo:64x90:rgba | HEIC -depth 8 -quality 80 -- -define heic:primary-image=true | tol=0
+
+# Lossy encoding is not deterministic by the standard: size and error against the original's at the same quality.
+write | heic-write-default | photo:123x77:rgb | HEIC -depth 8 | lossy size=1.1 bench
+write | heic-write-q10 | photo:323x277:rgb | HEIC -depth 8 -quality 10 | lossy size=1.1
+write | heic-write-q50 | photo:323x277:rgb | HEIC -depth 8 -quality 50 | lossy size=1.1 bench
+write | heic-write-q75 | photo:323x277:rgb | HEIC -depth 8 -quality 75 | lossy size=1.1
+write | heic-write-q90 | photo:201x133:rgb | HEIC -depth 8 -quality 90 | lossy size=1.1 bench
+write | heic-write-lossless | photo:201x133:rgb | HEIC -depth 8 -quality 100 | lossy size=1.05 bench
+write | heic-write-444-lossless | photo:201x133:rgb | HEIC -depth 8 -quality 100 -define heic:chroma=444 | tol=0 size=1.05
+write | heic-write-identity-lossless | photo:201x133:rgb | HEIC -depth 8 -quality 100 -define heic:cicp=1/13/0/1 | tol=0 size=1.05
+write | heic-write-gray-lossless | photo:201x133:gray | HEIC -depth 8 -quality 100 | tol=0 size=1.05
+write | heic-write-444 | photo:201x133:rgb | HEIC -depth 8 -quality 60 -define heic:chroma=444 | lossy size=1.1 bench
+write | heic-write-422 | photo:201x133:rgb | HEIC -depth 8 -quality 60 -define heic:chroma=422 | lossy size=1.1
+write | heic-write-10bit | photo:201x133:rgb | HEIC -depth 10 -quality 60 | lossy size=1.1 bench
+write | heic-write-10bit-422 | photo:201x133:rgb | HEIC -depth 10 -quality 60 -define heic:chroma=422 | lossy size=1.1
+write | heic-write-12bit | photo:201x133:rgb | HEIC -depth 12 -quality 60 | lossy size=1.1
+write | heic-write-12bit-444 | photo:201x133:rgb | HEIC -depth 12 -quality 80 -define heic:chroma=444 | lossy size=1.1
+write | heic-write-12bit-lossless | photo:201x133:rgb | HEIC -depth 12 -quality 100 -define heic:chroma=444 | tol=0 size=1.05
+write | heic-write-rgba | photo:197x141:rgba | HEIC -depth 8 -quality 70 | lossy size=1.1 bench
+write | heic-write-gray | photo:175x191:gray | HEIC -depth 8 -quality 70 | lossy size=1.1 bench
+write | heic-write-graya | photo:175x191:graya | HEIC -depth 8 -quality 70 | lossy size=1.1
+write | heic-write-cmyk | photo:175x191:cmyk | HEIC -depth 8 -quality 100 -define heic:chroma=444 | tol=0 size=1.05
+write | heic-write-bilevel | photo:175x191:bilevel | HEIC -depth 8 -quality 70 | lossy size=1.1
+write | heic-write-noise | noise:131x167:rgb | HEIC -depth 8 -quality 60 | lossy size=1.1
+write | heic-write-flat | flat:200x120:rgb | HEIC -depth 8 -quality 40 | lossy size=1.1
+write | heic-write-1x1 | photo:1x1:rgb | HEIC -depth 8 -quality 80 | lossy size=1.1
+write | heic-write-3x2 | photo:3x2:rgba | HEIC -depth 8 -quality 80 | lossy size=1.1
+write | heic-write-65x1 | photo:65x1:rgb | HEIC -depth 8 -quality 80 | lossy size=1.1
+write | heic-write-1x65 | photo:1x65:rgb | HEIC -depth 8 -quality 80 | lossy size=1.1
+write | heic-write-large | photo:1201x803:rgb | HEIC -depth 8 -quality 85 | lossy size=1.1
+write | heic-write-limited | photo:201x133:rgb | HEIC -depth 8 -quality 60 -define heic:cicp=1/1/1/0 | lossy size=1.1
+write | heic-write-orient-6 | photo:201x133:rgb | HEIC -depth 8 -quality 100 -define heic:chroma=444 -orient RightTop | tol=0 size=1.05
+write | heic-write-orient-5 | photo:201x133:rgb | HEIC -depth 8 -quality 100 -define heic:chroma=444 -orient LeftTop | tol=0 size=1.05
+write | heic-write-multiple | photo:123x77:rgb+photo:64x90:rgba+flat:77x55:gray | HEIC -depth 8 -quality 60 | lossy size=1.1
+
+# The forward conversion, seen through lossless files.
+write | heic-write-color-1-1-1-0-8bit | photo:201x133:rgb | HEIC -depth 8 -quality 100 -define heic:chroma=444 -define heic:cicp=1/1/1/0 | tol=0
+write | heic-write-color-1-1-1-0-10bit | photo:201x133:rgb | HEIC -depth 10 -quality 100 -define heic:chroma=444 -define heic:cicp=1/1/1/0 | tol=0
+write | heic-write-color-1-1-1-0-12bit | photo:201x133:rgb | HEIC -depth 12 -quality 100 -define heic:chroma=444 -define heic:cicp=1/1/1/0 | tol=0
+write | heic-write-color-1-13-6-0-8bit | photo:201x133:rgb | HEIC -depth 8 -quality 100 -define heic:chroma=444 -define heic:cicp=1/13/6/0 | tol=0
+write | heic-write-color-1-13-6-0-12bit | photo:201x133:rgb | HEIC -depth 12 -quality 100 -define heic:chroma=444 -define heic:cicp=1/13/6/0 | tol=0
+write | heic-write-color-1-1-1-1-8bit | photo:201x133:rgb | HEIC -depth 8 -quality 100 -define heic:chroma=444 -define heic:cicp=1/1/1/1 | tol=0
+write | heic-write-color-1-1-1-1-12bit | photo:201x133:rgb | HEIC -depth 12 -quality 100 -define heic:chroma=444 -define heic:cicp=1/1/1/1 | tol=0
+write | heic-write-color-9-16-9-0-8bit | photo:201x133:rgb | HEIC -depth 8 -quality 100 -define heic:chroma=444 -define heic:cicp=9/16/9/0 | tol=0
+write | heic-write-color-9-16-9-0-10bit | photo:201x133:rgb | HEIC -depth 10 -quality 100 -define heic:chroma=444 -define heic:cicp=9/16/9/0 | tol=0
+write | heic-write-color-9-16-9-0-12bit | photo:201x133:rgb | HEIC -depth 12 -quality 100 -define heic:chroma=444 -define heic:cicp=9/16/9/0 | tol=0
+write | heic-write-color-1-13-0-0-8bit | photo:201x133:rgb | HEIC -depth 8 -quality 100 -define heic:chroma=444 -define heic:cicp=1/13/0/0 | tol=0
+write | heic-write-color-1-13-0-0-12bit | photo:201x133:rgb | HEIC -depth 12 -quality 100 -define heic:chroma=444 -define heic:cicp=1/13/0/0 | tol=0
+write | heic-write-color-4-4-4-0-8bit | photo:201x133:rgb | HEIC -depth 8 -quality 100 -define heic:chroma=444 -define heic:cicp=4/4/4/0 | tol=0
+write | heic-write-color-4-4-4-0-12bit | photo:201x133:rgb | HEIC -depth 12 -quality 100 -define heic:chroma=444 -define heic:cicp=4/4/4/0 | tol=0
+write | heic-write-color-7-7-7-1-8bit | photo:201x133:rgb | HEIC -depth 8 -quality 100 -define heic:chroma=444 -define heic:cicp=7/7/7/1 | tol=0
+write | heic-write-color-7-7-7-1-12bit | photo:201x133:rgb | HEIC -depth 12 -quality 100 -define heic:chroma=444 -define heic:cicp=7/7/7/1 | tol=0
+write | heic-write-color-12-13-12-1-8bit | photo:201x133:rgb | HEIC -depth 8 -quality 100 -define heic:chroma=444 -define heic:cicp=12/13/12/1 | tol=0
+write | heic-write-color-12-13-12-1-12bit | photo:201x133:rgb | HEIC -depth 12 -quality 100 -define heic:chroma=444 -define heic:cicp=12/13/12/1 | tol=0
+write | heic-write-color-1-13-2-1-8bit | photo:201x133:rgb | HEIC -depth 8 -quality 100 -define heic:chroma=444 -define heic:cicp=1/13/2/1 | tol=0
+write | heic-write-color-1-13-2-1-10bit | photo:201x133:rgb | HEIC -depth 10 -quality 100 -define heic:chroma=444 -define heic:cicp=1/13/2/1 | tol=0
+write | heic-write-lossless-420-8bit | photo:201x133:rgb | HEIC -depth 8 -quality 100 -define heic:chroma=420 | tol=0 size=1.05
+write | heic-write-lossless-420-10bit | photo:201x133:rgb | HEIC -depth 10 -quality 100 -define heic:chroma=420 | tol=0 size=1.05
+write | heic-write-lossless-420-12bit | photo:201x133:rgb | HEIC -depth 12 -quality 100 -define heic:chroma=420 | tol=0 size=1.05
+write | heic-write-lossless-420-average | photo:201x133:rgb | HEIC -depth 8 -quality 100 -define heic:chroma=420 -define heic:chroma-downsampling=average | tol=0 size=1.05
+write | heic-write-lossless-420-limited | photo:201x133:rgb | HEIC -depth 8 -quality 100 -define heic:chroma=420 -define heic:cicp=1/1/1/0 | tol=0 size=1.05
+write | heic-write-lossless-422-8bit | photo:201x133:rgb | HEIC -depth 8 -quality 100 -define heic:chroma=422 | tol=0 size=1.05
+write | heic-write-lossless-422-10bit | photo:201x133:rgb | HEIC -depth 10 -quality 100 -define heic:chroma=422 | tol=0 size=1.05
+write | heic-write-lossless-422-12bit | photo:201x133:rgb | HEIC -depth 12 -quality 100 -define heic:chroma=422 | tol=0 size=1.05
+write | heic-write-lossless-422-average | photo:200x133:rgb | HEIC -depth 8 -quality 100 -define heic:chroma=422 -define heic:chroma-downsampling=average | tol=0 size=1.05
+write | heic-write-lossless-422-limited | photo:201x133:rgb | HEIC -depth 8 -quality 100 -define heic:chroma=422 -define heic:cicp=1/1/1/0 | tol=0 size=1.05
+
+# Made by tests/data/make-heif.py: what the original never writes itself.
+file | heic-alpha-premultiplied | dotnet/tests/data/heif/alpha-premultiplied.heic |  | tol=0
+file | heic-alpha-small | dotnet/tests/data/heif/alpha-small.heic |  | tol=0
+file | heic-color-bt2020 | dotnet/tests/data/heif/color-bt2020.heic |  | tol=0
+file | heic-color-bt709 | dotnet/tests/data/heif/color-bt709.heic |  | tol=0
+file | heic-color-fcc | dotnet/tests/data/heif/color-fcc.heic |  | tol=0
+file | heic-color-from-primaries | dotnet/tests/data/heif/color-from-primaries.heic |  | tol=0
+file | heic-color-identity-limited | dotnet/tests/data/heif/color-identity-limited.heic |  | tol=0
+file | heic-color-identity | dotnet/tests/data/heif/color-identity.heic |  | tol=0
+file | heic-color-of-stream | dotnet/tests/data/heif/color-of-stream.heic |  | tol=0
+file | heic-color-smpte240 | dotnet/tests/data/heif/color-smpte240.heic |  | tol=0
+file | heic-color-unknown | dotnet/tests/data/heif/color-unknown.heic |  | tol=0
+file | heic-color-ycgco | dotnet/tests/data/heif/color-ycgco.heic |  | tol=0
+file | heic-deblocking | dotnet/tests/data/heif/deblocking.heic |  | tol=0
+file | heic-exif-bare | dotnet/tests/data/heif/exif-bare.heic |  | tol=0
+file | heic-exif | dotnet/tests/data/heif/exif.heic |  | tol=0
+file | heic-extents | dotnet/tests/data/heif/extents.heic |  | tol=0
+file | heic-grid-alpha | dotnet/tests/data/heif/grid-alpha.heic |  | tol=0
+file | heic-grid-turned | dotnet/tests/data/heif/grid-turned.heic |  | tol=0
+file | heic-grid | dotnet/tests/data/heif/grid.heic |  | tol=0
+file | heic-identity | dotnet/tests/data/heif/identity.heic |  | tol=0
+file | heic-in-band-sets | dotnet/tests/data/heif/in-band-sets.heic |  | tol=0
+file | heic-in-meta | dotnet/tests/data/heif/in-meta.heic |  | tol=0
+file | heic-lossless-blocks | dotnet/tests/data/heif/lossless-blocks.heic |  | tol=0
+file | heic-monochrome-10bit | dotnet/tests/data/heif/monochrome-10bit.heic |  | tol=0
+file | heic-old-numbers | dotnet/tests/data/heif/old-numbers.heic |  | tol=0
+file | heic-overlay | dotnet/tests/data/heif/overlay.heic |  | tol=0
+file | heic-quantisation-groups | dotnet/tests/data/heif/quantisation-groups.heic |  | tol=0
+file | heic-sao-only | dotnet/tests/data/heif/sao-only.heic |  | tol=0
+file | heic-scaling-lists-422 | dotnet/tests/data/heif/scaling-lists-422.heic |  | tol=0
+file | heic-scaling-lists | dotnet/tests/data/heif/scaling-lists.heic |  | tol=0
+file | heic-several | dotnet/tests/data/heif/several.heic |  | tol=0
+file | heic-slices | dotnet/tests/data/heif/slices.heic |  | tol=0
+file | heic-small-units | dotnet/tests/data/heif/small-units.heic |  | tol=0
+file | heic-thumbnail | dotnet/tests/data/heif/thumbnail.heic |  | tol=0
+file | heic-transform-1 | dotnet/tests/data/heif/transform-1.heic |  | tol=0
+file | heic-transform-2 | dotnet/tests/data/heif/transform-2.heic |  | tol=0
+file | heic-transform-3 | dotnet/tests/data/heif/transform-3.heic |  | tol=0
+file | heic-transform-4 | dotnet/tests/data/heif/transform-4.heic |  | tol=0
+file | heic-transform-skip | dotnet/tests/data/heif/transform-skip.heic |  | tol=0
+file | heic-wavefront | dotnet/tests/data/heif/wavefront.heic |  | tol=0
+file | heic-wide-numbers | dotnet/tests/data/heif/wide-numbers.heic |  | tol=0
+file | heic-yuv422-12bit | dotnet/tests/data/heif/yuv422-12bit.heic |  | tol=0
+file | heic-yuv444-10bit | dotnet/tests/data/heif/yuv444-10bit.heic |  | tol=0
+
+# Metadata, options and what is listed.
+cli | heic-exif-properties | - | {repo}/dotnet/tests/data/heif/exif.heic -format '%w %h %z %[channels] %[orientation] %[EXIF:*] %[heic:cicp]' info:
+cli | heic-exif-preserve | - | -define heic:preserve-orientation=true {repo}/dotnet/tests/data/heif/exif.heic -format '%w %h %[orientation] %[EXIF:*]' info:
+cli | heic-exif-bare | - | {repo}/dotnet/tests/data/heif/exif-bare.heic -format '%w %h %[orientation] %[EXIF:*]' info:
+cli | heic-list | - | {repo}/dotnet/tests/data/heif/several.heic -format '%s %m %w %h %z %[channels]\n' info:
+cli | heic-primary-image | - | -define heic:primary-image=true {repo}/dotnet/tests/data/heif/several.heic -format '%s %m %w %h %z\n' info:
+cli | heic-depth-image | - | -define heic:depth-image=true {repo}/dotnet/tests/data/heif/thumbnail.heic -format '%s %m %w %h %z %[channels]\n' +write info: {out}/a.miff
+cli | heic-cicp-property | - | {repo}/dotnet/tests/data/heif/color-bt2020.heic -format '%[heic:cicp] %[colorspace] %z' info:
+cli | heic-preserve-transform-1 | - | -define heic:preserve-orientation=true {repo}/dotnet/tests/data/heif/transform-1.heic -format '%w %h %[orientation]' +write info: {out}/a.miff
+cli | heic-preserve-transform-2 | - | -define heic:preserve-orientation=true {repo}/dotnet/tests/data/heif/transform-2.heic -format '%w %h %[orientation]' +write info: {out}/a.miff
+cli | heic-preserve-transform-3 | - | -define heic:preserve-orientation=true {repo}/dotnet/tests/data/heif/transform-3.heic -format '%w %h %[orientation]' +write info: {out}/a.miff
+cli | heic-preserve-transform-4 | - | -define heic:preserve-orientation=true {repo}/dotnet/tests/data/heif/transform-4.heic -format '%w %h %[orientation]' +write info: {out}/a.miff
+cli | heic-transcode | - | {repo}/dotnet/tests/data/heif/exif.heic -quality 100 {out}/a.heic
+cli | heic-transcode-cicp | - | {repo}/dotnet/tests/data/heif/color-bt709.heic -define heic:chroma=444 -quality 100 {out}/a.heic

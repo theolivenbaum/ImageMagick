@@ -20,9 +20,23 @@ public static class ColorspaceTransform
         if (source == target) return;
         image.Attributes.Profiles.Remove("icc");
         image.Attributes.Profiles.Remove("icm");
+        Image? indexed = target != Colorspace.Undefined && image.Attributes.StorageClass == StorageClass.Pseudo ? image.TakeIndexed() : null;
         if (target != Colorspace.Undefined) Operators.ImageTypes.SetDirect(image);
         ImageType type = image.Attributes.Type;
-        ConvertPixels(image, source, target);
+        if (indexed is not null && source is Colorspace.sRGB or Colorspace.Transparent && UsesTables(target))
+        {
+            // Only the colormap is converted, and then the pixels take its colours.
+            using Image converted = indexed.Clone();
+            ConvertPixels(converted, source, target);
+            image.Overwrite(converted);
+            Assign(image, target);
+        }
+        else
+        {
+            // SyncImage(): first of all the pixels take the colours of the colormap.
+            if (indexed is not null) image.Overwrite(indexed);
+            ConvertPixels(image, source, target);
+        }
         image.Attributes.Type = target switch
         {
             Colorspace.Gray or Colorspace.LinearGray => ImageType.Grayscale,
@@ -107,6 +121,9 @@ public static class ColorspaceTransform
         }
         return c;
     }
+
+    /// <summary>Conversions of the original that look up tables, and of an indexed image convert only the colormap.</summary>
+    private static bool UsesTables(Colorspace c) => c is Colorspace.OHTA or Colorspace.Rec601YCbCr or Colorspace.Rec709YCbCr or Colorspace.YCC;
 
     /// <summary>Whether ConvertGenericToRGB() and ConvertRGBToGeneric() know the colorspace; others pass through them unchanged.</summary>
     private static bool IsGeneric(Colorspace c) => c is not (Colorspace.Undefined or Colorspace.OHTA or Colorspace.Rec601YCbCr
