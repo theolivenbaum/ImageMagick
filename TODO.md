@@ -43,6 +43,10 @@ against the original and its benchmarks are within 2x.
 ## Coders
 - [~] PNM family, PNG, BMP, GIF, QOI, farbfeld, TGA, PCX, SGI, MIFF, ICO, raw: read and write validated; to do: palettes over 256
   colours (needs the quantiser), MNG/JNG, MIFF BZip/LZMA, `icon:auto-resize`, `-page` and `-set` on write, chromaticity
-- [ ] JPEG, TIFF, WebP
+- [~] JPEG: baseline and progressive, bit-exact reading, byte-identical writing; final benchmark pending; to do: arithmetic coding,
+  12-bit and lossless JPEG, `jpeg:size`, `jpeg:q-table`, EXIF re-sync
+- [~] TIFF: strips, tiles, BigTIFF, 1-32 bit, None/LZW/Deflate/PackBits/JPEG/Zstd/CCITT validated; final benchmark pending; to do:
+  old-style JPEG, LZMA, LogLuv, JBIG, WebP in TIFF, EXIF directories, layers, chromaticity, -type Palette, PTIF test
+- [~] WebP: lossy, lossless, alpha and animation validated; final benchmark pending; to do: keyframe spacing of animations
 - [~] Pseudo formats: xc, canvas, gradients, pattern, tile validated; to do: `null:` output, plasma, built-in images (rose:, ...)
 - [ ] Long tail: PSD, HDR, EXR, DPX, SVG, PDF, HEIC/AVIF, JPEG XL, JPEG 2000 ...

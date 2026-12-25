@@ -54,8 +54,9 @@ public static class RowParallel
         }
         catch (AggregateException e)
         {
-            // Callers see the same exception whatever the number of threads.
-            ExceptionDispatchInfo.Throw(e.InnerExceptions[0]);
+            // Callers see the same kind of exception whatever the number of threads; a bug is not masked by a bad-input error.
+            e = e.Flatten();
+            ExceptionDispatchInfo.Throw(e.InnerExceptions.FirstOrDefault(x => x is not MagickException) ?? e.InnerExceptions[0]);
         }
     }
 }
