@@ -68,7 +68,30 @@ public sealed partial class Image : IDisposable
     };
 
     /// <summary>Whether a write would first have to copy the pixels; if so, writing to a new image saves a pass.</summary>
-    internal bool IsShared => _buffer.IsShared;
+    internal bool IsShared => _buffer.HasOtherOwners;
+
+    /// <summary>Says which entry of the colormap each pixel was made from. Holds until the pixels are written again.</summary>
+    internal void AttachIndexes(byte[] indices, PixelColor[] map) => _buffer.Attach(new(indices, map));
+
+    /// <summary>Whether the pixels are known to be entries of the present colormap.</summary>
+    internal bool KnowsIndexes => _buffer.Indexes is { } plane && ReferenceEquals(plane.Map, Attributes.Colormap);
+
+    /// <summary>
+    /// The indices into the present colormap, or null when they are not known (any more). The owner must be released after use,
+    /// which keeps the indices alive until then.
+    /// </summary>
+    internal byte[]? FindIndexes(out PixelBuffer? owner)
+    {
+        PixelBuffer buffer = _buffer.AddReference();
+        if (buffer.Indexes is { } plane && ReferenceEquals(plane.Map, Attributes.Colormap))
+        {
+            owner = buffer;
+            return plane.Indices;
+        }
+        buffer.Release();
+        owner = null;
+        return null;
+    }
 
     internal (int X, int Y) RandomPosition() => _buffer.RandomPosition(Attributes.Seed, Width, Height);
 
@@ -248,6 +271,7 @@ public sealed partial class Image : IDisposable
         if (!_buffer.IsShared) return;
         lock (_detachLock)
         {
+            _buffer.DropIndexes();
             if (!_buffer.IsShared) return;
             PixelBuffer copy = new(_buffer.Length, clear: false);
             _buffer.Data.AsSpan(0, _buffer.Length).CopyTo(copy.Data);

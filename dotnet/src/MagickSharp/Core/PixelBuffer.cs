@@ -43,10 +43,62 @@ internal sealed class PixelBuffer
         return this;
     }
 
+    private IndexPlane? _indexes;
+
+    /// <summary>The colormap indices of the pixels, if they are still known.</summary>
+    public IndexPlane? Indexes => Volatile.Read(ref _indexes);
+
+    /// <summary>
+    /// Keeps the indices that the pixels were made from. They count as one more owner of the pixels, so that whoever wants to
+    /// write finds the buffer shared and drops them (<see cref="DropIndexes"/>); writing itself has nothing more to check.
+    /// </summary>
+    public void Attach(IndexPlane indexes)
+    {
+        AddReference();
+        if (Interlocked.CompareExchange(ref _indexes, indexes, null) is null) return;
+        indexes.Dispose();
+        Release();
+    }
+
+    /// <summary>Whether somebody else has these pixels, too.</summary>
+    public bool HasOtherOwners => Volatile.Read(ref _references) > (Indexes is null ? 1 : 2);
+
+    /// <summary>Forgets the indices of pixels that nobody else has and that are about to change.</summary>
+    public void DropIndexes()
+    {
+        if (HasOtherOwners || Interlocked.Exchange(ref _indexes, null) is not { } plane) return;
+        plane.Dispose();
+        Interlocked.Decrement(ref _references);
+    }
+
     public void Release()
     {
-        if (Interlocked.Decrement(ref _references) != 0) return;
+        int left = Interlocked.Decrement(ref _references);
+        if (left == 1 && Interlocked.Exchange(ref _indexes, null) is { } plane)
+        {
+            plane.Dispose();
+            left = Interlocked.Decrement(ref _references);
+        }
+        if (left != 0) return;
         float[]? data = Interlocked.Exchange(ref _data, null);
         if (data is not null) ArrayPool<float>.Shared.Return(data);
+    }
+}
+
+/// <summary>One index per pixel into a colormap of up to 256 colours. The bytes come from the pool.</summary>
+internal sealed class IndexPlane(byte[] indices, PixelColor[] map) : IDisposable
+{
+    private byte[]? _indices = indices;
+
+    public byte[] Indices => _indices ?? throw new ObjectDisposedException(nameof(IndexPlane));
+
+    /// <summary>The colormap that the indices belong to; for another one they mean nothing.</summary>
+    public PixelColor[] Map { get; } = map;
+
+    public static byte[] Rent(int count) => Coders.Zlib.Pool.Rent(count);
+
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _indices, null) is { } bytes) Coders.Zlib.Pool.Return(bytes);
     }
 }

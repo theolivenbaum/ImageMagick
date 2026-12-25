@@ -140,6 +140,7 @@ public static class Quantization
     {
         ImageAttributes a = image.Attributes;
         if (a.StorageClass != StorageClass.Pseudo || a.Colormap is not { Length: > 0 } map) return false;
+        if (map.Length <= 256) return Coders.IndexedImage.Recognize(image, map);
         HashSet<S> colors = new(map.Length);
         foreach (PixelColor c in map)
             colors.Add(Key(image, c));
@@ -238,26 +239,32 @@ public static class Quantization
         using Image? before = settings.MeasureError ? image.Clone() : null;
         if (settings.Dither != DitherMethod.None) tree.PrepareCache();
         bool back = settings.Colorspace != Colorspace.Undefined && !AlphaChannel.IsSrgbCompatible(original);
+        byte[]? indices = null;
         if (image.IsMasked) AssignUnderMask(image, tree, output, back && image.Colorspace != original);
-        else AssignPixels(image, tree, output);
+        else
+        {
+            if (output.Length <= 256) indices = IndexPlane.Rent(image.Width * image.Height);
+            AssignPixels(image, tree, output, indices);
+        }
         SetColormap(image, output);
+        if (indices is not null) image.AttachIndexes(indices, image.Attributes.Colormap!);
         if (before is not null) MeasureError(image, before);
         if (back)
             ColorspaceTransform.Convert(image, original);
     }
 
-    private static void AssignPixels(Image image, ColorOctree tree, S[] output)
+    private static void AssignPixels(Image image, ColorOctree tree, S[] output, byte[]? indices = null)
     {
         _ = image.MutablePixels;
         if (tree.Settings.Dither == DitherMethod.None)
         {
-            AssignClosest(image, tree, output);
+            AssignClosest(image, tree, output, indices);
             return;
         }
         double diffusion = image.Attributes.Artifacts.TryGetValue("dither:diffusion-amount", out string? amount)
             ? OptionParser.NumberOrPercent(amount, 1.0) : 1.0;
-        if (tree.Settings.Dither == DitherMethod.Riemersma) new RiemersmaDither(image, tree, output, diffusion).Run();
-        else FloydSteinberg(image, tree, output, diffusion);
+        if (tree.Settings.Dither == DitherMethod.Riemersma) new RiemersmaDither(image, tree, output, diffusion, indices).Run();
+        else FloydSteinberg(image, tree, output, diffusion, indices);
     }
 
     /// <summary>
@@ -379,7 +386,7 @@ public static class Quantization
         return colors;
     }
 
-    private static void AssignClosest(Image image, ColorOctree tree, S[] output)
+    private static void AssignClosest(Image image, ColorOctree tree, S[] output, byte[]? indices)
     {
         S[] colors = ForStorage(image, output.AsSpan().ToArray());
         RowParallel.ForRange(image.Height, (long)image.Stride * 16, (from, to) =>
@@ -395,8 +402,10 @@ public static class Quantization
                 for (int x = 0; x < width; x += count)
                 {
                     count = ColorOctree.RunLength(image, y, pixels, x);
-                    S color = colors[tree.FindClosest(ColorOctree.Clamp(ColorOctree.Associate(pixels[x], tree.AssociateAlpha)))];
+                    int index = tree.FindClosest(ColorOctree.Clamp(ColorOctree.Associate(pixels[x], tree.AssociateAlpha)));
+                    S color = colors[index];
                     for (int i = 0; i < count; i++) Store(row, x + i, n, color);
+                    indices?.AsSpan(y * width + x, count).Fill((byte)index);
                 }
             }
             ArrayPool<S>.Shared.Return(rented);
@@ -405,7 +414,7 @@ public static class Quantization
 
     private static P ErrorMask(ColorOctree tree) => tree.AssociateAlpha ? P.AllBitsSet : P.AllBitsSet.WithElement(3, 0.0);
 
-    private static void FloydSteinberg(Image image, ColorOctree tree, S[] output, double diffusion)
+    private static void FloydSteinberg(Image image, ColorOctree tree, S[] output, double diffusion, byte[]? indices)
     {
         int width = image.Width, n = image.Channels;
         bool associate = tree.AssociateAlpha, cmyk = image.ColorChannels == 4;
@@ -436,6 +445,7 @@ public static class Quantization
                 pixel = ColorOctree.Widen(narrowed);
                 int index = tree.FindCached(pixel, narrowed);
                 Store(row, u, n, colors[index]);
+                if (indices is not null) indices[y * width + u] = (byte)index;
                 last = (pixel - tree.AssociatedColor(index)) & mask;
                 current[u + 1] = last;
                 behind = above;
@@ -452,6 +462,7 @@ public static class Quantization
         private enum Direction { None, North, West, East, South }
 
         private readonly Image _image;
+        private readonly byte[]? _indices;
         private readonly ColorOctree _tree;
         private readonly S[] _colors;
         private readonly P[] _weights = new P[Queue];
@@ -462,9 +473,10 @@ public static class Quantization
         private readonly bool _cmyk;
         private int _head, _x, _y;
 
-        public RiemersmaDither(Image image, ColorOctree tree, S[] output, double diffusion)
+        public RiemersmaDither(Image image, ColorOctree tree, S[] output, double diffusion, byte[]? indices)
         {
             _image = image;
+            _indices = indices;
             _tree = tree;
             _colors = ForStorage(image, output.AsSpan().ToArray());
             _mask = ErrorMask(tree);
@@ -498,6 +510,7 @@ public static class Quantization
                 pixel = ColorOctree.Widen(narrowed);
                 int index = _tree.FindCached(pixel, narrowed);
                 Store(pixels, position, _channels, _colors[index]);
+                if (_indices is not null) _indices[position] = (byte)index;
                 P error = (pixel - _tree.AssociatedColor(index)) & _mask;
                 _errors[_head] = error;
                 _errors[_head + Queue] = error;

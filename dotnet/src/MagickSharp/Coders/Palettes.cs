@@ -77,9 +77,12 @@ internal sealed class IndexedImage : IDisposable
     private readonly short[] _slots = new short[Size];
     private readonly S[] _keys;
 
+    /// <summary>The pixels that the indices belong to, when these need not be looked up.</summary>
+    private readonly PixelBuffer? _owner;
+
     private IndexedImage(Image image, PixelColor[] map)
     {
-        Indices = Zlib.Pool.Rent(CoderSupport.Size((long)image.Width * image.Height));
+        Indices = image.FindIndexes(out _owner) ?? Zlib.Pool.Rent(CoderSupport.Size((long)image.Width * image.Height));
         Colors = new uint[map.Length];
         _keys = new S[map.Length];
         for (int i = 0; i < map.Length; i++)
@@ -108,11 +111,25 @@ internal sealed class IndexedImage : IDisposable
     {
         if (image.Attributes is not { StorageClass: StorageClass.Pseudo, Colormap: { Length: > 0 and <= 256 } map }) return null;
         IndexedImage result = new(image, map);
-        if (result.Fill(image)) return result;
+        if (result._owner is not null || result.Fill(image)) return result;
         result.Dispose();
         // An operator changed the pixels; the original would have made the image direct then.
         ImageTypes.SetDirect(image);
         return null;
+    }
+
+    /// <summary>Whether all pixels are entries of the colormap. If so, the image remembers which.</summary>
+    public static bool Recognize(Image image, PixelColor[] map)
+    {
+        if (image.KnowsIndexes) return true;
+        IndexedImage result = new(image, map);
+        if (result._owner is null && result.Fill(image))
+        {
+            image.AttachIndexes(result.Indices, map);
+            return true;
+        }
+        result.Dispose();
+        return result._owner is not null;
     }
 
     private bool Fill(Image image)
@@ -204,5 +221,9 @@ internal sealed class IndexedImage : IDisposable
         target[o..].Clear();
     }
 
-    public void Dispose() => Zlib.Pool.Return(Indices);
+    public void Dispose()
+    {
+        if (_owner is null) Zlib.Pool.Return(Indices);
+        else _owner.Release();
+    }
 }

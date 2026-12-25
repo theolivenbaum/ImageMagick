@@ -1,0 +1,44 @@
+# Writing images that already have a colormap: the indices need not be looked up again.
+write | gif-200 | photo:123x77:rgb | GIF -colors 200 | tol=0 bench
+write | bmp-200 | photo:123x77:rgb | BMP -colors 200 | tol=0 bench
+write | pcx-200 | photo:123x77:rgb | PCX -colors 200 | tol=0 bench
+write | png8-200 | photo:123x77:rgb | PNG8 -colors 200 | tol=0 bench
+write | png-200 | photo:123x77:rgb | PNG -colors 200 | tol=0 bench
+write | sun-200 | photo:123x77:rgb | SUN -colors 200 | tol=0 bench
+write | pict-200 | photo:123x77:rgb | PICT -colors 200 | tol=0 bench
+write | tiff-200 | photo:123x77:rgb | TIFF -colors 200 | tol=0 bench
+write | xwd-200 | photo:123x77:rgb | XWD -colors 200 | tol=0 bench
+write | tga-200 | photo:123x77:rgb | TGA -colors 200 | tol=0 bench
+write | viff-200 | photo:123x77:rgb | VIFF -colors 200 | tol=0 bench
+write | miff-200 | photo:123x77:rgb | MIFF -colors 200 | tol=0 bench
+write | xpm-200 | photo:123x77:rgb | XPM -colors 200 | tol=0 bench
+write | sixel-200 | photo:123x77:rgb | SIXEL -colors 200 | tol=0 bench
+write | palm-200 | photo:123x77:rgb | PALM -colors 200 | tol=0 bench
+write | ps3-200 | photo:123x77:rgb | PS3 -colors 200 | tol=0 bench
+write | pdf-200 | photo:123x77:rgb | PDF -colors 200 | tol=0 bench
+# The original writes a colormapped PSD of 16 bits with a wrong header and cannot read it.
+write | psd-200 | photo:123x77:rgb | PSD -colors 200 -depth 8 | tol=0 bench
+write | gif-200-none | photo:123x77:rgb | GIF +dither -colors 200 | tol=0 bench
+write | bmp-200-floyd | photo:123x77:rgb | BMP -dither FloydSteinberg -colors 200 | tol=0
+write | gif-gray | photo:123x77:gray | GIF -colors 60 | tol=0
+write | gif-alpha | photo:123x77:rgba | GIF -colors 60 | tol=0
+write | gif-changed | photo:123x77:rgb | GIF -colors 60 -negate -flop -colors 50 | tol=0
+write | bmp-gray | photo:123x77:gray | BMP -colors 60 | tol=0
+write | bmp-alpha | photo:123x77:rgba | BMP -colors 60 | tol=0
+write | bmp-changed | photo:123x77:rgb | BMP -colors 60 -negate -flop -colors 50 | tol=0
+write | pcx-gray | photo:123x77:gray | PCX -colors 60 | tol=0
+write | pcx-alpha | photo:123x77:rgba | PCX -colors 60 | tol=0
+write | pcx-changed | photo:123x77:rgb | PCX -colors 60 -negate -flop -colors 50 | tol=0
+write | sun-gray | photo:123x77:gray | SUN -colors 60 | tol=0
+write | sun-alpha | photo:123x77:rgba | SUN -colors 60 | tol=0
+write | sun-changed | photo:123x77:rgb | SUN -colors 60 -negate -flop -colors 50 | tol=0
+write | tiff-gray | photo:123x77:gray | TIFF -colors 60 | tol=0
+write | tiff-alpha | photo:123x77:rgba | TIFF -colors 60 | tol=0
+write | tiff-changed | photo:123x77:rgb | TIFF -colors 60 -negate -flop -colors 50 | tol=0
+write | xwd-gray | photo:123x77:gray | XWD -colors 60 | tol=0
+write | xwd-alpha | photo:123x77:rgba | XWD -colors 60 | tol=0
+write | xwd-changed | photo:123x77:rgb | XWD -colors 60 -negate -flop -colors 50 | tol=0
+write | miff-gray | photo:123x77:gray | MIFF -colors 60 | tol=0
+write | miff-alpha | photo:123x77:rgba | MIFF -colors 60 | tol=0
+write | miff-changed | photo:123x77:rgb | MIFF -colors 60 -negate -flop -colors 50 | tol=0
+cli | map-200 | photo:123x77:rgb | {in} -colors 200 {out}/o.map | bytes

@@ -49,6 +49,14 @@ internal sealed class TiffEncoder(Image image, TiffPlan plan)
     internal static ushort[]? TryIndex(Image image, PixelColor[] map)
     {
         if (image.ColorChannels != 3) return null;
+        if (image.FindIndexes(out PixelBuffer? owner) is { } known)
+        {
+            int count = image.Width * image.Height;
+            ushort[] copy = ArrayPool<ushort>.Shared.Rent(count);
+            System.Numerics.Tensors.TensorPrimitives.ConvertTruncating<byte, ushort>(known.AsSpan(0, count), copy);
+            owner!.Release();
+            return copy;
+        }
         int size = 1;
         while (size < map.Length * 4) size <<= 1;
         int[] slots = new int[size];
