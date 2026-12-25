@@ -34,3 +34,34 @@ op | cc-minor          | photo:61x47:rgb   | -posterize 3 -define connected-comp
 op | cc-eccentricity   | photo:61x47:rgb   | -posterize 3 -define connected-components:eccentricity-threshold=0.7 -connected-components 8
 op | cc-angle          | photo:61x47:rgb   | -posterize 3 -define connected-components:angle-threshold=30-120 -connected-components 8 | bench=480x270
 op | cc-several        | photo:61x47:rgb   | -posterize 3 -define connected-components:perimeter-threshold=6 -define connected-components:angle-threshold=10 -define connected-components:area-threshold=3 -connected-components 4
+
+# -hough-lines, -mean-shift (feature.c), -segment (segment.c).
+op | hough             | photo:131x77:rgb  | -canny 0x1+10%+30% -background black -stroke red -hough-lines 5x5+20
+op | hough-square      | photo:131x77:rgb  | -edge 1 -threshold 40% -background white -stroke blue -strokewidth 2 -hough-lines 9x9+30
+op | hough-default     | photo:131x77:gray | -edge 1 -threshold 40% -hough-lines 5x5
+op | hough-zero        | photo:61x77:rgba  | -edge 1 -threshold 40% -background none -fill lime -stroke navy -hough-lines 7x3+0
+op | hough-accumulator | photo:131x77:rgb  | -edge 1 -threshold 40% -define hough-lines:accumulator=true -hough-lines 5x5+25 | bench
+op | hough-linear      | photo:61x47:rgb   | -colorspace RGB -define hough-lines:accumulator=true -hough-lines 5x5+25
+op | mean-shift        | photo:61x47:rgb   | -mean-shift 7x7+10% | bench=480x270
+op | mean-shift-large  | photo:61x47:rgb   | -mean-shift 15x9+20% | bench=240x135
+op | mean-shift-gray   | photo:61x47:gray  | -mean-shift 7x7+5%
+op | mean-shift-graya  | photo:61x47:graya | -mean-shift 5x5+15%
+op | mean-shift-rgba   | photo:61x47:rgba  | -mean-shift 7x9+10%
+op | mean-shift-cmyk   | photo:61x47:cmyk  | -mean-shift 7x7+12%
+op | mean-shift-tile   | photo:41x37:rgb   | -virtual-pixel tile -mean-shift 21x21+30%
+op | mean-shift-width  | photo:41x37:rgb   | -mean-shift 9
+op | mean-shift-even   | photo:41x37:rgb   | -mean-shift 8x6+8000
+op | mean-shift-noise  | noise:33x27:rgb   | -mean-shift 9x9+40%
+op | mean-shift-1x1    | photo:41x37:rgb   | -mean-shift 1x1+10%
+op | segment           | photo:131x77:rgb  | -segment 1x1.5 | bench
+op | segment-gray      | photo:131x77:gray | -segment 1x1
+op | segment-rgba      | photo:131x77:rgba | -segment 0.5x1
+op | segment-cmyk      | photo:61x47:cmyk  | -segment 0.5x1
+op | segment-coarse    | photo:131x77:rgb  | -segment 10x3
+op | segment-none      | photo:131x77:rgb  | -segment 100x1
+op | segment-width     | photo:131x77:rgb  | -segment 2
+op | segment-zero      | photo:131x77:rgb  | -segment 0.2x0
+op | segment-noise     | noise:131x77:rgb  | -segment 1x1
+op | segment-flat      | flat:31x27:rgb    | -segment 1x1
+op | segment-bilevel   | photo:61x47:bilevel | -segment 1x1
+op | segment-lab       | photo:131x77:rgb  | -colorspace Lab -segment 1x1.5

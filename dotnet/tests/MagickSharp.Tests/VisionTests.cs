@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using MagickSharp.Coders;
 using MagickSharp.Harness;
 using MagickSharp.Operators;
@@ -6,7 +7,7 @@ using Xunit;
 
 namespace MagickSharp.Tests;
 
-/// <summary>What -connected-components prints, against the original's magick program.</summary>
+/// <summary>What -connected-components, -segment and -features print, against the original's magick program.</summary>
 public class VisionTests
 {
     [Theory]
@@ -20,6 +21,53 @@ public class VisionTests
     [InlineData("photo:61x47:rgb", "-posterize 3 -precision 10 -define connected-components:verbose=true -define connected-components:perimeter-threshold=4 -define connected-components:circularity-threshold=0 -define connected-components:diameter-threshold=2 -define connected-components:major-axis-threshold=0 -define connected-components:minor-axis-threshold=0 -define connected-components:eccentricity-threshold=0 -define connected-components:angle-threshold=0 -connected-components 8")]
     public void ListingMatches(string input, string arguments)
     {
+        string[] tokens = arguments.Split(' ');
+        Compare(input, [.. tokens], static output => output, path =>
+        {
+            using Image own = CommandLine.Apply(ImageFile.ReadFile(path), tokens.AsSpan(0, tokens.Length - 2))[0];
+            using StringWriter actual = new();
+            ConnectedComponents.Apply(own, int.Parse(tokens[^1]), actual, arguments.Contains("-precision") ? 10 : 6);
+            return actual.ToString();
+        });
+    }
+
+    [Theory]
+    [InlineData("photo:61x47:rgb", "-posterize 12", 1)]
+    [InlineData("photo:61x47:rgba", "-posterize 6", 3)]
+    [InlineData("photo:61x47:cmyk", "-posterize 9", 2)]
+    [InlineData("noise:61x47:gray", "-posterize 20", 5)]
+    [InlineData("photo:61x47:rgb", "-colorspace HSL -posterize 5", 1)]
+    [InlineData("photo:61x47:graya", "-posterize 7 -channel G", 1)]
+    [InlineData("flat:9x7:rgb", "-posterize 7", 2)]
+    public void FeaturesMatch(string input, string arguments, int distance)
+        => Compare(input, [.. arguments.Split(' '), "-verbose", "-define", $"identify:features={distance}", "-identify"], static output =>
+        {
+            int start = output.IndexOf("  Channel features", StringComparison.Ordinal);
+            Assert.True(start >= 0, output);
+            string[] lines = output[start..].Split('\n');
+            return string.Concat(lines.Take(1 + lines.Skip(1).TakeWhile(static l => l.StartsWith("    ")).Count()).Select(static l => l + "\n"));
+        }, path =>
+        {
+            using Image own = CommandLine.Apply(ImageFile.ReadFile(path), arguments.Split(' '))[0];
+            return ImageFeatures.Describe(own, distance);
+        });
+
+    [Theory]
+    [InlineData("photo:61x47:rgb", "1x1.5")]
+    [InlineData("noise:61x47:gray", "0.5x1")]
+    [InlineData("photo:61x47:rgba", "100x1")]
+    public void SegmentReportMatches(string input, string geometry)
+        => Compare(input, ["-verbose", "-segment", geometry, "+verbose"], static output => output, path =>
+        {
+            using Image own = ImageFile.ReadFile(path)[0];
+            string[] parts = geometry.Split('x');
+            using StringWriter actual = new();
+            Segmentation.Apply(own, double.Parse(parts[0], CultureInfo.InvariantCulture), double.Parse(parts[1], CultureInfo.InvariantCulture), actual);
+            return actual.ToString();
+        });
+
+    private static void Compare(string input, string[] arguments, Func<string, string> select, Func<string, string> run)
+    {
         string directory = Directory.CreateTempSubdirectory("msharp-").FullName;
         try
         {
@@ -31,7 +79,7 @@ public class VisionTests
                 ImageFile.WriteFile([image], path);
             }
             string home = Environment.GetEnvironmentVariable("IMREF_HOME") ?? "/opt/im-ref";
-            ProcessStartInfo info = new(Path.Combine(home, "install/bin/magick"), [path, .. arguments.Split(' '), "null:"]) { RedirectStandardOutput = true };
+            ProcessStartInfo info = new(Path.Combine(home, "install/bin/magick"), [path, .. arguments, "null:"]) { RedirectStandardOutput = true };
             info.Environment["MAGICK_DISK_LIMIT"] = "2GiB";
             using Process p = Process.Start(info)!;
             string expected = p.StandardOutput.ReadToEnd();
@@ -39,11 +87,7 @@ public class VisionTests
             Assert.Equal(0, p.ExitCode);
             Assert.NotEmpty(expected);
 
-            string[] tokens = arguments.Split(' ');
-            using Image own = CommandLine.Apply(ImageFile.ReadFile(path), tokens.AsSpan(0, tokens.Length - 2))[0];
-            using StringWriter actual = new();
-            ConnectedComponents.Apply(own, int.Parse(tokens[^1]), actual, arguments.Contains("-precision") ? 10 : 6);
-            Assert.Equal(expected, actual.ToString());
+            Assert.Equal(select(expected), run(path));
         }
         finally { Directory.Delete(directory, recursive: true); }
     }
