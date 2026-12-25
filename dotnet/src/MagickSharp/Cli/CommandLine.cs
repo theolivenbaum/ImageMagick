@@ -45,7 +45,9 @@ public sealed class CommandLine
             }
             if (t.Length < 2 || t[0] is not ('-' or '+') || !char.IsAsciiLetter(t[1]))
             {
-                _context.Images.AddRange(ImageFile.ReadFile(t, _context.Settings));
+                List<Image> read = ImageFile.ReadFile(t, _context.Settings);
+                foreach (Image image in read) _context.Settings.ApplyToNew(image);
+                _context.Images.AddRange(read);
                 continue;
             }
             if (OperatorTable.Default.TryGet(t, out OperatorTable.Entry entry))
