@@ -63,13 +63,14 @@ public static class SystemInfo
     private static void VectorMultiplyAdd(float[] a)
     {
         Vector<float> m = new(0.999f), k = new(0.5f);
-        foreach (ref Vector<float> v in MemoryMarshal.Cast<float, Vector<float>>(a.AsSpan())) v = v * m + k;
+        for (Span<float> s = a; s.Length >= Vector<float>.Count; s = s[Vector<float>.Count..])
+            (new Vector<float>(s) * m + k).CopyTo(s);
     }
 
     private static float VectorSum(ReadOnlySpan<float> a)
     {
         Vector<float> s = default;
-        foreach (ref readonly Vector<float> v in MemoryMarshal.Cast<float, Vector<float>>(a)) s += v;
+        for (; a.Length >= Vector<float>.Count; a = a[Vector<float>.Count..]) s += new Vector<float>(a);
         return Vector.Sum(s);
     }
 

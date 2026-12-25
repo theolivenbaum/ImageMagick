@@ -1,5 +1,6 @@
 using System.Globalization;
-using System.Runtime.InteropServices;
+using System.Buffers;
+using System.Buffers.Binary;
 using System.Text;
 
 namespace MagickSharp.Harness;
@@ -15,7 +16,13 @@ public static class MsfFile
             Rect p = i.Attributes.Page;
             f.Write(Encoding.ASCII.GetBytes(
                 $"MSF1 {i.Width} {i.Height} {i.Colorspace} {(i.HasAlpha ? 1 : 0)} {p.Width} {p.Height} {p.X} {p.Y}\n"));
-            for (int y = 0; y < i.Height; y++) f.Write(MemoryMarshal.AsBytes(i.Row(y)));
+            byte[] bytes = ArrayPool<byte>.Shared.Rent(i.Stride * sizeof(float));
+            for (int y = 0; y < i.Height; y++)
+            {
+                ToBytes(i.Row(y), bytes);
+                f.Write(bytes, 0, i.Stride * sizeof(float));
+            }
+            ArrayPool<byte>.Shared.Return(bytes);
         }
     }
 
@@ -30,10 +37,25 @@ public static class MsfFile
             int N(int i) => int.Parse(t[i], CultureInfo.InvariantCulture);
             Image image = new(N(1), N(2), OptionParser.Enum<Colorspace>(t[3]), t[4] == "1", clear: false);
             image.Attributes.Page = new(N(7), N(8), N(5), N(6));
-            for (int y = 0; y < image.Height; y++) f.ReadExactly(MemoryMarshal.AsBytes(image.MutableRow(y)));
+            byte[] bytes = ArrayPool<byte>.Shared.Rent(image.Stride * sizeof(float));
+            for (int y = 0; y < image.Height; y++)
+            {
+                f.ReadExactly(bytes, 0, image.Stride * sizeof(float));
+                Span<float> row = image.MutableRow(y);
+                for (int x = 0; x < row.Length; x++)
+                    row[x] = BinaryPrimitives.ReadSingleLittleEndian(bytes.AsSpan(x * sizeof(float)));
+            }
+            ArrayPool<byte>.Shared.Return(bytes);
             images.Add(image);
         }
         return images;
+    }
+
+    /// <summary>Little-endian bytes of the samples.</summary>
+    public static void ToBytes(ReadOnlySpan<float> samples, Span<byte> bytes)
+    {
+        for (int x = 0; x < samples.Length; x++)
+            BinaryPrimitives.WriteSingleLittleEndian(bytes[(x * sizeof(float))..], samples[x]);
     }
 
     private static string? ReadLine(Stream s)
