@@ -79,6 +79,9 @@ One case per line, ` | ` separated: `kind | name | input | arguments | flags`
 - `op`: apply CLI arguments to the input in both implementations and compare.
 - `read`: the original encodes the input (`arguments` = `FORMAT [options]`), both decode it, compare.
 - `write`: we encode; the original decodes our file and its own, compare. Flag `lossy[=ratio]` compares error and size instead.
+- `copy`: file to file. The original encodes the input, then each side converts that file, and the original decodes both
+  results, compare. `arguments` = `FORMAT [write options] -- [read options] FORMAT`: the format of the file, then that of the
+  result. The size is checked, too (`size=RATIO`, default 1.25); flag `bytes` compares the files byte for byte.
 - `file`: both decode a repository file (`input` = path from the repository root; optional argument = `FORMAT:` prefix).
 
 Inputs are `photo|flat|noise:WxH:rgb|rgba|gray|graya|cmyk|bilevel` or `file:path`; join a list with `+`.
