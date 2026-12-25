@@ -13,6 +13,7 @@ internal static partial class BuiltinCoders
         coders.Add(new LabelCoder());
         coders.Add(new CaptionCoder());
         coders.Add(new TextFileCoder());
+        coders.Add(new InlineCoder());
     }
 }
 

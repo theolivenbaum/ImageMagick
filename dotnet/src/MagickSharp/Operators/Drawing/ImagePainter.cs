@@ -9,10 +9,8 @@ internal static class ImagePainter
     public static void Draw(DrawSurface surface, DrawInfo info, PointD at, PointD size, string file)
     {
         if (file.Length == 0) throw new MagickException("image primitive without a file name");
-        if (file.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
-            throw new MagickException("inline images are not supported in the image primitive");
         Image image = surface.Image;
-        Image source = ImageFile.ReadFile(file)[0];
+        Image source = file.StartsWith("data:", StringComparison.OrdinalIgnoreCase) ? InlineCoder.Decode(file, new())[0] : ImageFile.ReadFile(file)[0];
         PipelineContext context = new() { Images = [source] };
         int w = PrimitivePainter.Round(size.X), h = PrimitivePainter.Round(size.Y);
         if ((w != 0 && w != source.Width) || (h != 0 && h != source.Height))
@@ -80,8 +78,6 @@ internal static class ImagePainter
     {
         Image image = surface.Image;
         InterpolateMethod method = source.Attributes.Interpolate;
-        if (method is not (InterpolateMethod.Undefined or InterpolateMethod.Bilinear or InterpolateMethod.Nearest))
-            throw new NotSupportedException($"interpolation {method} is not supported by the image primitive");
         double x1 = double.PositiveInfinity, y1 = x1, x2 = double.NegativeInfinity, y2 = x2;
         for (int i = 0; i < 4; i++)
         {
@@ -108,8 +104,12 @@ internal static class ImagePainter
                 for (int x = a; x <= b; x++)
                 {
                     PointD p = inverse.Transform(new(x, y));
-                    PixelColor c = method == InterpolateMethod.Nearest
-                        ? Tap(source, (int)Math.Floor(p.X + 0.5), (int)Math.Floor(p.Y + 0.5), tap) : Bilinear(source, p, tap);
+                    PixelColor c = method switch
+                    {
+                        InterpolateMethod.Nearest => Tap(source, (int)Math.Floor(p.X + 0.5), (int)Math.Floor(p.Y + 0.5), tap),
+                        InterpolateMethod.Undefined or InterpolateMethod.Bilinear => Bilinear(source, p, tap),
+                        _ => Other(source, method, p),
+                    };
                     // On a gray image all three samples share one slot, and MagickCore writes blue last.
                     if (image.IsGray) c = c with { Red = c.Blue };
                     DrawSurface.CompositeOver(row.Slice((x - a) * channels, channels), surface.Samples(c), c.Alpha);
@@ -137,6 +137,12 @@ internal static class ImagePainter
             if (b < right) right = b;
             return true;
         }
+    }
+
+    private static PixelColor Other(Image source, InterpolateMethod method, PointD p)
+    {
+        Vector512<double> v = PixelInterpolation.Sample(source, method, p.X, p.Y);
+        return new(v[0], v[1], v[2], v[4], v[3]);
     }
 
     private static PixelColor Tap(Image source, int x, int y, Span<float> tap)
