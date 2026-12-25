@@ -32,6 +32,27 @@ public sealed class OperatorTable
 {
     internal readonly record struct Entry(int ArgumentCount, Action<PipelineContext, OperatorArguments> Run);
 
+    /// <summary>Operators that first store an image with a colormap directly (SetImageStorageClass()).</summary>
+    private static readonly FrozenSet<string> MakesDirect = FrozenSet.ToFrozenSet(
+    [
+        "adaptive-blur", "adaptive-sharpen", "append", "auto-threshold", "bilateral-blur", "black-threshold", "blue-shift",
+        "blur", "border", "brightness-contrast", "channel-fx", "charcoal", "coalesce", "color-matrix", "recolor",
+        "colorize", "convolve", "despeckle", "draw", "annotate", "edge", "emboss", "evaluate", "evaluate-sequence",
+        "extent", "flatten", "floodfill", "frame", "function", "fx", "gamma", "gaussian-blur", "grayscale", "guided-filter",
+        "implode", "kuwahara", "lat", "layers", "local-contrast", "median", "mode", "morphology", "mosaic", "motion-blur",
+        "noise", "opaque", "ordered-dither", "paint", "raise", "random-threshold", "range-threshold", "rotational-blur",
+        "radial-blur", "selective-blur", "separate", "sepia-tone", "shade", "shadow", "sharpen", "smush", "splice",
+        "spread", "statistic", "swirl", "threshold", "tint", "transparent", "unsharp", "vignette", "wave",
+        "wavelet-denoise", "white-threshold",
+    ], StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Operators that change the entries of a colormap in the same way as the pixels.</summary>
+    private static readonly FrozenSet<string> ChangesColormap = FrozenSet.ToFrozenSet(
+    [
+        "cdl", "contrast", "contrast-stretch", "normalize", "auto-gamma", "auto-level", "linear-stretch", "equalize", "level",
+        "level-colors", "modulate", "negate", "sigmoidal-contrast", "clamp", "perceptible", "solarize",
+    ], StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Operators whose result is a new image without masks, even in the same size.</summary>
     private static readonly HashSet<string> Rebuilds = new(StringComparer.OrdinalIgnoreCase)
         { "-flip", "-flop", "-transpose", "-transverse", "-rotate", "-resize", "-scale", "-sample", "-extent", "-crop", "-distort", "-shear" };
@@ -96,7 +117,39 @@ public sealed class OperatorTable
     public void List(string signedName, int argumentCount, Action<PipelineContext, OperatorArguments> run)
     {
         if (signedName[0] is not ('-' or '+')) throw new ArgumentException("name must include its sign", nameof(signedName));
-        _entries.Add(signedName, new(argumentCount, run));
+        if (MakesDirect.Contains(signedName[1..]))
+        {
+            Action<PipelineContext, OperatorArguments> inner = run;
+            run = (context, args) =>
+            {
+                foreach (Image image in context.Images) image.Attributes.StorageClass = StorageClass.Direct;
+                inner(context, args);
+            };
+        }
+        else if (ChangesColormap.Contains(signedName[1..]))
+        {
+            Action<PipelineContext, OperatorArguments> inner = run;
+            run = (context, args) =>
+            {
+                foreach (Image image in context.Images)
+                    if (image.Attributes.StorageClass == StorageClass.Pseudo)
+                    {
+                        Quantization.WithColormap(context, args, inner);
+                        return;
+                    }
+                inner(context, args);
+            };
+        }
+        _entries.Add(signedName, new(argumentCount, (context, args) =>
+        {
+            foreach (Image image in context.Images)
+                if (image.Attributes.VirtualPixel == VirtualPixelMethod.Random)
+                {
+                    RowParallel.InOrder(() => run(context, args));
+                    return;
+                }
+            run(context, args);
+        }));
     }
 
     internal bool TryGet(string signedName, out Entry entry) => _entries.TryGetValue(signedName, out entry);

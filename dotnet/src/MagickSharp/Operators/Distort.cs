@@ -71,7 +71,7 @@ public static class Distort
         PixelColor background = image.Attributes.Background;
         Colorspace space = image.IsGray && !background.IsGray ? Colorspace.sRGB : image.Colorspace;
         Image result = Transform.NewCanvas(image, canvas.Width, canvas.Height, space, image.HasAlpha || background.HasAlpha);
-        PixelColor invalid = Transform.Conform(image.Attributes.MatteColor, space);
+        PixelColor invalid = ColorspaceTransform.Conform(image.Attributes.MatteColor, space, image);
         if (!invalid.HasAlpha) invalid = invalid with { Alpha = Quantum.Opaque };
         ReverseMap map = new(image, result, method, c, a, canvas, offsetX, offsetY, scaling, invalid);
         using (ResampleFilter filter = new(image))

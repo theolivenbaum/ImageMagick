@@ -241,16 +241,20 @@ public static class Thresholds
             float[] scratch = ArrayPool<float>.Shared.Rent(stride);
             Span<double> columnSums = sums.AsSpan(0, stride);
             Span<float> row = scratch.AsSpan(0, stride);
-            columnSums.Clear();
             int left = -(width / 2), top = height / 2;
-            for (int v = 0; v < height; v++)
-            {
-                VirtualPixels.CopyRow(image, left, from - top + v, columns, row);
-                AddRow(columnSums, row, 1.0);
-            }
+            bool random = image.Attributes.VirtualPixel == VirtualPixelMethod.Random;
             for (int y = from; y < to; y++)
             {
-                if (y > from)
+                if (y == from || random) // random pixels differ from one window to the next
+                {
+                    columnSums.Clear();
+                    for (int v = 0; v < height; v++)
+                    {
+                        VirtualPixels.CopyRow(image, left, y - top + v, columns, row);
+                        AddRow(columnSums, row, 1.0);
+                    }
+                }
+                else
                 {
                     VirtualPixels.CopyRow(image, left, y - 1 - top, columns, row);
                     AddRow(columnSums, row, -1.0);

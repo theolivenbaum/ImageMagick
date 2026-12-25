@@ -65,6 +65,8 @@ public static class VirtualPixels
                 y = Modulo(y, h);
                 return ((qx ^ qy) & 1) == 0;
             }
+            case VirtualPixelMethod.Random: (x, y) = image.RandomPosition(); return true;
+            case VirtualPixelMethod.Dither: x = Dither(x, w); y = Dither(y, h); return true;
             case VirtualPixelMethod.Background or VirtualPixelMethod.Transparent or VirtualPixelMethod.Mask
                 or VirtualPixelMethod.Black or VirtualPixelMethod.Gray or VirtualPixelMethod.White:
                 return false;
@@ -99,6 +101,11 @@ public static class VirtualPixels
         int r = a % n;
         return r < 0 ? r + n : r;
     }
+
+    /// <summary>First row of the original's dither matrix.</summary>
+    private static ReadOnlySpan<byte> DitherOffsets => [0, 48, 12, 60, 3, 51, 15, 63];
+
+    private static int Dither(int a, int n) => (int)Math.Clamp((long)a + DitherOffsets[a & 7] - 32, 0, n - 1);
 
     private static int Mirror(int a, int n)
     {

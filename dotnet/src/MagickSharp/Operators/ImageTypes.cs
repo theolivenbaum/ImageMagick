@@ -9,6 +9,13 @@ internal static partial class BuiltinOperators
 {
     static partial void RegisterProperty(OperatorTable table)
     {
+        table.Each("-strip", 0, static (image, _) =>
+        {
+            ImageAttributes a = image.Attributes;
+            a.Profiles.Clear();
+            foreach (string name in (ReadOnlySpan<string>)["comment", "date:create", "date:modify", "date:timestamp"]) a.Properties.Remove(name);
+            a.Artifacts["png:exclude-chunk"] = "bKGD,caNv,cHRM,eXIf,gAMA,iCCP,iTXt,pHYs,sRGB,tEXt,zCCP,zTXt,date";
+        });
         table.List("-type", 1, static (context, args) =>
         {
             context.Settings.Type = args[0];

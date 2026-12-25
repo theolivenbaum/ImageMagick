@@ -17,7 +17,7 @@ internal static class Zlib
     /// <summary>Best ratio deflate can reach: bounds what a file can legitimately expand to.</summary>
     public const int MaxRatio = 1032;
 
-    public static readonly ArrayPool<byte> Pool = ArrayPool<byte>.Shared;
+    public static readonly System.Buffers.ArrayPool<byte> Pool = ArrayPool<byte>.Shared;
 
     /// <summary>
     /// Compresses <paramref name="data"/>. <paramref name="emit"/> receives consecutive pieces of one zlib stream.

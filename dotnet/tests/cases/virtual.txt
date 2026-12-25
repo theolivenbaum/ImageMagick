@@ -1,0 +1,62 @@
+# Virtual pixels out of a dither pattern or a random sequence, which starts anew in each pixel cache. An operator matches
+# with random pixels when it fetches them in the same order as the original does on one thread, which
+# is what the kind "cli" uses. Not in the same order, for example: -motion-blur, -rotational-blur, -kuwahara, -adaptive-blur,
+# -adaptive-sharpen, -selective-blur, -bilateral-blur, -mean-shift, -local-contrast and -paint, which fetch the window of each
+# pixel anew in the original.
+op | virtual-dither-distort | photo:61x43:rgb | -seed 11 -virtual-pixel dither -distort SRT 30
+op | virtual-dither-distort-arc | photo:61x43:rgba | -seed 11 -virtual-pixel dither -distort Arc 60
+op | virtual-dither-distort-persp | photo:61x43:gray | -seed 11 -virtual-pixel dither -distort Perspective 0,0,5,3,60,0,50,6,60,40,55,45,0,40,3,33
+op | virtual-dither-viewport | photo:61x43:graya | -seed 11 -virtual-pixel dither -set option:distort:viewport 90x70-15-12 -distort SRT 0
+op | virtual-dither-point | photo:61x43:cmyk | -seed 11 -virtual-pixel dither -filter point -interpolate bilinear -distort SRT 25
+op | virtual-dither-implode | photo:61x43:rgb | -seed 11 -virtual-pixel dither -implode -1.4
+op | virtual-dither-implode-catrom | photo:61x43:rgba | -seed 11 -virtual-pixel dither -interpolate catrom -implode -1.4
+op | virtual-dither-swirl-spline | photo:61x43:gray | -seed 11 -virtual-pixel dither -interpolate spline -swirl 80
+op | virtual-dither-swirl-average | photo:61x43:graya | -seed 11 -virtual-pixel dither -interpolate average9 -swirl 80
+op | virtual-dither-wave | photo:61x43:cmyk | -seed 11 -virtual-pixel dither -wave 5x20
+op | virtual-dither-blur | photo:61x43:rgb | -seed 11 -virtual-pixel dither -blur 0x3
+op | virtual-dither-motion | photo:61x43:rgba | -seed 11 -virtual-pixel dither -motion-blur 0x4+30
+op | virtual-dither-gaussian | photo:61x43:gray | -seed 11 -virtual-pixel dither -gaussian-blur 0x2
+op | virtual-dither-convolve | photo:61x43:graya | -seed 11 -virtual-pixel dither -convolve 1,2,1,2,4,2,1,2,1
+op | virtual-dither-morphology | photo:61x43:cmyk | -seed 11 -virtual-pixel dither -morphology Dilate Disk:3.5
+op | virtual-dither-erode | photo:61x43:rgb | -seed 11 -virtual-pixel dither -morphology Erode Octagon:2
+op | virtual-dither-statistic-mean | photo:61x43:rgba | -seed 11 -virtual-pixel dither -statistic Mean 5x3
+op | virtual-dither-statistic-median | photo:61x43:gray | -seed 11 -virtual-pixel dither -statistic Median 4x5
+op | virtual-dither-statistic-max | photo:61x43:graya | -seed 11 -virtual-pixel dither -statistic Maximum 3x5
+op | virtual-dither-spread | photo:61x43:cmyk | -seed 11 -virtual-pixel dither -spread 6
+op | virtual-dither-fx | photo:61x43:rgb | -seed 11 -virtual-pixel dither -fx u.p[-3,-2]
+op | virtual-dither-fx-xy | photo:61x43:rgba | -seed 11 -virtual-pixel dither -fx p{i+20,j-9.5}
+op | virtual-dither-shade | photo:61x43:gray | -seed 11 -virtual-pixel dither -shade 40x30
+op | virtual-dither-emboss | photo:61x43:graya | -seed 11 -virtual-pixel dither -emboss 0x1.2
+op | virtual-dither-lat | photo:61x43:cmyk | -seed 11 -virtual-pixel dither -lat 7x5+2%
+op | virtual-dither-kuwahara | photo:61x43:rgb | -seed 11 -virtual-pixel dither -kuwahara 2
+op | virtual-dither-sharpen | photo:61x43:rgba | -seed 11 -virtual-pixel dither -sharpen 0x1
+# Without -depth 32 the MIFF file holds half-precision samples, which turns a last-bit difference into 8 or more units.
+cli | virtual-random-distort | photo:61x43:rgb | {in} -seed 11 -virtual-pixel random -distort SRT 30 {out}/a.miff
+cli | virtual-random-distort-arc | photo:61x43:rgba | {in} -seed 11 -virtual-pixel random -distort Arc 60 {out}/a.miff
+cli | virtual-random-distort-persp | photo:61x43:gray | {in} -seed 11 -virtual-pixel random -distort Perspective 0,0,5,3,60,0,50,6,60,40,55,45,0,40,3,33 {out}/a.miff
+cli | virtual-random-viewport | photo:61x43:graya | {in} -seed 11 -virtual-pixel random -set option:distort:viewport 90x70-15-12 -distort SRT 0 {out}/a.miff
+cli | virtual-random-point | photo:61x43:cmyk | {in} -seed 11 -virtual-pixel random -filter point -interpolate bilinear -distort SRT 25 {out}/a.miff
+cli | virtual-random-implode | photo:61x43:rgb | {in} -seed 11 -virtual-pixel random -implode -1.4 {out}/a.miff
+cli | virtual-random-implode-catrom | photo:61x43:rgba | {in} -seed 11 -virtual-pixel random -interpolate catrom -implode -1.4 {out}/a.miff
+cli | virtual-random-swirl-spline | photo:61x43:gray | {in} -seed 11 -virtual-pixel random -interpolate spline -swirl 80 {out}/a.miff
+cli | virtual-random-swirl-average | photo:61x43:graya | {in} -seed 11 -virtual-pixel random -interpolate average9 -swirl 80 {out}/a.miff
+cli | virtual-random-wave | photo:61x43:cmyk | {in} -seed 11 -virtual-pixel random -wave 5x20 -depth 32 {out}/a.miff
+cli | virtual-random-blur | photo:61x43:rgb | {in} -seed 11 -virtual-pixel random -blur 0x3 -depth 32 {out}/a.miff
+cli | virtual-random-gaussian | photo:61x43:gray | {in} -seed 11 -virtual-pixel random -gaussian-blur 0x2 {out}/a.miff
+cli | virtual-random-convolve | photo:61x43:graya | {in} -seed 11 -virtual-pixel random -convolve 1,2,1,2,4,2,1,2,1 {out}/a.miff
+cli | virtual-random-morphology | photo:61x43:cmyk | {in} -seed 11 -virtual-pixel random -morphology Dilate Disk:3.5 {out}/a.miff
+cli | virtual-random-erode | photo:61x43:rgb | {in} -seed 11 -virtual-pixel random -morphology Erode Octagon:2 {out}/a.miff
+cli | virtual-random-statistic-mean | photo:61x43:rgba | {in} -seed 11 -virtual-pixel random -statistic Mean 5x3 {out}/a.miff
+cli | virtual-random-statistic-median | photo:61x43:gray | {in} -seed 11 -virtual-pixel random -statistic Median 4x5 {out}/a.miff
+cli | virtual-random-statistic-max | photo:61x43:graya | {in} -seed 11 -virtual-pixel random -statistic Maximum 3x5 {out}/a.miff
+cli | virtual-random-spread | photo:61x43:cmyk | {in} -seed 11 -virtual-pixel random -spread 6 {out}/a.miff
+cli | virtual-random-fx | photo:61x43:rgb | {in} -seed 11 -virtual-pixel random -fx u.p[-3,-2] {out}/a.miff
+cli | virtual-random-fx-xy | photo:61x43:rgba | {in} -seed 11 -virtual-pixel random -fx p{i+20,j-9.5} {out}/a.miff
+cli | virtual-random-shade | photo:61x43:gray | {in} -seed 11 -virtual-pixel random -shade 40x30 {out}/a.miff
+cli | virtual-random-emboss | photo:61x43:graya | {in} -seed 11 -virtual-pixel random -emboss 0x1.2 {out}/a.miff
+cli | virtual-random-lat | photo:61x43:cmyk | {in} -seed 11 -virtual-pixel random -lat 7x5+2% {out}/a.miff
+cli | virtual-random-sharpen | photo:61x43:rgba | {in} -seed 11 -virtual-pixel random -sharpen 0x1 {out}/a.miff
+# Operators that change the size scale the page.
+cli | page-wave | photo:61x43:rgb | {in} -repage 100x80+7+5 -wave 5x20 {out}/a.miff
+cli | page-fft | photo:61x43:rgb | {in} -repage 100x80+7+5 -fft -format '%g|' info:
+cli | page-polaroid | photo:61x43:rgb | {in} -repage 100x80+7+5 -polaroid 0 -format '%wx%h%g|' info:

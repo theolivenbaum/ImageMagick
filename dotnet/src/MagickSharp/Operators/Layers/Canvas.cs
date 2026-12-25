@@ -32,40 +32,8 @@ internal static class Canvas
     public static void Fill(Image image, in PixelColor color)
     {
         float[] pixel = new float[image.Channels];
-        image.SetPixel(pixel, Conform(image.Colorspace, color));
+        image.SetPixel(pixel, ColorspaceTransform.Conform(color, image.Colorspace, image));
         RowParallel.ForRange(image.Height, image.Stride, (from, to) => Repeat(pixel, image.MutablePixels[(from * image.Stride)..(to * image.Stride)]));
-    }
-
-    /// <summary>The colour part of ConformPixelInfo(): RGB to CMYK or back, whichever the image needs.</summary>
-    public static PixelColor Conform(Colorspace target, in PixelColor color)
-    {
-        if (target == Colorspace.CMYK && color.Colorspace != Colorspace.CMYK)
-        {
-            if (!AlphaChannel.IsSrgbCompatible(color.Colorspace)) return Conform(target, ColorspaceTransform.Convert(color, Colorspace.sRGB));
-            bool encoded = color.Colorspace == Colorspace.sRGB;
-            double r = Quantum.Scale * (encoded ? PixelGamma.Decode(color.Red) : color.Red);
-            double g = Quantum.Scale * (encoded ? PixelGamma.Decode(color.Green) : color.Green);
-            double b = Quantum.Scale * (encoded ? PixelGamma.Decode(color.Blue) : color.Blue);
-            if (Math.Abs(r) < Quantum.Epsilon && Math.Abs(g) < Quantum.Epsilon && Math.Abs(b) < Quantum.Epsilon)
-                return new(0, 0, 0, color.Alpha, Quantum.Range, Colorspace.CMYK, color.HasAlpha);
-            double c = 1.0 - r, m = 1.0 - g, y = 1.0 - b, k = Math.Min(Math.Min(c, m), y);
-            double scale = Quantum.SafeReciprocal(1.0 - k) * Quantum.Range;
-            return new(scale * (c - k), scale * (m - k), scale * (y - k), color.Alpha, Quantum.Range * k, Colorspace.CMYK, color.HasAlpha);
-        }
-        if (target != Colorspace.CMYK && color.Colorspace == Colorspace.CMYK)
-        {
-            double k = color.Black, left = Quantum.Range - k;
-            return color with
-            {
-                Red = Quantum.Range - (Quantum.Scale * color.Red * left + k),
-                Green = Quantum.Range - (Quantum.Scale * color.Green * left + k),
-                Blue = Quantum.Range - (Quantum.Scale * color.Blue * left + k),
-                Black = 0, Colorspace = Colorspace.sRGB,
-            };
-        }
-        if (color.Colorspace != target && color.Colorspace != Colorspace.CMYK && !AlphaChannel.IsSrgbCompatible(color.Colorspace))
-            return ColorspaceTransform.Convert(color, AlphaChannel.IsSrgbCompatible(target) ? Colorspace.sRGB : target);
-        return color;
     }
 
     /// <summary>

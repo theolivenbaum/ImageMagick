@@ -1,4 +1,5 @@
 using System.Buffers;
+using MagickSharp.Operators;
 
 namespace MagickSharp;
 
@@ -15,6 +16,19 @@ internal sealed class PixelBuffer
     public int Length { get; }
     public float[] Data => _data ?? throw new ObjectDisposedException(nameof(PixelBuffer));
     public bool IsShared => Volatile.Read(ref _references) > 1;
+
+    private FilterRandom? _random;
+
+    /// <summary>A place chosen at random for a virtual pixel. As in the original, each pixel cache has a generator of its own.</summary>
+    public (int X, int Y) RandomPosition(string? seed, int width, int height)
+    {
+        lock (this)
+        {
+            _random ??= FilterRandom.FromSeed(seed);
+            int y = Math.Min((int)(height * _random.Next()), height - 1);
+            return (Math.Min((int)(width * _random.Next()), width - 1), y);
+        }
+    }
 
     public PixelBuffer(int length, bool clear)
     {

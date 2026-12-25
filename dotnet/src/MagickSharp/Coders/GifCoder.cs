@@ -64,8 +64,10 @@ internal sealed class GifCoder : IImageCoder
                 };
                 if ((local & 0x80) == 0)
                 {
-                    a.Background = colormap[Math.Min(background, colors - 1)];
-                    if (opacity >= 0) a.TransparentColor = colormap[opacity];
+                    // The entries of a colormap have an alpha value even in an opaque image.
+                    PixelColor b = colormap[Math.Min(background, colors - 1)];
+                    a.Background = b with { HasAlpha = true, Alpha = b.HasAlpha ? b.Alpha : Quantum.Opaque, Depth = 8 };
+                    if (opacity >= 0) a.TransparentColor = colormap[opacity] with { Depth = 8 };
                 }
                 foreach ((string key, string value) in properties) a.Properties[key] = value;
                 foreach ((string key, byte[] value) in profiles) a.Profiles[key] = value;

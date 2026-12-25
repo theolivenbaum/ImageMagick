@@ -48,13 +48,16 @@ public sealed class MagickSettings
     public Dictionary<string, string> Options { get; private set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Significant digits of computed numbers in text (-precision).</summary>
-    internal int Precision => Option("precision") is { } p && OptionParser.Integer(p) is > 0 and int digits ? Math.Min(digits, 20) : 6;
+    internal int Precision => Session.Precision;
+    internal bool IsVerbose => Option("verbose") == "true";
+    /// <summary>State shared by all clones of the settings.</summary>
+    internal Session Session { get; init; } = new();
     /// <summary>File being written, for the %o escape.</summary>
     internal string? OutputName { get; set; }
     /// <summary>Where "-", info: and -identify write.</summary>
     internal Stream StandardOutput { get; set; } = Stream.Null;
-    /// <summary>Image lists stored by mpr:NAME. Shared by all clones of the settings.</summary>
-    internal Dictionary<string, List<Image>> Registry { get; private set; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>A writer for listings on <see cref="StandardOutput"/>, which stays open.</summary>
+    internal StreamWriter OpenOutput() => new(StandardOutput, new System.Text.UTF8Encoding(false), leaveOpen: true);
 
     public string? Option(string key) => Options.GetValueOrDefault(key);
 
@@ -78,6 +81,7 @@ public sealed class MagickSettings
         a.Filter = Filter ?? a.Filter;
         a.Interpolate = Interpolate ?? a.Interpolate;
         a.VirtualPixel = VirtualPixel ?? a.VirtualPixel;
+        a.Seed = Option("seed");
         a.Intensity = Intensity ?? a.Intensity;
         a.Gravity = Gravity ?? a.Gravity;
         a.Compose = Compose ?? a.Compose;

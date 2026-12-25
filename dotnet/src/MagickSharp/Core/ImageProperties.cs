@@ -15,16 +15,28 @@ public static class ImageProperties
     /// -set: a value for an attribute such as "colorspace", "page" or "delay", or else a free-form property. Returns false,
     /// changing nothing, where the original warns: read-only names and values it does not know.
     /// </summary>
-    public static bool Set(Image image, string name, string? value)
+    public static bool Set(Image image, string name, string? value) => Set(image, name, value, new());
+
+    internal static bool Set(Image image, string name, string? value, Session session)
     {
         ImageAttributes a = image.Attributes;
         if (value is null) return a.Properties.Remove(name);
-        if (name.Length <= 1 || name.Length > 2 && name.EndsWith(":*", StringComparison.Ordinal) || ReadOnly.Contains(name)) return false;
+        if (name.Length <= 1 || name.Length > 2 && name.EndsWith(":*", StringComparison.Ordinal))
+        {
+            session.Warn($"attempt to set read-only property `{(name.Length == 0 ? "(null)" : name)}'");
+            return false;
+        }
+        if (ReadOnly.Contains(name))
+        {
+            session.Warn($"attempt to set read-only property `{name}'");
+            return false;
+        }
         switch (name.ToLowerInvariant())
         {
             case "background":
                 // The original keeps the text as a property as well.
-                if (ColorParser.TryParse(value, out PixelColor color)) a.Background = color;
+                if (ColorParser.TryParse(value, out PixelColor color, out string rejected)) a.Background = color;
+                else session.Warn($"unrecognized color `{rejected}'");
                 break;
             case "colorspace":
                 if (!OptionParser.TryEnum(value, out Colorspace colorspace)) return false;

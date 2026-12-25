@@ -70,6 +70,8 @@ public sealed class Image : IDisposable
     /// <summary>Whether a write would first have to copy the pixels; if so, writing to a new image saves a pass.</summary>
     internal bool IsShared => _buffer.IsShared;
 
+    internal (int X, int Y) RandomPosition() => _buffer.RandomPosition(Attributes.Seed, Width, Height);
+
     /// <summary>Whether nothing has been written to either image since one was cloned from the other.</summary>
     internal bool SharesPixels(Image other) => ReferenceEquals(_buffer, other._buffer);
 
@@ -77,11 +79,15 @@ public sealed class Image : IDisposable
     /// <summary>All samples, read-only.</summary>
     public ReadOnlySpan<float> Pixels => _buffer.Data.AsSpan(0, _buffer.Length);
 
+    /// <summary>Whether pixels were written since the image was read (Image.taint).</summary>
+    internal bool IsTainted { get; set; }
+
     /// <summary>All samples for writing. Detaches shared storage first.</summary>
     public Span<float> MutablePixels
     {
         get
         {
+            IsTainted = true;
             Detach();
             return _buffer.Data.AsSpan(0, _buffer.Length);
         }
@@ -95,6 +101,7 @@ public sealed class Image : IDisposable
     public Span<float> MutableRow(int y)
     {
         if (_buffer.IsShared) Detach();
+        if (!IsTainted) IsTainted = true;
         return _buffer.Data.AsSpan(y * Stride, Stride);
     }
 
@@ -125,7 +132,11 @@ public sealed class Image : IDisposable
     /// New image with uninitialised pixels but this image's attributes. Every sample must be written by the caller.
     /// </summary>
     public Image CloneEmpty(int width, int height, Colorspace? colorspace = null, bool? hasAlpha = null, bool clear = false)
-        => new(width, height, colorspace ?? Colorspace, hasAlpha ?? HasAlpha, clear) { Attributes = Attributes.Clone() };
+    {
+        Image image = new(width, height, colorspace ?? Colorspace, hasAlpha ?? HasAlpha, clear) { Attributes = Attributes.Clone() };
+        image.Attributes.FileMode = 0;
+        return image;
+    }
 
     private Image MemberwiseCloneShell() => new(this);
 
@@ -140,6 +151,7 @@ public sealed class Image : IDisposable
         Channels = source.Channels;
         HasAlpha = source.HasAlpha;
         Stride = source.Stride;
+        IsTainted = source.IsTainted;
         Attributes = source.Attributes.Clone();
     }
 
@@ -151,7 +163,10 @@ public sealed class Image : IDisposable
     {
         // The original forgets the type when the layout of the pixel cache changes.
         if (result.Colorspace != Colorspace || result.HasAlpha != HasAlpha) Attributes.Type = ImageType.Undefined;
+        // A new image forgets what kind of file it came from; one converted to another layout is still the same.
+        if (result.Width != Width || result.Height != Height || result.Channels == Channels) Attributes.FileMode = 0;
         if (result.Colorspace != Colorspace) Attributes.Describe(result.Colorspace);
+        IsTainted = true;
         PixelBuffer old = _buffer;
         _buffer = result._buffer.AddReference();
         ColorChannels = 0;

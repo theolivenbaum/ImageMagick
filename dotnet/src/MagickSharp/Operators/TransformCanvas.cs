@@ -13,7 +13,7 @@ public static partial class Transform
     {
         Colorspace space = image.IsGray && !color.IsGray ? Colorspace.sRGB : image.Colorspace;
         Image canvas = NewCanvas(image, width, height, space, image.HasAlpha || color.HasAlpha);
-        color = Conform(color, space);
+        color = ColorspaceTransform.Conform(color, space, image);
         float[] row = ArrayPool<float>.Shared.Rent(canvas.Stride);
         try
         {
@@ -28,36 +28,6 @@ public static partial class Transform
         }
         finally { ArrayPool<float>.Shared.Return(row); }
         return canvas;
-    }
-
-    /// <summary>
-    /// ConformPixelInfo(): RGB colours are only converted for CMYK images; any other image receives their values as is.
-    /// </summary>
-    internal static PixelColor Conform(in PixelColor color, Colorspace target)
-    {
-        if (target == Colorspace.CMYK) return color.Colorspace == Colorspace.CMYK ? color : ToCmyk(AlphaChannel.IsSrgbCompatible(color.Colorspace) ? color : ColorspaceTransform.Convert(color, Colorspace.sRGB));
-        return color.Colorspace is Colorspace.sRGB or Colorspace.RGB || color.Colorspace == target
-            ? color : ColorspaceTransform.Convert(color, target);
-    }
-
-    /// <summary>ConvertRGBToCMYK()</summary>
-    private static PixelColor ToCmyk(in PixelColor color)
-    {
-        bool encoded = color.Colorspace == Colorspace.sRGB;
-        double r = Quantum.Scale * (encoded ? PixelGamma.Decode(color.Red) : color.Red);
-        double g = Quantum.Scale * (encoded ? PixelGamma.Decode(color.Green) : color.Green);
-        double b = Quantum.Scale * (encoded ? PixelGamma.Decode(color.Blue) : color.Blue);
-        if (Math.Abs(r) < Quantum.Epsilon && Math.Abs(g) < Quantum.Epsilon && Math.Abs(b) < Quantum.Epsilon)
-            return color with { Red = 0, Green = 0, Blue = 0, Black = Quantum.Range, Colorspace = Colorspace.CMYK };
-        double c = 1.0 - r, m = 1.0 - g, y = 1.0 - b, k = Math.Min(c, Math.Min(m, y)), scale = Quantum.SafeReciprocal(1.0 - k);
-        return color with
-        {
-            Red = Quantum.Range * (scale * (c - k)),
-            Green = Quantum.Range * (scale * (m - k)),
-            Blue = Quantum.Range * (scale * (y - k)),
-            Black = Quantum.Range * k,
-            Colorspace = Colorspace.CMYK,
-        };
     }
 
     /// <summary>ExtentImage(): sets the canvas size, compositing the image over the background colour.</summary>

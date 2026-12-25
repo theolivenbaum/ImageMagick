@@ -25,28 +25,75 @@ public static class Evaluation
     {
         bool clamp = image.Attributes.Artifacts.TryGetValue("evaluate:clamp", out string? text)
             && text.ToLowerInvariant() is ("true" or "on" or "yes" or "1");
-        NoiseType noise = op switch
-        {
-            EvaluateOperator.GaussianNoise => NoiseType.Gaussian,
-            EvaluateOperator.ImpulseNoise => NoiseType.Impulse,
-            EvaluateOperator.LaplacianNoise => NoiseType.Laplacian,
-            EvaluateOperator.MultiplicativeNoise => NoiseType.Multiplicative,
-            EvaluateOperator.PoissonNoise => NoiseType.Poisson,
-            EvaluateOperator.UniformNoise => NoiseType.Uniform,
-            _ => NoiseType.Undefined,
-        };
+        NoiseType noise = NoiseOf(op);
         if (noise != NoiseType.Undefined) Visual.AddNoise(image, noise, value, settings ?? new(), clamp);
         else if (op == EvaluateOperator.Mean) PointMap.ApplyDouble(image, new MeanWith(value, clamp));
         else Dispatch(op, new SingleImage(image, value, clamp));
     }
 
+    private static NoiseType NoiseOf(EvaluateOperator op) => op switch
+    {
+        EvaluateOperator.GaussianNoise => NoiseType.Gaussian,
+        EvaluateOperator.ImpulseNoise => NoiseType.Impulse,
+        EvaluateOperator.LaplacianNoise => NoiseType.Laplacian,
+        EvaluateOperator.MultiplicativeNoise => NoiseType.Multiplicative,
+        EvaluateOperator.PoissonNoise => NoiseType.Poisson,
+        EvaluateOperator.UniformNoise => NoiseType.Uniform,
+        _ => NoiseType.Undefined,
+    };
+
     /// <summary>EvaluateImages(): folds the images pixel by pixel; the canvas covers the largest.</summary>
-    public static Image EvaluateSequence(IReadOnlyList<Image> images, EvaluateOperator op)
+    public static Image EvaluateSequence(IReadOnlyList<Image> images, EvaluateOperator op, MagickSettings? settings = null)
     {
         Image canvas = Canvas(images);
         if (op == EvaluateOperator.Median) Median(images, canvas);
+        else if (NoiseOf(op) is var noise and not NoiseType.Undefined) NoiseSequence(images, canvas, noise, settings ?? new());
         else Dispatch(op, new Sequence(images, canvas, op));
         return canvas;
+    }
+
+    /// <summary>
+    /// A noise operator replaces the value so far by the next image's sample plus noise, whose strength is that value.
+    /// </summary>
+    private static void NoiseSequence(IReadOnlyList<Image> images, Image canvas, NoiseType type, MagickSettings settings)
+    {
+        int n = canvas.Channels, stride = canvas.Stride, update = PointMap.UpdateBits(canvas);
+        ChannelMap[] maps = [.. images.Select(i => ChannelMap.ByName(i, canvas, i.Channels))];
+        bool two = type is NoiseType.Gaussian or NoiseType.Multiplicative;
+        long samples = maps.Skip(1).Sum(static m => (long)System.Numerics.BitOperations.PopCount((uint)m.Bits)) * canvas.Width;
+        _ = canvas.MutablePixels;
+        FilterRandom.Rows(settings, canvas.Height, samples * (two || type == NoiseType.Laplacian ? 16 : 2) + stride,
+            type == NoiseType.Poisson ? -1 : samples * (two ? 2 : 1), (random, from, to) =>
+        {
+            double[] totals = ArrayPool<double>.Shared.Rent(stride);
+            float[] line = ArrayPool<float>.Shared.Rent(canvas.Width * 5);
+            Span<double> total = totals.AsSpan(0, stride);
+            for (int y = from; y < to; y++)
+            {
+                total.Clear();
+                for (int j = 0; j < images.Count; j++)
+                {
+                    int ch = images[j].Channels, bits = maps[j].Bits;
+                    int[] source = maps[j].Source;
+                    VirtualPixels.CopyRow(images[j], 0, y, canvas.Width, line);
+                    for (int i = 0, s = 0; i < total.Length; i += n, s += ch)
+                        for (int c = 0; c < n; c++)
+                        {
+                            if ((bits >> c & 1) == 0) continue;
+                            double sample = line[s + source[c]];
+                            total[i + c] = j == 0 ? sample : Visual.Noise(random, sample, type, total[i + c]);
+                        }
+                }
+                Span<float> q = canvas.MutableRow(y);
+                for (int i = 0, c = 0; i < q.Length; i++)
+                {
+                    if ((update >> c & 1) != 0) q[i] = Quantum.FromDouble(total[i]);
+                    if (++c == n) c = 0;
+                }
+            }
+            ArrayPool<double>.Shared.Return(totals);
+            ArrayPool<float>.Shared.Return(line);
+        });
     }
 
     /// <summary>FunctionImage().</summary>

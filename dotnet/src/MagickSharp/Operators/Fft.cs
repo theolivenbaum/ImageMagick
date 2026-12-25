@@ -314,16 +314,20 @@ internal sealed class RealFft2D : IDisposable
 
     private readonly Fft _rows, _columns;
     private readonly double[] _re, _im;
+    private readonly bool _parallel;
 
-    public RealFft2D(int width, int height)
+    public RealFft2D(int width, int height) : this(new Fft(width), height == width ? null : new Fft(height), true) { }
+
+    /// <summary>With transforms made before, for rows and (null: the same) columns, on one thread if so asked.</summary>
+    public RealFft2D(Fft rows, Fft? columns, bool parallel)
     {
+        (_rows, _columns, _parallel) = (rows, columns ?? rows, parallel);
+        (int width, int height) = (rows.Length, _columns.Length);
         (Width, Height, Center) = (width, height, width / 2 + 1);
         Stride = Center + Lanes - 1 & -Lanes;
         // Rows are handled in batches of 16.
         long length = (long)Stride * (height + Batch - 1 & -Batch);
         if (length > Array.MaxLength / 2) throw new MagickException($"image of {width}x{height} is too large for a Fourier transform");
-        _rows = new(width);
-        _columns = height == width ? _rows : new(height);
         _re = ArrayPool<double>.Shared.Rent((int)length);
         _im = ArrayPool<double>.Shared.Rent((int)length);
     }
@@ -331,6 +335,26 @@ internal sealed class RealFft2D : IDisposable
     public int Width { get; }
     public int Height { get; }
     public int Center { get; }
+
+    /// <summary>s += p * conj(this), for spectra of the same size: the correlation of p with this.</summary>
+    public void Correlate(RealFft2D p, RealFft2D s)
+    {
+        ReadOnlySpan<double> pr = p._re.AsSpan(0, Height * Stride), pi = p._im.AsSpan(0, Height * Stride);
+        ReadOnlySpan<double> qr = _re.AsSpan(0, Height * Stride), qi = _im.AsSpan(0, Height * Stride);
+        Span<double> sr = s._re.AsSpan(0, Height * Stride), si = s._im.AsSpan(0, Height * Stride);
+        for (; sr.Length >= Lanes; pr = pr[Lanes..], pi = pi[Lanes..], qr = qr[Lanes..], qi = qi[Lanes..], sr = sr[Lanes..], si = si[Lanes..])
+        {
+            V a = Vector512.Create(pr), b = Vector512.Create(pi), c = Vector512.Create(qr), d = Vector512.Create(qi);
+            (Vector512.Create<double>(sr) + a * c + b * d).CopyTo(sr);
+            (Vector512.Create<double>(si) + b * c - a * d).CopyTo(si);
+        }
+    }
+
+    public void Clear()
+    {
+        _re.AsSpan(0, Height * Stride).Clear();
+        _im.AsSpan(0, Height * Stride).Clear();
+    }
 
     /// <summary>Distance between rows of the spectrum.</summary>
     public int Stride { get; }
@@ -347,11 +371,23 @@ internal sealed class RealFft2D : IDisposable
 
     public delegate void RowAccess(int y, Span<double> row);
 
-    /// <summary>Transforms the rows that <paramref name="read"/> supplies into the spectrum.</summary>
-    public void Forward(RowAccess read)
+    private void Schedule(int count, long cost, Action<int, int> body)
     {
-        int width = Width, height = Height, padded = width + Lanes - 1 & -Lanes;
-        RowParallel.ForRange((height + Batch - 1) / Batch, width * (long)Batch * 8, (from, to) =>
+        if (_parallel) RowParallel.ForRange(count, cost, body);
+        else body(0, count);
+    }
+
+    /// <summary>
+    /// Transforms the rows that <paramref name="read"/> supplies into the spectrum. It gets cleared rows, and only the
+    /// first <paramref name="used"/>; the others are zero.
+    /// </summary>
+    public void Forward(RowAccess read, int used = int.MaxValue)
+    {
+        int width = Width, height = Math.Min(Height, used), padded = width + Lanes - 1 & -Lanes, batches = (height + Batch - 1) / Batch;
+        int filled = Math.Min(batches * Batch, Height) * Stride, all = Height * Stride;
+        _re.AsSpan(filled, all - filled).Clear();
+        _im.AsSpan(filled, all - filled).Clear();
+        Schedule(batches, width * (long)Batch * 8, (from, to) =>
         {
             int scratch = _rows.Scratch;
             double[] input = ArrayPool<double>.Shared.Rent(padded * Batch);
@@ -402,8 +438,8 @@ internal sealed class RealFft2D : IDisposable
         });
         Columns(inverse: false);
         // Real by symmetry. Rounding noise would make the phase of a negative value -pi or pi at random; FFTW has pi.
-        foreach (int y in (ReadOnlySpan<int>)[0, height / 2])
-            if (y == 0 || 2 * y == height)
+        foreach (int y in (ReadOnlySpan<int>)[0, Height / 2])
+            if (y == 0 || 2 * y == Height)
             {
                 _im[y * Stride] = 0.0;
                 if ((width & 1) == 0) _im[y * Stride + width / 2] = 0.0;
@@ -413,12 +449,13 @@ internal sealed class RealFft2D : IDisposable
     /// <summary>
     /// Transforms the spectrum, which is destroyed, back to rows, without scaling. The imaginary part of the first and, for an
     /// even width, last column has no effect after the vertical transform, as in FFTW.
+    /// Only the first <paramref name="wanted"/> rows are written.
     /// </summary>
-    public void Inverse(RowAccess write)
+    public void Inverse(RowAccess write, int wanted = int.MaxValue)
     {
         Columns(inverse: true);
-        int width = Width, height = Height, padded = width + Lanes - 1 & -Lanes;
-        RowParallel.ForRange((height + Batch - 1) / Batch, width * (long)Batch * 8, (from, to) =>
+        int width = Width, height = Math.Min(Height, wanted), padded = width + Lanes - 1 & -Lanes;
+        Schedule((height + Batch - 1) / Batch, width * (long)Batch * 8, (from, to) =>
         {
             int scratch = _rows.Scratch;
             double[] output = ArrayPool<double>.Shared.Rent(padded * Batch);
@@ -481,7 +518,7 @@ internal sealed class RealFft2D : IDisposable
     private void Columns(bool inverse)
     {
         int height = Height, stride = Stride;
-        RowParallel.ForRange(stride / Lanes, height * (long)Batch * 8, (from, to) =>
+        Schedule(stride / Lanes, height * (long)Batch * 8, (from, to) =>
         {
             int scratch = _columns.Scratch;
             V[] work = ArrayPool<V>.Shared.Rent(2 * height + 2 * scratch);

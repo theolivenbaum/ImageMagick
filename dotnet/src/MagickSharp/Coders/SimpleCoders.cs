@@ -302,6 +302,7 @@ internal sealed class PcxCoder : IImageCoder
             image.Attributes = new()
             {
                 Depth = bits, Page = new(left, top, 0, 0), Units = ResolutionUnits.PixelsPerInch, ResolutionX = resolutionX, ResolutionY = resolutionY,
+                Colors = colors,
             };
             Span<byte> t = raw.AsSpan(0, total);
             if (encoding == 0) r.Take(total).CopyTo(t);
@@ -560,11 +561,12 @@ internal sealed class SgiCoder : IImageCoder
                 finally { Zlib.Pool.Return(expanded); ArrayPool<float>.Shared.Return(quanta); }
             });
             if (storage == 0) r.Skip(row * count);
-            if (planes == 1 && bytes == 1)
+            if (planes == 1)
             {
-                // One plane is read as indices into a gray ramp. For 16 bits, that ramp is not worth its memory here.
-                PixelColor[] ramp = new PixelColor[256];
-                for (int i = 0; i < 256; i++) ramp[i] = PixelColor.FromBytes((byte)i, (byte)i, (byte)i);
+                // One plane is read as indices into a gray ramp.
+                PixelColor[] ramp = new PixelColor[bytes == 1 ? 256 : 65536];
+                double scale = bytes == 1 ? 257.0 : 1.0;
+                for (int i = 0; i < ramp.Length; i++) ramp[i] = new(i * scale, i * scale, i * scale);
                 (image.Attributes.StorageClass, image.Attributes.Colormap) = (StorageClass.Pseudo, ramp);
             }
             return image;

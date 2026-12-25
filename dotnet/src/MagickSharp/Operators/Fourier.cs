@@ -36,7 +36,7 @@ internal static class Fourier
     {
         int width = checked(image.Width + (image.Width & 1)), height = checked(image.Height + (image.Height & 1));
         int channels = image.Channels;
-        Image first = image.CloneEmpty(width, height), second = image.CloneEmpty(width, height);
+        Image first = Transform.NewCanvas(image, width, height), second = Transform.NewCanvas(image, width, height);
         first.Attributes.Depth = second.Attributes.Depth = 32;
         bool scale = !image.Attributes.Artifacts.TryGetValue(Normalize, out string? value) || value.Equals("forward", StringComparison.OrdinalIgnoreCase);
         double gamma = scale ? 1.0 / ((double)width * height) : 1.0;

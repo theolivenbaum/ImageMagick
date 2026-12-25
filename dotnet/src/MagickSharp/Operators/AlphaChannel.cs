@@ -18,6 +18,8 @@ public static class AlphaChannel
     {
         ImageAttributes a = image.Attributes;
         bool blends = image.HasAlpha && a.AlphaTrait == AlphaTrait.Blend;
+        if (option is AlphaChannelOption.Associate or AlphaChannelOption.Disassociate or AlphaChannelOption.Copy
+            or AlphaChannelOption.Extract or AlphaChannelOption.Shape) a.StorageClass = StorageClass.Direct;
         switch (option)
         {
             case AlphaChannelOption.Activate:
@@ -100,31 +102,14 @@ public static class AlphaChannel
     /// </summary>
     internal static PixelColor Conform(Image image, in PixelColor source)
     {
-        PixelColor c = ConformColorspace(image, source);
-        if (image.Colorspace == Colorspace.CMYK)
-        {
-            if (IsSrgbCompatible(c.Colorspace)) c = ColorspaceTransform.Convert(c, Colorspace.CMYK);
-        }
-        else if (c.Colorspace == Colorspace.CMYK && IsSrgbCompatible(image.Colorspace)) c = ColorspaceTransform.Convert(c, Colorspace.sRGB);
+        PixelColor c = ColorspaceTransform.Conform(source, image.Colorspace, image);
         if (image.IsGray && !image.Attributes.Background.IsGray) ColorspaceTransform.Convert(image, Colorspace.sRGB);
         if (c.HasAlpha && !(image.HasAlpha && image.Attributes.AlphaTrait == AlphaTrait.Blend)) Set(image, Quantum.Opaque);
         return c;
     }
 
-    /// <summary>ConformPixelInfoColorspace(): the colour in the image's colorspace, where the original converts it.</summary>
-    internal static PixelColor ConformColorspace(Image image, in PixelColor source)
-    {
-        PixelColor c = source;
-        bool compatible = IsSrgbCompatible(image.Colorspace);
-        if (c.Colorspace != image.Colorspace && c.Colorspace != Colorspace.CMYK && !IsSrgbCompatible(c.Colorspace))
-            c = ColorspaceTransform.Convert(c, compatible || image.Colorspace == Colorspace.CMYK ? Colorspace.sRGB : image.Colorspace);
-        return c;
-    }
-
     /// <summary>IssRGBCompatibleColorspace().</summary>
-    internal static bool IsSrgbCompatible(Colorspace c) => c is Colorspace.sRGB or Colorspace.RGB or Colorspace.Adobe98
-        or Colorspace.ProPhoto or Colorspace.DisplayP3 or Colorspace.scRGB or Colorspace.Transparent or Colorspace.Gray
-        or Colorspace.LinearGray;
+    internal static bool IsSrgbCompatible(Colorspace c) => ColorspaceTransform.IsRgbCompatible(c);
 
     private static void Scale(Image image, bool associate)
     {

@@ -1,6 +1,5 @@
 using System.Buffers;
 using System.Numerics.Tensors;
-using System.Runtime.Intrinsics;
 
 namespace MagickSharp.Operators;
 
@@ -14,11 +13,16 @@ public static partial class ImageComparison
     /// <param name="similarity">
     /// The metric there: the distortion, 0 for a perfect match, except that DPC, NCC, PHASE, PSNR and SSIM give a similarity.
     /// </param>
+    /// <param name="threshold">
+    /// The search ends after the first row with a place this similar, or with less distortion than this; -1 to search all.
+    /// The original tests this in several rows at a time, so with more than one thread it finds one place or another.
+    /// </param>
     /// <returns>
     /// A gray image, lighter where the template fits better and -infinity where it was not tried; null when the template is
-    /// larger than the image.
+    /// larger than the image. Rows after the end of the search are black; in the original they are uninitialised memory.
     /// </returns>
-    public static Image? Search(Image image, Image template, Metric metric, out Rect offset, out double similarity)
+    public static Image? Search(Image image, Image template, Metric metric, out Rect offset, out double similarity,
+        double threshold = SearchEverything)
     {
         offset = new(0, 0, template.Width, template.Height);
         similarity = 0.0;
@@ -27,7 +31,8 @@ public static partial class ImageComparison
         double[] map = ArrayPool<double>.Shared.Rent(image.Width * image.Height);
         try
         {
-            (offset.X, offset.Y, similarity) = search.Run(map);
+            int rows = search.Run(map, threshold);
+            (offset.X, offset.Y, similarity) = search.Best(map, rows);
             if (Math.Abs(similarity) < Quantum.Epsilon) similarity = 0.0;
             Image result = image.CloneEmpty(image.Width, image.Height, Colorspace.Gray, hasAlpha: false);
             bool higher = SubimageSearch.HigherIsBetter(metric);
@@ -35,6 +40,11 @@ public static partial class ImageComparison
             {
                 ReadOnlySpan<double> s = map.AsSpan(y * image.Width, image.Width);
                 Span<float> d = result.MutableRow(y);
+                if (y >= rows)
+                {
+                    d.Clear();
+                    return;
+                }
                 for (int x = 0; x < d.Length && x < s.Length; x++)
                     d[x] = (float)(Quantum.Range * (higher ? s[x] : 1.0 - s[x]));
             });
@@ -48,6 +58,9 @@ public static partial class ImageComparison
 
         static string Text(double v) => v.ToString("G6", System.Globalization.CultureInfo.InvariantCulture).ToLowerInvariant();
     }
+
+    /// <summary>The default of -similarity-threshold.</summary>
+    public const double SearchEverything = -1.0;
 
     /// <summary>
     /// The original measures every position on its own. Here the squared-error and correlation metrics come from one
@@ -64,7 +77,7 @@ public static partial class ImageComparison
         private readonly double[][] _planes = [], _templates = [];
         private readonly double[] _templateMeans = [];
         private readonly double _limit, _minimumOverlap;
-        private readonly bool _edgesNeedCrops;
+        private readonly bool _edgesNeedCrops, _approximate;
 
         public static bool HigherIsBetter(Metric metric)
             => metric is Metric.DPC or Metric.NCC or Metric.PSNR or Metric.PHASE or Metric.SSIM;
@@ -92,6 +105,7 @@ public static partial class ImageComparison
             if ((long)_paddedWidth * _paddedHeight > int.MaxValue / 2) throw new MagickException("image too large to search");
             _planes = Prepare(image, _paddedWidth, _paddedHeight, false);
             _templates = Prepare(template, _tw, _th, true);
+            _approximate = metric is Metric.MSE or Metric.RMSE or Metric.Undefined or Metric.PSNR or Metric.NCC or Metric.DPC;
             double[] means = Means(template);
             _templateMeans = Array.ConvertAll(_channels, c => template.IsGray && !c.IsAlpha && c.A > 0 ? 0.0 : means[c.B]);
         }
@@ -128,18 +142,28 @@ public static partial class ImageComparison
             return planes;
         }
 
-        /// <summary>Fills the map with the metric for every position and finds the best.</summary>
-        public (int X, int Y, double Value) Run(double[] map)
+        /// <summary>Fills the map with the metric for every position, up to the row where the search ends. Returns the number of rows.</summary>
+        public int Run(double[] map, double threshold)
         {
             // How far the template may stick out. At other places the metric counts as the worst possible.
             double needed = _minimumOverlap * _tw * _th, worst = HigherIsBetter(_metric) ? -double.MaxValue : double.MaxValue;
             bool Allowed(int x, int y) => (double)Math.Min(_tw, _width - x) * Math.Min(_th, _height - y) >= needed;
-            bool approximate = _planes.Length > 0
-                && _metric is Metric.MSE or Metric.RMSE or Metric.Undefined or Metric.PSNR or Metric.NCC or Metric.DPC;
-            if (approximate) Convolve(map);
+            if (_approximate) Convolve(map);
             int insideX = _width - _tw, insideY = _height - _th;
-            long cost = _planes.Length == 0 ? 200 : 1;
-            RowParallel.ForRange(_height, approximate ? _width : cost * _width * _tw * _th * Math.Max(_channels.Length, 1), (from, to) =>
+            long cost = _approximate ? _width : (_planes.Length == 0 ? 200L : 1) * _width * _tw * _th * Math.Max(_channels.Length, 1);
+            // No distortion is below zero.
+            bool canStop = threshold != SearchEverything && (HigherIsBetter(_metric) || threshold > 0.0);
+            int step = canStop && !_approximate ? RowParallel.MaxThreads : _height;
+            for (int top = 0; top < _height; top += step)
+            {
+                int rows = Math.Min(step, _height - top);
+                RowParallel.ForRange(rows, cost, (from, to) => Rows(top + from, top + to));
+                for (int y = top; canStop && y < top + rows; y++)
+                    if (IsEnough(map, y, threshold)) return y + 1;
+            }
+            return _height;
+
+            void Rows(int from, int to)
             {
                 double[] errors = ArrayPool<double>.Shared.Rent(2 * _tw);
                 for (int y = from; y < to; y++)
@@ -149,19 +173,34 @@ public static partial class ImageComparison
                     {
                         if (!Allowed(x, y)) { row[x] = worst; continue; }
                         if (_planes.Length == 0 && _channels.Length > 0 || _edgesNeedCrops && (x > insideX || y > insideY)) row[x] = MeasureCrop(x, y);
-                        else if (!approximate) row[x] = MeasureExactly(x, y, errors);
+                        else if (!_approximate) row[x] = MeasureExactly(x, y, errors);
                         if (double.IsNaN(row[x])) row[x] = worst;
                     }
                 }
                 ArrayPool<double>.Shared.Return(errors);
-            });
-            return Best(map, approximate);
+            }
         }
 
-        private (int, int, double) Best(double[] map, bool approximate)
+        private bool IsEnough(double[] map, int y, double threshold)
         {
             bool higher = HigherIsBetter(_metric);
-            ReadOnlySpan<double> all = map.AsSpan(0, _width * _height);
+            ReadOnlySpan<double> row = map.AsSpan(y * _width, _width);
+            if (!_approximate) return higher ? TensorPrimitives.Max(row) >= threshold : TensorPrimitives.Min(row) < threshold;
+            double[]? errors = null;
+            for (int x = 0; x < row.Length; x++)
+            {
+                double v = row[x];
+                if (Math.Abs(v - threshold) <= 1e-6 && !_edgesNeedCrops) v = MeasureExactly(x, y, errors ??= new double[2 * _tw]);
+                if (higher ? v >= threshold : v < threshold) return true;
+            }
+            return false;
+        }
+
+        /// <summary>The best place in the first <paramref name="rows"/> rows of the map.</summary>
+        public (int X, int Y, double Value) Best(double[] map, int rows)
+        {
+            bool higher = HigherIsBetter(_metric), approximate = _approximate;
+            ReadOnlySpan<double> all = map.AsSpan(0, _width * rows);
             double best = higher ? TensorPrimitives.Max(all) : TensorPrimitives.Min(all);
             // The initial place is the origin, which others have to beat.
             int first = all.IndexOf(best);
@@ -361,86 +400,56 @@ public static partial class ImageComparison
         private void CrossCorrelate(double[] map, double[] shift)
         {
             (int bw, int bh) = (BlockSize(_tw, _paddedWidth), BlockSize(_th, _paddedHeight));
-            PlaneTransform transform = new(bw, bh);
-            int n = transform.Length, pairs = (_channels.Length + 1) / 2, stepX = bw - _tw + 1, stepY = bh - _th + 1;
+            Fft rowPlan = new(bw), columnPlan = bh == bw ? rowPlan : new(bh);
+            int count = _channels.Length, stepX = bw - _tw + 1, stepY = bh - _th + 1;
             int across = (_width + stepX - 1) / stepX, down = (_height + stepY - 1) / stepY;
             bool parallelBlocks = across * down >= RowParallel.MaxThreads;
-            double[][] rentals = new double[2 * pairs][];
-            double[] sr = ArrayPool<double>.Shared.Rent(n), si = ArrayPool<double>.Shared.Rent(n);
-            for (int p = 0; p < pairs; p++)
+            RealFft2D[] templates = new RealFft2D[count];
+            for (int i = 0; i < count; i++)
             {
-                double[] re = rentals[2 * p] = ArrayPool<double>.Shared.Rent(n), im = rentals[2 * p + 1] = ArrayPool<double>.Shared.Rent(n);
-                Fill(re, _templates, 2 * p, 0, 0, _tw, _th, _tw);
-                Fill(im, _templates, 2 * p + 1, 0, 0, _tw, _th, _tw);
-                transform.Forward(re, im, sr, si, parallel: true);
+                int c = i;
+                templates[c] = new(rowPlan, columnPlan, parallel: true);
+                templates[c].Forward((y, d) => TensorPrimitives.Subtract(_templates[c].AsSpan(y * _tw, _tw), shift[c], d[.._tw]), _th);
             }
-            ArrayPool<double>.Shared.Return(sr);
-            ArrayPool<double>.Shared.Return(si);
-            double scale = Quantum.Scale * Quantum.Scale / n;
-            if (parallelBlocks) RowParallel.ForRange(across * down, 40L * n, Blocks);
+            double scale = Quantum.Scale * Quantum.Scale / ((double)bw * bh);
+            if (parallelBlocks) RowParallel.ForRange(across * down, 20L * count * bw * bh, Blocks);
             else Blocks(0, across * down);
-            foreach (double[] r in rentals) ArrayPool<double>.Shared.Return(r);
+            foreach (RealFft2D t in templates) t.Dispose();
 
             void Blocks(int from, int to)
             {
-                double[][] w = [.. Enumerable.Range(0, 6).Select(_ => ArrayPool<double>.Shared.Rent(n))];
-                (double[] re, double[] im, double[] workRe, double[] workIm, double[] sumRe, double[] sumIm) = (w[0], w[1], w[2], w[3], w[4], w[5]);
+                using RealFft2D plane = new(rowPlan, columnPlan, !parallelBlocks), sum = new(rowPlan, columnPlan, !parallelBlocks);
                 for (int b = from; b < to; b++)
                 {
                     int x0 = b % across * stepX, y0 = b / across * stepY;
                     int usedX = Math.Min(bw, _paddedWidth - x0), usedY = Math.Min(bh, _paddedHeight - y0);
-                    sumRe.AsSpan(0, n).Clear();
-                    sumIm.AsSpan(0, n).Clear();
-                    for (int p = 0; p < pairs; p++)
+                    sum.Clear();
+                    for (int i = 0; i < count; i++)
                     {
-                        // Two real planes travel as one complex plane; the wanted sum of both products is the real part.
-                        Fill(re, _planes, 2 * p, x0, y0, usedX, usedY, _paddedWidth);
-                        Fill(im, _planes, 2 * p + 1, x0, y0, usedX, usedY, _paddedWidth);
-                        transform.Forward(re, im, workRe, workIm, !parallelBlocks);
-                        AddProduct(re.AsSpan(0, n), im.AsSpan(0, n), rentals[2 * p].AsSpan(0, n), rentals[2 * p + 1].AsSpan(0, n),
-                            sumRe.AsSpan(0, n), sumIm.AsSpan(0, n));
+                        int c = i;
+                        plane.Forward((y, d) => TensorPrimitives.Subtract(_planes[c].AsSpan((y0 + y) * _paddedWidth + x0, usedX), shift[c], d[..usedX]), usedY);
+                        templates[c].Correlate(plane, sum);
                     }
-                    transform.Inverse(sumRe, sumIm, workRe, workIm, !parallelBlocks);
                     int columns = Math.Min(stepX, _width - x0), rows = Math.Min(stepY, _height - y0);
-                    for (int y = 0; y < rows; y++)
-                        TensorPrimitives.Multiply(sumRe.AsSpan(y * bw, columns), scale, map.AsSpan((y0 + y) * _width + x0, columns));
+                    sum.Inverse((y, s) => TensorPrimitives.Multiply(s[..columns], scale, map.AsSpan((y0 + y) * _width + x0, columns)), rows);
                 }
-                foreach (double[] r in w) ArrayPool<double>.Shared.Return(r);
-            }
-
-            void Fill(double[] target, double[][] planes, int c, int x0, int y0, int w, int h, int stride)
-            {
-                target.AsSpan(0, n).Clear();
-                if (c >= planes.Length) return;
-                for (int y = 0; y < h; y++)
-                    TensorPrimitives.Subtract(planes[c].AsSpan((y0 + y) * stride + x0, w), shift[c], target.AsSpan(y * bw, w));
             }
         }
 
-        /// <summary>A power of two that makes the transforms cheap: a few times the template, or all of the image.</summary>
+        /// <summary>A length that makes the transforms cheap: a few times the template, or all of the image.</summary>
         private static int BlockSize(int template, int padded)
         {
             double best = double.MaxValue;
             int choice = 0;
-            for (int size = (int)System.Numerics.BitOperations.RoundUpToPowerOf2((uint)Math.Max(template, 16)); ; size *= 2)
-            {
-                int step = size - template + 1;
-                double cost = Math.Ceiling((padded - template + 1.0) / step) * size * (Math.Log2(size) + 4);
-                if (cost < best) (best, choice) = (cost, size);
-                if (size >= padded) return choice;
-            }
-        }
-
-        /// <summary>s += p * conj(q)</summary>
-        private static void AddProduct(ReadOnlySpan<double> pr, ReadOnlySpan<double> pi, ReadOnlySpan<double> qr, ReadOnlySpan<double> qi,
-            Span<double> sr, Span<double> si)
-        {
-            for (; sr.Length >= 8; pr = pr[8..], pi = pi[8..], qr = qr[8..], qi = qi[8..], sr = sr[8..], si = si[8..])
-            {
-                Vector512<double> a = Vector512.Create(pr), b = Vector512.Create(pi), c = Vector512.Create(qr), d = Vector512.Create(qi);
-                (Vector512.Create<double>(sr) + a * c + b * d).CopyTo(sr);
-                (Vector512.Create<double>(si) + b * c - a * d).CopyTo(si);
-            }
+            for (int power = 16; ; power *= 2)
+                foreach (int size in (ReadOnlySpan<int>)[power, power / 4 * 5, power / 2 * 3])
+                {
+                    if (size < template) continue;
+                    int step = size - template + 1;
+                    double cost = Math.Ceiling((padded - template + 1.0) / step) * size * (Math.Log2(size) + 4);
+                    if (cost < best) (best, choice) = (cost, size);
+                    if (size >= padded) return choice;
+                }
         }
     }
 

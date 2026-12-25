@@ -1,0 +1,596 @@
+# QueryColorCompliance(): every notation of a colour, as the image it makes and as text. Refused ones must be refused with the
+# same message.
+cli | xc-000-hsl-120-50-50 | - | -size 2x1 'xc:hsl(120,50%,50%)' -depth 16 MIFF:- | errors
+cli | text-000-hsl-120-50-50 | - | xc:red -set background 'hsl(120,50%,50%)' -fill 'hsl(120,50%,50%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-001-hsl-400-128-64 | - | -size 2x1 'xc:hsl(400,128,64)' -depth 16 MIFF:- | errors
+cli | text-001-hsl-400-128-64 | - | xc:red -set background 'hsl(400,128,64)' -fill 'hsl(400,128,64)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-002-hsl-30-100-25 | - | -size 2x1 'xc:hsl(-30,100%,25%)' -depth 16 MIFF:- | errors
+cli | text-002-hsl-30-100-25 | - | xc:red -set background 'hsl(-30,100%,25%)' -fill 'hsl(-30,100%,25%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-003-hsla-200-40-60-0-3 | - | -size 2x1 'xc:hsla(200,40%,60%,0.3)' -depth 16 MIFF:- | errors
+cli | text-003-hsla-200-40-60-0-3 | - | xc:red -set background 'hsla(200,40%,60%,0.3)' -fill 'hsla(200,40%,60%,0.3)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-004-hsl-200deg-40-60 | - | -size 2x1 'xc:hsl(200deg,40%,60%)' -depth 16 MIFF:- | errors
+cli | text-004-hsl-200deg-40-60 | - | xc:red -set background 'hsl(200deg,40%,60%)' -fill 'hsl(200deg,40%,60%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-005-hsl-0-0-50 | - | -size 2x1 'xc:hsl(0,0%,50%)' -depth 16 MIFF:- | errors
+cli | text-005-hsl-0-0-50 | - | xc:red -set background 'hsl(0,0%,50%)' -fill 'hsl(0,0%,50%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-006-hsl-200-40-60-50 | - | -size 2x1 'xc:hsl(200,40%,60%/50%)' -depth 16 MIFF:- | errors
+cli | text-006-hsl-200-40-60-50 | - | xc:red -set background 'hsl(200,40%,60%/50%)' -fill 'hsl(200,40%,60%/50%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-007-hsb-120-50-50 | - | -size 2x1 'xc:hsb(120,50%,50%)' -depth 16 MIFF:- | errors
+cli | text-007-hsb-120-50-50 | - | xc:red -set background 'hsb(120,50%,50%)' -fill 'hsb(120,50%,50%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-008-hsba-75-5-20-90-0-25 | - | -size 2x1 'xc:hsba(75.5,20%,90%,0.25)' -depth 16 MIFF:- | errors
+cli | text-008-hsba-75-5-20-90-0-25 | - | xc:red -set background 'hsba(75.5,20%,90%,0.25)' -fill 'hsba(75.5,20%,90%,0.25)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-009-hsb-359-9-100-100 | - | -size 2x1 'xc:hsb(359.9,100%,100%)' -depth 16 MIFF:- | errors
+cli | text-009-hsb-359-9-100-100 | - | xc:red -set background 'hsb(359.9,100%,100%)' -fill 'hsb(359.9,100%,100%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-010-hsb-30-0-128 | - | -size 2x1 'xc:hsb(30,0,128)' -depth 16 MIFF:- | errors
+cli | text-010-hsb-30-0-128 | - | xc:red -set background 'hsb(30,0,128)' -fill 'hsb(30,0,128)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-011-hsv-120-50-50 | - | -size 2x1 'xc:hsv(120,50%,50%)' -depth 16 MIFF:- | errors
+cli | text-011-hsv-120-50-50 | - | xc:red -set background 'hsv(120,50%,50%)' -fill 'hsv(120,50%,50%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-012-hsva-210-55-45-0-7 | - | -size 2x1 'xc:hsva(210,55%,45%,0.7)' -depth 16 MIFF:- | errors
+cli | text-012-hsva-210-55-45-0-7 | - | xc:red -set background 'hsva(210,55%,45%,0.7)' -fill 'hsva(210,55%,45%,0.7)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-013-hsv-300-255-255 | - | -size 2x1 'xc:hsv(300,255,255)' -depth 16 MIFF:- | errors
+cli | text-013-hsv-300-255-255 | - | xc:red -set background 'hsv(300,255,255)' -fill 'hsv(300,255,255)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-014-hcl-120-50-50 | - | -size 2x1 'xc:hcl(120,50%,50%)' -depth 16 MIFF:- | errors
+cli | text-014-hcl-120-50-50 | - | xc:red -set background 'hcl(120,50%,50%)' -fill 'hcl(120,50%,50%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-015-hcla-10-90-20-0-7 | - | -size 2x1 'xc:hcla(10,90%,20%,0.7)' -depth 16 MIFF:- | errors
+cli | text-015-hcla-10-90-20-0-7 | - | xc:red -set background 'hcla(10,90%,20%,0.7)' -fill 'hcla(10,90%,20%,0.7)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-016-hwb-120-20-30 | - | -size 2x1 'xc:hwb(120,20%,30%)' -depth 16 MIFF:- | errors
+cli | text-016-hwb-120-20-30 | - | xc:red -set background 'hwb(120,20%,30%)' -fill 'hwb(120,20%,30%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-017-hwba-300-10-50-0-5 | - | -size 2x1 'xc:hwba(300,10%,50%,0.5)' -depth 16 MIFF:- | errors
+cli | text-017-hwba-300-10-50-0-5 | - | xc:red -set background 'hwba(300,10%,50%,0.5)' -fill 'hwba(300,10%,50%,0.5)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-018-hwb-0-0-0 | - | -size 2x1 'xc:hwb(0,0,0)' -depth 16 MIFF:- | errors
+cli | text-018-hwb-0-0-0 | - | xc:red -set background 'hwb(0,0,0)' -fill 'hwb(0,0,0)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-019-hsi-120-50-50 | - | -size 2x1 'xc:hsi(120,50%,50%)' -depth 16 MIFF:- | errors
+cli | text-019-hsi-120-50-50 | - | xc:red -set background 'hsi(120,50%,50%)' -fill 'hsi(120,50%,50%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-020-hsia-20-30-40-0-6 | - | -size 2x1 'xc:hsia(20,30%,40%,0.6)' -depth 16 MIFF:- | errors
+cli | text-020-hsia-20-30-40-0-6 | - | xc:red -set background 'hsia(20,30%,40%,0.6)' -fill 'hsia(20,30%,40%,0.6)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-021-lab-50-20-30 | - | -size 2x1 'xc:lab(50,20,-30)' -depth 16 MIFF:- | errors
+cli | text-021-lab-50-20-30 | - | xc:red -set background 'lab(50,20,-30)' -fill 'lab(50,20,-30)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-022-lab-50-20-30 | - | -size 2x1 'xc:lab(50%,20%,-30%)' -depth 16 MIFF:- | errors
+cli | text-022-lab-50-20-30 | - | xc:red -set background 'lab(50%,20%,-30%)' -fill 'lab(50%,20%,-30%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-023-laba-70-10-10-0-5 | - | -size 2x1 'xc:laba(70,10,10,0.5)' -depth 16 MIFF:- | errors
+cli | text-023-laba-70-10-10-0-5 | - | xc:red -set background 'laba(70,10,10,0.5)' -fill 'laba(70,10,10,0.5)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-024-lab-50-300-300 | - | -size 2x1 'xc:lab(50,300,-300)' -depth 16 MIFF:- | errors
+cli | text-024-lab-50-300-300 | - | xc:red -set background 'lab(50,300,-300)' -fill 'lab(50,300,-300)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-025-lab-120-0-0 | - | -size 2x1 'xc:lab(120,0,0)' -depth 16 MIFF:- | errors
+cli | text-025-lab-120-0-0 | - | xc:red -set background 'lab(120,0,0)' -fill 'lab(120,0,0)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-026-luv-50-20-30 | - | -size 2x1 'xc:luv(50,20,30)' -depth 16 MIFF:- | errors
+cli | text-026-luv-50-20-30 | - | xc:red -set background 'luv(50,20,30)' -fill 'luv(50,20,30)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-027-lch-50-40-120 | - | -size 2x1 'xc:lch(50,40,120)' -depth 16 MIFF:- | errors
+cli | text-027-lch-50-40-120 | - | xc:red -set background 'lch(50,40,120)' -fill 'lch(50,40,120)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-028-lchab-50-40-120 | - | -size 2x1 'xc:lchab(50,40,-120)' -depth 16 MIFF:- | errors
+cli | text-028-lchab-50-40-120 | - | xc:red -set background 'lchab(50,40,-120)' -fill 'lchab(50,40,-120)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-029-lchuv-50-40-400 | - | -size 2x1 'xc:lchuv(50,40,400)' -depth 16 MIFF:- | errors
+cli | text-029-lchuv-50-40-400 | - | xc:red -set background 'lchuv(50,40,400)' -fill 'lchuv(50,40,400)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-030-lchaba-50-40-20-0-4 | - | -size 2x1 'xc:lchaba(50,40,20,0.4)' -depth 16 MIFF:- | errors
+cli | text-030-lchaba-50-40-20-0-4 | - | xc:red -set background 'lchaba(50,40,20,0.4)' -fill 'lchaba(50,40,20,0.4)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-031-oklab-0-5-0-1-0-1 | - | -size 2x1 'xc:oklab(0.5,0.1,-0.1)' -depth 16 MIFF:- | errors
+cli | text-031-oklab-0-5-0-1-0-1 | - | xc:red -set background 'oklab(0.5,0.1,-0.1)' -fill 'oklab(0.5,0.1,-0.1)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-032-oklab-50-20-30 | - | -size 2x1 'xc:oklab(50,20,30)' -depth 16 MIFF:- | errors
+cli | text-032-oklab-50-20-30 | - | xc:red -set background 'oklab(50,20,30)' -fill 'oklab(50,20,30)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-033-oklch-0-7-0-15-200 | - | -size 2x1 'xc:oklch(0.7,0.15,200)' -depth 16 MIFF:- | errors
+cli | text-033-oklch-0-7-0-15-200 | - | xc:red -set background 'oklch(0.7,0.15,200)' -fill 'oklch(0.7,0.15,200)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-034-oklch-0-7-0-15-200-0-5 | - | -size 2x1 'xc:oklch(0.7,0.15,200,0.5)' -depth 16 MIFF:- | errors
+cli | text-034-oklch-0-7-0-15-200-0-5 | - | xc:red -set background 'oklch(0.7,0.15,200,0.5)' -fill 'oklch(0.7,0.15,200,0.5)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-035-jzazbz-0-5-0-1-0-1 | - | -size 2x1 'xc:jzazbz(0.5,0.1,0.1)' -depth 16 MIFF:- | errors
+cli | text-035-jzazbz-0-5-0-1-0-1 | - | xc:red -set background 'jzazbz(0.5,0.1,0.1)' -fill 'jzazbz(0.5,0.1,0.1)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-036-gray-128 | - | -size 2x1 'xc:gray(128)' -depth 16 MIFF:- | errors
+cli | text-036-gray-128 | - | xc:red -set background 'gray(128)' -fill 'gray(128)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-037-gray-50 | - | -size 2x1 'xc:gray(50%)' -depth 16 MIFF:- | errors
+cli | text-037-gray-50 | - | xc:red -set background 'gray(50%)' -fill 'gray(50%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-038-gray-50-0-5 | - | -size 2x1 'xc:gray(50%,0.5)' -depth 16 MIFF:- | errors
+cli | text-038-gray-50-0-5 | - | xc:red -set background 'gray(50%,0.5)' -fill 'gray(50%,0.5)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-039-graya-50-0-5 | - | -size 2x1 'xc:graya(50%,0.5)' -depth 16 MIFF:- | errors
+cli | text-039-graya-50-0-5 | - | xc:red -set background 'graya(50%,0.5)' -fill 'graya(50%,0.5)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-040-graya-128-0-25 | - | -size 2x1 'xc:graya(128,0.25)' -depth 16 MIFF:- | errors
+cli | text-040-graya-128-0-25 | - | xc:red -set background 'graya(128,0.25)' -fill 'graya(128,0.25)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-041-gray-0-5 | - | -size 2x1 'xc:gray(0.5)' -depth 16 MIFF:- | errors
+cli | text-041-gray-0-5 | - | xc:red -set background 'gray(0.5)' -fill 'gray(0.5)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-042-lineargray-50 | - | -size 2x1 'xc:lineargray(50%)' -depth 16 MIFF:- | errors
+cli | text-042-lineargray-50 | - | xc:red -set background 'lineargray(50%)' -fill 'lineargray(50%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-043-lineargraya-50-0-5 | - | -size 2x1 'xc:lineargraya(50%,0.5)' -depth 16 MIFF:- | errors
+cli | text-043-lineargraya-50-0-5 | - | xc:red -set background 'lineargraya(50%,0.5)' -fill 'lineargraya(50%,0.5)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-044-grey-50 | - | -size 2x1 'xc:grey(50%)' -depth 16 MIFF:- | errors
+cli | text-044-grey-50 | - | xc:red -set background 'grey(50%)' -fill 'grey(50%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-045-gray | - | -size 2x1 'xc:gray' -depth 16 MIFF:- | errors
+cli | text-045-gray | - | xc:red -set background 'gray' -fill 'gray' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-046-gray50 | - | -size 2x1 'xc:gray50' -depth 16 MIFF:- | errors
+cli | text-046-gray50 | - | xc:red -set background 'gray50' -fill 'gray50' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-047-grey50 | - | -size 2x1 'xc:grey50' -depth 16 MIFF:- | errors
+cli | text-047-grey50 | - | xc:red -set background 'grey50' -fill 'grey50' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-048-gray50 | - | -size 2x1 'xc:gray50%' -depth 16 MIFF:- | errors
+cli | text-048-gray50 | - | xc:red -set background 'gray50%' -fill 'gray50%' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-049-Gray0 | - | -size 2x1 'xc:Gray0' -depth 16 MIFF:- | errors
+cli | text-049-Gray0 | - | xc:red -set background 'Gray0' -fill 'Gray0' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-050-gray100 | - | -size 2x1 'xc:gray100' -depth 16 MIFF:- | errors
+cli | text-050-gray100 | - | xc:red -set background 'gray100' -fill 'gray100' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-051-black | - | -size 2x1 'xc:black' -depth 16 MIFF:- | errors
+cli | text-051-black | - | xc:red -set background 'black' -fill 'black' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-052-white | - | -size 2x1 'xc:white' -depth 16 MIFF:- | errors
+cli | text-052-white | - | xc:red -set background 'white' -fill 'white' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-053-none | - | -size 2x1 'xc:none' -depth 16 MIFF:- | errors
+cli | text-053-none | - | xc:red -set background 'none' -fill 'none' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-054-transparent | - | -size 2x1 'xc:transparent' -depth 16 MIFF:- | errors
+cli | text-054-transparent | - | xc:red -set background 'transparent' -fill 'transparent' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-055-GRAY10 | - | -size 2x1 'xc:GRAY10' -depth 16 MIFF:- | errors
+cli | text-055-GRAY10 | - | xc:red -set background 'GRAY10' -fill 'GRAY10' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-056-lightgray | - | -size 2x1 'xc:lightgray' -depth 16 MIFF:- | errors
+cli | text-056-lightgray | - | xc:red -set background 'lightgray' -fill 'lightgray' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-057-slategray | - | -size 2x1 'xc:slategray' -depth 16 MIFF:- | errors
+cli | text-057-slategray | - | xc:red -set background 'slategray' -fill 'slategray' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-058-rgb-1-2-3 | - | -size 2x1 'xc:rgb(1,2,3)' -depth 16 MIFF:- | errors
+cli | text-058-rgb-1-2-3 | - | xc:red -set background 'rgb(1,2,3)' -fill 'rgb(1,2,3)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-059-rgb-10-20-30 | - | -size 2x1 'xc:rgb(10%,20%,30%)' -depth 16 MIFF:- | errors
+cli | text-059-rgb-10-20-30 | - | xc:red -set background 'rgb(10%,20%,30%)' -fill 'rgb(10%,20%,30%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-060-rgba-10-20-30-0-5 | - | -size 2x1 'xc:rgba(10%,20%,30%,0.5)' -depth 16 MIFF:- | errors
+cli | text-060-rgba-10-20-30-0-5 | - | xc:red -set background 'rgba(10%,20%,30%,0.5)' -fill 'rgba(10%,20%,30%,0.5)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-061-rgba-10-20-30-50 | - | -size 2x1 'xc:rgba(10,20,30,50%)' -depth 16 MIFF:- | errors
+cli | text-061-rgba-10-20-30-50 | - | xc:red -set background 'rgba(10,20,30,50%)' -fill 'rgba(10,20,30,50%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-062-rgb-10-20-30-0-5 | - | -size 2x1 'xc:rgb(10,20,30,0.5)' -depth 16 MIFF:- | errors
+cli | text-062-rgb-10-20-30-0-5 | - | xc:red -set background 'rgb(10,20,30,0.5)' -fill 'rgb(10,20,30,0.5)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-063-rgb-255-0-0-0-5 | - | -size 2x1 'xc:rgb(255,0,0/0.5)' -depth 16 MIFF:- | errors
+cli | text-063-rgb-255-0-0-0-5 | - | xc:red -set background 'rgb(255,0,0/0.5)' -fill 'rgb(255,0,0/0.5)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-064-rgba-1-2-3 | - | -size 2x1 'xc:rgba(1,2,3)' -depth 16 MIFF:- | errors
+cli | text-064-rgba-1-2-3 | - | xc:red -set background 'rgba(1,2,3)' -fill 'rgba(1,2,3)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-065-rgb-300-20-0 | - | -size 2x1 'xc:rgb(300,-20,0)' -depth 16 MIFF:- | errors
+cli | text-065-rgb-300-20-0 | - | xc:red -set background 'rgb(300,-20,0)' -fill 'rgb(300,-20,0)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-066-rgb-1-5-2-5-3-5 | - | -size 2x1 'xc:rgb(1.5,2.5,3.5)' -depth 16 MIFF:- | errors
+cli | text-066-rgb-1-5-2-5-3-5 | - | xc:red -set background 'rgb(1.5,2.5,3.5)' -fill 'rgb(1.5,2.5,3.5)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-067-srgb-10-20-30 | - | -size 2x1 'xc:srgb(10%,20%,30%)' -depth 16 MIFF:- | errors
+cli | text-067-srgb-10-20-30 | - | xc:red -set background 'srgb(10%,20%,30%)' -fill 'srgb(10%,20%,30%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-068-srgba-1-2-3-0-7 | - | -size 2x1 'xc:srgba(1,2,3,0.7)' -depth 16 MIFF:- | errors
+cli | text-068-srgba-1-2-3-0-7 | - | xc:red -set background 'srgba(1,2,3,0.7)' -fill 'srgba(1,2,3,0.7)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-069-scrgb-10-20-30 | - | -size 2x1 'xc:scrgb(10%,20%,30%)' -depth 16 MIFF:- | errors
+cli | text-069-scrgb-10-20-30 | - | xc:red -set background 'scrgb(10%,20%,30%)' -fill 'scrgb(10%,20%,30%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-070-scrgb-100-50-25 | - | -size 2x1 'xc:scrgb(100,50,25)' -depth 16 MIFF:- | errors
+cli | text-070-scrgb-100-50-25 | - | xc:red -set background 'scrgb(100,50,25)' -fill 'scrgb(100,50,25)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-071-rgb-10 | - | -size 2x1 'xc:rgb(10' -depth 16 MIFF:- | errors
+cli | text-071-rgb-10 | - | xc:red -set background 'rgb(10' -fill 'rgb(10' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-072-20 | - | -size 2x1 'xc:20' -depth 16 MIFF:- | errors
+cli | text-072-20 | - | xc:red -set background '20' -fill '20' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-073-30 | - | -size 2x1 'xc:30)' -depth 16 MIFF:- | errors
+cli | text-073-30 | - | xc:red -set background '30)' -fill '30)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-074-rgb-10-20-30 | - | -size 2x1 'xc:rgb(10%20%30%)' -depth 16 MIFF:- | errors
+cli | text-074-rgb-10-20-30 | - | xc:red -set background 'rgb(10%20%30%)' -fill 'rgb(10%20%30%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-075-rgb-10-30 | - | -size 2x1 'xc:rgb(10,,30)' -depth 16 MIFF:- | errors
+cli | text-075-rgb-10-30 | - | xc:red -set background 'rgb(10,,30)' -fill 'rgb(10,,30)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-076-rgb-10-20 | - | -size 2x1 'xc:rgb(10,20)' -depth 16 MIFF:- | errors
+cli | text-076-rgb-10-20 | - | xc:red -set background 'rgb(10,20)' -fill 'rgb(10,20)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-077-rgb-10 | - | -size 2x1 'xc:rgb(10' -depth 16 MIFF:- | errors
+cli | text-077-rgb-10 | - | xc:red -set background 'rgb(10' -fill 'rgb(10' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-078-cmyk-10-20-30-40 | - | -size 2x1 'xc:cmyk(10,20,30,40)' -depth 16 MIFF:- | errors
+cli | text-078-cmyk-10-20-30-40 | - | xc:red -set background 'cmyk(10,20,30,40)' -fill 'cmyk(10,20,30,40)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-079-cmyk-10-20-30-40 | - | -size 2x1 'xc:cmyk(10%,20%,30%,40%)' -depth 16 MIFF:- | errors
+cli | text-079-cmyk-10-20-30-40 | - | xc:red -set background 'cmyk(10%,20%,30%,40%)' -fill 'cmyk(10%,20%,30%,40%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-080-cmyka-10-20-30-40-0-5 | - | -size 2x1 'xc:cmyka(10,20,30,40,0.5)' -depth 16 MIFF:- | errors
+cli | text-080-cmyka-10-20-30-40-0-5 | - | xc:red -set background 'cmyka(10,20,30,40,0.5)' -fill 'cmyka(10,20,30,40,0.5)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-081-cmyka-10-20-30-40-0-25 | - | -size 2x1 'xc:cmyka(10%,20%,30%,40%,0.25)' -depth 16 MIFF:- | errors
+cli | text-081-cmyka-10-20-30-40-0-25 | - | xc:red -set background 'cmyka(10%,20%,30%,40%,0.25)' -fill 'cmyka(10%,20%,30%,40%,0.25)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-082-cmy-10-20-30 | - | -size 2x1 'xc:cmy(10%,20%,30%)' -depth 16 MIFF:- | errors
+cli | text-082-cmy-10-20-30 | - | xc:red -set background 'cmy(10%,20%,30%)' -fill 'cmy(10%,20%,30%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-083-device-cmyk-0-1-0-2-0-3-0-4 | - | -size 2x1 'xc:device-cmyk(0.1,0.2,0.3,0.4)' -depth 16 MIFF:- | errors
+cli | text-083-device-cmyk-0-1-0-2-0-3-0-4 | - | xc:red -set background 'device-cmyk(0.1,0.2,0.3,0.4)' -fill 'device-cmyk(0.1,0.2,0.3,0.4)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-084-device-cmyk-10-20-30-40 | - | -size 2x1 'xc:device-cmyk(10%,20%,30%,40%)' -depth 16 MIFF:- | errors
+cli | text-084-device-cmyk-10-20-30-40 | - | xc:red -set background 'device-cmyk(10%,20%,30%,40%)' -fill 'device-cmyk(10%,20%,30%,40%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-085-device-gray-0-3 | - | -size 2x1 'xc:device-gray(0.3)' -depth 16 MIFF:- | errors
+cli | text-085-device-gray-0-3 | - | xc:red -set background 'device-gray(0.3)' -fill 'device-gray(0.3)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-086-device-rgb-0-1-0-2-0-3 | - | -size 2x1 'xc:device-rgb(0.1,0.2,0.3)' -depth 16 MIFF:- | errors
+cli | text-086-device-rgb-0-1-0-2-0-3 | - | xc:red -set background 'device-rgb(0.1,0.2,0.3)' -fill 'device-rgb(0.1,0.2,0.3)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-087-device-rgba-0-1-0-2-0-3-0-5 | - | -size 2x1 'xc:device-rgba(0.1,0.2,0.3,0.5)' -depth 16 MIFF:- | errors
+cli | text-087-device-rgba-0-1-0-2-0-3-0-5 | - | xc:red -set background 'device-rgba(0.1,0.2,0.3,0.5)' -fill 'device-rgba(0.1,0.2,0.3,0.5)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-088-device-cmyka-0-1-0-2-0-3-0-4 | - | -size 2x1 'xc:device-cmyka(0.1,0.2,0.3,0.4,0.5)' -depth 16 MIFF:- | errors
+cli | text-088-device-cmyka-0-1-0-2-0-3-0-4 | - | xc:red -set background 'device-cmyka(0.1,0.2,0.3,0.4,0.5)' -fill 'device-cmyka(0.1,0.2,0.3,0.4,0.5)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-089-icc-color-cmyk-0-11-0-48-0-8 | - | -size 2x1 'xc:icc-color(cmyk,0.11,0.48,0.83,0)' -depth 16 MIFF:- | errors
+cli | text-089-icc-color-cmyk-0-11-0-48-0-8 | - | xc:red -set background 'icc-color(cmyk,0.11,0.48,0.83,0)' -fill 'icc-color(cmyk,0.11,0.48,0.83,0)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-090-icc-color-srgb-0-1-0-2-0-3 | - | -size 2x1 'xc:icc-color(srgb,0.1,0.2,0.3)' -depth 16 MIFF:- | errors
+cli | text-090-icc-color-srgb-0-1-0-2-0-3 | - | xc:red -set background 'icc-color(srgb,0.1,0.2,0.3)' -fill 'icc-color(srgb,0.1,0.2,0.3)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-091-icc-color-rgb-0-1-0-2-0-3 | - | -size 2x1 'xc:icc-color(rgb,0.1,0.2,0.3)' -depth 16 MIFF:- | errors
+cli | text-091-icc-color-rgb-0-1-0-2-0-3 | - | xc:red -set background 'icc-color(rgb,0.1,0.2,0.3)' -fill 'icc-color(rgb,0.1,0.2,0.3)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-092-color-srgb-0-1-0-2-0-3 | - | -size 2x1 'xc:color(srgb,0.1,0.2,0.3)' -depth 16 MIFF:- | errors
+cli | text-092-color-srgb-0-1-0-2-0-3 | - | xc:red -set background 'color(srgb,0.1,0.2,0.3)' -fill 'color(srgb,0.1,0.2,0.3)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-093-color-rgba-0-1-0-2-0-3-0-4 | - | -size 2x1 'xc:color(rgba,0.1,0.2,0.3,0.4)' -depth 16 MIFF:- | errors
+cli | text-093-color-rgba-0-1-0-2-0-3-0-4 | - | xc:red -set background 'color(rgba,0.1,0.2,0.3,0.4)' -fill 'color(rgba,0.1,0.2,0.3,0.4)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-094-icc-color-gray-0-4 | - | -size 2x1 'xc:icc-color(gray,0.4)' -depth 16 MIFF:- | errors
+cli | text-094-icc-color-gray-0-4 | - | xc:red -set background 'icc-color(gray,0.4)' -fill 'icc-color(gray,0.4)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-095-color-display-p3-0-1-0-2-0-3 | - | -size 2x1 'xc:color(display-p3,0.1,0.2,0.3)' -depth 16 MIFF:- | errors
+cli | text-095-color-display-p3-0-1-0-2-0-3 | - | xc:red -set background 'color(display-p3,0.1,0.2,0.3)' -fill 'color(display-p3,0.1,0.2,0.3)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-096-displayp3-10-20-30 | - | -size 2x1 'xc:displayp3(10%,20%,30%)' -depth 16 MIFF:- | errors
+cli | text-096-displayp3-10-20-30 | - | xc:red -set background 'displayp3(10%,20%,30%)' -fill 'displayp3(10%,20%,30%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-097-adobe98-10-20-30 | - | -size 2x1 'xc:adobe98(10%,20%,30%)' -depth 16 MIFF:- | errors
+cli | text-097-adobe98-10-20-30 | - | xc:red -set background 'adobe98(10%,20%,30%)' -fill 'adobe98(10%,20%,30%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-098-prophoto-10-20-30 | - | -size 2x1 'xc:prophoto(10,20,30)' -depth 16 MIFF:- | errors
+cli | text-098-prophoto-10-20-30 | - | xc:red -set background 'prophoto(10,20,30)' -fill 'prophoto(10,20,30)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-099-xyz-10-20-30 | - | -size 2x1 'xc:xyz(10%,20%,30%)' -depth 16 MIFF:- | errors
+cli | text-099-xyz-10-20-30 | - | xc:red -set background 'xyz(10%,20%,30%)' -fill 'xyz(10%,20%,30%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-100-xyy-30-30-50 | - | -size 2x1 'xc:xyy(30%,30%,50%)' -depth 16 MIFF:- | errors
+cli | text-100-xyy-30-30-50 | - | xc:red -set background 'xyy(30%,30%,50%)' -fill 'xyy(30%,30%,50%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-101-yuv-50-50-50 | - | -size 2x1 'xc:yuv(50%,50%,50%)' -depth 16 MIFF:- | errors
+cli | text-101-yuv-50-50-50 | - | xc:red -set background 'yuv(50%,50%,50%)' -fill 'yuv(50%,50%,50%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-102-yiq-50-50-50 | - | -size 2x1 'xc:yiq(50%,50%,50%)' -depth 16 MIFF:- | errors
+cli | text-102-yiq-50-50-50 | - | xc:red -set background 'yiq(50%,50%,50%)' -fill 'yiq(50%,50%,50%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-103-ycbcr-50-50-50 | - | -size 2x1 'xc:ycbcr(50%,50%,50%)' -depth 16 MIFF:- | errors
+cli | text-103-ycbcr-50-50-50 | - | xc:red -set background 'ycbcr(50%,50%,50%)' -fill 'ycbcr(50%,50%,50%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-104-rec709ycbcr-120-130-140 | - | -size 2x1 'xc:rec709ycbcr(120,130,140)' -depth 16 MIFF:- | errors
+cli | text-104-rec709ycbcr-120-130-140 | - | xc:red -set background 'rec709ycbcr(120,130,140)' -fill 'rec709ycbcr(120,130,140)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-105-ypbpr-50-40-60 | - | -size 2x1 'xc:ypbpr(50%,40%,60%)' -depth 16 MIFF:- | errors
+cli | text-105-ypbpr-50-40-60 | - | xc:red -set background 'ypbpr(50%,40%,60%)' -fill 'ypbpr(50%,40%,60%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-106-ydbdr-50-40-60 | - | -size 2x1 'xc:ydbdr(50%,40%,60%)' -depth 16 MIFF:- | errors
+cli | text-106-ydbdr-50-40-60 | - | xc:red -set background 'ydbdr(50%,40%,60%)' -fill 'ydbdr(50%,40%,60%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-107-ycc-50-40-60 | - | -size 2x1 'xc:ycc(50%,40%,60%)' -depth 16 MIFF:- | errors
+cli | text-107-ycc-50-40-60 | - | xc:red -set background 'ycc(50%,40%,60%)' -fill 'ycc(50%,40%,60%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-108-ohta-50-40-60 | - | -size 2x1 'xc:ohta(50%,40%,60%)' -depth 16 MIFF:- | errors
+cli | text-108-ohta-50-40-60 | - | xc:red -set background 'ohta(50%,40%,60%)' -fill 'ohta(50%,40%,60%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-109-lms-50-40-60 | - | -size 2x1 'xc:lms(50%,40%,60%)' -depth 16 MIFF:- | errors
+cli | text-109-lms-50-40-60 | - | xc:red -set background 'lms(50%,40%,60%)' -fill 'lms(50%,40%,60%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-110-log-50-40-60 | - | -size 2x1 'xc:log(50%,40%,60%)' -depth 16 MIFF:- | errors
+cli | text-110-log-50-40-60 | - | xc:red -set background 'log(50%,40%,60%)' -fill 'log(50%,40%,60%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-111-hclp-120-50-50 | - | -size 2x1 'xc:hclp(120,50%,50%)' -depth 16 MIFF:- | errors
+cli | text-111-hclp-120-50-50 | - | xc:red -set background 'hclp(120,50%,50%)' -fill 'hclp(120,50%,50%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-112-123 | - | -size 2x1 'xc:#123' -depth 16 MIFF:- | errors
+cli | text-112-123 | - | xc:red -set background '#123' -fill '#123' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-113-1234 | - | -size 2x1 'xc:#1234' -depth 16 MIFF:- | errors
+cli | text-113-1234 | - | xc:red -set background '#1234' -fill '#1234' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-114-123456 | - | -size 2x1 'xc:#123456' -depth 16 MIFF:- | errors
+cli | text-114-123456 | - | xc:red -set background '#123456' -fill '#123456' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-115-12345678 | - | -size 2x1 'xc:#12345678' -depth 16 MIFF:- | errors
+cli | text-115-12345678 | - | xc:red -set background '#12345678' -fill '#12345678' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-116-123456789 | - | -size 2x1 'xc:#123456789' -depth 16 MIFF:- | errors
+cli | text-116-123456789 | - | xc:red -set background '#123456789' -fill '#123456789' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-117-112233445566 | - | -size 2x1 'xc:#112233445566' -depth 16 MIFF:- | errors
+cli | text-117-112233445566 | - | xc:red -set background '#112233445566' -fill '#112233445566' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-118-1122334455667788 | - | -size 2x1 'xc:#1122334455667788' -depth 16 MIFF:- | errors
+cli | text-118-1122334455667788 | - | xc:red -set background '#1122334455667788' -fill '#1122334455667788' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-119-111122223333444455556666 | - | -size 2x1 'xc:#111122223333444455556666' -depth 16 MIFF:- | errors
+cli | text-119-111122223333444455556666 | - | xc:red -set background '#111122223333444455556666' -fill '#111122223333444455556666' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-120-1111222233334444555566667777 | - | -size 2x1 'xc:#11112222333344445555666677778888' -depth 16 MIFF:- | errors
+cli | text-120-1111222233334444555566667777 | - | xc:red -set background '#11112222333344445555666677778888' -fill '#11112222333344445555666677778888' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-121-1111111122222222333333334444 | - | -size 2x1 'xc:#111111112222222233333333444444445555555566666666' -depth 16 MIFF:- | errors
+cli | text-121-1111111122222222333333334444 | - | xc:red -set background '#111111112222222233333333444444445555555566666666' -fill '#111111112222222233333333444444445555555566666666' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-122-aBcDeF | - | -size 2x1 'xc:#aBcDeF' -depth 16 MIFF:- | errors
+cli | text-122-aBcDeF | - | xc:red -set background '#aBcDeF' -fill '#aBcDeF' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-123-12 | - | -size 2x1 'xc:#12' -depth 16 MIFF:- | errors
+cli | text-123-12 | - | xc:red -set background '#12' -fill '#12' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-124-12345 | - | -size 2x1 'xc:#12345' -depth 16 MIFF:- | errors
+cli | text-124-12345 | - | xc:red -set background '#12345' -fill '#12345' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-125-1234567 | - | -size 2x1 'xc:#1234567' -depth 16 MIFF:- | errors
+cli | text-125-1234567 | - | xc:red -set background '#1234567' -fill '#1234567' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-126-ggg | - | -size 2x1 'xc:#ggg' -depth 16 MIFF:- | errors
+cli | text-126-ggg | - | xc:red -set background '#ggg' -fill '#ggg' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-127-123g | - | -size 2x1 'xc:#123g' -depth 16 MIFF:- | errors
+cli | text-127-123g | - | xc:red -set background '#123g' -fill '#123g' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-128-fff | - | -size 2x1 'xc:#fff' -depth 16 MIFF:- | errors
+cli | text-128-fff | - | xc:red -set background '#fff' -fill '#fff' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-129-000000 | - | -size 2x1 'xc:#000000' -depth 16 MIFF:- | errors
+cli | text-129-000000 | - | xc:red -set background '#000000' -fill '#000000' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-130-1111111122222222333333334444 | - | -size 2x1 'xc:#1111111122222222333333334444444455555555666666667777777788888888' -depth 16 MIFF:- | errors
+cli | text-130-1111111122222222333333334444 | - | xc:red -set background '#1111111122222222333333334444444455555555666666667777777788888888' -fill '#1111111122222222333333334444444455555555666666667777777788888888' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-131-rgb-red | - | -size 2x1 'xc:rgb(red)' -depth 16 MIFF:- | errors
+cli | text-131-rgb-red | - | xc:red -set background 'rgb(red)' -fill 'rgb(red)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-132-cmyk-blue | - | -size 2x1 'xc:cmyk(blue)' -depth 16 MIFF:- | errors
+cli | text-132-cmyk-blue | - | xc:red -set background 'cmyk(blue)' -fill 'cmyk(blue)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-133-lab-red | - | -size 2x1 'xc:lab(red)' -depth 16 MIFF:- | errors
+cli | text-133-lab-red | - | xc:red -set background 'lab(red)' -fill 'lab(red)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-134-gray-gray20 | - | -size 2x1 'xc:gray(gray20)' -depth 16 MIFF:- | errors
+cli | text-134-gray-gray20 | - | xc:red -set background 'gray(gray20)' -fill 'gray(gray20)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-135-rgb | - | -size 2x1 'xc:rgb()' -depth 16 MIFF:- | errors
+cli | text-135-rgb | - | xc:red -set background 'rgb()' -fill 'rgb()' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-136-foo-1-2-3 | - | -size 2x1 'xc:foo(1,2,3)' -depth 16 MIFF:- | errors
+cli | text-136-foo-1-2-3 | - | xc:red -set background 'foo(1,2,3)' -fill 'foo(1,2,3)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-137-rgb-a-b-c | - | -size 2x1 'xc:rgb(a,b,c)' -depth 16 MIFF:- | errors
+cli | text-137-rgb-a-b-c | - | xc:red -set background 'rgb(a,b,c)' -fill 'rgb(a,b,c)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-138-DarkOliveGreen3 | - | -size 2x1 'xc:DarkOliveGreen3' -depth 16 MIFF:- | errors
+cli | text-138-DarkOliveGreen3 | - | xc:red -set background 'DarkOliveGreen3' -fill 'DarkOliveGreen3' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-139-crimson | - | -size 2x1 'xc:crimson' -depth 16 MIFF:- | errors
+cli | text-139-crimson | - | xc:red -set background 'crimson' -fill 'crimson' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-140-Crimson | - | -size 2x1 'xc:Crimson' -depth 16 MIFF:- | errors
+cli | text-140-Crimson | - | xc:red -set background 'Crimson' -fill 'Crimson' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-141-light-blue | - | -size 2x1 'xc:light-blue' -depth 16 MIFF:- | errors
+cli | text-141-light-blue | - | xc:red -set background 'light-blue' -fill 'light-blue' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-142-LightGoldenrod1 | - | -size 2x1 'xc:LightGoldenrod1' -depth 16 MIFF:- | errors
+cli | text-142-LightGoldenrod1 | - | xc:red -set background 'LightGoldenrod1' -fill 'LightGoldenrod1' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-143-snow3 | - | -size 2x1 'xc:snow3' -depth 16 MIFF:- | errors
+cli | text-143-snow3 | - | xc:red -set background 'snow3' -fill 'snow3' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-144-fractal | - | -size 2x1 'xc:fractal' -depth 16 MIFF:- | errors
+cli | text-144-fractal | - | xc:red -set background 'fractal' -fill 'fractal' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-145-sRGB-1-2-3 | - | -size 2x1 'xc:sRGB(1,2,3)' -depth 16 MIFF:- | errors
+cli | text-145-sRGB-1-2-3 | - | xc:red -set background 'sRGB(1,2,3)' -fill 'sRGB(1,2,3)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-146-RGB-1-2-3 | - | -size 2x1 'xc:RGB(1,2,3)' -depth 16 MIFF:- | errors
+cli | text-146-RGB-1-2-3 | - | xc:red -set background 'RGB(1,2,3)' -fill 'RGB(1,2,3)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-147-RGBA-1-2-3-5 | - | -size 2x1 'xc:RGBA(1,2,3,.5)' -depth 16 MIFF:- | errors
+cli | text-147-RGBA-1-2-3-5 | - | xc:red -set background 'RGBA(1,2,3,.5)' -fill 'RGBA(1,2,3,.5)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-148-rgb-1e1-2e1-3e1 | - | -size 2x1 'xc:rgb(1e1,2e1,3e1)' -depth 16 MIFF:- | errors
+cli | text-148-rgb-1e1-2e1-3e1 | - | xc:red -set background 'rgb(1e1,2e1,3e1)' -fill 'rgb(1e1,2e1,3e1)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-149-rgb-5-6-7 | - | -size 2x1 'xc:rgb(+5,+6,+7)' -depth 16 MIFF:- | errors
+cli | text-149-rgb-5-6-7 | - | xc:red -set background 'rgb(+5,+6,+7)' -fill 'rgb(+5,+6,+7)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-150-rgb-100-50-0 | - | -size 2x1 'xc:rgb(100%,50%,0%)' -depth 16 MIFF:- | errors
+cli | text-150-rgb-100-50-0 | - | xc:red -set background 'rgb(100%,50%,0%)' -fill 'rgb(100%,50%,0%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-151-rgb-33-33-66-66-99-99 | - | -size 2x1 'xc:rgb(33.33%,66.66%,99.99%)' -depth 16 MIFF:- | errors
+cli | text-151-rgb-33-33-66-66-99-99 | - | xc:red -set background 'rgb(33.33%,66.66%,99.99%)' -fill 'rgb(33.33%,66.66%,99.99%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-152-rgb-1-2-3 | - | -size 2x1 'xc:rgb(1, 2, 3)' -depth 16 MIFF:- | errors
+cli | text-152-rgb-1-2-3 | - | xc:red -set background 'rgb(1, 2, 3)' -fill 'rgb(1, 2, 3)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-153-rgb-1-2-3 | - | -size 2x1 'xc:rgb ( 1 , 2 , 3 )' -depth 16 MIFF:- | errors
+cli | text-153-rgb-1-2-3 | - | xc:red -set background 'rgb ( 1 , 2 , 3 )' -fill 'rgb ( 1 , 2 , 3 )' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-154-red | - | -size 2x1 'xc: red' -depth 16 MIFF:- | errors
+cli | text-154-red | - | xc:red -set background ' red' -fill ' red' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-155-dark-red | - | -size 2x1 'xc:dark red' -depth 16 MIFF:- | errors
+cli | text-155-dark-red | - | xc:red -set background 'dark red' -fill 'dark red' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-156-gray-50 | - | -size 2x1 'xc:gray 50' -depth 16 MIFF:- | errors
+cli | text-156-gray-50 | - | xc:red -set background 'gray 50' -fill 'gray 50' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-157-hsl-120-50-50 | - | -size 2x1 'xc:hsl( 120 , 50% , 50% )' -depth 16 MIFF:- | errors
+cli | text-157-hsl-120-50-50 | - | xc:red -set background 'hsl( 120 , 50% , 50% )' -fill 'hsl( 120 , 50% , 50% )' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-158-rgb-10-20-30-40 | - | -size 2x1 'xc:rgb(10 20 30 / 40%)' -depth 16 MIFF:- | errors
+cli | text-158-rgb-10-20-30-40 | - | xc:red -set background 'rgb(10 20 30 / 40%)' -fill 'rgb(10 20 30 / 40%)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-159-rgb-10-20-30-0-4 | - | -size 2x1 'xc:rgb(10 20 30 / 0.4)' -depth 16 MIFF:- | errors
+cli | text-159-rgb-10-20-30-0-4 | - | xc:red -set background 'rgb(10 20 30 / 0.4)' -fill 'rgb(10 20 30 / 0.4)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-160-lab-50-20-30-0-4 | - | -size 2x1 'xc:lab(50 20 30 / 0.4)' -depth 16 MIFF:- | errors
+cli | text-160-lab-50-20-30-0-4 | - | xc:red -set background 'lab(50 20 30 / 0.4)' -fill 'lab(50 20 30 / 0.4)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-161-hsl-120-50-50-0-4 | - | -size 2x1 'xc:hsl(120 50% 50% / 0.4)' -depth 16 MIFF:- | errors
+cli | text-161-hsl-120-50-50-0-4 | - | xc:red -set background 'hsl(120 50% 50% / 0.4)' -fill 'hsl(120 50% 50% / 0.4)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-162-cmyk-10-20-30-40-0-4 | - | -size 2x1 'xc:cmyk(10% 20% 30% 40% / 0.4)' -depth 16 MIFF:- | errors
+cli | text-162-cmyk-10-20-30-40-0-4 | - | xc:red -set background 'cmyk(10% 20% 30% 40% / 0.4)' -fill 'cmyk(10% 20% 30% 40% / 0.4)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-163-gray-50-0-4 | - | -size 2x1 'xc:gray(50% / 0.4)' -depth 16 MIFF:- | errors
+cli | text-163-gray-50-0-4 | - | xc:red -set background 'gray(50% / 0.4)' -fill 'gray(50% / 0.4)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-164-color-srgb-0-1-0-2-0-3 | - | -size 2x1 'xc:color(srgb 0.1 0.2 0.3)' -depth 16 MIFF:- | errors
+cli | text-164-color-srgb-0-1-0-2-0-3 | - | xc:red -set background 'color(srgb 0.1 0.2 0.3)' -fill 'color(srgb 0.1 0.2 0.3)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-165-color-srgb-0-1-0-2-0-3-0-4 | - | -size 2x1 'xc:color(srgb 0.1 0.2 0.3 / 0.4)' -depth 16 MIFF:- | errors
+cli | text-165-color-srgb-0-1-0-2-0-3-0-4 | - | xc:red -set background 'color(srgb 0.1 0.2 0.3 / 0.4)' -fill 'color(srgb 0.1 0.2 0.3 / 0.4)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+cli | xc-166-icc-color-cmyk-0-11-0-48-0-8 | - | -size 2x1 'xc:icc-color(cmyk, 0.11, 0.48, 0.83, 0.00)' -depth 16 MIFF:- | errors
+cli | text-166-icc-color-cmyk-0-11-0-48-0-8 | - | xc:red -set background 'icc-color(cmyk, 0.11, 0.48, 0.83, 0.00)' -fill 'icc-color(cmyk, 0.11, 0.48, 0.83, 0.00)' -opaque red -format '%[pixel:p{0,0}] %[hex:p{0,0}] %[fx:p{0,0}.a]\n' info: | errors
+
+# Colours of every kind in images of every kind: ConformPixelInfo() converts some, and others keep their values.
+op | opaque-gray-gray | photo:33x21:gray | -fuzz 20% -fill 'gray50' -opaque gray40
+op | opaque-hsla-gray | photo:33x21:gray | -fuzz 20% -fill 'hsla(200,60%,40%,0.6)' -opaque gray40
+op | opaque-ycc-gray | photo:33x21:gray | -fuzz 20% -fill 'ycc(60%,40%,55%)' -opaque gray40
+op | opaque-lab-rgba | photo:33x21:rgba | -fuzz 20% -fill 'lab(60,30,-40)' -opaque gray40
+op | opaque-icc-rgba | photo:33x21:rgba | -fuzz 20% -fill 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -opaque gray40
+op | opaque-cmyk-cmyk | photo:33x21:cmyk | -fuzz 20% -fill 'cmyk(10%,60%,30%,20%)' -opaque gray40
+op | opaque-xyz-cmyk | photo:33x21:cmyk | -fuzz 20% -fill 'xyz(30%,20%,40%)' -opaque gray40
+op | opaque-gray-lab | photo:33x21:rgb | -colorspace Lab -fuzz 20% -fill 'gray50' -opaque gray40
+op | opaque-hsla-lab | photo:33x21:rgb | -colorspace Lab -fuzz 20% -fill 'hsla(200,60%,40%,0.6)' -opaque gray40
+op | opaque-ycc-lab | photo:33x21:rgb | -colorspace Lab -fuzz 20% -fill 'ycc(60%,40%,55%)' -opaque gray40
+op | opaque-lab-linear | photo:33x21:rgba | -colorspace RGB -fuzz 20% -fill 'lab(60,30,-40)' -opaque gray40
+op | opaque-icc-linear | photo:33x21:rgba | -colorspace RGB -fuzz 20% -fill 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -opaque gray40
+op | opaque-cmyk-hsl | photo:33x21:rgb | -colorspace HSL -fuzz 20% -fill 'cmyk(10%,60%,30%,20%)' -opaque gray40
+op | opaque-xyz-hsl | photo:33x21:rgb | -colorspace HSL -fuzz 20% -fill 'xyz(30%,20%,40%)' -opaque gray40
+op | target-lab-gray | photo:33x21:gray | -fuzz 20% -fill red -opaque 'lab(60,30,-40)'
+op | target-icc-gray | photo:33x21:gray | -fuzz 20% -fill red -opaque 'icc-color(cmyk,0.1,0.5,0.2,0.3)'
+op | target-cmyk-rgba | photo:33x21:rgba | -fuzz 20% -fill red -opaque 'cmyk(10%,60%,30%,20%)'
+op | target-xyz-rgba | photo:33x21:rgba | -fuzz 20% -fill red -opaque 'xyz(30%,20%,40%)'
+op | target-gray-cmyk | photo:33x21:cmyk | -fuzz 20% -fill red -opaque 'gray50'
+op | target-hsla-cmyk | photo:33x21:cmyk | -fuzz 20% -fill red -opaque 'hsla(200,60%,40%,0.6)'
+op | target-ycc-cmyk | photo:33x21:cmyk | -fuzz 20% -fill red -opaque 'ycc(60%,40%,55%)'
+op | target-lab-lab | photo:33x21:rgb | -colorspace Lab -fuzz 20% -fill red -opaque 'lab(60,30,-40)'
+op | target-icc-lab | photo:33x21:rgb | -colorspace Lab -fuzz 20% -fill red -opaque 'icc-color(cmyk,0.1,0.5,0.2,0.3)'
+op | target-cmyk-linear | photo:33x21:rgba | -colorspace RGB -fuzz 20% -fill red -opaque 'cmyk(10%,60%,30%,20%)'
+op | target-xyz-linear | photo:33x21:rgba | -colorspace RGB -fuzz 20% -fill red -opaque 'xyz(30%,20%,40%)'
+op | target-gray-hsl | photo:33x21:rgb | -colorspace HSL -fuzz 20% -fill red -opaque 'gray50'
+op | target-hsla-hsl | photo:33x21:rgb | -colorspace HSL -fuzz 20% -fill red -opaque 'hsla(200,60%,40%,0.6)'
+op | target-ycc-hsl | photo:33x21:rgb | -colorspace HSL -fuzz 20% -fill red -opaque 'ycc(60%,40%,55%)'
+op | extent-cmyk-gray | photo:33x21:gray | -background 'cmyk(10%,60%,30%,20%)' -gravity center -extent 41x29
+op | extent-xyz-gray | photo:33x21:gray | -background 'xyz(30%,20%,40%)' -gravity center -extent 41x29
+op | extent-gray-rgba | photo:33x21:rgba | -background 'gray50' -gravity center -extent 41x29
+op | extent-hsla-rgba | photo:33x21:rgba | -background 'hsla(200,60%,40%,0.6)' -gravity center -extent 41x29
+op | extent-ycc-rgba | photo:33x21:rgba | -background 'ycc(60%,40%,55%)' -gravity center -extent 41x29
+op | extent-lab-cmyk | photo:33x21:cmyk | -background 'lab(60,30,-40)' -gravity center -extent 41x29
+op | extent-icc-cmyk | photo:33x21:cmyk | -background 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -gravity center -extent 41x29
+op | extent-cmyk-lab | photo:33x21:rgb | -colorspace Lab -background 'cmyk(10%,60%,30%,20%)' -gravity center -extent 41x29
+op | extent-xyz-lab | photo:33x21:rgb | -colorspace Lab -background 'xyz(30%,20%,40%)' -gravity center -extent 41x29
+op | extent-gray-linear | photo:33x21:rgba | -colorspace RGB -background 'gray50' -gravity center -extent 41x29
+op | extent-hsla-linear | photo:33x21:rgba | -colorspace RGB -background 'hsla(200,60%,40%,0.6)' -gravity center -extent 41x29
+op | extent-ycc-linear | photo:33x21:rgba | -colorspace RGB -background 'ycc(60%,40%,55%)' -gravity center -extent 41x29
+op | extent-lab-hsl | photo:33x21:rgb | -colorspace HSL -background 'lab(60,30,-40)' -gravity center -extent 41x29
+op | extent-icc-hsl | photo:33x21:rgb | -colorspace HSL -background 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -gravity center -extent 41x29
+op | border-gray-gray | photo:33x21:gray | -bordercolor 'gray50' -border 3
+op | border-hsla-gray | photo:33x21:gray | -bordercolor 'hsla(200,60%,40%,0.6)' -border 3
+op | border-ycc-gray | photo:33x21:gray | -bordercolor 'ycc(60%,40%,55%)' -border 3
+op | border-lab-rgba | photo:33x21:rgba | -bordercolor 'lab(60,30,-40)' -border 3
+op | border-icc-rgba | photo:33x21:rgba | -bordercolor 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -border 3
+op | border-cmyk-cmyk | photo:33x21:cmyk | -bordercolor 'cmyk(10%,60%,30%,20%)' -border 3
+op | border-xyz-cmyk | photo:33x21:cmyk | -bordercolor 'xyz(30%,20%,40%)' -border 3
+op | border-gray-lab | photo:33x21:rgb | -colorspace Lab -bordercolor 'gray50' -border 3
+op | border-hsla-lab | photo:33x21:rgb | -colorspace Lab -bordercolor 'hsla(200,60%,40%,0.6)' -border 3
+op | border-ycc-lab | photo:33x21:rgb | -colorspace Lab -bordercolor 'ycc(60%,40%,55%)' -border 3
+op | border-lab-linear | photo:33x21:rgba | -colorspace RGB -bordercolor 'lab(60,30,-40)' -border 3
+op | border-icc-linear | photo:33x21:rgba | -colorspace RGB -bordercolor 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -border 3
+op | border-cmyk-hsl | photo:33x21:rgb | -colorspace HSL -bordercolor 'cmyk(10%,60%,30%,20%)' -border 3
+op | border-xyz-hsl | photo:33x21:rgb | -colorspace HSL -bordercolor 'xyz(30%,20%,40%)' -border 3
+op | colorize-lab-gray | photo:33x21:gray | -fill 'lab(60,30,-40)' -colorize 40
+op | colorize-icc-gray | photo:33x21:gray | -fill 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -colorize 40
+op | colorize-cmyk-rgba | photo:33x21:rgba | -fill 'cmyk(10%,60%,30%,20%)' -colorize 40
+op | colorize-xyz-rgba | photo:33x21:rgba | -fill 'xyz(30%,20%,40%)' -colorize 40
+op | colorize-gray-cmyk | photo:33x21:cmyk | -fill 'gray50' -colorize 40
+op | colorize-hsla-cmyk | photo:33x21:cmyk | -fill 'hsla(200,60%,40%,0.6)' -colorize 40
+op | colorize-ycc-cmyk | photo:33x21:cmyk | -fill 'ycc(60%,40%,55%)' -colorize 40
+op | colorize-lab-lab | photo:33x21:rgb | -colorspace Lab -fill 'lab(60,30,-40)' -colorize 40
+op | colorize-icc-lab | photo:33x21:rgb | -colorspace Lab -fill 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -colorize 40
+op | colorize-cmyk-linear | photo:33x21:rgba | -colorspace RGB -fill 'cmyk(10%,60%,30%,20%)' -colorize 40
+op | colorize-xyz-linear | photo:33x21:rgba | -colorspace RGB -fill 'xyz(30%,20%,40%)' -colorize 40
+op | colorize-gray-hsl | photo:33x21:rgb | -colorspace HSL -fill 'gray50' -colorize 40
+op | colorize-hsla-hsl | photo:33x21:rgb | -colorspace HSL -fill 'hsla(200,60%,40%,0.6)' -colorize 40
+op | colorize-ycc-hsl | photo:33x21:rgb | -colorspace HSL -fill 'ycc(60%,40%,55%)' -colorize 40
+op | tint-cmyk-gray | photo:33x21:gray | -fill 'cmyk(10%,60%,30%,20%)' -tint 70
+op | tint-xyz-gray | photo:33x21:gray | -fill 'xyz(30%,20%,40%)' -tint 70
+op | tint-gray-rgba | photo:33x21:rgba | -fill 'gray50' -tint 70
+op | tint-hsla-rgba | photo:33x21:rgba | -fill 'hsla(200,60%,40%,0.6)' -tint 70
+op | tint-ycc-rgba | photo:33x21:rgba | -fill 'ycc(60%,40%,55%)' -tint 70
+op | tint-lab-cmyk | photo:33x21:cmyk | -fill 'lab(60,30,-40)' -tint 70
+op | tint-icc-cmyk | photo:33x21:cmyk | -fill 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -tint 70
+op | tint-cmyk-lab | photo:33x21:rgb | -colorspace Lab -fill 'cmyk(10%,60%,30%,20%)' -tint 70
+op | tint-xyz-lab | photo:33x21:rgb | -colorspace Lab -fill 'xyz(30%,20%,40%)' -tint 70
+op | tint-gray-linear | photo:33x21:rgba | -colorspace RGB -fill 'gray50' -tint 70
+op | tint-hsla-linear | photo:33x21:rgba | -colorspace RGB -fill 'hsla(200,60%,40%,0.6)' -tint 70
+op | tint-ycc-linear | photo:33x21:rgba | -colorspace RGB -fill 'ycc(60%,40%,55%)' -tint 70
+op | tint-lab-hsl | photo:33x21:rgb | -colorspace HSL -fill 'lab(60,30,-40)' -tint 70
+op | tint-icc-hsl | photo:33x21:rgb | -colorspace HSL -fill 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -tint 70
+op | level-gray-gray | photo:33x21:gray | +level-colors black,'gray50'
+op | level-hsla-gray | photo:33x21:gray | +level-colors black,'hsla(200,60%,40%,0.6)'
+op | level-ycc-gray | photo:33x21:gray | +level-colors black,'ycc(60%,40%,55%)'
+op | level-lab-rgba | photo:33x21:rgba | +level-colors black,'lab(60,30,-40)'
+op | level-icc-rgba | photo:33x21:rgba | +level-colors black,'icc-color(cmyk,0.1,0.5,0.2,0.3)'
+op | level-cmyk-cmyk | photo:33x21:cmyk | +level-colors black,'cmyk(10%,60%,30%,20%)'
+op | level-xyz-cmyk | photo:33x21:cmyk | +level-colors black,'xyz(30%,20%,40%)'
+op | level-gray-lab | photo:33x21:rgb | -colorspace Lab +level-colors black,'gray50'
+op | level-hsla-lab | photo:33x21:rgb | -colorspace Lab +level-colors black,'hsla(200,60%,40%,0.6)'
+op | level-ycc-lab | photo:33x21:rgb | -colorspace Lab +level-colors black,'ycc(60%,40%,55%)'
+op | level-lab-linear | photo:33x21:rgba | -colorspace RGB +level-colors black,'lab(60,30,-40)'
+op | level-icc-linear | photo:33x21:rgba | -colorspace RGB +level-colors black,'icc-color(cmyk,0.1,0.5,0.2,0.3)'
+op | level-cmyk-hsl | photo:33x21:rgb | -colorspace HSL +level-colors black,'cmyk(10%,60%,30%,20%)'
+op | level-xyz-hsl | photo:33x21:rgb | -colorspace HSL +level-colors black,'xyz(30%,20%,40%)'
+op | levelize-lab-gray | photo:33x21:gray | -level-colors black,'lab(60,30,-40)'
+op | levelize-icc-gray | photo:33x21:gray | -level-colors black,'icc-color(cmyk,0.1,0.5,0.2,0.3)'
+op | levelize-cmyk-rgba | photo:33x21:rgba | -level-colors black,'cmyk(10%,60%,30%,20%)'
+op | levelize-xyz-rgba | photo:33x21:rgba | -level-colors black,'xyz(30%,20%,40%)'
+op | levelize-gray-cmyk | photo:33x21:cmyk | -level-colors black,'gray50'
+op | levelize-hsla-cmyk | photo:33x21:cmyk | -level-colors black,'hsla(200,60%,40%,0.6)'
+op | levelize-ycc-cmyk | photo:33x21:cmyk | -level-colors black,'ycc(60%,40%,55%)'
+op | levelize-lab-lab | photo:33x21:rgb | -colorspace Lab -level-colors black,'lab(60,30,-40)'
+op | levelize-icc-lab | photo:33x21:rgb | -colorspace Lab -level-colors black,'icc-color(cmyk,0.1,0.5,0.2,0.3)'
+op | levelize-cmyk-linear | photo:33x21:rgba | -colorspace RGB -level-colors black,'cmyk(10%,60%,30%,20%)'
+op | levelize-xyz-linear | photo:33x21:rgba | -colorspace RGB -level-colors black,'xyz(30%,20%,40%)'
+op | levelize-gray-hsl | photo:33x21:rgb | -colorspace HSL -level-colors black,'gray50'
+op | levelize-hsla-hsl | photo:33x21:rgb | -colorspace HSL -level-colors black,'hsla(200,60%,40%,0.6)'
+op | levelize-ycc-hsl | photo:33x21:rgb | -colorspace HSL -level-colors black,'ycc(60%,40%,55%)'
+op | flatten-cmyk-gray | photo:33x21:gray | -background 'cmyk(10%,60%,30%,20%)' -flatten
+op | flatten-xyz-gray | photo:33x21:gray | -background 'xyz(30%,20%,40%)' -flatten
+op | flatten-gray-rgba | photo:33x21:rgba | -background 'gray50' -flatten
+op | flatten-hsla-rgba | photo:33x21:rgba | -background 'hsla(200,60%,40%,0.6)' -flatten
+op | flatten-ycc-rgba | photo:33x21:rgba | -background 'ycc(60%,40%,55%)' -flatten
+op | flatten-lab-cmyk | photo:33x21:cmyk | -background 'lab(60,30,-40)' -flatten
+op | flatten-icc-cmyk | photo:33x21:cmyk | -background 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -flatten
+op | flatten-cmyk-lab | photo:33x21:rgb | -colorspace Lab -background 'cmyk(10%,60%,30%,20%)' -flatten
+op | flatten-xyz-lab | photo:33x21:rgb | -colorspace Lab -background 'xyz(30%,20%,40%)' -flatten
+op | flatten-gray-linear | photo:33x21:rgba | -colorspace RGB -background 'gray50' -flatten
+op | flatten-hsla-linear | photo:33x21:rgba | -colorspace RGB -background 'hsla(200,60%,40%,0.6)' -flatten
+op | flatten-ycc-linear | photo:33x21:rgba | -colorspace RGB -background 'ycc(60%,40%,55%)' -flatten
+op | flatten-lab-hsl | photo:33x21:rgb | -colorspace HSL -background 'lab(60,30,-40)' -flatten
+op | flatten-icc-hsl | photo:33x21:rgb | -colorspace HSL -background 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -flatten
+op | rotate-gray-gray | photo:33x21:gray | -background 'gray50' -rotate 20 -clamp
+op | rotate-hsla-gray | photo:33x21:gray | -background 'hsla(200,60%,40%,0.6)' -rotate 20 -clamp
+op | rotate-ycc-gray | photo:33x21:gray | -background 'ycc(60%,40%,55%)' -rotate 20 -clamp
+op | rotate-lab-rgba | photo:33x21:rgba | -background 'lab(60,30,-40)' -rotate 20 -clamp
+op | rotate-icc-rgba | photo:33x21:rgba | -background 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -rotate 20 -clamp
+op | rotate-cmyk-cmyk | photo:33x21:cmyk | -background 'cmyk(10%,60%,30%,20%)' -rotate 20 -clamp
+op | rotate-xyz-cmyk | photo:33x21:cmyk | -background 'xyz(30%,20%,40%)' -rotate 20 -clamp
+op | rotate-gray-lab | photo:33x21:rgb | -colorspace Lab -background 'gray50' -rotate 20 -clamp
+op | rotate-hsla-lab | photo:33x21:rgb | -colorspace Lab -background 'hsla(200,60%,40%,0.6)' -rotate 20 -clamp
+op | rotate-ycc-lab | photo:33x21:rgb | -colorspace Lab -background 'ycc(60%,40%,55%)' -rotate 20 -clamp
+op | rotate-lab-linear | photo:33x21:rgba | -colorspace RGB -background 'lab(60,30,-40)' -rotate 20 -clamp
+op | rotate-icc-linear | photo:33x21:rgba | -colorspace RGB -background 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -rotate 20 -clamp
+op | rotate-cmyk-hsl | photo:33x21:rgb | -colorspace HSL -background 'cmyk(10%,60%,30%,20%)' -rotate 20 -clamp
+op | rotate-xyz-hsl | photo:33x21:rgb | -colorspace HSL -background 'xyz(30%,20%,40%)' -rotate 20 -clamp
+op | draw-lab-gray | photo:33x21:gray | -fill 'lab(60,30,-40)' -draw 'rectangle 3,4 20,15'
+op | draw-icc-gray | photo:33x21:gray | -fill 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -draw 'rectangle 3,4 20,15'
+op | draw-cmyk-rgba | photo:33x21:rgba | -fill 'cmyk(10%,60%,30%,20%)' -draw 'rectangle 3,4 20,15'
+op | draw-xyz-rgba | photo:33x21:rgba | -fill 'xyz(30%,20%,40%)' -draw 'rectangle 3,4 20,15'
+op | draw-gray-cmyk | photo:33x21:cmyk | -fill 'gray50' -draw 'rectangle 3,4 20,15'
+op | draw-hsla-cmyk | photo:33x21:cmyk | -fill 'hsla(200,60%,40%,0.6)' -draw 'rectangle 3,4 20,15'
+op | draw-ycc-cmyk | photo:33x21:cmyk | -fill 'ycc(60%,40%,55%)' -draw 'rectangle 3,4 20,15'
+op | draw-lab-lab | photo:33x21:rgb | -colorspace Lab -fill 'lab(60,30,-40)' -draw 'rectangle 3,4 20,15'
+op | draw-icc-lab | photo:33x21:rgb | -colorspace Lab -fill 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -draw 'rectangle 3,4 20,15'
+op | draw-cmyk-linear | photo:33x21:rgba | -colorspace RGB -fill 'cmyk(10%,60%,30%,20%)' -draw 'rectangle 3,4 20,15'
+op | draw-xyz-linear | photo:33x21:rgba | -colorspace RGB -fill 'xyz(30%,20%,40%)' -draw 'rectangle 3,4 20,15'
+op | draw-gray-hsl | photo:33x21:rgb | -colorspace HSL -fill 'gray50' -draw 'rectangle 3,4 20,15'
+op | draw-hsla-hsl | photo:33x21:rgb | -colorspace HSL -fill 'hsla(200,60%,40%,0.6)' -draw 'rectangle 3,4 20,15'
+op | draw-ycc-hsl | photo:33x21:rgb | -colorspace HSL -fill 'ycc(60%,40%,55%)' -draw 'rectangle 3,4 20,15'
+op | floodfill-cmyk-gray | photo:33x21:gray | -fuzz 30% -fill 'cmyk(10%,60%,30%,20%)' -draw 'color 5,5 floodfill'
+op | floodfill-xyz-gray | photo:33x21:gray | -fuzz 30% -fill 'xyz(30%,20%,40%)' -draw 'color 5,5 floodfill'
+op | floodfill-gray-rgba | photo:33x21:rgba | -fuzz 30% -fill 'gray50' -draw 'color 5,5 floodfill'
+op | floodfill-hsla-rgba | photo:33x21:rgba | -fuzz 30% -fill 'hsla(200,60%,40%,0.6)' -draw 'color 5,5 floodfill'
+op | floodfill-ycc-rgba | photo:33x21:rgba | -fuzz 30% -fill 'ycc(60%,40%,55%)' -draw 'color 5,5 floodfill'
+op | floodfill-lab-cmyk | photo:33x21:cmyk | -fuzz 30% -fill 'lab(60,30,-40)' -draw 'color 5,5 floodfill'
+op | floodfill-icc-cmyk | photo:33x21:cmyk | -fuzz 30% -fill 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -draw 'color 5,5 floodfill'
+op | floodfill-cmyk-lab | photo:33x21:rgb | -colorspace Lab -fuzz 30% -fill 'cmyk(10%,60%,30%,20%)' -draw 'color 5,5 floodfill'
+op | floodfill-xyz-lab | photo:33x21:rgb | -colorspace Lab -fuzz 30% -fill 'xyz(30%,20%,40%)' -draw 'color 5,5 floodfill'
+op | floodfill-gray-linear | photo:33x21:rgba | -colorspace RGB -fuzz 30% -fill 'gray50' -draw 'color 5,5 floodfill'
+op | floodfill-hsla-linear | photo:33x21:rgba | -colorspace RGB -fuzz 30% -fill 'hsla(200,60%,40%,0.6)' -draw 'color 5,5 floodfill'
+op | floodfill-ycc-linear | photo:33x21:rgba | -colorspace RGB -fuzz 30% -fill 'ycc(60%,40%,55%)' -draw 'color 5,5 floodfill'
+op | floodfill-lab-hsl | photo:33x21:rgb | -colorspace HSL -fuzz 30% -fill 'lab(60,30,-40)' -draw 'color 5,5 floodfill'
+op | floodfill-icc-hsl | photo:33x21:rgb | -colorspace HSL -fuzz 30% -fill 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -draw 'color 5,5 floodfill'
+op | transparent-gray-gray | photo:33x21:gray | -fuzz 20% -transparent 'gray50'
+op | transparent-hsla-gray | photo:33x21:gray | -fuzz 20% -transparent 'hsla(200,60%,40%,0.6)'
+op | transparent-ycc-gray | photo:33x21:gray | -fuzz 20% -transparent 'ycc(60%,40%,55%)'
+op | transparent-lab-rgba | photo:33x21:rgba | -fuzz 20% -transparent 'lab(60,30,-40)'
+op | transparent-icc-rgba | photo:33x21:rgba | -fuzz 20% -transparent 'icc-color(cmyk,0.1,0.5,0.2,0.3)'
+op | transparent-cmyk-cmyk | photo:33x21:cmyk | -fuzz 20% -transparent 'cmyk(10%,60%,30%,20%)'
+op | transparent-xyz-cmyk | photo:33x21:cmyk | -fuzz 20% -transparent 'xyz(30%,20%,40%)'
+op | transparent-gray-lab | photo:33x21:rgb | -colorspace Lab -fuzz 20% -transparent 'gray50'
+op | transparent-hsla-lab | photo:33x21:rgb | -colorspace Lab -fuzz 20% -transparent 'hsla(200,60%,40%,0.6)'
+op | transparent-ycc-lab | photo:33x21:rgb | -colorspace Lab -fuzz 20% -transparent 'ycc(60%,40%,55%)'
+op | transparent-lab-linear | photo:33x21:rgba | -colorspace RGB -fuzz 20% -transparent 'lab(60,30,-40)'
+op | transparent-icc-linear | photo:33x21:rgba | -colorspace RGB -fuzz 20% -transparent 'icc-color(cmyk,0.1,0.5,0.2,0.3)'
+op | transparent-cmyk-hsl | photo:33x21:rgb | -colorspace HSL -fuzz 20% -transparent 'cmyk(10%,60%,30%,20%)'
+op | transparent-xyz-hsl | photo:33x21:rgb | -colorspace HSL -fuzz 20% -transparent 'xyz(30%,20%,40%)'
+op | frame-lab-gray | photo:33x21:gray | -mattecolor 'lab(60,30,-40)' -frame 4x4+1+1
+op | frame-icc-gray | photo:33x21:gray | -mattecolor 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -frame 4x4+1+1
+op | frame-cmyk-rgba | photo:33x21:rgba | -mattecolor 'cmyk(10%,60%,30%,20%)' -frame 4x4+1+1
+op | frame-xyz-rgba | photo:33x21:rgba | -mattecolor 'xyz(30%,20%,40%)' -frame 4x4+1+1
+op | frame-gray-cmyk | photo:33x21:cmyk | -mattecolor 'gray50' -frame 4x4+1+1
+op | frame-hsla-cmyk | photo:33x21:cmyk | -mattecolor 'hsla(200,60%,40%,0.6)' -frame 4x4+1+1
+op | frame-ycc-cmyk | photo:33x21:cmyk | -mattecolor 'ycc(60%,40%,55%)' -frame 4x4+1+1
+op | frame-lab-lab | photo:33x21:rgb | -colorspace Lab -mattecolor 'lab(60,30,-40)' -frame 4x4+1+1
+op | frame-icc-lab | photo:33x21:rgb | -colorspace Lab -mattecolor 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -frame 4x4+1+1
+op | frame-cmyk-linear | photo:33x21:rgba | -colorspace RGB -mattecolor 'cmyk(10%,60%,30%,20%)' -frame 4x4+1+1
+op | frame-xyz-linear | photo:33x21:rgba | -colorspace RGB -mattecolor 'xyz(30%,20%,40%)' -frame 4x4+1+1
+op | frame-gray-hsl | photo:33x21:rgb | -colorspace HSL -mattecolor 'gray50' -frame 4x4+1+1
+op | frame-hsla-hsl | photo:33x21:rgb | -colorspace HSL -mattecolor 'hsla(200,60%,40%,0.6)' -frame 4x4+1+1
+op | frame-ycc-hsl | photo:33x21:rgb | -colorspace HSL -mattecolor 'ycc(60%,40%,55%)' -frame 4x4+1+1
+op | shear-cmyk-gray | photo:33x21:gray | -background 'cmyk(10%,60%,30%,20%)' -shear 10x5 -clamp
+op | shear-xyz-gray | photo:33x21:gray | -background 'xyz(30%,20%,40%)' -shear 10x5 -clamp
+op | shear-gray-rgba | photo:33x21:rgba | -background 'gray50' -shear 10x5 -clamp
+op | shear-hsla-rgba | photo:33x21:rgba | -background 'hsla(200,60%,40%,0.6)' -shear 10x5 -clamp
+op | shear-ycc-rgba | photo:33x21:rgba | -background 'ycc(60%,40%,55%)' -shear 10x5 -clamp
+op | shear-cmyk-cmyk | photo:33x21:cmyk | -background 'cmyk(10%,60%,30%,20%)' -shear 10x5 -clamp
+op | shear-lab-cmyk | photo:33x21:cmyk | -background 'lab(60,30,-40)' -shear 10x5 -clamp
+op | shear-icc-cmyk | photo:33x21:cmyk | -background 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -shear 10x5 -clamp
+op | shear-cmyk-lab | photo:33x21:rgb | -colorspace Lab -background 'cmyk(10%,60%,30%,20%)' -shear 10x5 -clamp
+op | shear-xyz-lab | photo:33x21:rgb | -colorspace Lab -background 'xyz(30%,20%,40%)' -shear 10x5 -clamp
+op | shear-gray-linear | photo:33x21:rgba | -colorspace RGB -background 'gray50' -shear 10x5 -clamp
+op | shear-hsla-linear | photo:33x21:rgba | -colorspace RGB -background 'hsla(200,60%,40%,0.6)' -shear 10x5 -clamp
+op | shear-ycc-linear | photo:33x21:rgba | -colorspace RGB -background 'ycc(60%,40%,55%)' -shear 10x5 -clamp
+op | shear-lab-hsl | photo:33x21:rgb | -colorspace HSL -background 'lab(60,30,-40)' -shear 10x5 -clamp
+op | shear-icc-hsl | photo:33x21:rgb | -colorspace HSL -background 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -shear 10x5 -clamp
+op | append-gray-gray | photo:33x21:gray | -background 'gray50' ( +clone -crop 11x7+0+0 +repage ) -append
+op | append-hsla-gray | photo:33x21:gray | -background 'hsla(200,60%,40%,0.6)' ( +clone -crop 11x7+0+0 +repage ) -append
+op | append-ycc-gray | photo:33x21:gray | -background 'ycc(60%,40%,55%)' ( +clone -crop 11x7+0+0 +repage ) -append
+op | append-lab-rgba | photo:33x21:rgba | -background 'lab(60,30,-40)' ( +clone -crop 11x7+0+0 +repage ) -append
+op | append-icc-rgba | photo:33x21:rgba | -background 'icc-color(cmyk,0.1,0.5,0.2,0.3)' ( +clone -crop 11x7+0+0 +repage ) -append
+op | append-cmyk-cmyk | photo:33x21:cmyk | -background 'cmyk(10%,60%,30%,20%)' ( +clone -crop 11x7+0+0 +repage ) -append
+op | append-xyz-cmyk | photo:33x21:cmyk | -background 'xyz(30%,20%,40%)' ( +clone -crop 11x7+0+0 +repage ) -append
+op | append-gray-lab | photo:33x21:rgb | -colorspace Lab -background 'gray50' ( +clone -crop 11x7+0+0 +repage ) -append
+op | append-hsla-lab | photo:33x21:rgb | -colorspace Lab -background 'hsla(200,60%,40%,0.6)' ( +clone -crop 11x7+0+0 +repage ) -append
+op | append-ycc-lab | photo:33x21:rgb | -colorspace Lab -background 'ycc(60%,40%,55%)' ( +clone -crop 11x7+0+0 +repage ) -append
+op | append-lab-linear | photo:33x21:rgba | -colorspace RGB -background 'lab(60,30,-40)' ( +clone -crop 11x7+0+0 +repage ) -append
+op | append-icc-linear | photo:33x21:rgba | -colorspace RGB -background 'icc-color(cmyk,0.1,0.5,0.2,0.3)' ( +clone -crop 11x7+0+0 +repage ) -append
+op | append-cmyk-hsl | photo:33x21:rgb | -colorspace HSL -background 'cmyk(10%,60%,30%,20%)' ( +clone -crop 11x7+0+0 +repage ) -append
+op | append-xyz-hsl | photo:33x21:rgb | -colorspace HSL -background 'xyz(30%,20%,40%)' ( +clone -crop 11x7+0+0 +repage ) -append
+op | vignette-lab-gray | photo:33x21:gray | -background 'lab(60,30,-40)' -vignette 0x3
+op | vignette-icc-gray | photo:33x21:gray | -background 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -vignette 0x3
+op | vignette-cmyk-rgba | photo:33x21:rgba | -background 'cmyk(10%,60%,30%,20%)' -vignette 0x3
+op | vignette-xyz-rgba | photo:33x21:rgba | -background 'xyz(30%,20%,40%)' -vignette 0x3
+op | vignette-gray-cmyk | photo:33x21:cmyk | -background 'gray50' -vignette 0x3
+op | vignette-hsla-cmyk | photo:33x21:cmyk | -background 'hsla(200,60%,40%,0.6)' -vignette 0x3
+op | vignette-ycc-cmyk | photo:33x21:cmyk | -background 'ycc(60%,40%,55%)' -vignette 0x3
+op | vignette-lab-lab | photo:33x21:rgb | -colorspace Lab -background 'lab(60,30,-40)' -vignette 0x3
+op | vignette-icc-lab | photo:33x21:rgb | -colorspace Lab -background 'icc-color(cmyk,0.1,0.5,0.2,0.3)' -vignette 0x3
+op | vignette-cmyk-linear | photo:33x21:rgba | -colorspace RGB -background 'cmyk(10%,60%,30%,20%)' -vignette 0x3
+op | vignette-xyz-linear | photo:33x21:rgba | -colorspace RGB -background 'xyz(30%,20%,40%)' -vignette 0x3
+op | vignette-gray-hsl | photo:33x21:rgb | -colorspace HSL -background 'gray50' -vignette 0x3
+op | vignette-hsla-hsl | photo:33x21:rgb | -colorspace HSL -background 'hsla(200,60%,40%,0.6)' -vignette 0x3
+op | vignette-ycc-hsl | photo:33x21:rgb | -colorspace HSL -background 'ycc(60%,40%,55%)' -vignette 0x3
+
+# color:illuminant when a colour is converted to the space of the image. -opaque converts; the border and the drawing of an
+# sRGB image take the numbers as they are.
+cli | illuminant-D65-lab-red | - | -size 9x7 xc:red -define color:illuminant=D65 -fill 'lab(50,20,-30)' -opaque red {out}/a.miff
+cli | illuminant-D65-luv-red | - | -size 9x7 xc:red -define color:illuminant=D65 -fill 'luv(50%,40%,30%)' -opaque red {out}/a.miff
+cli | illuminant-D65-lch-red | - | -size 9x7 xc:red -define color:illuminant=D65 -fill 'lch(50,20,30)' -opaque red {out}/a.miff
+cli | illuminant-D50-lab-red | - | -size 9x7 xc:red -define color:illuminant=D50 -fill 'lab(50,20,-30)' -opaque red {out}/a.miff
+cli | illuminant-D50-luv-red | - | -size 9x7 xc:red -define color:illuminant=D50 -fill 'luv(50%,40%,30%)' -opaque red {out}/a.miff
+cli | illuminant-D50-lch-red | - | -size 9x7 xc:red -define color:illuminant=D50 -fill 'lch(50,20,30)' -opaque red {out}/a.miff
+cli | illuminant-A-lab-red | - | -size 9x7 xc:red -define color:illuminant=A -fill 'lab(50,20,-30)' -opaque red {out}/a.miff
+cli | illuminant-A-luv-red | - | -size 9x7 xc:red -define color:illuminant=A -fill 'luv(50%,40%,30%)' -opaque red {out}/a.miff
+cli | illuminant-A-lch-red | - | -size 9x7 xc:red -define color:illuminant=A -fill 'lch(50,20,30)' -opaque red {out}/a.miff
+cli | illuminant-D50-lab-fill | photo:21x17:rgb | {in} -define color:illuminant=D50 -fill 'lab(50,20,-30)' -draw 'rectangle 3,2 12,9' {out}/a.miff
+cli | illuminant-A-lab-opaque | flat:21x17:rgb | {in} -define color:illuminant=A -fuzz 30% -fill 'lab(70,20,30)' -opaque gray50 {out}/a.miff
+cli | illuminant-D50-lch-extent | photo:21x17:cmyk | {in} -define color:illuminant=D50 -background 'lch(50,20,30)' -extent 30x20 {out}/a.miff
+cli | illuminant-F11-luv-border | photo:21x17:rgba | {in} -define color:illuminant=F11 -bordercolor 'luv(50%,40%,30%)' -border 3 {out}/a.miff
+cli | illuminant-none-lab-border | photo:21x17:rgb | {in} -bordercolor 'lab(50,20,-30)' -border 3 {out}/a.miff
+cli | illuminant-D50-device-cmyk | photo:21x17:rgb | {in} -define color:illuminant=D50 -bordercolor 'device-cmyk(0.1,0.5,0.2,0.3)' -border 3 {out}/a.miff
+cli | illuminant-D50-icc-color | photo:21x17:rgb | {in} -define color:illuminant=D50 -bordercolor 'icc-color(xyz 0.3,0.5,0.2)' -border 3 {out}/a.miff
