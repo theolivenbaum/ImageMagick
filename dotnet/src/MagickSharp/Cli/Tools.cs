@@ -14,14 +14,13 @@ internal sealed class ToolLine(CommandLine line)
 {
     private readonly List<string> _waiting = [];
     private bool _pending;
+    /// <summary>The whole line, and how far it has been taken into account.</summary>
+    private string[] _all = [];
+    private int _next;
     private int _depth;
 
     /// <summary>Whether reading a file ends the options before it.</summary>
     public bool Advances { get; init; }
-    /// <summary>Options that this program knows; null for all.</summary>
-    public HashSet<string>? Known { get; init; }
-    /// <summary>Numbers of arguments that differ from those of the "magick" program.</summary>
-    public Dictionary<string, int>? Counts { get; init; }
     /// <summary>Sees an option first. False: the option is not kept for the images.</summary>
     public Func<string, string?, bool>? Option { get; init; }
     /// <summary>Takes over a file name.</summary>
@@ -35,8 +34,10 @@ internal sealed class ToolLine(CommandLine line)
 
     public void Process(ReadOnlySpan<string> arguments)
     {
+        _all = Target is null ? arguments.ToArray() : [.. arguments, Target];
         for (int i = 0; i < arguments.Length;)
         {
+            _next = i;
             string token = arguments[i++];
             if (token == "(")
             {
@@ -44,7 +45,7 @@ internal sealed class ToolLine(CommandLine line)
                 line.Run([token]);
                 _depth++;
             }
-            else if (token.Equals("+clone", StringComparison.OrdinalIgnoreCase) || token.Equals("-clone", StringComparison.OrdinalIgnoreCase))
+            else if (line.Name == "convert" && token[1..].Equals("clone", StringComparison.OrdinalIgnoreCase) && token[0] is '-' or '+')
             {
                 Fire(advance: true);
                 line.Run(token[0] == '+' ? [token] : [token, i < arguments.Length ? arguments[i++] : throw new MagickException($"missing required argument `{token}'")]);
@@ -65,16 +66,14 @@ internal sealed class ToolLine(CommandLine line)
             }
             else
             {
-                int count = Counts?.GetValueOrDefault(token[1..], -1) is >= 0 and int own ? own : CommandLine.CountArguments(token);
                 if (token[1..].ToLowerInvariant() is "help" or "version" || token.Equals("-list", StringComparison.OrdinalIgnoreCase))
                 {
                     line.Answer(token, i < arguments.Length ? arguments[i] : token[1] is not ('l' or 'L') ? null
                         : Target is not null ? Target : throw new MagickException($"missing required argument `{token}'"));
                     continue;
                 }
-                if (count < 0 || Known is not null && !Known.Contains(token[1..])) throw new MagickException($"unrecognized option `{token}'");
-                if (count > arguments.Length - i) throw new MagickException($"missing required argument `{token}'");
-                OptionNames.Check(line.Name, token, count > 0 ? arguments[i] : null);
+                int count = ToolOptions.Check(line.Name, token, _all.AsSpan(i, (line.Name == "stream" ? arguments.Length : _all.Length) - i), line.Context.Settings);
+                if (count > arguments.Length - i) throw new MagickException($"missing an image filename `{Target}'");
                 _pending = Images.Count > 0;
                 // An option for the tool itself is still skipped with as many arguments as it has in the "magick" program, so
                 // "-tile -size 9x7" and "-distort 3x4 -size 9x7" lose the size.
@@ -82,9 +81,11 @@ internal sealed class ToolLine(CommandLine line)
                     : token[0] == '+' ? CommandLine.Skip[0] : CommandLine.Skip[Math.Max(CommandLine.CountArguments(token), 0)]);
                 _waiting.AddRange(arguments.Slice(i, count));
                 i += count;
+                _next = i;
                 if (ActsAtOnce.Contains(token)) Fire(advance: true);
             }
         }
+        _next = arguments.Length;
         if (_depth != 0) throw new MagickException($"unbalanced parenthesis `{Target ?? arguments[^1]}'");
     }
 
@@ -135,13 +136,34 @@ internal sealed class ToolLine(CommandLine line)
         for (int i = 0; i < _waiting.Count;)
         {
             string option = _waiting[i];
-            int count = CommandLine.IsOption(option) ? CommandLine.CountArguments(option) + 1 : 1;
+            int known = CommandLine.IsOption(option) ? CommandLine.CountArguments(option) : 0;
+            int count = (known < 0 ? Math.Max(MagickOptions.CountArguments(option), 0) : known) + 1;
             if (i + count > _waiting.Count) break;
-            if (CommandLine.IsOption(option) && !CommandLine.Skip.Contains(option)
-                && (ListOperators.Contains(option[1..]) == lists || SettingParser.IsKnown(option))) result.AddRange(_waiting.GetRange(i, count));
+            bool either = option[0] == '+' && CommandLine.IsOption(option) && CommandLine.SignMeansNothing(option);
+            if (CommandLine.IsOption(option) && (known >= 0 || either) && !CommandLine.Skip.Contains(option)
+                && (ListOperators.Contains(option[1..]) == lists || SettingParser.IsKnown(option)))
+            {
+                if (either) AddMinus(option, i + 1);
+                else result.AddRange(_waiting.GetRange(i, count));
+            }
             i += count;
         }
         return [.. result];
+
+        // Most operators do not look at the sign: +blur is -blur, although it has no argument by then, and takes what follows.
+        void AddMinus(string option, int from)
+        {
+            string minus = "-" + option[1..];
+            int left = CommandLine.CountArguments(minus);
+            if (left > _waiting.Count - from + _all.Length - _next) return;
+            string[] values = new string[left];
+            for (int k = 0; k < left; k++, from++) values[k] = from < _waiting.Count ? _waiting[from] : _all[_next + from - _waiting.Count];
+            // What follows is seldom meant for it.
+            try { if (left > 0) ToolOptions.Check(line.Name, minus, values, line.Context.Settings); }
+            catch (MagickException) { return; }
+            result.Add(minus);
+            result.AddRange(values);
+        }
     }
 
     /// <summary>What MogrifyImageList() handles.</summary>
@@ -232,6 +254,7 @@ internal static class Tools
                 if (path is not null) target = path + "/" + Path.GetFileName(new PathParts(file).Canonical);
                 if (format is not null) target = WithFormat(target, format);
                 DateTime written = System.IO.File.Exists(file) ? System.IO.File.GetLastWriteTimeUtc(file) : default;
+                foreach (Image image in images) image.Attributes.FileName = target;
                 line.Context.Images = images;
                 tool.Finish(advance: false);
                 images = line.Context.Images;
@@ -276,8 +299,6 @@ internal static class Tools
         bool tile = false, distorts = false;
         ToolLine tool = new(line)
         {
-            Known = CompositeOptions,
-            Counts = new(StringComparer.OrdinalIgnoreCase) { ["tile"] = 0, ["distort"] = 1 },
             Target = arguments[^1],
             Option = (option, value) =>
             {
@@ -383,7 +404,6 @@ internal static class Tools
         string? format = null;
         ToolLine tool = new(line)
         {
-            Known = CompareOptions,
             Target = arguments[^1],
             Option = (option, value) =>
             {
@@ -409,7 +429,7 @@ internal static class Tools
         MagickSettings settings = line.Context.Settings;
         Image a = tool.Images[0], b = tool.Images[1];
         foreach (string key in (ReadOnlySpan<string>)["highlight-color", "lowlight-color"])
-            if (settings.Option(key) is { } color) a.Attributes.Artifacts["compare:" + key] = color;
+            if (settings.Option(key) is { } color && ColorParser.TryParse(color, out _)) a.Attributes.Artifacts["compare:" + key] = color;
         Rect offset = default;
         double similarity = 0, distortion;
         List<Image> result = [];
@@ -500,29 +520,4 @@ internal static class Tools
                 text.Append($"   Offset: {offset.X},{offset.Y}\n   Similarity metric: {N(similarity)}\n   Similarity threshold: {N(threshold)}\n   Dissimilarity threshold: {N(dissimilar)}\n");
         }
     }
-
-    private static readonly HashSet<string> CompositeOptions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "affine", "alpha", "authenticate", "background", "blend", "blue-primary", "blur", "border", "bordercolor", "cache",
-        "channel", "colors", "colorspace", "comment", "compose", "compress", "concurrent", "debug", "decipher", "define",
-        "density", "depth", "displace", "display", "dispose", "dissolve", "distort", "dither", "duration", "encipher",
-        "encoding", "endian", "extract", "filter", "font", "format", "geometry", "gravity", "green-primary", "help",
-        "identify", "interlace", "interpolate", "label", "limit", "list", "log", "matte", "monitor", "monochrome", "negate",
-        "noop", "page", "pointsize", "process", "profile", "quality", "quantize", "quiet", "red-primary", "regard-warnings",
-        "render", "repage", "resize", "rotate", "sampling-factor", "scene", "seed", "sharpen", "shave", "size", "stegano",
-        "stereo", "strip", "support", "swap", "synchronize", "taint", "thumbnail", "tile", "transform", "transparent-color",
-        "treedepth", "type", "units", "unsharp", "verbose", "version", "virtual-pixel", "watermark", "white-point", "write",
-    };
-
-    private static readonly HashSet<string> CompareOptions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "adjoin", "alpha", "authenticate", "auto-orient", "background", "brightness-contrast", "cache", "channel",
-        "colorspace", "compose", "compress", "concurrent", "crop", "debug", "decipher", "define", "delete", "density", "depth",
-        "dissimilarity-threshold", "distort", "duration", "encipher", "extract", "format", "fuzz", "gravity", "help",
-        "highlight-color", "identify", "interlace", "level", "limit", "list", "log", "lowlight-color", "matte", "metric",
-        "monitor", "negate", "passphrase", "precision", "profile", "quality", "quantize", "quiet", "read-mask",
-        "regard-warnings", "repage", "resize", "rotate", "sampling-factor", "seed", "separate", "set", "sigmoidal-contrast",
-        "similarity-threshold", "size", "subimage-search", "synchronize", "taint", "transparent-color", "trim", "type",
-        "verbose", "version", "virtual-pixel", "write", "write-mask",
-    };
 }

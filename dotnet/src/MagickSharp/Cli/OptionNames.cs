@@ -2,7 +2,7 @@ using MagickSharp.Operators;
 
 namespace MagickSharp;
 
-/// <summary>Values of options that are one of a set of names, which the older programs check before they read anything.</summary>
+/// <summary>Values of options that are one of a set of names, and options that need a number.</summary>
 internal static class OptionNames
 {
     private static readonly Dictionary<string, (string List, string Wrong)> Options = new(StringComparer.OrdinalIgnoreCase)
@@ -54,24 +54,6 @@ internal static class OptionNames
         "Interpolate NearestNeighbor", "Morphology Voronoi", "VirtualPixel Constant",
     };
 
-    /// <summary>What "montage" knows.</summary>
-    public static readonly HashSet<string> Montage = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "adaptive-sharpen", "adjoin", "affine", "alpha", "annotate", "authenticate", "auto-orient", "background",
-        "blue-primary", "blur", "border", "bordercolor", "borderwidth", "cache", "caption", "channel", "clone", "coalesce",
-        "colors", "colorspace", "comment", "compose", "composite", "compress", "concurrent", "crop", "debug", "define",
-        "delay", "delete", "density", "depth", "display", "dispose", "distort", "dither", "draw", "duplicate", "duration",
-        "encoding", "endian", "extent", "extract", "family", "fill", "filter", "flatten", "flip", "flop", "font", "format",
-        "frame", "gamma", "geometry", "gravity", "green-primary", "help", "identify", "insert", "interlace", "interpolate",
-        "kerning", "label", "layers", "limit", "list", "log", "matte", "mattecolor", "mode", "monitor", "monochrome", "noop",
-        "page", "pointsize", "polaroid", "precision", "profile", "quality", "quantize", "quiet", "red-primary",
-        "regard-warnings", "render", "repage", "resize", "reverse", "rotate", "sampling-factor", "scale", "scenes", "seed",
-        "set", "shadow", "sharpen", "shuffle", "size", "strip", "stroke", "strokewidth", "support", "swap", "synchronize",
-        "taint", "texture", "thumbnail", "tile", "tile-offset", "tint", "title", "transform", "transparent",
-        "transparent-color", "transpose", "treedepth", "trim", "type", "units", "unsharp", "verbose", "version",
-        "virtual-pixel", "white-point",
-    };
-
     /// <summary>Options whose first argument must hold a number.</summary>
     private static readonly HashSet<string> Numbers = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -92,43 +74,54 @@ internal static class OptionNames
         "vignette", "watermark", "wave", "wavelet-denoise", "white-point", "white-threshold",
     };
 
+    /// <summary>GetNextToken()</summary>
+    public static string FirstToken(string value)
+    {
+        int p = 0;
+        return Kernel.NextToken(value, ref p);
+    }
+
+    /// <summary>
+    /// What the older programs look up at once: the first of the names, which may be joined by commas. For channels all count.
+    /// </summary>
+    public static bool IsName(string list, string value)
+    {
+        if (value.Length == 0) return false;
+        if (list == "Channel") return Names(list, value);
+        if (list == "Metric") return value.Split(value.Contains('|') ? '|' : ',').All(n => Names(list, n.Trim().TrimStart('!')));
+        if (list is "Morphology" or "PixelChannel")
+        {
+            value = FirstToken(value);
+            if (list == "PixelChannel" && (value is ";" or "|" || int.TryParse(value, out int n) && n is >= 0 and < 64)) return true;
+        }
+        int end = value.AsSpan().IndexOfAny(value.Contains('|') ? '|' : ',', ' ');
+        string name = (end < 0 ? value : value[..end]).TrimStart('!');
+        return name.Length > 0 && Names(list, name);
+    }
+
     public static bool TryGet(string name, out (string List, string Wrong) set) => Options.TryGetValue(name, out set);
 
-    /// <summary>Of these, the ones that the "magick" program does not check.</summary>
+    /// <summary>Of these, the ones that are not checked.</summary>
     private static readonly HashSet<string> Unchecked = new(StringComparer.OrdinalIgnoreCase)
     {
         "annotate", "clone", "copy", "delete", "duration", "extract", "features", "floodfill", "gaussian", "local-contrast",
         "median", "mode", "noise", "perceptible", "poly", "size", "treedepth",
     };
 
-    /// <summary>Says what is wrong with an argument that must hold a number, or null.</summary>
-    public static string? CheckNumber(string program, string option, string value)
+    /// <summary>Says what is wrong with an argument that must hold a number for the "magick" program, or null.</summary>
+    public static string? CheckNumber(string option, string value)
     {
         string name = option[1..];
-        bool montage = program == "montage";
-        if (option[0] != '-' || !Numbers.Contains(name) && !(montage && name.Equals("tile", StringComparison.OrdinalIgnoreCase))
-            || montage && name.ToLowerInvariant() is "mode" or "shadow" || Geometry.Parse(value, out _) != GeometryFlags.None) return null;
-        if (program == "magick") return Unchecked.Contains(name) || value.Contains("%[") ? null : $"invalid argument for option '{option}' '{value}'";
-        if (program == "mogrify") return $"invalid argument for option '{value}': {option}";
-        // The original has overwritten the name by then.
-        return $"invalid argument for option '{(montage && name.ToLowerInvariant() is "border" or "frame" or "tile" ? "-sans" : option)}': {value}";
+        return option[0] == '-' && Numbers.Contains(name) && !Unchecked.Contains(name) && !value.Contains("%[") && Geometry.Parse(value, out _) == GeometryFlags.None
+            ? $"invalid argument for option '{option}' '{value}'" : null;
     }
 
     /// <summary>Throws for a name that does not exist, or for something else where a number belongs.</summary>
-    public static void Check(string program, string option, string? value)
+    public static void Check(string option, string value)
     {
-        if (value is not null && CheckNumber(program, option, value) is { } problem) throw new MagickException(problem);
-        if (option[0] != '-' || value is null || !Options.TryGetValue(option[1..], out (string List, string Wrong) set)) return;
-        // Names may be numbers, too, and some may be joined.
-        if (value.Length > 0 && char.IsAsciiDigit(value[0]) || value.Contains(',') || Names(set.List, value)) return;
-        string wrong = (program, option.ToLowerInvariant()) switch
-        {
-            ("montage", "-compress") => "unrecognized compress type",
-            ("convert", "-shuffle") => "unrecognized image orientation",
-            ("mogrify", "-intensity") => "UnrecognizedPixelIntensityMethod",
-            _ => set.Wrong,
-        };
-        throw new MagickException(program == "magick" ? $"{wrong} '{option}' '{value}'" : $"{wrong} `{value}'");
+        if (CheckNumber(option, value) is { } problem) throw new MagickException(problem);
+        if (option[0] == '-' && Options.TryGetValue(option[1..], out (string List, string Wrong) set) && !value.Contains(',') && !Names(set.List, value))
+            throw new MagickException($"{set.Wrong} '{option}' '{value}'");
     }
 
     /// <summary>ParseCommandOption(): whether a list has a name. Some lists have numbers, too, and names that they do not show.</summary>

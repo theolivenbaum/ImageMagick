@@ -13,6 +13,9 @@ internal sealed class Session
     /// <summary>Set by the command-line programs, which report messages and errors that let work go on.</summary>
     public bool CollectsErrors { get; init; }
 
+    /// <summary>Whether one of the older programs runs ("convert" and so on).</summary>
+    public bool IsOlder { get; set; }
+
     /// <summary>Where -verbose reports the images that are read.</summary>
     public Action<string>? Log { get; init; }
 
@@ -74,7 +77,7 @@ internal sealed class Session
     {
         message = Complete(message);
         if (!CollectsErrors) throw new MagickException(message);
-        _messages.Add((true, message));
+        if (!IsOlder || _messages.Count == 0 || _messages[^1] != (true, message)) _messages.Add((true, message));
         HasError = true;
     }
 

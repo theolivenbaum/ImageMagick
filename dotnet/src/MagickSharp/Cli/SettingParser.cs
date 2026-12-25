@@ -89,7 +89,7 @@ internal static class SettingParser
         {
             // Nothing here has these limits, and there is no log.
             int count = CountArguments(option);
-            if (rest.Length >= count && name is "limit" or "debug") OptionNames.Check("magick", option, rest[0]);
+            if (rest.Length >= count && name is "limit" or "debug") OptionNames.Check(option, rest[0]);
             return count;
         }
         string v = plus ? "" : Argument(rest, option);

@@ -71,13 +71,10 @@ public sealed class MontageCommand
                     _program?.Answer(option, i < arguments.Length ? arguments[i] : _target);
                     continue;
                 }
-                if (!OptionNames.Montage.Contains(option[1..])) throw new MagickException($"unrecognized option `{option}'");
-                OptionNames.Check("montage", option, i < arguments.Length ? arguments[i] : null);
-                int count = CountArguments(option), left = arguments.Length - i;
+                int count = ToolOptions.Check("montage", option, [.. arguments[i..], _target], _line.Context.Settings, _outer.Count > 0);
+                int left = arguments.Length - i;
                 if (_program is not null && count > left)
                 {
-                    // It takes the name of the output for its argument.
-                    if (count == left + 1) OptionNames.Check("montage", option, left > 0 ? arguments[i] : _target);
                     throw new MagickException(count == left + 1 ? $"missing an image filename `{_target}'" : $"missing required argument `{option}'");
                 }
                 count = Math.Min(count, left);
@@ -110,20 +107,10 @@ public sealed class MontageCommand
         if (any) _pending = false;
     }
 
-    private static int CountArguments(string option)
-    {
-        if (option.ToLowerInvariant() is "-border" or "-frame" or "-tile" or "-mode" or "-clone" or "-delete") return 1;
-        if (option is "-shadow" or "+shadow") return 0;
-        return OperatorTable.Default.TryGet(option, out OperatorTable.Entry entry) ? entry.ArgumentCount
-            : CommandLine.CountArguments(option) is >= 0 and int count ? count : SettingParser.CountArguments(option);
-    }
-
     private void Take(string option, ReadOnlySpan<string> values)
     {
         string? value = values.Length > 0 ? values[0] : null;
         string name = option[1..].ToLowerInvariant();
-        if (option[0] == '-' && value is null && CountArguments(option) > 0)
-            throw new MagickException($"missing required argument `{option}'");
         bool top = _outer.Count == 0;
         switch (name)
         {

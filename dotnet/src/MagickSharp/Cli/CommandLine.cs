@@ -190,6 +190,7 @@ public sealed partial class CommandLine
     private int Older(ReadOnlySpan<string> arguments, Tool tool, int failure = 1)
     {
         (_older, _failure) = (true, failure);
+        _context.Settings.Session.IsOlder = true;
         return tool(this, arguments);
     }
 
@@ -206,11 +207,19 @@ public sealed partial class CommandLine
     /// <summary>Placeholders for options that need no further attention but still have 0, 1 or 2 arguments.</summary>
     internal static readonly List<string> Skip = ["-sans0", "-sans", "-sans2"];
 
+    /// <summary>For the older programs: whether the plus form is an operator that does the same as the minus form.</summary>
+    internal static bool SignMeansNothing(string option)
+    {
+        string minus = "-" + option[1..];
+        return !SettingParser.IsKnown(option) && !Aliases.ContainsKey(option) && !OlderAliases.ContainsKey(option) && (Aliases.ContainsKey(minus) || OlderAliases.ContainsKey(minus) || OperatorTable.Default.TryGet(minus, out _))
+            && (Removed.Contains(option) || !OperatorTable.Default.TryGet(option, out _));
+    }
+
     /// <summary>Arguments that an option takes, or -1 for one that does not exist.</summary>
     internal static int CountArguments(string option)
     {
         if (Skip.IndexOf(option) is >= 0 and int skipped) return skipped;
-        if (Aliases.TryGetValue(option, out string[]? alias)) return CountArguments(alias[0]) - alias.Length + 1;
+        if (Aliases.TryGetValue(option, out string[]? alias) || OlderAliases.TryGetValue(option, out alias)) return CountArguments(alias[0]) - alias.Length + 1;
         if (option.ToLowerInvariant() is "+repage") return 0;
         if (option.ToLowerInvariant() is "-write" or "+write" or "-clone" or "-delete" or "-duplicate" or "-insert" or "-swap" or "-print" or "-read" or "-repage") return 1;
         if (option.Equals("-set", StringComparison.OrdinalIgnoreCase)) return 2;
@@ -241,7 +250,11 @@ public sealed partial class CommandLine
                 Remember(option, values);
                 entry.Run(new() { Settings = _context.Settings }, new(option, values, _context.Settings));
             }
-            else if (name != "channel" && SettingParser.IsKnown(option)) SettingParser.Apply(_context.Settings, option, values);
+            else if (name != "channel" && SettingParser.IsKnown(option) && !IsWrongColor(option, values))
+            {
+                try { SettingParser.Apply(_context.Settings, option, values); }
+                catch (MagickException) when (name is "fill" or "stroke") { } // Reported once there is an image to use it.
+            }
         }
     }
 
@@ -315,6 +328,7 @@ public sealed partial class CommandLine
     private int Identify(ReadOnlySpan<string> arguments)
     {
         if (arguments.Length == 0) throw new MagickException("missing required argument ");
+        _context.Settings.Session.IsOlder = true;
         List<string> operators = [];
         Dictionary<string, string> own = [];
         // Without operators only the header counts, and a region after the file name means nothing.
@@ -322,7 +336,8 @@ public sealed partial class CommandLine
         for (int i = 0; i < arguments.Length;)
         {
             string t = arguments[i++];
-            if (IsOption(t))
+            if (t == "--" && i < arguments.Length) t = arguments[i++];
+            else if (IsOption(t))
             {
                 if (t[1..].Equals("help", StringComparison.OrdinalIgnoreCase) || t.Equals("-list", StringComparison.OrdinalIgnoreCase) && i < arguments.Length)
                     Answer(t, i < arguments.Length ? arguments[i] : null);
@@ -332,24 +347,26 @@ public sealed partial class CommandLine
                 if (t[0] == '-' && t[1..].ToLowerInvariant() is "moments" or "unique" or "features")
                 {
                     string name = t[1..].ToLowerInvariant();
+                    ToolOptions.Check("identify", t, arguments[i..], _context.Settings);
                     own[name == "unique" ? "identify:unique-colors" : "identify:" + name] = name == "unique" ? "true" : i < arguments.Length ? arguments[i] : "";
                     own["verbose"] = "true";
                     if (name == "features") i++;
                     continue;
                 }
                 if (t is "-verbose" or "+verbose") own["verbose"] = t[0] == '-' ? "true" : "false";
-                int count = OperatorTable.Default.TryGet(t, out OperatorTable.Entry entry) ? entry.ArgumentCount : SettingParser.CountArguments(t);
-                if (count >= 0 && !IdentifyOptions.Contains(t[1..])) throw new MagickException($"unrecognized option `{t}'");
-                if (count > arguments.Length - i) throw new MagickException($"missing required argument `{t}'");
-                OptionNames.Check("identify", t, count > 0 ? arguments[i] : null);
-                if (Operates(t))
+                int count = ToolOptions.Check("identify", t, arguments[i..], _context.Settings);
+                ReadOnlySpan<string> values = arguments.Slice(i, count);
+                i += count;
+                if (Operates(t) || t[1..].ToLowerInvariant() is "matte" or "set" or "mask" or "clip-mask")
                 {
-                    operators.Add(t);
-                    operators.AddRange(arguments.Slice(i, count));
-                    i += count;
+                    if (t[0] == '-' || !SignMeansNothing(t))
+                    {
+                        operators.Add(t);
+                        operators.AddRange(values);
+                    }
                     continue;
                 }
-                i += Set(t, arguments[i..]);
+                if (SettingParser.IsKnown(t)) Set(t, values);
                 Report();
                 continue;
             }
@@ -382,7 +399,10 @@ public sealed partial class CommandLine
             _context.Images = images;
             foreach (Image image in images)
                 foreach ((string key, string value) in own) image.Attributes.SetArtifact(key, value);
-            Run([.. operators]);
+            // The operators are those of the older programs; what they complain about does not keep the description back.
+            _older = true;
+            try { Run([.. operators]); }
+            finally { _older = false; }
             images = _context.Images;
             int number = 0;
             foreach (Image image in images)
@@ -406,15 +426,6 @@ public sealed partial class CommandLine
         settings.IsPing = ping;
         return settings;
     }
-
-    private static readonly HashSet<string> IdentifyOptions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "alpha", "antialias", "authenticate", "auto-orient", "cache", "channel", "clip", "clip-mask", "clip-path", "colorspace", "crop",
-        "concurrent", "debug", "define", "density", "depth", "duration", "endian", "features", "format", "fuzz", "gamma", "grayscale",
-        "green-primary", "interlace", "interpolate", "limit", "list", "log", "mask", "matte", "moments", "monitor", "negate", "ping",
-        "precision", "quiet", "regard-warnings", "respect-parentheses", "sampling-factor", "seed", "set", "size", "strip", "support",
-        "unique", "units", "verbose", "virtual-pixel",
-    };
 
     private static bool Operates(string option) => OperatorTable.Default.TryGet(option, out _);
 
@@ -457,6 +468,12 @@ public sealed partial class CommandLine
         ["-average"] = ["-evaluate-sequence", "Mean"],
     };
 
+    /// <summary>What still works in the older programs only.</summary>
+    private static readonly Dictionary<string, string[]> OlderAliases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["-mask"] = ["-write-mask"], ["+mask"] = ["+write-mask"], ["-maximum"] = ["-evaluate-sequence", "Max"], ["-minimum"] = ["-evaluate-sequence", "Min"],
+    };
+
     /// <summary>Options that the original still knows, but no longer does anything for (DeprecateOptionFlag).</summary>
     private static readonly HashSet<string> Removed = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -484,9 +501,11 @@ public sealed partial class CommandLine
     private int Set(string option, ReadOnlySpan<string> rest)
     {
         if (SettingParser.CountArguments(option) > rest.Length && SettingParser.IsKnown(option)) throw Missing(option);
+        if (IsRejected(option, rest)) return 1;
         int count = SettingParser.Apply(_context.Settings, option, rest);
         if (option.Equals("-channel", StringComparison.OrdinalIgnoreCase) || option.Equals("+channel", StringComparison.OrdinalIgnoreCase)) SelectChannels();
-        return count >= 0 ? count : throw new UsageException(Error($"unrecognized option `{option}'").Message);
+        // The older programs have checked the option; what does nothing here is skipped.
+        return count >= 0 ? count : _older ? Math.Max(MagickOptions.CountArguments(option), 0) : throw new UsageException(Error($"unrecognized option `{option}'").Message);
     }
 
     /// <summary>
@@ -545,9 +564,10 @@ public sealed partial class CommandLine
             }
             if (_older && t.Equals("-verbose", StringComparison.OrdinalIgnoreCase))
                 foreach (Image image in _context.Images) image.Attributes.SetArtifact("verbose", "true");
-            if (_older && Removed.Contains(t)) { i += CountArguments(t); continue; }
             string[]? given = null;
-            if (i < tokens.Length && OptionNames.CheckNumber(_name, t, tokens[i]) is { } problem) throw new MagickException(problem);
+            if (_older && OlderAliases.TryGetValue(t, out string[]? other)) (t, given) = (other[0], other.Length > 1 ? other[1..] : null);
+            if (_older && Removed.Contains(t)) { i += Math.Max(CountArguments(t), 0); continue; }
+            if (!_older && i < tokens.Length && OptionNames.CheckNumber(t, tokens[i]) is { } problem) throw new MagickException(problem);
             if (Aliases.TryGetValue(t, out string[]? alias)) (t, given) = (alias[0], alias.Length > 1 ? alias[1..] : null);
             if (OperatorTable.Default.TryGet(t, out OperatorTable.Entry entry))
             {
@@ -561,9 +581,16 @@ public sealed partial class CommandLine
                 else
                 {
                     // These go on with the image as it was.
-                    try { entry.Run(_context, new OperatorArguments(t, args, _context.Settings)); }
+                    try { entry.Run(_context, new OperatorArguments(t, FillIn(t, args), OlderFill(t))); }
+                    catch (MagickException e) when (TakesColors.Contains(t[1..]) && e.Message.StartsWith("unrecognized color", StringComparison.Ordinal)) { _context.Settings.Session.Warn(e.Message); }
                     catch (MagickException e) { _context.Settings.Session.Error(e.Message); }
+                    catch (IOException e) when (t is "-profile") { _context.Settings.Session.Error($"unable to read blob '{args[0]}': {ImageFile.Reason(args[0], e)}"); }
                 }
+                continue;
+            }
+            if (_older && t.Equals("-insert", StringComparison.OrdinalIgnoreCase))
+            {
+                InsertLast(Take(tokens, ref i, 1, t)[0]);
                 continue;
             }
             if (ListOperators(t, tokens, ref i)) continue;
@@ -571,6 +598,37 @@ public sealed partial class CommandLine
             catch (MagickException e) when (!_older && e.Message.EndsWith('\'') && e.Message.Contains($"'{t}'")) { throw Error(e.Message); }
         }
         if (_stack.Count != 0 && tokens.Length > 0 && _errors is null) throw new MagickException("unbalanced parenthesis");
+    }
+
+    /// <summary>Second numbers that the older programs take for granted, in place of 1.</summary>
+    private static string[] FillIn(string option, string[] args)
+    {
+        if (option is not ("-lat" or "-shade" or "-mean-shift") || (Geometry.Parse(args[0], out GeometryInfo g) & GeometryFlags.Sigma) != 0) return args;
+        string second = option switch { "-lat" => "0", "-shade" => "1", _ => CFormat.G(g.Rho) };
+        int end = args[0].AsSpan().IndexOfAny("+%");
+        return [end < 0 ? $"{args[0]}x{second}" : $"{args[0][..end]}x{second}{args[0][end..]}"];
+    }
+
+    /// <summary>The older programs paint with the background colour of the image as long as there is no -fill.</summary>
+    private MagickSettings OlderFill(string option)
+    {
+        MagickSettings settings = _context.Settings;
+        if (settings.Fill is not null || option is not ("-tint" or "-colorize" or "-opaque" or "+opaque")) return settings;
+        settings = settings.Clone();
+        if (_context.Images.Count > 0) settings.Fill = _context.Images[0].Attributes.Background;
+        return settings;
+    }
+
+    /// <summary>-insert as MogrifyImageList() does it: a place that does not exist costs the image.</summary>
+    private void InsertLast(string place)
+    {
+        List<Image> images = _context.Images;
+        int at = OptionParser.Integer(place);
+        Image last = images[^1];
+        images.RemoveAt(images.Count - 1);
+        int before = at == 0 || at == images.Count ? at : ImageLists.Find(images.Count, at - 1) + 1;
+        if (before == 0 && at != 0) _context.Settings.Session.Error($"no such image `{place}'");
+        else images.Insert(before, last);
     }
 
     /// <summary>For operators whose arguments may hold percent escapes, which can differ from image to image.</summary>
@@ -678,7 +736,9 @@ public sealed partial class CommandLine
                 if (!PathParts.IsSceneList(scenes)) throw new MagickException($"invalid argument for option '{t}': {scenes}");
                 List<Image> from = _stack.Count > 0 ? _stack.Peek() : l;
                 if (from.Count == 0) throw new MagickException($"image sequence is required `{t}'");
-                l.AddRange(ImageLists.Clone(from, scenes, _context.Settings.Session));
+                List<Image> copies = ImageLists.Clone(from, scenes, _context.Settings.Session);
+                if (copies.Count == 0 && _older) throw new MagickException($"no such image `{t}'");
+                l.AddRange(copies);
                 return true;
             }
             case "+delete": case "-delete":
@@ -710,7 +770,7 @@ public sealed partial class CommandLine
                     (first, second) = (Math.Truncate(g.Rho), (f & GeometryFlags.Sigma) != 0 ? Math.Truncate(g.Sigma) : -1);
                 }
                 int a = ImageLists.Find(l.Count, first), b = ImageLists.Find(l.Count, second);
-                if (a < 0 || b < 0) _context.Settings.Session.Error($"no such image `{(l.Count > 0 ? l[0].Attributes.SourceName : "")}'");
+                if (a < 0 || b < 0) _context.Settings.Session.Error($"no such image `{(l.Count > 0 ? l[0].Attributes.FileName : "")}'");
                 else (l[a], l[b]) = (l[b], l[a]);
                 return true;
             }

@@ -292,7 +292,10 @@ public static class ImageFile
         }
     }
 
-    internal static string CannotOpen(string path, Exception e) => $"unable to open image '{path}': " + e switch
+    internal static string CannotOpen(string path, Exception e) => $"unable to open image '{path}': {Reason(path, e)}";
+
+    /// <summary>What the C library calls it.</summary>
+    internal static string Reason(string path, Exception e) => e switch
     {
         FileNotFoundException or DirectoryNotFoundException => "No such file or directory",
         UnauthorizedAccessException => Directory.Exists(path) ? "Is a directory" : "Permission denied",

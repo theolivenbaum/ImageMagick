@@ -12,14 +12,6 @@ internal static class StreamCommand
 {
     private enum Storage { Char, Double, Float, Long, LongLong, Quantum, Short }
 
-    private static readonly HashSet<string> Known = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "authenticate", "cache", "channel", "colorspace", "compress", "concurrent", "debug", "define", "density", "depth", "duration",
-        "extract", "help", "identify", "interlace", "interpolate", "limit", "list", "log", "map", "monitor", "quantize", "quiet",
-        "regard-warnings", "respect-parentheses", "sampling-factor", "seed", "set", "size", "storage-type", "synchronize", "taint",
-        "transparent-color", "verbose", "version", "virtual-pixel",
-    };
-
     /// <summary>Formats whose files hold the last row first.</summary>
     private static readonly HashSet<string> BottomUp = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -37,16 +29,13 @@ internal static class StreamCommand
         ToolLine tool = null!;
         tool = new(line)
         {
-            Known = Known,
             Target = target,
-            Counts = new(StringComparer.OrdinalIgnoreCase) { ["identify"] = 0 },
             Option = (option, value) =>
             {
                 switch (option)
                 {
                     case "-map": map = value!; return false;
                     case "-storage-type": storage = Enum.Parse<Storage>(value!.Replace("-", "").Replace("_", ""), ignoreCase: true); return false;
-                    case "+define" when settings.Option(value!) is null: throw new MagickException($"no such option `{value}'");
                 }
                 return option[1..].ToLowerInvariant() is not ("map" or "storage-type" or "identify" or "debug");
             },

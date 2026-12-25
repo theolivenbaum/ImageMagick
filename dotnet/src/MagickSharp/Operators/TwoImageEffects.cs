@@ -43,7 +43,7 @@ public static class TwoImageEffects
     /// </summary>
     public static Image Stereo(Image left, Image right, int offsetX = 0, int offsetY = 0)
     {
-        if (left.Width != right.Width || left.Height != right.Height) throw new MagickException("left and right image sizes differ");
+        if (left.Width != right.Width || left.Height != right.Height) throw new MagickException($"left and right image sizes differ `{left.Attributes.FileName}'");
         Image result = left.CloneEmpty(left.Width, left.Height, Colorspace.sRGB);
         RowParallel.ForRange(left.Height, (long)left.Stride * 4, (from, to) =>
         {

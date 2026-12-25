@@ -161,6 +161,37 @@ public sealed partial class CommandLine
         }
     }
 
+    /// <summary>Keeps the text of a colour that does not exist, with a warning, and leaves the colour as it is.</summary>
+    private bool IsWrongColor(string option, ReadOnlySpan<string> args)
+    {
+        string name = option[1..].ToLowerInvariant();
+        if (option[0] == '+' || args.Length == 0 || !(_older && name is "highlight-color" or "lowlight-color") && name is not ("background" or "bordercolor" or "mattecolor" or "transparent-color" or "undercolor" or "box")
+            || ColorParser.TryParse(args[0], out _)) return false;
+        _context.Settings.Options[name] = args[0];
+        _context.Settings.Session.Warn($"unrecognized color `{args[0]}'");
+        return true;
+    }
+
+    /// <summary>What the older programs report when a setting makes no sense; they go on without it.</summary>
+    private bool IsRejected(string option, ReadOnlySpan<string> args)
+    {
+        if (IsWrongColor(option, args)) return true;
+        if (!_older || args.Length == 0 || option.ToLowerInvariant() is not ("-tile" or "-fill" or "-stroke")) return false;
+        MagickSettings settings = _context.Settings;
+        try
+        {
+            if (!option.Equals("-tile", StringComparison.OrdinalIgnoreCase)) SettingParser.Apply(settings.Clone(), option, args);
+            else if (_name is "convert" or "mogrify")
+                foreach (Image image in ImageFile.ReadFile(args[0], settings)) image.Dispose();
+            return false;
+        }
+        catch (Exception e) when (e is MagickException or IOException or UnauthorizedAccessException)
+        {
+            settings.Session.Error(e.Message);
+            return true;
+        }
+    }
+
     /// <summary>A setting.</summary>
     private void Set(string name, bool plus, string option, string[] args)
     {
@@ -175,10 +206,8 @@ public sealed partial class CommandLine
                     session.Warn(Error($"option has been replaced '{option}', use \"-undercolor\"").Message);
                     (name, option) = ("undercolor", option[..1] + "undercolor");
                 }
-                if (plus || ColorParser.TryParse(args[0], out _)) break;
-                settings.Options[name] = args[0];
-                session.Warn($"unrecognized color `{args[0]}'");
-                return;
+                if (IsWrongColor(option, args)) return;
+                break;
             case "affine":
                 session.Warn(Error($"option has been replaced '{option}', use \"-draw 'affine ...'\"").Message);
                 if (plus) break;

@@ -37,14 +37,14 @@ internal static partial class BuiltinOperators
         table.List("-clut", 0, static (context, _) =>
         {
             List<Image> images = context.Images;
-            if (images.Count < 2) throw new MagickException("-clut needs two images");
+            if (images.Count < 2) throw new MagickException("image sequence is required `-clut'");
             LookupTables.Clut(images[0], images[1], images[0].Attributes.Interpolate);
             context.ReplaceImages([images[0], .. images.Skip(2)]);
         });
         table.List("-hald-clut", 0, static (context, _) =>
         {
             List<Image> images = context.Images;
-            if (images.Count < 2) throw new MagickException("-hald-clut needs two images");
+            if (images.Count < 2) throw new MagickException("image sequence is required `-hald-clut'");
             LookupTables.HaldClut(images[0], images[^1]);
             context.ReplaceImages(images.Take(images.Count - 1).ToList());
         });

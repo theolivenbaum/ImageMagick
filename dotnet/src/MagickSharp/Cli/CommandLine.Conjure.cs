@@ -42,9 +42,11 @@ public sealed partial class CommandLine
                     Answer(option, null);
                     return 0;
                 case "concurrent" or "monitor" or "quiet" or "regard-warnings": break;
-                case "debug" when on: Argument(arguments); break;
+                case "debug" when on:
+                    if (Argument(arguments) is var domain && !OptionNames.IsName("Debug", domain)) throw new MagickException($"unrecognized event type `{domain}'");
+                    break;
                 case "duration" or "seed" when on:
-                    if (Argument(arguments) is var value && Geometry.Parse(value, out _) == GeometryFlags.None) throw new MagickException($"invalid argument '{option}': {value}");
+                    if (Argument(arguments) is var value && Geometry.Parse(value, out _) == GeometryFlags.None) throw new MagickException($"invalid argument for option '{option}': {value}");
                     break;
                 case "log" when on:
                     if (++i == arguments.Length) throw new MagickException($"MissingLogFormat `{option}'");

@@ -91,7 +91,7 @@ internal static class Masking
     {
         if (ImageProperties.Get(image, "8BIM:1999,2998:" + name) is not { } path)
         {
-            settings.Session.Error($"no clip path defined '{image.Attributes.FileName}': Success");
+            settings.Session.Error($"no clip path defined '{image.Attributes.FileName}': {(settings.Session.IsOlder ? "No such file or directory" : "Success")}");
             return;
         }
         List<Image> pictures = Coders.ImageFile.Read(System.Text.Encoding.UTF8.GetBytes(path), "SVG", new());

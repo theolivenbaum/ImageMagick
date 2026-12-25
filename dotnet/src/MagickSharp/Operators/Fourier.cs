@@ -16,7 +16,7 @@ internal static partial class BuiltinOperators
 
         static void Inverse(PipelineContext context, bool polar)
         {
-            if (context.Images.Count < 2) throw new MagickException("-ift needs two images");
+            if (context.Images.Count < 2) throw new MagickException("image sequence is required `-ift'");
             context.ReplaceImages([Fourier.Inverse(context.Images[0], context.Images[1], polar)]);
         }
     }

@@ -147,7 +147,7 @@ internal static class MagickOptions
             case "-copy" when Geometry.Parse(first, out _) != 0: return Geometry.Parse(last, out _) == 0 ? Invalid(last) : null;
         }
         if (Numbers.Contains(option)) return Geometry.Parse(first, out _) == 0 ? Invalid(first) : null;
-        return OptionNames.CheckNumber("magick", option, first);
+        return OptionNames.CheckNumber(option, first);
 
         string Invalid(string value) => $"invalid argument for option '{shown}' '{value}'";
     }

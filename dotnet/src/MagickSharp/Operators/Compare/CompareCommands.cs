@@ -27,7 +27,7 @@ internal static partial class BuiltinOperators
         table.List("-compare", 0, (context, args) =>
         {
             List<Image> images = context.Images;
-            if (images.Count < 2) throw new MagickException("image sequence required '-compare'");
+            if (images.Count < 2) throw new MagickException("image sequence is required `-compare'");
             // These settings are stored under other names than the ones they are looked up by.
             foreach (string key in (ReadOnlySpan<string>)["highlight-color", "lowlight-color"])
                 if (args.Settings.Option(key) is { } color) images[0].Attributes.Artifacts["compare:" + key] = color;
