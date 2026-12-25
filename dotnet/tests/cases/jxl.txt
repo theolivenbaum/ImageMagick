@@ -117,3 +117,6 @@ write | jxl-write-lossless-profile | photo:101x77:rgb | JXL -depth 8 -profile {r
 write | jxl-write-lossless-gray-profile | photo:101x77:graya | JXL -profile {repo}/dotnet/tests/profiles/gray-table-v2.icc -quality 100 | tol=0 size=1.03
 write | jxl-write-lossy-metadata | file:dotnet/tests/data/metadata-be.jpg | JXL -quality 90 | tol=1 size=1.03
 write | jxl-write-lossless-metadata | file:dotnet/tests/data/metadata-le.jpg | JXL -quality 100 | tol=0 size=1.03
+write | jxl-write-lossy-low | photo:2600x260:rgb | JXL -depth 8 -quality 30 | tol=1 size=1.03
+write | jxl-write-lossy-low-alpha | photo:283x211:rgba | JXL -quality 20 | tol=1 size=1.03
+write | jxl-write-lossy-low-gray | photo:131x97:gray | JXL -quality 25 | tol=1 size=1.03
