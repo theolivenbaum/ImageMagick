@@ -15,8 +15,11 @@ internal static class Convolution
     /// <summary>Samples accumulated at a time, so the accumulator stays in L1.</summary>
     private const int Tile = 1024;
 
-    /// <summary>Convolves with one kernel (its list is ignored). Returns whether any sample changed.</summary>
-    public static bool Apply(Image source, Image target, Kernel kernel, double bias)
+    /// <summary>
+    /// Convolves with one kernel (its list is ignored). Returns whether any sample changed. Where the alpha weights sum to
+    /// nothing, MorphologyApply leaves the colour sum alone; <paramref name="emptyWeight"/> is the divisor to use instead.
+    /// </summary>
+    public static bool Apply(Image source, Image target, Kernel kernel, double bias, double emptyWeight = 1.0)
     {
         double[] values = kernel.Values;
         int count = 0;
@@ -37,16 +40,16 @@ internal static class Convolution
         }
         bool zeroSum = Math.Abs(sum) <= Quantum.Epsilon * Math.Max(magnitude, 1.0);
         // Single precision keeps the error well below one quantum unless weights are large or alpha weights can cancel.
-        bool wide = !(magnitude <= 8) || Math.Abs(bias) > 4 * Quantum.Range || (source.HasAlpha && (minimum < 0 || bias != 0));
+        bool wide = kernel.Precise || !(magnitude <= 8) || Math.Abs(bias) > 4 * Quantum.Range || (source.HasAlpha && (minimum < 0 || bias != 0));
         return wide
-            ? Run<double>(source, target, kernel, elements, bias, zeroSum)
-            : Run<float>(source, target, kernel, elements, bias, zeroSum);
+            ? Run<double>(source, target, kernel, elements, bias, zeroSum, emptyWeight)
+            : Run<float>(source, target, kernel, elements, bias, zeroSum, emptyWeight);
     }
 
     private readonly record struct Element(int Row, int Column, double Weight);
 
-    private static bool Run<T>(Image source, Image target, Kernel kernel, Element[] elements, double bias, bool zeroSum)
-        where T : unmanaged, INumber<T>
+    private static bool Run<T>(Image source, Image target, Kernel kernel, Element[] elements, double bias, bool zeroSum,
+        double emptyWeight) where T : unmanaged, INumber<T>
     {
         bool[] update = new bool[source.Channels];
         source.GetUpdateFlags(update);
@@ -78,7 +81,8 @@ internal static class Convolution
                 }
                 ReadOnlySpan<float> s = source.Row(y);
                 Span<float> d = target.MutableRow(y);
-                Finish(sums, length, d, ch, source.HasAlpha, T.CreateTruncating(bias), zeroSum);
+                Finish(sums, length, d, ch, source.HasAlpha, T.CreateTruncating(bias), zeroSum,
+                    T.CreateTruncating(emptyWeight));
                 if (!all) RestoreChannels(s, d, update);
                 different = different || !s.SequenceEqual(d);
             }
@@ -135,8 +139,8 @@ internal static class Convolution
     }
 
     /// <summary>Adds the bias, divides colour by the alpha weights and stores the row.</summary>
-    private static void Finish<T>(T[] row, int length, Span<float> target, int channels, bool blend, T bias, bool zeroSum)
-        where T : unmanaged, INumber<T>
+    private static void Finish<T>(T[] row, int length, Span<float> target, int channels, bool blend, T bias, bool zeroSum,
+        T emptyWeight) where T : unmanaged, INumber<T>
     {
         Span<T> sums = row.AsSpan(0, length);
         if (blend)
@@ -145,12 +149,12 @@ internal static class Convolution
             if (channels is 2 or 4)
             {
                 Vector512<T> vb = Vector512.Create(bias), vs = Vector512.Create(scale), ve = Vector512.Create(epsilon),
-                    one = Vector512<T>.One, alphaLanes = FilterSimd.AlphaLanes<T>(channels);
+                    one = Vector512<T>.One, alphaLanes = FilterSimd.AlphaLanes<T>(channels), empty = Vector512.Create(emptyWeight);
                 for (Span<T> s = sums; s.Length >= Vector512<T>.Count; s = s[Vector512<T>.Count..])
                 {
                     Vector512<T> v = Vector512.Create<T>(s), gamma = FilterSimd.SplatAlpha(v, channels) * vs;
-                    Vector512<T> keep = alphaLanes | Vector512.LessThan(Vector512.Abs(gamma), ve);
-                    if (zeroSum) keep = Vector512<T>.AllBitsSet;
+                    gamma = Vector512.ConditionalSelect(Vector512.LessThan(Vector512.Abs(gamma), ve), empty, gamma);
+                    Vector512<T> keep = zeroSum ? Vector512<T>.AllBitsSet : alphaLanes;
                     ((v + vb) / Vector512.ConditionalSelect(keep, one, gamma)).CopyTo(s);
                 }
             }
@@ -159,7 +163,8 @@ internal static class Convolution
                 for (Span<T> s = sums; s.Length >= channels; s = s[channels..])
                 {
                     T gamma = s[channels - 1] * scale;
-                    if (zeroSum || T.Abs(gamma) < epsilon) gamma = T.One;
+                    if (zeroSum) gamma = T.One;
+                    else if (T.Abs(gamma) < epsilon) gamma = emptyWeight;
                     for (int c = 0; c < channels - 1; c++) s[c] = (s[c] + bias) / gamma;
                     s[channels - 1] += bias;
                 }

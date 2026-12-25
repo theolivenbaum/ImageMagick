@@ -35,14 +35,21 @@ public sealed class Kernel
     public double Angle { get; private set; }
     public Kernel? Next { get; private set; }
 
+    /// <summary>Convolve in double precision, for results that a later step is sensitive to.</summary>
+    internal bool Precise { get; init; }
+
     private Kernel(KernelType type) => Type = type;
 
     /// <summary>A kernel from explicit values, with its origin in the middle.</summary>
-    public Kernel(int width, int height, double[] values)
+    public Kernel(int width, int height, double[] values) : this(width, height, values, (width - 1) / 2, (height - 1) / 2) { }
+
+    /// <summary>A kernel from explicit values and an origin.</summary>
+    public Kernel(int width, int height, double[] values, int x, int y)
     {
+        ArgumentOutOfRangeException.ThrowIfNotEqual(values.Length, checked(width * height));
         Type = KernelType.UserDefined;
         (Width, Height, Values) = (width, height, values);
-        (X, Y) = ((width - 1) / 2, (height - 1) / 2);
+        (X, Y) = (x, y);
         ComputeMetadata();
     }
 
