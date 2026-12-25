@@ -147,7 +147,16 @@ public static class ImageFile
             foreach (string key in (ReadOnlySpan<string>)["caption", "comment", "label"])
                 if (settings.Option(key) is { } text) a.Properties[key] = PropertyText.Interpret(text, image, settings, images);
             if (extract is not null) Extract(image, extract);
-            if (size > 0 && path != "-") SetDates(a, path);
+            SetDates(a, size > 0 && path != "-" ? path : null);
+            Rect tile = default;
+            if (settings.Size is { } canvas) PageGeometry.Apply(canvas, ref tile);
+            a.TileGeometry = new(0, 0, tile.Width, tile.Height);
+            FormatInfo? info = FormatInfo.Find(format ?? a.FormatName);
+            if (settings.Option("endian") is { } endian) a.Endian = endian.ToUpperInvariant();
+            else if (info is { HasEndian: false }) a.Endian = "Undefined";
+            else if (info is { IsRaw: true }) a.Endian = "LSB";
+            image.IsTainted = false;
+            if (settings.IsVerbose) settings.Session.Log?.Invoke(Line(image, images.Count, settings));
         }
         return images;
     }
@@ -166,10 +175,13 @@ public static class ImageFile
         }
     }
 
-    private static void SetDates(ImageAttributes a, string path)
+    private static void SetDates(ImageAttributes a, string? path)
     {
+        string now = Format(DateTime.UtcNow);
+        a.Properties["date:timestamp"] = a.Properties["date:modify"] = a.Properties["date:create"] = now;
+        if (path is null) return;
         FileInfo info = new(path);
-        a.Properties["date:timestamp"] = Format(DateTime.UtcNow);
+        if (!OperatingSystem.IsWindows() && info.Exists) a.FileMode = (int)File.GetUnixFileMode(path) & 0x1ff;
         a.Properties["date:modify"] = a.Properties["date:create"] = Format(info.LastWriteTimeUtc);
 
         static string Format(DateTime t) => t.ToString("yyyy-MM-ddTHH:mm:ss+00:00", CultureInfo.InvariantCulture);
@@ -224,7 +236,11 @@ public static class ImageFile
             settings.Session.Warn($"no encode delegate for this image format `{format}'");
             throw new MagickException($"no encode delegate for this image format `{format}'");
         }
-        if (format == "NULL") return;
+        if (format == "NULL")
+        {
+            if (settings.IsVerbose) LogWritten(images[0], images.Count, path, images[0].Attributes.FileSize, settings);
+            return;
+        }
         bool stored = IsRegistry(format);
 
         int[] scenes = [.. images.Select(static i => i.Attributes.Scene)];
@@ -252,12 +268,26 @@ public static class ImageFile
                 }
             }
             settings.OutputName = name;
-            WriteOne(images, adjoin ? 0 : i, adjoin ? images.Count : 1, scenes, name, spec, format, settings);
+            long size = WriteOne(images, adjoin ? 0 : i, adjoin ? images.Count : 1, scenes, name, spec, format, settings);
+            if (settings.IsVerbose && format != "INFO") LogWritten(images[i], images.Count, name, size, settings);
             if (adjoin) return;
         }
     }
 
-    private static void WriteOne(IReadOnlyList<Image> all, int first, int count, int[] scenes, string name, string spec, string format, MagickSettings settings)
+    /// <summary>With -verbose the original describes what it wrote, on the standard output.</summary>
+    internal static void LogWritten(Image image, int total, string name, long size, MagickSettings settings)
+    {
+        using Image written = image.Clone();
+        written.Attributes.FileName = name;
+        // The coders of other formats convert the image to sRGB.
+        if (!written.IsGray && new PathParts(name).Extension.ToUpperInvariant() is not ("" or "MIFF" or "TIF" or "TIFF" or "JPG" or "JPEG" or "PSD"))
+            ColorspaceTransform.Convert(written, Colorspace.sRGB);
+        written.Attributes.FileSize = size;
+        settings.StandardOutput.Write(Encoding.UTF8.GetBytes(Line(written, total, settings)));
+    }
+
+    /// <returns>The size of the file.</returns>
+    private static long WriteOne(IReadOnlyList<Image> all, int first, int count, int[] scenes, string name, string spec, string format, MagickSettings settings)
     {
         List<Image> images = [];
         try
@@ -266,13 +296,16 @@ public static class ImageFile
             {
                 images.Add(all[i].Clone());
                 images[^1].Attributes.Scene = scenes[i];
+                // What was known about the file that was read is lost by opening another one.
+                images[^1].Attributes.FileMode = 0;
+                if (FormatInfo.Find(format) is { HasEndian: false }) images[^1].Attributes.Endian = "Undefined";
             }
             if (IsRegistry(format))
             {
                 if (settings.Session.Images.Remove(name, out List<Image>? old)) foreach (Image i in old) i.Dispose();
                 settings.Session.Images[name] = images;
                 images = [];
-                return;
+                return 0;
             }
             using PooledBufferWriter w = new();
             if (format == "INFO") Encoding.UTF8.GetBytes(Describe(images, all.Count, name, spec, settings), w);
@@ -281,12 +314,13 @@ public static class ImageFile
             {
                 settings.StandardOutput.Write(w.WrittenSpan);
                 settings.StandardOutput.Flush();
-                return;
+                return 0;
             }
             try
             {
                 using FileStream f = File.Create(name);
                 f.Write(w.WrittenSpan);
+                return format == "HISTOGRAM" ? all[first].Attributes.FileSize : w.WrittenSpan.Length;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new MagickException(CannotOpen(name, e)); }
         }
@@ -309,14 +343,18 @@ public static class ImageFile
             }
             a.FileName = a.SourceName;
             (a.SourceWidth, a.SourceHeight) = (image.Width, image.Height);
-            b.Append(Identify(image, total, settings));
+            b.Append(Identify(image, images, settings));
         }
         return b.ToString();
     }
 
-    internal static string Identify(Image image, int total, MagickSettings settings)
-        => settings.Option("verbose") == "true" ? throw new MagickException("the detailed description of -verbose is not supported yet")
-            : PropertyText.Identify(image, total == 1, settings.Precision) + "0.000u 0:00.000\n";
+    /// <summary>IdentifyImage()</summary>
+    internal static string Identify(Image image, IReadOnlyList<Image> list, MagickSettings settings)
+        => image.Attributes.Artifacts.TryGetValue("identify:locate", out string? statistic) ? VerboseDescription.Locate(image, statistic, settings.Precision)
+            : settings.IsVerbose ? VerboseDescription.Create(image, list, settings) : Line(image, list.Count, settings);
+
+    private static string Line(Image image, int total, MagickSettings settings)
+        => PropertyText.Identify(image, total == 1, settings.Precision) + "0.000u 0:00.000\n";
 
     private static bool IsRegistry(string? format) => format is "MPR" or "MPRI";
 

@@ -517,7 +517,7 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
                 PixelColor[] ramp = new PixelColor[max + 1];
                 for (int i = 0; i <= max; i++)
                 {
-                    ramp[i] = new(_levels[i], _levels[i], _levels[i]);
+                    ramp[i] = new(_levels[i], _levels[i], _levels[i], Colorspace: Colorspace.Gray);
                     if (png._transparent is { } clear && clear.R == i) ramp[i] = ramp[i] with { Alpha = 0, HasAlpha = true };
                 }
                 image.Attributes.Colormap = ramp;

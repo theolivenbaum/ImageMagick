@@ -44,10 +44,11 @@ public sealed class CommandLine
     /// </summary>
     public static int Main(ReadOnlySpan<string> arguments, Stream output, TextWriter errors, string name = "magick")
     {
-        MagickSettings settings = new() { Session = new() { CollectsErrors = true }, StandardOutput = output };
+        MagickSettings settings = new() { Session = new() { CollectsErrors = true, Log = errors.Write }, StandardOutput = output };
         CommandLine c = new(errors) { _name = name };
         c._context.Settings = settings;
         ColorText.TrackNames();
+        settings.Session.Enter();
         try
         {
             if (arguments.Length > 0 && Tools.TryGetValue(arguments[0], out Tool? tool))
@@ -123,18 +124,57 @@ public sealed class CommandLine
     private int Identify(ReadOnlySpan<string> arguments)
     {
         if (arguments.Length == 0) throw new MagickException("missing required argument ");
+        List<string> operators = [];
+        Dictionary<string, string> own = [];
+        bool failed = false;
         for (int i = 0; i < arguments.Length;)
         {
             string t = arguments[i++];
             if (IsOption(t))
             {
-                if (Operates(t)) throw new MagickException($"unrecognized option `{t}'");
-                if (SettingParser.CountArguments(t) > arguments.Length - i) throw new MagickException($"missing required argument `{t}'");
+                // Here these belong to the images, which keep whatever follows as the value.
+                if (t[0] == '-' && t[1..].ToLowerInvariant() is "moments" or "unique" or "features")
+                {
+                    string name = t[1..].ToLowerInvariant();
+                    own[name == "unique" ? "identify:unique-colors" : "identify:" + name] = name == "unique" ? "true" : i < arguments.Length ? arguments[i] : "";
+                    own["verbose"] = "true";
+                    if (name == "features") i++;
+                    continue;
+                }
+                if (t is "-verbose" or "+verbose") own["verbose"] = t[0] == '-' ? "true" : "false";
+                int count = OperatorTable.Default.TryGet(t, out OperatorTable.Entry entry) ? entry.ArgumentCount : SettingParser.CountArguments(t);
+                if (count >= 0 && !IdentifyOptions.Contains(t[1..])) throw new MagickException($"unrecognized option `{t}'");
+                if (count > arguments.Length - i) throw new MagickException($"missing required argument `{t}'");
+                if (Operates(t))
+                {
+                    operators.Add(t);
+                    operators.AddRange(arguments.Slice(i, count));
+                    i += count;
+                    continue;
+                }
                 i += Set(t, arguments[i..]);
                 Report();
                 continue;
             }
-            List<Image> images = ImageFile.ReadFile(t, _context.Settings);
+            List<Image> images = [];
+            try { images = ImageFile.ReadFile(t, Quietly()); }
+            catch (Exception e) when (e is MagickException or IOException or UnauthorizedAccessException)
+            {
+                _context.Settings.Session.Error(e.Message);
+            }
+            failed |= _context.Settings.Session.HasError;
+            Report(stop: false);
+            // The original describes nothing more after an error, but still reads the other files.
+            if (failed)
+            {
+                foreach (Image image in images) image.Dispose();
+                continue;
+            }
+            _context.Images = images;
+            foreach (Image image in images)
+                foreach ((string key, string value) in own) image.Attributes.SetArtifact(key, value);
+            Run([.. operators]);
+            images = _context.Images;
             int number = 0;
             foreach (Image image in images)
             {
@@ -142,17 +182,35 @@ public sealed class CommandLine
                 if (image.Attributes.Scene == 0) image.Attributes.Scene = number++;
                 Print(Describe(image, images));
             }
+            _context.Images = [];
             foreach (Image image in images) image.Dispose();
             Report();
         }
-        return 0;
+        return failed ? 1 : 0;
     }
+
+    /// <summary>The settings without -verbose, which here is only about the description.</summary>
+    private MagickSettings Quietly()
+    {
+        MagickSettings settings = _context.Settings.Clone();
+        settings.Options.Remove("verbose");
+        return settings;
+    }
+
+    private static readonly HashSet<string> IdentifyOptions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "alpha", "antialias", "authenticate", "auto-orient", "cache", "channel", "clip", "clip-mask", "clip-path", "colorspace", "crop",
+        "concurrent", "debug", "define", "density", "depth", "duration", "endian", "features", "format", "fuzz", "gamma", "grayscale",
+        "green-primary", "interlace", "interpolate", "limit", "list", "log", "mask", "matte", "moments", "monitor", "negate", "ping",
+        "precision", "quiet", "regard-warnings", "respect-parentheses", "sampling-factor", "seed", "set", "size", "strip", "support",
+        "unique", "units", "verbose", "virtual-pixel",
+    };
 
     private static bool Operates(string option) => OperatorTable.Default.TryGet(option, out _);
 
     private string Describe(Image image, IReadOnlyList<Image> list)
         => _context.Settings.Option("format") is { } format ? PropertyText.Interpret(format, image, _context.Settings, list)
-            : ImageFile.Identify(image, list.Count, _context.Settings);
+            : ImageFile.Identify(image, list, _context.Settings);
 
     private void Print(string text) => _context.Settings.StandardOutput.Write(System.Text.Encoding.UTF8.GetBytes(text));
 
@@ -180,6 +238,28 @@ public sealed class CommandLine
         ["-noise"] = "-statistic NonPeak", ["-recolor"] = "-color-matrix", ["-average"] = "-evaluate-sequence Mean",
         ["-deconstruct"] = "-layers CompareAny", ["-features"] = "-verbose -define identify:features=",
         ["-moments"] = "-verbose -define identify:moments=",
+    };
+
+    /// <summary>Options that the original still knows, but no longer does anything for (DeprecateOptionFlag).</summary>
+    private static readonly HashSet<string> Removed = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "-affinity", "-mask", "-maximum", "-minimum", "+adaptive-blur", "+adaptive-resize", "+adaptive-sharpen", "+affinity",
+        "+alpha", "+annotate", "+auto-gamma", "+auto-level", "+auto-orient", "+auto-threshold", "+average", "+bench",
+        "+bilateral-blur", "+black-threshold", "+blur", "+border", "+brightness-contrast", "+canny", "+cdl", "+charcoal",
+        "+chop", "+clahe", "+clamp", "+clut", "+coalesce", "+color-matrix", "+color-threshold", "+colorize", "+colors",
+        "+compare", "+complex", "+composite", "+concurrent", "+connected-components", "+contrast-stretch", "+convolve",
+        "+copy", "+crop", "+cycle", "+decipher", "+deconstruct", "+despeckle", "+draw", "+edge", "+emboss", "+encipher",
+        "+enhance", "+equalize", "+evaluate", "+evaluate-sequence", "+extent", "+family", "+flatten", "+flip", "+flop",
+        "+frame", "+function", "+gaussian", "+gaussian-blur", "+guided-filter", "+hald-clut", "+hough-lines", "+identify",
+        "+implode", "+interpolative-resize", "+kuwahara", "+lat", "+layers", "+limit", "+linear-stretch", "+liquid-rescale",
+        "+list", "+local-contrast", "+log", "+magnify", "+mask", "+maximum", "+mean-shift", "+median", "+metric", "+minimum",
+        "+modulate", "+morph", "+morphology", "+mosaic", "+motion-blur", "+normalize", "+ordered-dither", "+paint", "+poly",
+        "+posterize", "+preview", "+print", "+process", "+random-threshold", "+range-threshold", "+recolor", "+resample",
+        "+reshape", "+resize", "+reverse", "+roll", "+rotate", "+sample", "+scale", "+segment", "+selective-blur", "+separate",
+        "+sepia-tone", "+shade", "+shadow", "+sharpen", "+shave", "+shear", "+shuffle", "+sketch", "+solarize", "+sort-pixels",
+        "+sparse-color", "+splice", "+spread", "+statistic", "+stereo", "+stretch", "+strip", "+swirl", "+thumbnail",
+        "+transform", "+transpose", "+transverse", "+treedepth", "+trim", "+unique-colors", "+unsharp", "+version",
+        "+vignette", "+wave", "+wavelet-denoise", "+weight", "+white-balance", "+white-threshold",
     };
 
     private static bool IsOption(string token) => token.Length >= 2 && token[0] is '-' or '+' && token.Length >= 2 && char.IsAsciiLetter(token[1]);
@@ -229,6 +309,7 @@ public sealed class CommandLine
                 _context.Images.AddRange(ImageFile.ReadFile(t, _context.Settings));
                 continue;
             }
+            if (Removed.Contains(t)) throw Error($"option deprecated, unable to execute `{t}'");
             if (OperatorTable.Default.TryGet(t, out OperatorTable.Entry entry))
             {
                 if (Replaced.TryGetValue(t, out string? now)) _context.Settings.Session.Warn(Error($"option has been replaced '{t}', use \"{now}\"").Message);

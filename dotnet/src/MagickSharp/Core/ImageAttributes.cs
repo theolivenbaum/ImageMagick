@@ -24,11 +24,26 @@ public sealed class ImageAttributes
         set
         {
             field = value;
+            ColormapAlphaIsStale = false;
             if (value is not null) Colors = value.Length;
         }
     }
+    /// <summary>Whether the alpha values of the pixels were changed, but not those of the colormap.</summary>
+    internal bool ColormapAlphaIsStale { get; set; }
     /// <summary>Entries of the last colormap. As in the original this remains when the image no longer uses it.</summary>
     internal int Colors { get; set; }
+    /// <summary>Byte order of the file: "LSB", "MSB" or "Undefined".</summary>
+    internal string Endian { get; set; } = "Undefined";
+    /// <summary>The -size in force when the image was read.</summary>
+    internal Rect TileGeometry { get; set; }
+    /// <summary>Permission bits of the file, or 0.</summary>
+    internal int FileMode { get; set; }
+    /// <summary>GetImageQuantizeError(): mean per pixel, normalised mean and maximum; measured with -verbose.</summary>
+    internal (double Mean, double Normalized, double Maximum) QuantizeError { get; set; }
+    internal int TotalColors { get; set; }
+    /// <summary>Layout and file names of a montage, each name ending with '\u00ff'.</summary>
+    internal string? Montage { get; set; }
+    internal string? MontageDirectory { get; set; }
     public int Depth { get; set; } = 16;
     public int Quality { get; set; }
     public double Gamma { get; set; } = 1.0 / 2.2;
@@ -92,6 +107,18 @@ public sealed class ImageAttributes
     /// <summary>The entries of <see cref="Artifacts"/> that only mirror settings.</summary>
     private Dictionary<string, string>? _mirrored;
 
+    /// <summary>The artifacts that belong to the image itself, by name.</summary>
+    internal IEnumerable<KeyValuePair<string, string>> OwnArtifacts
+        => Artifacts.Where(p => _mirrored is null || !ReferenceEquals(_mirrored.GetValueOrDefault(p.Key), p.Value))
+            .OrderBy(static p => p.Key, LowerCase.Instance);
+
+    /// <summary>Sets an artifact of the image itself, even if a setting has the same value.</summary>
+    internal void SetArtifact(string name, string value)
+    {
+        _mirrored?.Remove(name);
+        Artifacts[name] = value;
+    }
+
     /// <summary>
     /// Makes the settings visible as artifacts. The image's own artifacts win; mirrored ones follow later changes of the
     /// setting.
@@ -124,4 +151,21 @@ public sealed class ImageAttributes
 public readonly record struct Chromaticity(double RedX, double RedY, double GreenX, double GreenY, double BlueX, double BlueY, double WhiteX, double WhiteY)
 {
     public static Chromaticity Srgb { get; } = new(0.64, 0.33, 0.30, 0.60, 0.15, 0.06, 0.3127, 0.3290);
+}
+
+/// <summary>LocaleCompare(): ignores the case by comparing small letters, so that '_' comes before 'a'.</summary>
+internal sealed class LowerCase : IComparer<string>
+{
+    public static LowerCase Instance { get; } = new();
+
+    public int Compare(string? x, string? y)
+    {
+        ReadOnlySpan<char> a = x, b = y;
+        for (int i = 0; i < a.Length && i < b.Length; i++)
+        {
+            char p = char.ToLowerInvariant(a[i]), q = char.ToLowerInvariant(b[i]);
+            if (p != q) return p - q;
+        }
+        return a.Length - b.Length;
+    }
 }

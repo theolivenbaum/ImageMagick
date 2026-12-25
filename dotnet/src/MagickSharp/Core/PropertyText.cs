@@ -10,6 +10,8 @@ namespace MagickSharp;
 /// </summary>
 public static class PropertyText
 {
+    internal const string Version = "MagickSharp Q16-HDRI, port of ImageMagick 7";
+
     /// <summary>
     /// Replaces backslash escapes, &amp;lt; &amp;gt; &amp;amp;, %-letters and %[name] by their values. "@file" gives the
     /// file's text as it is. Unknown names become nothing, as in the original, which also warns.
@@ -130,7 +132,7 @@ public static class PropertyText
 
         static string Matching(Dictionary<string, string> source, string pattern)
             => string.Concat(source.Where(p => System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(pattern, p.Key))
-                .OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).Select(p => $"{p.Key}={p.Value}\n"));
+                .OrderBy(p => p.Key, LowerCase.Instance).Select(p => $"{p.Key}={p.Value}\n"));
     }
 
     /// <summary>%[fx:...] gives a number, %[pixel:...] a colour and %[hex:...] its hexadecimal digits.</summary>
@@ -246,6 +248,8 @@ public static class PropertyText
             PageGeometry.Apply(name[10..], ref page);
             return $"{page.Width}x{page.Height}";
         }
+        if (key.StartsWith("minimum-bounding-box", StringComparison.Ordinal))
+            return ImageOutline.MinimumBoundingBox(image, settings.Precision) is { } corners ? a.Properties["minimum-bounding-box"] = ImageOutline.Describe(corners) : null;
         switch (key)
         {
             case "basename": return new PathParts(a.SourceName).BaseName;
@@ -261,7 +265,11 @@ public static class PropertyText
             case "colorspace": return ColorspaceTransform.Name(image.Colorspace);
             case "compose": return a.Compose ?? "Over";
             case "compression": return CompressionName(a.Compression);
-            case "convex-hull" or "convex-hull:extreme-points" or "minimum-bounding-box" or "profile:icc" or "profile:icm":
+            // As in the original these stay behind as properties of the image.
+            case "convex-hull": return a.Properties["convex-hull"] = ImageOutline.Describe(ImageOutline.ConvexHull(image));
+            case "convex-hull:extreme-points":
+                return ImageOutline.ExtremePoints(image) is { } extremes ? a.Properties[key] = extremes : null;
+            case "profile:icc" or "profile:icm":
                 throw new MagickException($"`%[{name}]' is not supported yet");
             case "copyright": return "Port of ImageMagick, copyright ImageMagick Studio LLC";
             case "depth": return Text(a.Depth);
@@ -277,7 +285,7 @@ public static class PropertyText
             case "max" or "maxima": return Precise(Overall().Maxima);
             case "mean": return Precise(Overall().Mean);
             case "median": return Precise(Overall().Median);
-            case "mime:type": return MimeType(a.FormatName);
+            case "mime:type": return Coders.FormatInfo.Find(a.FormatName)?.MimeType;
             case "min" or "minima": return Precise(Overall().Minima);
             case "opaque": return Coders.CoderSupport.IsOpaque(image) ? "True" : "False";
             case "orientation": return a.Orientation.ToString();
@@ -285,7 +293,7 @@ public static class PropertyText
             case "page": return $"{a.Page.Width}x{a.Page.Height}";
             case "printsize.x": return Precise(Quantum.SafeReciprocal(a.ResolutionX) * image.Width);
             case "printsize.y": return Precise(Quantum.SafeReciprocal(a.ResolutionY) * image.Height);
-            case "profiles": return string.Join(',', a.Profiles.Keys.Order(StringComparer.OrdinalIgnoreCase));
+            case "profiles": return string.Join(',', a.Profiles.Keys.Order(LowerCase.Instance));
             case "quality": return Text(a.Quality);
             case "resolution.x": return CFormat.G(a.ResolutionX);
             case "resolution.y": return CFormat.G(a.ResolutionY);
@@ -298,7 +306,7 @@ public static class PropertyText
             case "type": return ImageTypes.Name(ImageTypes.Identify(image));
             case "unique": return "";
             case "units": return a.Units.ToString();
-            case "version": return "MagickSharp Q16-HDRI, port of ImageMagick 7";
+            case "version": return Version;
             case "width": return Text(a.SourceWidth != 0 ? a.SourceWidth : 256);
             default: return null;
         }
@@ -309,29 +317,13 @@ public static class PropertyText
         ["Undefined", "B44A", "B44", "BZip", "DWAA", "DWAB", "DXT1", "DXT3", "DXT5", "BC7", "Fax", "Group4", "JBIG1", "JBIG2", "JPEG2000",
             "JPEG", "LERC", "LosslessJPEG", "LZMA", "LZW", "None", "Piz", "Pxr24", "RLE", "WebP", "ZipS", "Zip", "Zstd"];
 
-    private static string CompressionName(string? name)
+    internal static string CompressionName(string? name)
     {
         if (name is null) return "Undefined";
         if (name.Equals("Lossless", StringComparison.OrdinalIgnoreCase)) name = "LosslessJPEG";
         if (name.Equals("RunlengthEncoded", StringComparison.OrdinalIgnoreCase)) name = "RLE";
         return Array.Find(Compressions, c => c.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? name;
     }
-
-    private static string? MimeType(string format) => format switch
-    {
-        "PNG" or "PNG8" or "PNG24" or "PNG32" or "PNG48" or "PNG64" or "PNG00" => "image/png",
-        "JPEG" or "JPG" or "JPE" or "PJPEG" => "image/jpeg",
-        "GIF" or "GIF87" => "image/gif",
-        "BMP" or "BMP2" or "BMP3" => "image/bmp",
-        "TIFF" or "TIF" or "TIFF64" or "PTIF" => "image/tiff",
-        "WEBP" => "image/webp",
-        "QOI" => "image/qoi",
-        "PAM" => "image/x-portable-anymap",
-        "PBM" => "image/x-portable-bitmap",
-        "PGM" => "image/x-portable-greymap",
-        "PNM" or "PPM" => "image/x-portable-pixmap",
-        _ => null,
-    };
 
     /// <summary>
     /// InterpretImageFilename(): %d, %03d, %o and %x become the scene number, %[name] a property, artifact or option. What
@@ -395,7 +387,11 @@ public static class PropertyText
         b.Append(CultureInfo.InvariantCulture, $"{a.Depth}-bit ");
         if (a.Type != ImageType.Undefined) b.Append(ImageTypes.Name(a.Type)).Append(' ');
         b.Append(ColorspaceTransform.Name(image.Colorspace)).Append(' ');
-        if (a.StorageClass == StorageClass.Pseudo) b.Append(CultureInfo.InvariantCulture, $"{a.Colormap?.Length ?? 0}c ");
+        int entries = a.Colormap?.Length ?? 0;
+        if (a.StorageClass == StorageClass.Pseudo) b.Append(CultureInfo.InvariantCulture, $"{(a.TotalColors > entries ? $"{a.TotalColors}=>" : "")}{entries}c ");
+        else if (a.TotalColors != 0) b.Append(CFormat.Size(a.TotalColors, binary: false, precision)).Append(' ');
+        if (a.QuantizeError.Mean != 0)
+            b.Append(CultureInfo.InvariantCulture, $"{G17(a.QuantizeError.Mean + 0.5)}/{a.QuantizeError.Normalized:F6}/{a.QuantizeError.Maximum:F6}db ");
         if (a.FileSize != 0) b.Append(CFormat.Size(a.FileSize, binary: true, precision)).Append(' ');
         return b.ToString();
     }

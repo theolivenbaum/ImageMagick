@@ -46,6 +46,13 @@ public sealed class OperatorTable
         "wavelet-denoise", "white-threshold",
     ], StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Operators that change the entries of a colormap in the same way as the pixels.</summary>
+    private static readonly FrozenSet<string> ChangesColormap = FrozenSet.ToFrozenSet(
+    [
+        "cdl", "contrast", "contrast-stretch", "normalize", "auto-gamma", "auto-level", "linear-stretch", "equalize", "level",
+        "level-colors", "modulate", "negate", "sigmoidal-contrast", "clamp", "perceptible", "solarize",
+    ], StringComparer.OrdinalIgnoreCase);
+
     private readonly Dictionary<string, Entry> _entries = new(StringComparer.OrdinalIgnoreCase);
 
     public static OperatorTable Default { get; } = CreateDefault();
@@ -79,6 +86,20 @@ public sealed class OperatorTable
             run = (context, args) =>
             {
                 foreach (Image image in context.Images) image.Attributes.StorageClass = StorageClass.Direct;
+                inner(context, args);
+            };
+        }
+        else if (ChangesColormap.Contains(signedName[1..]))
+        {
+            Action<PipelineContext, OperatorArguments> inner = run;
+            run = (context, args) =>
+            {
+                foreach (Image image in context.Images)
+                    if (image.Attributes.StorageClass == StorageClass.Pseudo)
+                    {
+                        Quantization.WithColormap(context, args, inner);
+                        return;
+                    }
                 inner(context, args);
             };
         }
