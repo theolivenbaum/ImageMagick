@@ -5,6 +5,7 @@ if (args.Length == 0 || args[0] is "-help" or "--help")
 {
     Console.WriteLine("Usage: magick-sharp [settings] input... [operators] output");
     Console.WriteLine("       magick-sharp identify [-format text] file...");
+    Console.WriteLine("       magick-sharp montage [settings] input... output");
     return args.Length == 0 ? 1 : 0;
 }
 if (args[0] is "-version")

@@ -194,6 +194,7 @@ public static class PropertyText
         if (name.Length == 1) return Letter(name[0], actual, settings, list);
         ImageAttributes a = image.Attributes;
         string Precise(double v) => CFormat.G(v, settings.Precision);
+        ChannelStatistics Overall() => ImageStatistics.Measure(image).Composite;
         string key = name.ToLowerInvariant();
         if (key.StartsWith("papersize:", StringComparison.Ordinal))
         {
@@ -221,19 +222,19 @@ public static class PropertyText
             case "copyright": return "Port of ImageMagick, copyright ImageMagick Studio LLC";
             case "depth": return Text(a.Depth);
             case "directory": return new PathParts(a.SourceName).Folder;
-            case "entropy": return Precise(ImageStatistics.Composite(image).Entropy);
+            case "entropy": return Precise(Overall().Entropy);
             case "extension": return new PathParts(a.SourceName).Extension;
             case "gamma": return Precise(a.Gamma);
             case "height": return Text(a.SourceHeight != 0 ? a.SourceHeight : 256);
             case "input": return a.FileName;
             case "interlace": return a.Interlace.ToString();
-            case "kurtosis": return Precise(ImageStatistics.Composite(image).Kurtosis);
+            case "kurtosis": return Precise(Overall().Kurtosis);
             case "magick": return a.FormatName;
-            case "max" or "maxima": return Precise(ImageStatistics.Composite(image).Maximum);
-            case "mean": return Precise(ImageStatistics.Composite(image).Mean);
-            case "median": return Precise(ImageStatistics.Median(image));
+            case "max" or "maxima": return Precise(Overall().Maxima);
+            case "mean": return Precise(Overall().Mean);
+            case "median": return Precise(Overall().Median);
             case "mime:type": return MimeType(a.FormatName);
-            case "min" or "minima": return Precise(ImageStatistics.Composite(image).Minimum);
+            case "min" or "minima": return Precise(Overall().Minima);
             case "opaque": return Coders.CoderSupport.IsOpaque(image) ? "True" : "False";
             case "orientation": return a.Orientation.ToString();
             case "output": return settings.OutputName;
@@ -248,8 +249,8 @@ public static class PropertyText
             case "scenes": return Text(list.Count);
             // Unlike %b, this asks for the size of the open file, and it is closed by now.
             case "size": return "0B";
-            case "skewness": return Precise(ImageStatistics.Composite(image).Skewness);
-            case "standard-deviation": return Precise(ImageStatistics.Composite(image).StandardDeviation);
+            case "skewness": return Precise(Overall().Skewness);
+            case "standard-deviation": return Precise(Overall().StandardDeviation);
             case "type": return ImageTypes.Name(ImageTypes.Identify(image));
             case "unique": return "";
             case "units": return a.Units.ToString();

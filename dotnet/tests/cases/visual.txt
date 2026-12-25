@@ -174,3 +174,36 @@ op | plasma-tiny | photo:1x1:rgb | -delete 0 -seed 7 -size 2x2 plasma:tomato
 op | plasma-alpha | photo:1x1:rgb | -delete 0 -seed 7 -size 40x300 plasma:red-none
 op | plasma-gray | photo:1x1:rgb | -delete 0 -seed 7 -size 256x256 plasma:gray20-gray80
 op | plasma-fractal | photo:1x1:rgb | -delete 0 -seed 7 -size 73x40 plasma:fractal
+# Every interpolation method.
+op | swirl-Average | photo:61x47:gray | -interpolate Average -virtual-pixel edge -swirl 40
+op | implode-Average | photo:61x47:cmyk | -interpolate Average -virtual-pixel edge -implode -1.3
+op | wave-Average | photo:53x47:graya | -interpolate Average -background '#40c0ffff' -wave 6x25
+op | swirl-Average9 | photo:61x47:cmyk | -interpolate Average9 -virtual-pixel edge -swirl 70
+op | implode-Average9 | photo:61x47:graya | -interpolate Average9 -virtual-pixel edge -implode -1.1
+op | wave-Average9 | photo:54x47:rgb | -interpolate Average9 -background '#40c0ff80' -wave 6x25
+op | swirl-Average16 | photo:61x47:graya | -interpolate Average16 -virtual-pixel edge -swirl 100
+op | implode-Average16 | photo:61x47:rgb | -interpolate Average16 -virtual-pixel edge -implode -0.9
+op | wave-Average16 | photo:55x47:rgba | -interpolate Average16 -background '#40c0ffff' -wave 6x25
+op | swirl-Background | photo:61x47:rgb | -interpolate Background -virtual-pixel edge -swirl 130
+op | implode-Background | photo:61x47:rgba | -interpolate Background -virtual-pixel edge -implode -0.7
+op | wave-Background | photo:56x47:gray | -interpolate Background -background '#40c0ff80' -wave 6x25
+op | swirl-Blend | photo:61x47:rgba | -interpolate Blend -virtual-pixel edge -swirl 160
+op | implode-Blend | photo:61x47:gray | -interpolate Blend -virtual-pixel edge -implode -0.5
+op | wave-Blend | photo:57x47:cmyk | -interpolate Blend -background '#40c0ffff' -wave 6x25
+op | swirl-Catrom | photo:61x47:gray | -interpolate Catrom -virtual-pixel edge -swirl 190
+op | implode-Catrom | photo:61x47:cmyk | -interpolate Catrom -virtual-pixel edge -implode -0.3
+op | wave-Catrom | photo:58x47:cmyk | -interpolate Catrom -background '#40c0ffff' -wave 6x25
+op | swirl-Integer | photo:61x47:cmyk | -interpolate Integer -virtual-pixel edge -swirl 220
+op | implode-Integer | photo:61x47:graya | -interpolate Integer -virtual-pixel edge -implode -0.1
+op | wave-Integer | photo:59x47:rgb | -interpolate Integer -background '#40c0ffff' -wave 6x25
+op | swirl-Mesh | photo:61x47:graya | -interpolate Mesh -virtual-pixel edge -swirl 250
+op | implode-Mesh | photo:61x47:rgb | -interpolate Mesh -virtual-pixel edge -implode 0.1
+op | wave-Mesh | photo:60x47:rgb | -interpolate Mesh -background '#40c0ffff' -wave 6x25
+op | swirl-Nearest | photo:61x47:rgb | -interpolate Nearest -virtual-pixel edge -swirl 280
+op | implode-Nearest | photo:61x47:rgba | -interpolate Nearest -virtual-pixel edge -implode 0.3
+op | wave-Nearest | photo:61x47:gray | -interpolate Nearest -background '#40c0ffff' -wave 6x25
+op | swirl-Spline | photo:61x47:rgba | -interpolate Spline -virtual-pixel edge -swirl 310
+op | implode-Spline | photo:61x47:gray | -interpolate Spline -virtual-pixel edge -implode 0.5
+op | wave-Spline | photo:62x47:cmyk | -interpolate Spline -background '#40c0ff80' -wave 6x25
+op | shadow-overshoot | photo:13x17:rgba | -resize 38x50! -background #0008 -shadow 60x4+3+5
+op | shadow-overshoot-hdr | photo:13x17:rgba | -resize 38x50! -background #0008 -define compose:clamp=off -shadow 60x4+3+5

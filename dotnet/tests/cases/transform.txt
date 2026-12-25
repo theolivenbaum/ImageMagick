@@ -108,3 +108,41 @@ op | trim-percent-color | photo:103x77:rgb | -background red -gravity Center -ex
 op | roll-rgb | photo:123x77:rgb | -roll +20+10 | tol=0 bench
 op | roll-negative | photo:123x77:rgba | -roll -20-210 | tol=0
 op | roll-percent | photo:123x77:gray | -roll +25%+50% | tol=0
+# Compose operators other than Over.
+op | extent-Copy | photo:41x33:rgba | -background white -compose Copy -extent 60x50-7-9
+op | extent-Copy-crop | photo:41x33:cmyk | -background '#ff8000' -compose Copy -extent 30x50+17-9
+op | extent-Src | photo:41x33:gray | -background '#ff8000' -compose Src -extent 60x50-7-9
+op | extent-Src-crop | photo:41x33:graya | -background none -compose Src -extent 30x50+17-9
+op | extent-Atop | photo:41x33:cmyk | -background none -compose Atop -extent 60x50-7-9
+op | extent-Atop-crop | photo:41x33:rgb | -background '#20406080' -compose Atop -extent 30x50+17-9
+op | extent-Xor | photo:41x33:graya | -background '#20406080' -compose Xor -extent 60x50-7-9
+op | extent-Xor-crop | photo:41x33:rgba | -background white -compose Xor -extent 30x50+17-9
+op | extent-DstOver | photo:41x33:rgb | -background white -compose DstOver -extent 60x50-7-9
+op | extent-DstOver-crop | photo:41x33:gray | -background '#ff8000' -compose DstOver -extent 30x50+17-9
+op | extent-Multiply | photo:41x33:rgba | -background '#ff8000' -compose Multiply -extent 60x50-7-9
+op | extent-Multiply-crop | photo:41x33:cmyk | -background none -compose Multiply -extent 30x50+17-9
+op | extent-Screen | photo:41x33:gray | -background none -compose Screen -extent 60x50-7-9
+op | extent-Screen-crop | photo:41x33:graya | -background '#20406080' -compose Screen -extent 30x50+17-9
+op | extent-Plus | photo:41x33:cmyk | -background '#20406080' -compose Plus -extent 60x50-7-9
+op | extent-Plus-crop | photo:41x33:rgb | -background white -compose Plus -extent 30x50+17-9
+op | extent-Difference | photo:41x33:graya | -background white -compose Difference -extent 60x50-7-9
+op | extent-Difference-crop | photo:41x33:rgba | -background '#ff8000' -compose Difference -extent 30x50+17-9
+op | extent-CopyAlpha | photo:41x33:rgb | -background '#ff8000' -compose CopyAlpha -extent 60x50-7-9
+op | extent-CopyAlpha-crop | photo:41x33:gray | -background none -compose CopyAlpha -extent 30x50+17-9
+op | extent-Dissolve | photo:41x33:rgba | -background none -compose Dissolve -extent 60x50-7-9
+op | extent-Dissolve-crop | photo:41x33:cmyk | -background '#20406080' -compose Dissolve -extent 30x50+17-9
+op | extent-Undefined | photo:41x33:gray | -background '#20406080' -compose Undefined -extent 60x50-7-9
+op | extent-Undefined-crop | photo:41x33:graya | -background white -compose Undefined -extent 30x50+17-9
+op | extent-None | photo:41x33:cmyk | -background white -compose None -extent 60x50-7-9
+op | extent-None-crop | photo:41x33:rgb | -background '#ff8000' -compose None -extent 30x50+17-9
+op | extent-Clear | photo:41x33:graya | -background '#ff8000' -compose Clear -extent 60x50-7-9
+op | extent-Clear-crop | photo:41x33:rgba | -background none -compose Clear -extent 30x50+17-9
+# Grids whose overlap exceeds the image.
+op | crop-grid-over-x | photo:41x33:rgb | -repage 60x60+5+7 -crop 2x2@+50+3
+op | crop-grid-over-y | photo:41x33:rgb | -repage 60x60+5+7 -crop 3x2@+3+40
+op | crop-grid-over-both | photo:41x33:rgb | -repage 60x60+5+7 -crop 2x3@+45+60
+op | crop-grid-over-negative | photo:41x33:rgb | -repage 60x60+5+7 -crop 2x2@-60-5
+op | crop-grid-over-equal | photo:41x33:rgb | -repage 60x60+5+7 -crop 2x2@+41+0
+op | crop-grid-over-extend | photo:41x33:rgb | -repage 60x60+5+7 -crop 2x2@!+60+50
+op | crop-grid-over-three | photo:41x33:rgb | -crop 3x4@+50+60
+op | crop-grid-over-one | photo:41x33:rgb | -crop 1x3@+50+60

@@ -29,7 +29,7 @@ internal sealed class GuidedFilter : IDisposable
     public static void Apply(Image image, Image? guide, double radius, double epsilon, int subsampling)
     {
         if (guide is not null && (guide.Width != image.Width || guide.Height != image.Height)) throw new MagickException("image size differs");
-        Mode mode = guide is null ? Mode.Channel : ChannelMeasure.LooksGray(guide) ? Mode.Gray : Mode.Color;
+        Mode mode = guide is null ? Mode.Channel : ImageTypes.IdentifyGray(guide) != ImageType.Undefined ? Mode.Gray : Mode.Color;
         if (image.Attributes.Artifacts.TryGetValue("guided-filter:mode", out string? text))
         {
             mode = text.ToLowerInvariant() switch

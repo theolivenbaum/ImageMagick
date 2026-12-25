@@ -27,7 +27,7 @@ internal sealed class MiffCoder : IImageCoder
     {
         public readonly ImageAttributes Attributes = new() { Compression = "None", Depth = 8, Orientation = Orientation.Undefined };
         public string Id = "", Compression = "none";
-        public bool Pseudo, Alpha, Floating, Versioned, Montage;
+        public bool Pseudo, Alpha, Floating, Versioned, Montage, LittleEndian;
         public Colorspace Colorspace = Colorspace.sRGB;
         public double Columns, Rows, Colors, MetaChannels;
         public readonly List<string> Profiles = [];
@@ -142,6 +142,7 @@ internal sealed class MiffCoder : IImageCoder
             case "type": if (OptionParser.TryEnum(v, out ImageType type)) a.Type = type; break;
             case "depth": a.Depth = Integer(v); break;
             case "dispose": if (OptionParser.TryEnum(v, out DisposeMethod dispose)) a.Dispose = dispose; break;
+            case "endian": h.LittleEndian = v.Equals("LSB", StringComparison.OrdinalIgnoreCase); break;
             case "gamma": a.Gamma = OptionParser.Number(v); break;
             case "gravity": if (OptionParser.TryEnum(v, out Gravity gravity)) a.Gravity = gravity; break;
             case "id": h.Id = h.Id.Length == 0 ? v : throw CoderSupport.Corrupt("improper image header"); break;
@@ -173,7 +174,7 @@ internal sealed class MiffCoder : IImageCoder
             case "white-point": a.Chromaticity = a.Chromaticity with { WhiteX = Point(v).X, WhiteY = Point(v).Y }; break;
             case "rendering-intent": if (OptionParser.TryEnum(v, out RenderingIntent intent)) a.RenderingIntent = intent; break;
             // Known to the original, but without a counterpart here.
-            case "endian" or "tile-offset" or "channel-mask" or "number-channels": break;
+            case "tile-offset" or "channel-mask" or "number-channels": break;
             default: a.Properties[key] = v; break;
         }
 
@@ -208,6 +209,8 @@ internal sealed class MiffCoder : IImageCoder
         bool runs = h.Compression == "rle", deflated = h.Compression is "zip" or "lzw";
         if (!runs && !deflated && h.Compression is not ("none" or "undefined")) throw new MagickException($"MIFF compression '{h.Compression}' is not supported");
         if (runs && floating) throw CoderSupport.Corrupt("improper image header");
+        // Runs are always written with the high byte first.
+        bool bigEndian = runs || !h.LittleEndian;
         int samples = (h.Pseudo ? 1 : Image.ColorChannelCount(h.Colorspace)) + (h.Alpha ? 1 : 0), pixel = samples * bytes;
         Image image = CoderSupport.NewImage((long)Math.Min(h.Columns, int.MaxValue), (long)Math.Min(h.Rows, int.MaxValue), h.Colorspace, h.Alpha,
             r.Remaining, runs ? 256 : deflated ? Zlib.MaxRatio : 1);
@@ -233,18 +236,26 @@ internal sealed class MiffCoder : IImageCoder
                 pixels = expanded.AsMemory(0, total);
             }
             SampleLayout layout = SampleConversion.LayoutOf(image);
+            SampleFormat format = bytes == 1 ? SampleFormat.UInt8 : bigEndian ? SampleFormat.UInt16BigEndian : SampleFormat.UInt16LittleEndian;
             RowParallel.ForRange(height, image.Stride, (from, to) =>
             {
                 for (int y = from; y < to; y++)
                 {
                     ReadOnlySpan<byte> s = pixels.Span.Slice(y * row, row);
                     Span<float> t = image.MutableRow(y);
-                    if (map is not null) Lookup(s, t, map, image.ColorChannels, h.Alpha, bytes);
-                    else if (floating && bytes == 2) SampleConversion.FromHalf(s, t, bigEndian: true);
-                    else if (floating && bytes == 4) SampleConversion.FromSingle(s, t, bigEndian: true);
-                    else if (floating) for (int i = 0; i < t.Length; i++) t[i] = Quantum.FromDouble(BinaryPrimitives.ReadDoubleBigEndian(s[(8 * i)..]) * Quantum.Range);
-                    else if (bytes == 4) SampleConversion.FromUInt32(s, t, bigEndian: true);
-                    else SampleConversion.UnpackRow(s, layout, bytes == 1 ? SampleFormat.UInt8 : SampleFormat.UInt16BigEndian, image, y);
+                    if (map is not null) Lookup(s, t, map, image.ColorChannels, h.Alpha, bytes, bigEndian);
+                    else if (floating && bytes == 2) SampleConversion.FromHalf(s, t, bigEndian);
+                    else if (floating && bytes == 4) SampleConversion.FromSingle(s, t, bigEndian);
+                    else if (floating)
+                    {
+                        for (int i = 0; i < t.Length; i++)
+                        {
+                            ReadOnlySpan<byte> v = s[(8 * i)..];
+                            t[i] = Quantum.FromDouble((bigEndian ? BinaryPrimitives.ReadDoubleBigEndian(v) : BinaryPrimitives.ReadDoubleLittleEndian(v)) * Quantum.Range);
+                        }
+                    }
+                    else if (bytes == 4) SampleConversion.FromUInt32(s, t, bigEndian);
+                    else SampleConversion.UnpackRow(s, layout, format, image, y);
                 }
             });
             // SetQuantumImageType() goes by the layout of the samples, whatever the header says.
@@ -277,26 +288,30 @@ internal sealed class MiffCoder : IImageCoder
         return map;
     }
 
-    private static void Lookup(ReadOnlySpan<byte> s, Span<float> t, float[] map, int colorChannels, bool alpha, int bytes)
+    private static void Lookup(ReadOnlySpan<byte> s, Span<float> t, float[] map, int colorChannels, bool alpha, int bytes, bool bigEndian)
     {
         int step = colorChannels + (alpha ? 1 : 0), used = Math.Min(colorChannels, 3);
         for (; !t.IsEmpty; t = t[step..])
         {
-            uint index = Sample(s, bytes);
+            uint index = Sample(s, bytes, bigEndian);
             s = s[bytes..];
             // ConstrainColormapIndex()
             if (index >= (uint)map.Length / 3) index = 0;
             map.AsSpan((int)index * 3, used).CopyTo(t);
             if (colorChannels == 4) t[3] = 0;
             if (!alpha) continue;
-            uint v = Sample(s, bytes);
+            uint v = Sample(s, bytes, bigEndian);
             s = s[bytes..];
             t[colorChannels] = bytes switch { 1 => v * 257f, 2 => v, _ => (float)(v * (Quantum.Range / 4294967295.0)) };
         }
 
-        static uint Sample(ReadOnlySpan<byte> s, int bytes) => bytes switch
+        static uint Sample(ReadOnlySpan<byte> s, int bytes, bool bigEndian) => (bytes, bigEndian) switch
         {
-            1 => s[0], 2 => BinaryPrimitives.ReadUInt16BigEndian(s), _ => BinaryPrimitives.ReadUInt32BigEndian(s),
+            (1, _) => s[0],
+            (2, true) => BinaryPrimitives.ReadUInt16BigEndian(s),
+            (2, false) => BinaryPrimitives.ReadUInt16LittleEndian(s),
+            (_, true) => BinaryPrimitives.ReadUInt32BigEndian(s),
+            _ => BinaryPrimitives.ReadUInt32LittleEndian(s),
         };
     }
 

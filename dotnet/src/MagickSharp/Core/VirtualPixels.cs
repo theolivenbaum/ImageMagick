@@ -82,7 +82,13 @@ public static class VirtualPixels
             VirtualPixelMethod.White or VirtualPixelMethod.Mask => Quantum.Range,
             _ => float.NaN,
         };
-        if (float.IsNaN(level)) { image.SetPixel(pixel, image.Attributes.Background); return; }
+        if (float.IsNaN(level))
+        {
+            image.SetPixel(pixel, image.Attributes.Background);
+            // The original writes red, green and blue in turn, all into the gray channel.
+            if (image.IsGray) pixel[0] = Quantum.FromDouble(image.Attributes.Background.Blue);
+            return;
+        }
         pixel[..image.ColorChannels].Fill(level);
         if (image.HasAlpha)
             pixel[image.AlphaIndex] = image.Attributes.VirtualPixel == VirtualPixelMethod.Transparent ? 0f : Quantum.Range;

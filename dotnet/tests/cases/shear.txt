@@ -67,3 +67,32 @@ op | deskew-crop1 | photo:123x77:rgba | -background red -shear 0x5 -define deske
 op | deskew-crop-gray | photo:123x77:gray | -background white -bordercolor white -shear 0x5 -define deskew:auto-crop=1 -deskew 40%
 op | deskew-crop-flat | noise:1x1:rgb | -sample 50x40! -background white -define deskew:auto-crop=1 -deskew 40%
 op | deskew-page | photo:123x77:rgb | -background white -repage 200x200+10+20 -deskew 40%
+# Compose operators other than Over.
+op | shear-Copy | photo:41x33:gray | -background white -compose Copy -shear 12x7
+op | shear-Copy-2 | photo:41x33:graya | -background none -compose Copy -shear -12x17
+op | shear-Src | photo:41x33:cmyk | -background '#ff8000' -compose Src -shear 12x7
+op | shear-Src-2 | photo:41x33:rgb | -background '#20406080' -compose Src -shear -12x17
+op | shear-Atop | photo:41x33:graya | -background none -compose Atop -shear 12x7
+op | shear-Atop-2 | photo:41x33:rgba | -background white -compose Atop -shear -12x17
+op | shear-Xor | photo:41x33:rgb | -background '#20406080' -compose Xor -shear 12x7
+op | shear-Xor-2 | photo:41x33:gray | -background '#ff8000' -compose Xor -shear -12x17
+op | shear-DstOver | photo:41x33:rgba | -background white -compose DstOver -shear 12x7
+op | shear-DstOver-2 | photo:41x33:cmyk | -background none -compose DstOver -shear -12x17
+op | shear-Multiply | photo:41x33:gray | -background '#ff8000' -compose Multiply -shear 12x7
+op | shear-Multiply-2 | photo:41x33:graya | -background '#20406080' -compose Multiply -shear -12x17
+op | shear-Screen | photo:41x33:cmyk | -background none -compose Screen -shear 12x7
+op | shear-Screen-2 | photo:41x33:rgb | -background white -compose Screen -shear -12x17
+op | shear-Plus | photo:41x33:graya | -background '#20406080' -compose Plus -shear 12x7
+op | shear-Plus-2 | photo:41x33:rgba | -background '#ff8000' -compose Plus -shear -12x17
+op | shear-Difference | photo:41x33:rgb | -background white -compose Difference -shear 12x7
+op | shear-Difference-2 | photo:41x33:gray | -background none -compose Difference -shear -12x17
+op | shear-CopyAlpha | photo:41x33:rgba | -background '#ff8000' -compose CopyAlpha -shear 12x7
+op | shear-CopyAlpha-2 | photo:41x33:cmyk | -background '#20406080' -compose CopyAlpha -shear -12x17
+op | shear-Dissolve | photo:41x33:gray | -background none -compose Dissolve -shear 12x7
+op | shear-Dissolve-2 | photo:41x33:graya | -background white -compose Dissolve -shear -12x17
+op | shear-Undefined | photo:41x33:cmyk | -background '#20406080' -compose Undefined -shear 12x7
+op | shear-Undefined-2 | photo:41x33:rgb | -background '#ff8000' -compose Undefined -shear -12x17
+op | shear-None | photo:41x33:graya | -background white -compose None -shear 12x7
+op | shear-None-2 | photo:41x33:rgba | -background none -compose None -shear -12x17
+op | shear-Clear | photo:41x33:rgb | -background '#ff8000' -compose Clear -shear 12x7
+op | shear-Clear-2 | photo:41x33:gray | -background '#20406080' -compose Clear -shear -12x17
