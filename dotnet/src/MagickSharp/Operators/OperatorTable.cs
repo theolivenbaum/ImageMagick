@@ -46,6 +46,10 @@ public sealed class OperatorTable
         "wavelet-denoise", "white-threshold",
     ], StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Operators whose result is a new image of no known type.</summary>
+    private static readonly FrozenSet<string> MakesNew = FrozenSet.ToFrozenSet(
+        ["append", "smush", "flatten", "mosaic", "evaluate-sequence", "combine"], StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Operators that change the entries of a colormap in the same way as the pixels.</summary>
     private static readonly FrozenSet<string> ChangesColormap = FrozenSet.ToFrozenSet(
     [
@@ -117,6 +121,17 @@ public sealed class OperatorTable
     public void List(string signedName, int argumentCount, Action<PipelineContext, OperatorArguments> run)
     {
         if (signedName[0] is not ('-' or '+')) throw new ArgumentException("name must include its sign", nameof(signedName));
+        if (MakesNew.Contains(signedName[1..]))
+        {
+            Action<PipelineContext, OperatorArguments> inner = run;
+            run = (context, args) =>
+            {
+                HashSet<Image> before = [.. context.Images];
+                inner(context, args);
+                foreach (Image image in context.Images)
+                    if (!before.Contains(image)) image.Attributes.Type = ImageType.Undefined;
+            };
+        }
         if (MakesDirect.Contains(signedName[1..]))
         {
             Action<PipelineContext, OperatorArguments> inner = run;

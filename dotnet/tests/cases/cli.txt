@@ -1016,3 +1016,203 @@ cli | identify-crop | photo:13x11:rgb | identify -crop 5x4+1+1 {in} | errors
 cli | identify-negate | photo:13x11:rgb | identify -negate -format %[pixel:p{1,1}]\n {in} | errors
 cli | identify-missing-first | photo:13x11:rgb | identify {out}/none.miff {in} {out}/nothing.miff | errors
 cli | identify-missing-last | photo:13x11:rgb | identify {in} {out}/none.miff | errors
+
+# ---- the older programs. HDRI results in MIFF are half floats, where rounding steps are 32 wide; those after two
+# interpolations are written as PNG instead, so that the last bit of a float does not decide.
+cli | compare-AE | photo:21x13:rgb | compare -metric AE {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-AE | photo:21x13:rgb | compare -verbose -metric AE {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-DPC | photo:21x13:rgb | compare -metric DPC {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-DPC | photo:21x13:rgb | compare -verbose -metric DPC {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-DSSIM | photo:21x13:rgb | compare -metric DSSIM {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-DSSIM | photo:21x13:rgb | compare -verbose -metric DSSIM {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-Fuzz | photo:21x13:rgb | compare -metric Fuzz {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-Fuzz | photo:21x13:rgb | compare -verbose -metric Fuzz {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-MAE | photo:21x13:rgb | compare -metric MAE {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-MAE | photo:21x13:rgb | compare -verbose -metric MAE {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-MEPP | photo:21x13:rgb | compare -metric MEPP {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-MEPP | photo:21x13:rgb | compare -verbose -metric MEPP {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-MSE | photo:21x13:rgb | compare -metric MSE {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-MSE | photo:21x13:rgb | compare -verbose -metric MSE {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-NCC | photo:21x13:rgb | compare -metric NCC {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-NCC | photo:21x13:rgb | compare -verbose -metric NCC {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-PAE | photo:21x13:rgb | compare -metric PAE {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-PAE | photo:21x13:rgb | compare -verbose -metric PAE {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-PDC | photo:21x13:rgb | compare -metric PDC {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-PDC | photo:21x13:rgb | compare -verbose -metric PDC {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-PHASE | photo:21x13:rgb | compare -metric PHASE {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-PHASE | photo:21x13:rgb | compare -verbose -metric PHASE {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-PHASH | photo:21x13:rgb | compare -metric PHASH {in} {in}[17x9+3+1] {out}/d.miff | errors
+cli | compare-verbose-PHASH | photo:21x13:rgb | compare -verbose -metric PHASH {in} {in}[17x9+3+1] null: | errors digits=6
+cli | compare-PSNR | photo:21x13:rgb | compare -metric PSNR {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-PSNR | photo:21x13:rgb | compare -verbose -metric PSNR {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-RMSE | photo:21x13:rgb | compare -metric RMSE {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-RMSE | photo:21x13:rgb | compare -verbose -metric RMSE {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-SSIM | photo:21x13:rgb | compare -metric SSIM {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-SSIM | photo:21x13:rgb | compare -verbose -metric SSIM {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-default | photo:21x13:rgb | compare {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-identical | photo:21x13:rgb | compare {in} {in} {out}/d.miff | errors
+cli | compare-identical-psnr | photo:21x13:rgb | compare -metric PSNR {in} {in} {out}/d.miff | errors
+cli | compare-colors | photo:21x13:rgb | compare -highlight-color blue -lowlight-color white {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-fuzz | photo:21x13:rgb | compare -fuzz 30% -metric AE {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-compose | photo:21x13:rgb | compare -compose src {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-sizes | photo:21x13:rgb | compare -metric MAE {in} -size 9x7 radial-gradient:white-green {out}/d.miff | errors
+cli | compare-search-rmse | photo:21x13:rgb | compare -metric RMSE -subimage-search {in} {in}[9x7+5+3] {out}/d.miff | errors
+cli | compare-search-ncc | photo:21x13:rgb | compare -metric NCC -subimage-search {in} {in}[9x7+5+3] {out}/d.miff | errors
+cli | compare-search-unlike | photo:21x13:rgb | compare -metric RMSE -subimage-search -dissimilarity-threshold 0.05 {in} -size 9x7 radial-gradient:white-green {out}/d.miff | errors
+cli | compare-constant | photo:21x13:rgb | compare -metric NCC {in} xc:red null: | errors
+cli | compare-bad-metric | photo:21x13:rgb | compare -metric foo {in} {in} null: | errors
+cli | compare-missing-file | photo:21x13:rgb | compare {in} {out}/none.png null: | errors
+cli | compare-one-image | photo:21x13:rgb | compare {in} null: | errors
+cli | compare-unknown-option | photo:21x13:rgb | compare -blah {in} {in} null: | errors
+cli | compare-operators | photo:21x13:rgb | compare -negate -metric MAE {in} -size 21x13 gradient:red-blue null: | errors
+cli | compare-format | photo:21x13:rgb | compare -metric MAE {in} -size 21x13 gradient:red-blue -negate -format '%w %[distortion]' null: | errors
+cli | composite-small | photo:21x13:rgb | composite -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-rgba-small | photo:21x13:rgba | composite -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-geometry | photo:21x13:rgb | composite -geometry +3+4 -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-center | photo:21x13:rgb | composite -gravity center -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-southeast | photo:21x13:rgb | composite -gravity southeast -geometry +1+2 -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-resized | photo:21x13:rgb | composite -geometry 5x5+1+1 -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-blend | photo:21x13:rgb | composite -blend 30 -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-rgba-blend | photo:21x13:rgba | composite -blend 30 -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-blend-two | photo:21x13:rgb | composite -blend 30x80 -gravity center -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-dissolve | photo:21x13:rgb | composite -dissolve 40 -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-watermark | photo:21x13:rgb | composite -watermark 30x50 -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-displace | photo:21x13:rgb | composite -displace 3x4 -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-distort | photo:21x13:rgb | composite -distort 3x4 -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+# The map of the blur was itself interpolated; its last bits choose entries of a table of weights.
+cli | composite-blur | photo:21x13:rgb | composite -blur 3x4 -size 21x13 gradient:red-blue {in} {out}/d.png | errors tol=10
+cli | composite-multiply | photo:21x13:rgb | composite -compose multiply -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-rgba-multiply | photo:21x13:rgba | composite -compose multiply -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-src-in | photo:21x13:rgb | composite -compose src-in -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-rgba-src-in | photo:21x13:rgba | composite -compose src-in -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-tile | photo:21x13:rgb | composite -tile -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-rgba-tile | photo:21x13:rgba | composite -tile -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-mask | photo:21x13:rgb | composite -size 21x13 gradient:red-blue {in} -size 21x13 radial-gradient: {out}/d.miff | errors
+cli | composite-rgba-mask | photo:21x13:rgba | composite -size 21x13 gradient:red-blue {in} -size 21x13 radial-gradient: {out}/d.miff | errors
+cli | composite-mask-multiply | photo:21x13:rgb | composite -compose multiply -size 21x13 gradient:red-blue {in} -size 21x13 radial-gradient: {out}/d.miff | errors
+cli | composite-stegano | photo:21x13:rgb | composite -stegano 5 -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-stereo | photo:21x13:rgb | composite -stereo +2+1 -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-stereo-x | photo:21x13:rgb | composite -stereo 2 -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-channel | photo:21x13:rgb | composite -channel R -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-negate | photo:21x13:rgb | composite -negate -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-resize-between | photo:21x13:rgb | composite -size 9x7 radial-gradient:white-green -resize 200% {in} {out}/d.png | errors
+cli | composite-no-overlay | photo:21x13:rgb | composite -geometry +3+4 -define compose:outside-overlay=false -compose src -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-unknown-option | photo:21x13:rgb | composite -size 9x7 radial-gradient:white-green -flip {in} null: | errors
+cli | composite-missing-first | photo:21x13:rgb | composite {out}/none.png {in} {in} info: | errors
+cli | composite-info | photo:21x13:rgb | composite -size 21x13 gradient:red-blue {in} info: | errors
+cli | convert-info | photo:21x13:rgb | convert {in} -negate info: | errors
+cli | convert-verbose | photo:21x13:rgb | convert {in} -verbose info: | errors
+cli | convert-missing | photo:21x13:rgb | convert {in} {out}/none.png -negate info: | errors
+cli | convert-missing-between | photo:21x13:rgb | convert {in} {out}/none.png {in} info: | errors
+cli | convert-missing-only | photo:21x13:rgb | convert {out}/none.png info: | errors
+cli | convert-unknown | photo:21x13:rgb | convert {in} -blah info: | errors
+cli | convert-no-value | photo:21x13:rgb | convert {in} -resize | errors
+cli | convert-parenthesis | photo:21x13:rgb | convert {in} '(' -size 9x7 radial-gradient:white-green -resize 50% ')' -append {out}/d.miff | errors
+cli | convert-clone | photo:21x13:rgb | convert {in} '(' +clone -resize 50% ')' -append {out}/d.miff | errors
+cli | convert-unbalanced | photo:21x13:rgb | convert {in} '(' {in} info: | errors
+cli | convert-unbalanced-close | photo:21x13:rgb | convert {in} ')' info: | errors
+cli | convert-lists | photo:21x13:rgb | convert {in} -clone 0 -swap 0,1 +repage info: | errors
+cli | convert-average | photo:21x13:rgb | convert {in} -average info: | errors
+cli | convert-settings-first | photo:21x13:rgb | convert -blur 0x1 {in} {out}/d.miff | errors
+cli | convert-two-files | photo:21x13:rgb | convert {in} -blur 0x1 {in} -flip {out}/d.miff | errors
+cli | convert-nested | photo:21x13:rgb | convert {in} '(' {in} -flip ')' -append -negate {out}/d.miff | errors
+cli | convert-background-before | photo:21x13:rgb | convert {in} -background blue -extent 30x30 {out}/d.miff | errors
+cli | convert-background-after | photo:21x13:rgb | convert {in} -extent 30x30 -background blue {out}/d.miff | errors
+cli | convert-filter-after | photo:21x13:rgb | convert {in} -resize 50% -filter box {out}/d.miff | errors
+cli | convert-channel | photo:21x13:rgb | convert {in} -channel R -negate +channel -flop {out}/d.miff | errors
+cli | convert-composite | photo:21x13:rgb | convert {in} '(' +clone -blur 0x1 ')' -compose multiply -composite {out}/d.miff | errors
+cli | convert-delete | photo:21x13:rgb | convert {in} -size 5x5 xc:red -delete 0 {out}/d.miff | errors
+cli | convert-append-first | photo:21x13:rgb | convert -append {in} -size 5x5 xc:red {out}/d.miff | errors
+cli | convert-crop | photo:21x13:rgb | convert {in} -crop 10x10 +repage {out}/d.miff | errors
+cli | convert-registry | photo:21x13:rgb | convert {in} -write mpr:x +delete mpr:x -flip {out}/d.miff | errors
+cli | convert-mean | photo:21x13:rgb | convert {in} '(' -clone 0 -negate ')' '(' -clone 0 -flip ')' -evaluate-sequence mean {out}/d.miff | errors
+cli | convert-gaussian | photo:21x13:rgb | convert {in} -gaussian 0x1 {out}/d.miff | errors
+cli | convert-matte | photo:21x13:rgb | convert {in} -matte {out}/d.miff | errors
+cli | mogrify-path | photo:21x13:rgb | mogrify -path {out} -blur 0x1 {in} | errors
+cli | mogrify-path-format | photo:21x13:rgb | mogrify -path {out} -format gif {in} | errors
+cli | mogrify-format-path | photo:21x13:rgb | mogrify -format miff -path {out} -negate {in} | errors
+cli | mogrify-missing-first | photo:21x13:rgb | mogrify -path {out} {out}/none.png -flip {in} | errors
+cli | mogrify-missing-last | photo:21x13:rgb | mogrify -path {out} -flip {in} {out}/none.png | errors
+cli | mogrify-unknown-option | photo:21x13:rgb | mogrify -path {out} -bogus {in} | errors
+cli | mogrify-unknown-format | photo:21x13:rgb | mogrify -path {out} -format blah {in} | errors
+cli | mogrify-write | photo:21x13:rgb | mogrify -path {out} -write {out}/x.gif -flip {in} | errors
+cli | mogrify-map | photo:21x13:rgb | mogrify -path {out} -format gif +map {in} | errors
+cli | mogrify-colors | photo:21x13:rgb | mogrify -path {out} -colors 5 -depth 8 {in} | errors
+cli | mogrify-region | photo:21x13:rgb | mogrify -path {out} {in}[5x5+1+1] | errors
+cli | mogrify-set | photo:21x13:rgb | mogrify -path {out} -define foo=1 -set comment 'a %w' {in} | errors
+cli | mogrify-nothing | photo:21x13:rgb | mogrify -path {out} {in} | errors
+cli | mogrify-frames | photo:21x13:rgba+photo:21x13:rgb | mogrify -path {out} -format png -flip {in} | errors
+cli | verbose-write-two | photo:21x13:rgb | {in} {in} -verbose {out}/d.bmp | errors
+# digits: the size of the compressed PNG file is printed
+cli | verbose-write-two-png | photo:21x13:rgb | {in} {in} -verbose {out}/d.png | digits=2
+cli | verbose-write-two-ppm | photo:21x13:rgb | {in} {in} -verbose {out}/d.ppm | errors
+cli | verbose-write-two-tga | photo:21x13:rgb | {in} {in} -verbose {out}/d.tga | errors
+
+# ---- built-in images
+cli | built-in-rose | - | rose: {out}/d.miff | errors
+cli | built-in-rose-info | - | rose: -write info: -format '%m,%f,%i,%d,%t,%e,%b,%M,%[type],%k,%Q,%C,%x,%y,%[depth]' info: | errors
+cli | built-in-logo | - | logo: {out}/d.miff | errors
+cli | built-in-logo-info | - | logo: -write info: -format '%m,%f,%i,%d,%t,%e,%b,%M,%[type],%k,%Q,%C,%x,%y,%[depth]' info: | errors
+cli | built-in-wizard | - | wizard: {out}/d.miff | errors
+cli | built-in-wizard-info | - | wizard: -write info: -format '%m,%f,%i,%d,%t,%e,%b,%M,%[type],%k,%Q,%C,%x,%y,%[depth]' info: | errors
+cli | built-in-granite | - | granite: {out}/d.miff | errors
+cli | built-in-granite-info | - | granite: -write info: -format '%m,%f,%i,%d,%t,%e,%b,%M,%[type],%k,%Q,%C,%x,%y,%[depth]' info: | errors
+cli | built-in-netscape | - | netscape: {out}/d.miff | errors
+cli | built-in-netscape-info | - | netscape: -write info: -format '%m,%f,%i,%d,%t,%e,%b,%M,%[type],%k,%Q,%C,%x,%y,%[depth]' info: | errors
+cli | built-in-by-name | - | magick:rose info: | errors
+cli | built-in-unknown | - | magick:foo info: | errors
+cli | built-in-region | - | rose:[20x20+4+4] {out}/d.miff | errors
+cli | built-in-identify | - | identify logo: rose:foo | errors
+cli | built-in-verbose | - | identify -verbose granite: | errors digits=6
+cli | built-in-write-verbose | - | rose: -verbose null: | errors
+cli | identify-region | photo:21x13:rgb | identify {in}[5x5+1+1] -depth 8 {in}[5x5+1+1] | errors
+cli | identify-resized | photo:21x13:rgb | identify {in}[5x5] +ping {in}[5x5] | errors
+
+# ---- icon:auto-resize
+cli | icon-resize-sizes | photo:100x70:rgba | {in} -define icon:auto-resize=64,48,16 {out}/d.ico | errors tol=1
+cli | icon-resize-compression | photo:100x70:rgba | {in} -define icon:auto-resize=300 {out}/d.ico | errors tol=1
+cli | icon-resize-png | photo:100x70:rgba | {in} -define icon:auto-resize=256,20 -define icon:png-compression-size=100 {out}/d.ico | errors tol=1
+cli | icon-resize-default | photo:100x70:rgba | {in} -define icon:auto-resize {out}/d.ico | errors tol=1
+cli | icon-resize-word | photo:100x70:rgba | {in} -write info: -define icon:auto-resize=true ico:- | tol=1
+cli | icon-resize-small | photo:100x70:rgba | {in} -write info: -define icon:auto-resize=8 ico:- | tol=1
+cli | icon-resize-large | photo:100x70:rgba | {in} -write info: -define icon:auto-resize=16,513 ico:- | tol=1
+cli | icon-resize-spaces | photo:100x70:rgba | {in} -define 'icon:auto-resize=32, 16 ,24' {out}/d.ico | errors tol=1
+
+# MNG and JNG: descriptions, messages, and geometry that only the command line sets.
+cli | mng-verbose-srgb | - | identify -verbose {repo}/dotnet/tests/data/mng/s_srgb.mng
+cli | mng-verbose-loop | - | identify -verbose {repo}/dotnet/tests/data/mng/s_loop.mng
+cli | mng-verbose-obj | - | identify -verbose {repo}/dotnet/tests/data/mng/s_obj.mng
+cli | mng-verbose-bg | - | identify -verbose {repo}/dotnet/tests/data/mng/s_bg.mng
+cli | mng-verbose-jng | - | identify -verbose {repo}/dotnet/tests/data/mng/s_jng.mng
+cli | mng-verbose-difference | - | identify -verbose {repo}/dotnet/tests/data/mng/s_difference.mng
+cli | mng-identify-fram | - | identify {repo}/dotnet/tests/data/mng/s_fram.mng
+cli | mng-identify-jng | - | identify {repo}/dotnet/tests/data/mng/s_jng.mng
+cli | jng-verbose | - | identify -verbose {repo}/dotnet/tests/data/mng/j_offs.jng
+cli | verbose-rgb-chrm | - | {repo}/dotnet/tests/data/png/rgb-chrm.png -verbose info:
+cli | verbose-gray-chrm | - | {repo}/dotnet/tests/data/png/gray-chrm.png -verbose info:
+cli | mng-error-clon | - | {repo}/dotnet/tests/data/mng/s_clon.mng info: | errors
+cli | mng-error-dhdr | - | {repo}/dotnet/tests/data/mng/s_dhdr.mng info: | errors
+cli | mng-error-gp0 | - | {repo}/dotnet/tests/data/mng/s_gp0.mng info: | errors
+cli | mng-error-m23 | - | {repo}/dotnet/tests/data/mng/s_m23.mng info: | errors
+cli | mng-error-none1 | - | {repo}/dotnet/tests/data/mng/s_none1.mng info: | errors
+cli | mng-error-defi3 | - | {repo}/dotnet/tests/data/mng/s_defi3.mng info: | errors
+cli | jng-error-size | - | {repo}/dotnet/tests/data/mng/j_size.jng info: | errors
+cli | jng-error-meth | - | {repo}/dotnet/tests/data/mng/j_meth.jng info: | errors
+cli | mng-write-offsets | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -delay 10 -loop 0 {out}/a.mng | errors
+cli | mng-write-delay-1 | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -delay 1 {out}/a.mng | errors
+cli | mng-write-delay-60 | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -delay 60 {out}/a.mng | errors
+cli | mng-write-delay-200 | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -delay 200 {out}/a.mng | errors
+cli | mng-write-delay-7 | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -delay 7 {out}/a.mng | errors
+cli | mng-write-background | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -set dispose background -set delay 5 {out}/a.mng | errors
+cli | mng-write-zero | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -set delay 0 -loop 4 {out}/a.mng | errors
+cli | mng-write-mixed | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -set delay %[fx:t*10+5] {out}/a.mng | errors
+cli | mng-write-jpeg | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -set dispose background -compress JPEG {out}/a.mng | errors
+cli | mng-write-cacheoff | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -define mng:need-cacheoff=1 {out}/a.mng | errors
+cli | mng-write-previous | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -set dispose previous -delay 3 {out}/a.mng | errors
+cli | mng-write-density | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -density 30x40 -units PixelsPerInch {out}/a.mng | errors
+cli | mng-write-intent | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -intent absolute -gamma 1.2 -set gamma 0.6 {out}/a.mng | errors
+cli | mng-write-page | - | -page 40x40+2+2 -size 30x20 gradient:red-blue -page 20x20 -size 12x9 gradient: -set dispose background -depth 8 {out}/a.mng
+cli | jng-write-offset | - | -size 30x20 gradient:red-blue -repage 50x40+5+6 -density 100 {out}/a.jng
+
+# The layout of a montage survives in MIFF files.
+cli | montage-miff | photo:40x31:rgb | montage -label '' {in} {in} -geometry +2+3 {out}/a.miff

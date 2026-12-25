@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Buffers.Binary;
+using MagickSharp.Operators;
 
 namespace MagickSharp.Coders;
 
@@ -94,7 +95,39 @@ internal sealed class IconCoder : IImageCoder
 
     public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings)
     {
-        if (settings.Option("icon:auto-resize") is not null) throw new MagickException("icon:auto-resize is not supported");
+        if (settings.Option("icon:auto-resize") is { } sizes)
+        {
+            List<Image> resized = AutoResize(images[0], sizes, settings.OutputName);
+            try { WriteAll(resized, output, settings); }
+            finally { foreach (Image i in resized) i.Dispose(); }
+        }
+        else WriteAll(images, output, settings);
+    }
+
+    /// <summary>AutoResizeImage(): the first image as squares of the given sizes, or of the usual ones.</summary>
+    private static List<Image> AutoResize(Image image, string text, string? output)
+    {
+        List<int> sizes = [];
+        for (int p = 0; p < text.Length && sizes.Count < 16;)
+        {
+            while (p < text.Length && char.IsWhiteSpace(text[p])) p++;
+            int start = p, size = 0;
+            while (p < text.Length && char.IsAsciiDigit(text[p])) size = Math.Min(size * 10 + (text[p++] - '0'), 1000);
+            if (p == start || size is < 16 or > 512) throw new MagickException($"InvalidDimensions `{output}'");
+            sizes.Add(size);
+            while (p < text.Length && (char.IsWhiteSpace(text[p]) || text[p] == ',')) p++;
+        }
+        if (sizes.Count == 0) sizes = [256, 192, 128, 96, 64, 48, 40, 32, 24, 16];
+        return [.. sizes.Select(size =>
+        {
+            Image one = image.Clone();
+            Resize.Apply(one, size, size, image.Attributes.Filter);
+            return one;
+        })];
+    }
+
+    private static void WriteAll(IReadOnlyList<Image> images, IBufferWriter<byte> output, MagickSettings settings)
+    {
         foreach (Image i in images) if (i.Width > 512 || i.Height > 512) throw new MagickException("width or height exceeds limit");
         int threshold = settings.Option("icon:png-compression-size") is { } s ? OptionParser.Integer(s) : 0;
         using PooledBufferWriter body = new();
@@ -106,7 +139,7 @@ internal sealed class IconCoder : IImageCoder
         {
             int start = body.WrittenCount, bits = 32, colors = 0, width = source.Width, height = source.Height;
             bool png = threshold != 0 && width >= threshold && height >= threshold
-                || width > 256 && height > 256 && settings.Compression?.ToUpperInvariant() is null or "ZIP" or "UNDEFINED";
+                || width > 256 && height > 256 && (settings.Compression ?? source.Attributes.Compression)?.ToUpperInvariant() is null or "ZIP" or "UNDEFINED";
             if (png)
             {
                 MagickSettings s2 = new();

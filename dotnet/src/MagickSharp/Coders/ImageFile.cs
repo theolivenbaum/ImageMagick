@@ -57,7 +57,7 @@ public static class ImageFile
     {
         ImageAttributes a = image.Attributes;
         a.SourceName = source;
-        a.FileSize = size;
+        a.FileSize = a.IsDetached ? 0 : size;
         (a.SourceWidth, a.SourceHeight) = (image.Width, image.Height);
         Rect page = a.Page;
         // -page is for images that say nothing about their canvas; an unset canvas is the image itself.
@@ -127,7 +127,9 @@ public static class ImageFile
             byte[] data = path == "-" ? ReadStandardInput() : ReadBytes(path);
             size = data.Length;
             if (format is null && Sniff(data) is null && Extension(path) is { } e && Find(e) is not null) format = e;
-            images = Read(data, format, settings);
+            try { images = Read(data, format, settings); }
+            // Coders do not know the name of the file, but some messages of the original contain it.
+            catch (MagickException error) when (error.Message.EndsWith(" `'", StringComparison.Ordinal)) { throw new MagickException($"{error.Message[..^1]}{path}'"); }
         }
         if (scenes is not null && images.Count != 1)
         {
@@ -142,12 +144,12 @@ public static class ImageFile
             ImageAttributes a = image.Attributes;
             // Only the last image of a sequence knows the size of the file.
             Finish(image, settings, spec, a.FileSize);
-            if (!IsRegistry(format)) a.FileName = path;
+            if (!IsRegistry(format)) a.FileName = BuiltInCoder.NameOf(format, path);
             settings.ApplyToNew(image);
             foreach (string key in (ReadOnlySpan<string>)["caption", "comment", "label"])
                 if (settings.Option(key) is { } text) a.Properties[key] = PropertyText.Interpret(text, image, settings, images);
             if (extract is not null) Extract(image, extract);
-            SetDates(a, size > 0 && path != "-" ? path : null);
+            SetDates(a, size > 0 && path != "-" && !a.IsDetached ? path : null);
             Rect tile = default;
             if (settings.Size is { } canvas) PageGeometry.Apply(canvas, ref tile);
             a.TileGeometry = new(0, 0, tile.Width, tile.Height);
@@ -236,11 +238,6 @@ public static class ImageFile
             settings.Session.Warn($"no encode delegate for this image format `{format}'");
             throw new MagickException($"no encode delegate for this image format `{format}'");
         }
-        if (format == "NULL")
-        {
-            if (settings.IsVerbose) LogWritten(images[0], images.Count, path, images[0].Attributes.FileSize, settings);
-            return;
-        }
         bool stored = IsRegistry(format);
 
         int[] scenes = [.. images.Select(static i => i.Attributes.Scene)];
@@ -250,6 +247,13 @@ public static class ImageFile
             for (int k = 1; k < scenes.Length; k++) scenes[k] = scenes[0] + k;
             break;
         }
+        if (format == "NULL")
+        {
+            if (settings.IsVerbose)
+                for (int i = 0; i < images.Count; i++) LogWritten(images[i], images.Count, path, images[i].Attributes.FileSize, settings, scenes[i]);
+            return;
+        }
+
         // The registry always takes the whole list.
         bool adjoin = stored || settings.Option("adjoin") != "false" && !SingleImage.Contains(format);
         if (adjoin && !stored && images.Count > 1 && PropertyText.FileName(path, scenes[0]) is { } first && first != path && !first.Contains('%')) adjoin = false;
@@ -269,15 +273,25 @@ public static class ImageFile
             }
             settings.OutputName = name;
             long size = WriteOne(images, adjoin ? 0 : i, adjoin ? images.Count : 1, scenes, name, spec, format, settings);
-            if (settings.IsVerbose && format != "INFO") LogWritten(images[i], images.Count, name, size, settings);
+            if (settings.IsVerbose && format != "INFO") 
+            {
+                // The original describes PNG files by the name before numbering, and does not know the size
+                // of all files but the last with BMP, nor that of a file with several images in some formats.
+                bool png = format.StartsWith("PNG", StringComparison.Ordinal), bmp = format.StartsWith("BMP", StringComparison.Ordinal);
+                LogWritten(images[i], images.Count, adjoin || png ? path : name, images.Count > 1 && (adjoin ? Streams.Contains(format) : bmp && i < images.Count - 1) ? images[i].Attributes.FileSize : size, settings, scenes[i]);
+            }
             if (adjoin) return;
         }
     }
 
+    /// <summary>Formats whose coders do not notice the size of what they wrote when there are several images.</summary>
+    private static readonly HashSet<string> Streams = ["GIF", "GIF87", "MIFF", "PNM", "PPM", "PGM", "PBM", "PAM", "PFM", "SGI"];
+
     /// <summary>With -verbose the original describes what it wrote, on the standard output.</summary>
-    internal static void LogWritten(Image image, int total, string name, long size, MagickSettings settings)
+    internal static void LogWritten(Image image, int total, string name, long size, MagickSettings settings, int scene)
     {
         using Image written = image.Clone();
+        written.Attributes.Scene = scene;
         written.Attributes.FileName = name;
         // The coders of other formats convert the image to sRGB.
         if (!written.IsGray && new PathParts(name).Extension.ToUpperInvariant() is not ("" or "MIFF" or "TIF" or "TIFF" or "JPG" or "JPEG" or "PSD"))
@@ -297,7 +311,7 @@ public static class ImageFile
                 images.Add(all[i].Clone());
                 images[^1].Attributes.Scene = scenes[i];
                 // What was known about the file that was read is lost by opening another one.
-                images[^1].Attributes.FileMode = 0;
+                if (!settings.KeepsFileMode) images[^1].Attributes.FileMode = 0;
                 if (FormatInfo.Find(format) is { HasEndian: false }) images[^1].Attributes.Endian = "Undefined";
             }
             if (IsRegistry(format))
@@ -357,6 +371,9 @@ public static class ImageFile
         => PropertyText.Identify(image, total == 1, settings.Precision) + "0.000u 0:00.000\n";
 
     private static bool IsRegistry(string? format) => format is "MPR" or "MPRI";
+
+    /// <summary>Whether the name of a format is known.</summary>
+    internal static bool Knows(string format) => Writes(format) || Find(format) is not null;
 
     private static bool Writes(string format) => format.ToUpperInvariant() is "INFO" or "NULL" or "MPR" or "MPRI" || Find(format) is { CanWrite: true };
 

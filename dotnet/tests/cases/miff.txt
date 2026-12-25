@@ -82,3 +82,22 @@ read | palette-1000-zip | photo:123x77:rgba | MIFF -colors 1000 -compress Zip | 
 read | palette-float-16 | photo:123x77:rgba | MIFF -colors 200 -define quantum:format=floating-point | tol=0
 read | palette-float-16-1000 | photo:123x77:rgb | MIFF -colors 1000 -define quantum:format=floating-point | tol=0
 read | palette-float-32 | photo:123x77:rgb | MIFF -colors 1000 -depth 32 -define quantum:format=floating-point | tol=0
+
+# BZip: one block or more per row; the files are those of the original.
+read | bzip | photo:123x77:rgb | MIFF -compress BZip | tol=0 bench
+read | bzip8 | photo:123x77:rgba | MIFF -depth 8 -compress BZip | tol=0 bench
+read | bzip-flat | flat:900x300:rgb | MIFF -depth 8 -compress BZip -quality 10 | tol=0
+read | bzip-wide | photo:40000x3:rgb | MIFF -compress BZip -quality 10 | tol=0
+read | bzip-gray | photo:123x77:graya | MIFF -compress BZip | tol=0
+read | palette-bzip | flat:123x77:rgb | MIFF -depth 8 -type Palette -compress BZip | tol=0 bench
+read | sequence-bzip | photo:33x17:rgb+flat:20x10:rgba+photo:9x9:gray | MIFF -depth 8 -compress BZip | tol=0
+read | pixel-bzip | photo:1x1:rgb | MIFF -compress BZip | tol=0
+write | bzip | photo:123x77:rgb | MIFF -compress BZip | tol=0 size=1 bench
+write | bzip8 | photo:123x77:rgba | MIFF -depth 8 -compress BZip | tol=0 size=1 bench
+write | bzip-noise | noise:301x77:cmyk | MIFF -compress BZip -quality 95 | tol=0 size=1
+write | bzip-flat | flat:900x300:rgb | MIFF -depth 8 -compress BZip -quality 10 | tol=0 size=1
+write | bzip-wide | photo:40000x3:rgb | MIFF -compress BZip -quality 10 | tol=0 size=1
+write | palette-bzip | flat:123x77:rgb | MIFF -depth 8 -type Palette -compress BZip | tol=0 size=1 bench
+write | palette-1000-bzip | photo:123x77:gray | MIFF -colors 1000 -compress BZip | tol=0 size=1
+write | sequence-bzip | photo:33x17:rgb+flat:20x10:rgba+photo:9x9:gray | MIFF -depth 8 -compress BZip | tol=0 size=1
+write | pixel-bzip | photo:1x1:rgb | MIFF -compress BZip | tol=0 size=1

@@ -4,10 +4,10 @@ namespace MagickSharp.Coders;
 
 internal static partial class BuiltinCoders
 {
-    static partial void RegisterPng(List<IImageCoder> coders) => coders.Add(new PngCoder());
+    static partial void RegisterPng(List<IImageCoder> coders) => coders.AddRange([new PngCoder(), new JngCoder(), new MngCoder()]);
 }
 
-/// <summary>PNG and its fixed-layout variants (coders/png.c). MNG and JNG are not supported.</summary>
+/// <summary>PNG and its fixed-layout variants (coders/png.c).</summary>
 internal sealed class PngCoder : IImageCoder
 {
     public IReadOnlyList<string> Formats { get; } = ["PNG", "PNG8", "PNG24", "PNG32", "PNG48", "PNG64", "PNG00"];

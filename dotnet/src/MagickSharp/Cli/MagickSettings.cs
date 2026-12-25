@@ -6,6 +6,9 @@ namespace MagickSharp;
 /// </summary>
 public sealed class MagickSettings
 {
+    /// <summary>The "convert" program still knows the file's permissions when it describes an image, "magick" does not.</summary>
+    internal bool KeepsFileMode { get; set; }
+
     public PixelColor? Background { get; set; }
     public PixelColor? BorderColor { get; set; }
     public PixelColor? MatteColor { get; set; }

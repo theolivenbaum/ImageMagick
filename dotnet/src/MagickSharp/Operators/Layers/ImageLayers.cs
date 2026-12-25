@@ -224,6 +224,7 @@ public static partial class ImageLayers
         Image canvas = Canvas.Create(first, width, height, first.Attributes.Background with { HasAlpha = true });
         canvas.Attributes.Page = page;
         canvas.Attributes.Dispose = DisposeMethod.Undefined;
+        canvas.Attributes.Type = ImageType.Undefined;
         foreach (Image next in images)
         {
             Rect p = next.Attributes.Page;
@@ -282,6 +283,7 @@ public static partial class ImageLayers
         ImageAttributes f = from.Attributes, t = to.Attributes;
         (t.FileName, t.Quality, t.Depth, t.Gamma, t.Units, t.ResolutionX, t.ResolutionY) =
             (f.FileName, f.Quality, f.Depth, f.Gamma, f.Units, f.ResolutionX, f.ResolutionY);
+        (t.Compression, t.Chromaticity, t.RenderingIntent) = (f.Compression, f.Chromaticity, f.RenderingIntent);
         (t.Background, t.BorderColor, t.MatteColor, t.TransparentColor) = (f.Background, f.BorderColor, f.MatteColor, f.TransparentColor);
         (t.Filter, t.Fuzz, t.Intensity, t.Interlace, t.Interpolate, t.Gravity, t.Compose, t.Orientation) =
             (f.Filter, f.Fuzz, f.Intensity, f.Interlace, f.Interpolate, f.Gravity, f.Compose, f.Orientation);
