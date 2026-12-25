@@ -461,7 +461,7 @@ internal sealed class MiffCoder : IImageCoder
         ImageAttributes a = image.Attributes;
         StringBuilder b = new();
         CultureInfo c = CultureInfo.InvariantCulture;
-        b.Append(c, $"id=ImageMagick version=1.0\nclass={(indexed is null ? "DirectClass" : "PseudoClass")} colors={indexed?.Count ?? 0} alpha-trait={(image.HasAlpha ? "Blend" : "Undefined")}\n");
+        b.Append(c, $"id=ImageMagick version=1.0\nclass={(indexed is null ? "DirectClass" : "PseudoClass")} colors={indexed?.Count ?? a.Colors} alpha-trait={(image.HasAlpha ? "Blend" : "Undefined")}\n");
         b.Append(c, $"number-channels={image.Channels + (indexed is null ? 0 : 1)} number-meta-channels=0 channel-mask=0x{(long)a.ChannelMask:x16}\n");
         if (image.HasAlpha) b.Append("matte=True\n");
         b.Append(c, $"columns={image.Width} rows={image.Height} depth={depth}\n{(a.Type == ImageType.Undefined ? "" : $"type={Operators.ImageTypes.Name(a.Type)}\n")}colorspace={ColorspaceTransform.Name(image.Colorspace)}\n");

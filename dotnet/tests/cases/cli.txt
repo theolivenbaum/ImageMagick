@@ -698,3 +698,21 @@ cli | color-49-DARKSLATEGRAY3 | - | -size 3x2 'xc:DARKSLATEGRAY3' -format '%[col
 cli | color-50-cmy | - | -size 3x2 'xc:cmy(1,2,3)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
 cli | color-51-rgb | - | -size 3x2 'xc:rgb(red)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
 cli | color-52-hsi | - | -size 3x2 'xc:hsi(10,20%,30%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+
+# ---- the number of colours that a former palette leaves behind; the ramp of a 16-bit gray SGI file
+cli | header-pcx-rgb | flat:9x9:rgb | {in} -write {out}/a.pcx -delete 0 {out}/a.pcx -crop 2x1+0+0 +repage MIFF:-
+cli | header-pcx-palette | flat:9x9:rgb | {in} -colors 5 -write {out}/a.pcx -delete 0 {out}/a.pcx -crop 2x1+0+0 +repage MIFF:-
+cli | header-file-input-pcx-crop | - | {repo}/PerlMagick/t/input.pcx -crop 2x1+0+0 +repage MIFF:-
+cli | header-file-input-ico-crop | - | {repo}/PerlMagick/t/input.ico -crop 2x1+0+0 +repage MIFF:-
+cli | header-file-input-gif-blur | - | {repo}/PerlMagick/t/input.gif -blur 1 -crop 2x1+0+0 +repage MIFF:-
+cli | header-colors-blur | photo:20x10:rgb | {in} -colors 5 -blur 1 -crop 2x1+0+0 +repage MIFF:-
+cli | header-colors-resize | photo:20x10:rgb | {in} -colors 5 -resize 5x -crop 2x1+0+0 +repage MIFF:-
+cli | header-colors-truecolor | photo:20x10:rgb | {in} -colors 5 -type TrueColor -crop 2x1+0+0 +repage MIFF:-
+cli | header-colors-hsl | photo:20x10:rgb | {in} -colors 5 -colorspace HSL -crop 2x1+0+0 +repage MIFF:-
+cli | sgi-gray-16 | photo:20x10:gray | {in} -depth 16 -write {out}/a.sgi -delete 0 {out}/a.sgi -format '%r %k %[type] %z %[bit-depth]\n' info:
+cli | identify-sgi-gray-16 | photo:20x10:gray | {in} -depth 16 -write {out}/a.sgi -delete 0 {out}/a.sgi -identify null:
+cli | sgi-gray-16-png | photo:20x10:gray | {in} -depth 16 -write {out}/a.sgi -delete 0 {out}/a.sgi {out}/a.png
+cli | sgi-gray-16-gif | photo:20x10:gray | {in} -depth 16 -write {out}/a.sgi -delete 0 {out}/a.sgi {out}/a.gif
+cli | sgi-gray-16-tiff | photo:20x10:gray | {in} -depth 16 -write {out}/a.sgi -delete 0 {out}/a.sgi {out}/a.tiff
+cli | sgi-gray-16-miff | photo:20x10:gray | {in} -depth 16 -write {out}/a.sgi -delete 0 {out}/a.sgi {out}/a.miff
+cli | sgi-gray-16-blur | photo:20x10:gray | {in} -depth 16 -write {out}/a.sgi -delete 0 {out}/a.sgi -blur 1 {out}/a.miff
