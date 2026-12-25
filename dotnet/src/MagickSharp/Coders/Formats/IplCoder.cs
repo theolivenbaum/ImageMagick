@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Buffers.Binary;
+using MagickSharp.Coders.Lossy;
 
 namespace MagickSharp.Coders.Formats;
 
@@ -10,6 +11,7 @@ internal sealed class IplCoder : IImageCoder
 
     public IReadOnlyList<string> Formats { get; } = ["IPL"];
     public bool CanWrite => true;
+    public bool CopiesData => true;
     /// <remarks>The original looks for "data" at the start of a file, where no file that it can read has it.</remarks>
     public bool Matches(ReadOnlySpan<byte> header) => false;
 
@@ -61,37 +63,53 @@ internal sealed class IplCoder : IImageCoder
     }
 
     /// <remarks>
-    /// Samples are always integers. The original writes floats when the image has values between them, but without saying so
-    /// in a way that it understands itself.
+    /// Samples are floating-point when the first image has values that are not whole or out of range, or with
+    /// "-define quantum:format". Of the types in the header the original then means others than when it reads.
     /// </remarks>
     public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings)
     {
-        int width = images[0].Width, height = images[0].Height, depth = images[0].Attributes.Depth switch { <= 8 => 8, <= 16 => 16, _ => 32 };
+        Image first = images[0];
+        int width = first.Width, height = first.Height, stored = first.Attributes.Depth, depth = Math.Clamp(stored, 1, 64);
         bool big = FormatSupport.IsBigEndian(settings);
-        long size = 28 + (long)depth / 8 * width * height * 3 * images.Count;
+        // The samples follow the byte order of the image, which can be unset; that is the same as the most significant byte first.
+        bool bigSamples = settings.Option("endian") is not null ? big : first.Attributes.Endian != "LSB";
+        string? asked = settings.Option("quantum:format");
+        bool real = asked is null || asked.Equals("undefined", StringComparison.OrdinalIgnoreCase) ? IsHighDynamicRange(first) : asked.Equals("floating-point", StringComparison.OrdinalIgnoreCase);
+        bool signed = asked is not null && asked.Equals("signed", StringComparison.OrdinalIgnoreCase);
+        if (real && asked is not null) depth = depth switch { > 32 => 64, > 24 => 32, > 16 => 24, _ => 16 };
+        int type = depth switch { 8 => 0, 16 => signed ? 2 : 1, 32 => real ? 3 : 4, 64 => 10, _ => 2 };
+        uint size = (uint)(28 + (long)(stored / 8) * width * height * 3 * images.Count);
         void U32(long v) { if (big) output.WriteU32BE((uint)v); else output.WriteU32LE((uint)v); }
         output.Write(big ? "mmmm"u8 : "iiii"u8);
         U32(4);
         output.Write("100fdata"u8);
-        foreach (long v in (ReadOnlySpan<long>)[size, width, height, 3, images.Count, 1, depth switch { 8 => 0, 16 => 1, _ => 3 }]) U32(v);
-        int row = CoderSupport.Size((long)width * depth / 8), plane = CoderSupport.Size((long)row * height);
-        SamplePacker packer = new(depth, SamplePacking.Stream, big);
+        foreach (long v in (ReadOnlySpan<long>)[size, width, height, 3, images.Count, 1, type]) U32(v);
         foreach (Image source in images)
         {
-            if (source.Width != width || source.Height != height) throw new MagickException("images are not the same size");
+            int columns = source.Width, row = CoderSupport.Size((long)columns * depth / 8), full = CoderSupport.Size(((long)columns * depth + 7) / 8), plane = CoderSupport.Size((long)row * height);
             using Image image = CoderSupport.ToRgbCompatible(source);
             for (int c = 0; c < 3; c++)
             {
                 Memory<byte> target = output.GetMemory(plane)[..plane];
                 RowParallel.ForRange(height, 2L * image.Stride, (from, to) =>
                 {
-                    float[] rented = ArrayPool<float>.Shared.Rent(width);
-                    Span<float> samples = rented.AsSpan(0, width);
+                    float[] rented = ArrayPool<float>.Shared.Rent(columns);
+                    byte[]? whole = full == row ? null : ArrayPool<byte>.Shared.Rent(full);
+                    Span<float> samples = rented.AsSpan(0, columns);
                     for (int y = from; y < to; y++)
                     {
-                        Planes.Extract(image.Row(y), samples, Math.Min(c, image.ColorChannels - 1), image.Channels);
-                        packer.Pack(samples, target.Span.Slice(y * row, row));
+                        // All images get the height of the first.
+                        Planes.Extract(image.Row(Math.Min(y, image.Height - 1)), samples, Math.Min(c, image.ColorChannels - 1), image.Channels);
+                        Span<byte> t = target.Span.Slice(y * row, row);
+                        if (whole is null) Pack(samples, t, depth, real, bigSamples);
+                        else
+                        {
+                            // The last byte, which is not full, is missing.
+                            Pack(samples, whole.AsSpan(0, full), depth, real, bigSamples);
+                            whole.AsSpan(0, row).CopyTo(t);
+                        }
                     }
+                    if (whole is not null) ArrayPool<byte>.Shared.Return(whole);
                     ArrayPool<float>.Shared.Return(rented);
                 });
                 output.Advance(plane);
@@ -99,5 +117,45 @@ internal sealed class IplCoder : IImageCoder
         }
         output.Write("fini"u8);
         U32(0);
+    }
+
+    private static void Pack(ReadOnlySpan<float> s, Span<byte> t, int depth, bool real, bool big)
+    {
+        switch (depth)
+        {
+            case 24: TiffSamples.FromQuanta(s, t, 24, real, real ? big : false); return;
+            case 64 when !real:
+                for (int i = 0; i < s.Length; i++)
+                {
+                    double v = 281479271743489.0 * s[i];
+                    ulong u = !(v > 0) ? 0 : v >= 18446744073709551615.0 ? ulong.MaxValue : (ulong)(v + 0.5);
+                    if (big) BinaryPrimitives.WriteUInt64BigEndian(t[(8 * i)..], u); else BinaryPrimitives.WriteUInt64LittleEndian(t[(8 * i)..], u);
+                }
+                return;
+            case <= 32 or 64: TiffSamples.FromQuanta(s, t, depth, real, big); return;
+        }
+        // One stream of bits, the highest first.
+        UInt128 bits = 0;
+        ulong range = (1UL << depth) - 1;
+        int have = 0, at = 0;
+        foreach (float q in s)
+        {
+            double v = (double)range * q / Quantum.Range + 0.5;
+            ulong u = !(q > 0) ? 0 : q >= Quantum.Range || v >= range ? range : (ulong)v;
+            bits = bits << depth | u;
+            for (have += depth; have >= 8;) t[at++] = (byte)(bits >> (have -= 8));
+        }
+        if (have > 0) t[at] = (byte)(bits << (8 - have));
+    }
+
+    private static bool IsHighDynamicRange(Image image)
+    {
+        int found = 0;
+        RowParallel.ForRange(image.Height, image.Stride, (from, to) =>
+        {
+            for (int y = from; y < to && Volatile.Read(ref found) == 0; y++)
+                if (!SampleConversion.AreIntegers(image.Row(y))) Volatile.Write(ref found, 1);
+        });
+        return found != 0;
     }
 }

@@ -55,18 +55,44 @@ internal sealed class Session
     /// <summary>A warning from code that knows nothing about the command that runs it; without a program it is dropped.</summary>
     internal static void Notify(string message) => s_current?.Warn(message);
 
+    /// <summary>The end of messages that the name of the file being read belongs into.</summary>
+    internal const string NoName = " `'";
+
+    /// <summary>The file being read; coders are not told.</summary>
+    internal string? FileName { get; set; }
+
+    private string Complete(string message) => FileName is not null && message.EndsWith(NoName, StringComparison.Ordinal) ? $"{message[..^1]}{FileName}'" : message;
+
     public void Warn(string message)
     {
+        message = Complete(message);
         if (CollectsErrors && (_messages.Count == 0 || _messages[^1].Text != message)) _messages.Add((false, message));
     }
 
     /// <summary>An error after which the operation continues. Without a program to report it, it is thrown.</summary>
     public void Error(string message)
     {
+        message = Complete(message);
         if (!CollectsErrors) throw new MagickException(message);
         _messages.Add((true, message));
         HasError = true;
     }
+
+    /// <summary>A place in the list of messages, for <see cref="Recall"/>.</summary>
+    internal (int Count, bool HasError) Mark => (_messages.Count, HasError);
+
+    /// <summary>Takes back the messages since a mark, for code that decides itself what becomes of them.</summary>
+    internal List<(bool IsError, string Text)> Recall((int Count, bool HasError) mark)
+    {
+        int first = Math.Min(mark.Count, _messages.Count);
+        List<(bool, string)> taken = _messages.GetRange(first, _messages.Count - first);
+        _messages.RemoveRange(first, _messages.Count - first);
+        HasError = mark.HasError;
+        return taken;
+    }
+
+    /// <summary>Scripts being read, which may not read themselves again.</summary>
+    internal HashSet<string> Scripts { get; } = new(StringComparer.Ordinal);
 
     /// <summary>The messages since the last call.</summary>
     public (bool IsError, string Text)[] Drain()
@@ -81,3 +107,6 @@ internal sealed class Session
 
 /// <summary>A malformed command line. The original calls these errors fatal and exits with 11.</summary>
 internal sealed class UsageException(string message) : MagickException(message);
+
+/// <summary>An error that ends the program at once, with exit code 16.</summary>
+internal sealed class FatalException(string message) : MagickException(message);

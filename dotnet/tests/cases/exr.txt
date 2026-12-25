@@ -1,0 +1,137 @@
+# OpenEXR. The original reads with the C library OpenEXRCore and writes with the RGBA interface of the C++ library.
+
+read | none | photo:131x97:rgb | EXR | bench
+read | rle | photo:131x97:rgb | EXR -compress rle | bench
+read | zips | photo:131x97:rgb | EXR -compress zips | bench
+read | zip | photo:131x97:rgb | EXR -compress zip | bench
+read | piz | photo:131x97:rgb | EXR -compress piz | bench
+read | pxr24 | photo:131x97:rgb | EXR -compress pxr24 | bench
+read | b44 | photo:131x97:rgb | EXR -compress b44 | bench
+read | b44a | photo:131x97:rgb | EXR -compress b44a | bench
+write | none | photo:131x97:rgb | EXR | bytes bench
+write | rle | photo:131x97:rgb | EXR -compress rle | bytes bench
+write | zips | photo:131x97:rgb | EXR -compress zips | bytes bench
+write | zip | photo:131x97:rgb | EXR -compress zip | bytes bench
+write | piz | photo:131x97:rgb | EXR -compress piz | bytes bench
+write | pxr24 | photo:131x97:rgb | EXR -compress pxr24 | bytes bench
+write | b44 | photo:131x97:rgb | EXR -compress b44 | bytes bench
+write | b44a | photo:131x97:rgb | EXR -compress b44a | bytes bench
+write | none-rgba | photo:71x47:rgba | EXR | bytes bench
+write | none-gray | photo:71x47:gray | EXR | bytes
+write | none-graya | photo:71x47:graya | EXR | bytes
+write | none-cmyk | photo:71x47:cmyk | EXR | bytes
+write | none-bilevel | photo:71x47:bilevel | EXR | bytes
+write | noise-piz | noise:71x47:rgba | EXR -compress piz | bytes
+write | noise-rle | noise:71x47:rgba | EXR -compress rle | bytes
+write | noise-b44a | noise:71x47:rgba | EXR -compress b44a | bytes
+write | flat-piz | flat:71x47:rgba | EXR -compress piz | bytes
+write | flat-rle | flat:300x47:rgba | EXR -compress rle | bytes
+write | flat-b44a | flat:71x47:rgba | EXR -compress b44a | bytes
+write | type-rgb | photo:71x47:rgba | EXR -define exr:color-type=RGB -compress piz | bytes
+write | type-rgba | photo:71x47:rgb | EXR -define exr:color-type=RGBA -compress piz | bytes
+write | type-r | photo:71x47:rgb | EXR -define exr:color-type=R -compress piz | bytes
+write | type-g | photo:71x47:rgb | EXR -define exr:color-type=G -compress b44 | bytes
+write | type-b | photo:71x47:rgb | EXR -define exr:color-type=B -compress rle | bytes
+write | type-a | photo:71x47:rgba | EXR -define exr:color-type=A -compress piz | bytes
+write | type-y | photo:71x47:rgba | EXR -define exr:color-type=Y -compress piz | bytes bench
+write | type-ya | photo:71x47:rgba | EXR -define exr:color-type=YA -compress b44 | bytes
+write | type-yc | photo:72x48:rgba | EXR -define exr:color-type=YC -compress piz | bytes bench
+write | type-yca | photo:72x48:rgba | EXR -define exr:color-type=YCA -compress b44 | bytes bench
+write | type-yc-rle | photo:72x48:rgb | EXR -define exr:color-type=yc -compress rle | bytes
+write | type-yc-none | photo:72x48:rgb | EXR -define exr:color-type=yc | bytes
+write | type-yc-low | photo:72x12:rgb | EXR -define exr:color-type=YC | bytes
+write | type-yc-lowest | photo:14x2:rgb | EXR -define exr:color-type=YC | bytes
+write | type-yc-14 | photo:20x14:rgb | EXR -define exr:color-type=YC | bytes
+write | type-yc-noise | noise:72x48:rgb | EXR -define exr:color-type=YC -compress b44a | bytes
+write | sampling-420 | photo:72x48:rgba | EXR -sampling-factor 4:2:0 | bytes
+write | sampling-2x2 | photo:72x48:rgb | EXR -sampling-factor 2x2 | bytes
+write | sampling-444 | photo:72x48:rgb | EXR -sampling-factor 4:4:4 | bytes
+write | sampling-1x1 | photo:72x48:rgb | EXR -sampling-factor 1x1 | bytes
+write | tiny | photo:1x1:rgb | EXR -compress piz | bytes
+write | narrow | photo:1x40:rgb | EXR -compress piz | bytes
+write | flat-wide | photo:300x1:rgb | EXR -compress b44 | bytes
+read | rgba-piz | photo:71x47:rgba | EXR -compress piz | bench
+read | gray | photo:71x47:gray | EXR -define exr:color-type=Y -compress piz
+read | ya | photo:71x47:rgba | EXR -define exr:color-type=YA -compress b44a
+read | yc-none | photo:72x48:rgb | EXR -define exr:color-type=YC
+read | yc-zips | photo:72x48:rgb | EXR -define exr:color-type=YC -compress zips
+read | yc-piz | photo:72x48:rgb | EXR -define exr:color-type=YC -compress piz
+read | yca-pxr24 | photo:72x48:rgba | EXR -define exr:color-type=YCA -compress pxr24
+read | yca-b44 | photo:72x48:rgba | EXR -define exr:color-type=YCA -compress b44
+read | r | photo:71x47:rgb | EXR -define exr:color-type=R
+read | a | photo:71x47:rgba | EXR -define exr:color-type=A
+read | noise-piz | noise:71x47:rgba | EXR -compress piz
+read | noise-b44 | noise:71x47:rgba | EXR -compress b44
+write | noise-zip | noise:171x147:rgba | EXR -compress zip | bytes
+write | flat-zip | flat:571x47:rgba | EXR -compress zip | bytes
+write | flat-pxr24 | flat:571x47:rgba | EXR -compress pxr24 | bytes
+write | type-yca-zips | photo:172x48:rgba | EXR -define exr:color-type=YCA -compress zips | bytes
+write | big-zip | photo:1601x67:rgba | EXR -compress zip | bytes
+write | big-pxr24 | photo:1601x67:rgba | EXR -compress pxr24 | bytes
+write | big-piz | photo:1601x67:rgba | EXR -compress piz | bytes
+
+# Files made by tests/data/make-exr.cpp and tests of the library (lib-*, BSD-3-Clause)
+file | file-mixed-none | dotnet/tests/data/exr/mixed-none.exr |  | tol=0
+file | file-mixed-rle | dotnet/tests/data/exr/mixed-rle.exr |  | tol=0
+file | file-mixed-zips | dotnet/tests/data/exr/mixed-zips.exr |  | tol=0
+file | file-mixed-zip | dotnet/tests/data/exr/mixed-zip.exr |  | tol=0
+file | file-mixed-piz | dotnet/tests/data/exr/mixed-piz.exr |  | tol=0
+file | file-mixed-pxr24 | dotnet/tests/data/exr/mixed-pxr24.exr |  | tol=0
+file | file-mixed-b44 | dotnet/tests/data/exr/mixed-b44.exr |  | tol=0
+file | file-mixed-b44a | dotnet/tests/data/exr/mixed-b44a.exr |  | tol=0
+file | file-odd-pxr24 | dotnet/tests/data/exr/odd-pxr24.exr |  | tol=0
+file | file-odd-b44 | dotnet/tests/data/exr/odd-b44.exr |  | tol=0
+file | file-rgba-none | dotnet/tests/data/exr/rgba-none.exr |  | tol=0
+file | file-layer | dotnet/tests/data/exr/layer.exr |  | tol=0
+file | file-gray | dotnet/tests/data/exr/gray.exr |  | tol=0
+file | file-moved | dotnet/tests/data/exr/moved.exr |  | tol=0
+file | file-down | dotnet/tests/data/exr/down.exr |  | tol=0
+file | file-tiles-piz | dotnet/tests/data/exr/tiles-piz.exr |  | tol=0
+file | file-tiles-b44a | dotnet/tests/data/exr/tiles-b44a.exr |  | tol=0
+file | file-tiles-random | dotnet/tests/data/exr/tiles-random.exr |  | tol=0
+file | file-parts | dotnet/tests/data/exr/parts.exr |  | tol=0
+file | file-mixed-dwaa-decoded | dotnet/tests/data/exr/mixed-dwaa-decoded.exr |  | tol=0
+file | file-mixed-dwab-decoded | dotnet/tests/data/exr/mixed-dwab-decoded.exr |  | tol=0
+file | file-rgba-dwaa-decoded | dotnet/tests/data/exr/rgba-dwaa-decoded.exr |  | tol=0
+
+# Colours that a file does not have are uninitialised in the original: only the other channels are compared.
+cli | file-luma-none | - | {repo}/dotnet/tests/data/exr/luma-none.exr -channel RA -separate -format '%m %[max] %[min] %#\n' info:
+cli | file-luma-piz | - | {repo}/dotnet/tests/data/exr/luma-piz.exr -channel RA -separate -format '%m %[max] %[min] %#\n' info:
+cli | file-low-luma | - | {repo}/dotnet/tests/data/exr/low-luma.exr -channel RA -separate -format '%m %[max] %[min] %#\n' info:
+cli | file-luma-dwaa-decoded | - | {repo}/dotnet/tests/data/exr/luma-dwaa-decoded.exr -channel RA -separate -format '%m %[max] %[min] %#\n' info:
+
+# Refused or damaged files. DWA is not here: the original refuses it, we read it (ExrTests).
+cli | bad-column | - | {repo}/dotnet/tests/data/exr/column.exr -format '%w %h %#\n' info: | errors
+cli | bad-deep | - | {repo}/dotnet/tests/data/exr/deep.exr -format '%w %h %#\n' info: | errors
+cli | bad-number | - | {repo}/dotnet/tests/data/exr/number.exr -format '%w %h %#\n' info: | errors
+cli | bad-tiles-levels | - | {repo}/dotnet/tests/data/exr/tiles-levels.exr -format '%w %h %#\n' info: | errors
+cli | bad-cut | - | {repo}/dotnet/tests/data/exr/cut.exr -format '%w %h %#\n' info: | errors
+cli | bad-cut-header | - | {repo}/dotnet/tests/data/exr/cut-header.exr -format '%w %h %#\n' info: | errors
+cli | bad-damaged-piz | - | {repo}/dotnet/tests/data/exr/damaged-piz.exr -format '%w %h %#\n' info: | errors
+cli | bad-damaged-b44 | - | {repo}/dotnet/tests/data/exr/damaged-b44.exr -format '%w %h %#\n' info: | errors
+cli | bad-damaged-rle | - | {repo}/dotnet/tests/data/exr/damaged-rle.exr -format '%w %h %#\n' info: | errors
+cli | bad-damaged-zip | - | {repo}/dotnet/tests/data/exr/damaged-zip.exr -format '%w %h %#\n' info: | errors
+cli | bad-lib-comp_bad_bounds_piz | - | {repo}/dotnet/tests/data/exr/lib-comp_bad_bounds_piz.exr -format '%w %h %#\n' info: | errors
+cli | bad-lib-comp_bad_pos_bounds_pxr24 | - | {repo}/dotnet/tests/data/exr/lib-comp_bad_pos_bounds_pxr24.exr -format '%w %h %#\n' info: | errors
+cli | bad-lib-comp_early_eof_piz | - | {repo}/dotnet/tests/data/exr/lib-comp_early_eof_piz.exr -format '%w %h %#\n' info: | errors
+cli | bad-lib-comp_invalid_unknown | - | {repo}/dotnet/tests/data/exr/lib-comp_invalid_unknown.exr -format '%w %h %#\n' info: | errors
+cli | bad-lib-invalid | - | {repo}/dotnet/tests/data/exr/lib-invalid.exr -format '%w %h %#\n' info: | errors
+cli | bad-lib-invalid_shared_attrs_multipart | - | {repo}/dotnet/tests/data/exr/lib-invalid_shared_attrs_multipart.exr -format '%w %h %#\n' info: | errors
+cli | bad-lib-tiled | - | {repo}/dotnet/tests/data/exr/lib-tiled.exr -format '%w %h %#\n' info: | errors
+
+# The original writes DWA but cannot read it back, hence the comparison of bytes.
+cli | dwa-1 | photo:172x148:rgba | {in} -compress dwaa {out}/o.exr | bytes
+cli | dwa-2 | photo:172x148:rgba | {in} -compress dwab {out}/o.exr | bytes
+cli | dwa-3 | photo:172x148:rgba | {in} -define exr:color-type=YCA -compress dwaa {out}/o.exr | bytes
+cli | dwa-4 | photo:172x148:rgba | {in} -define exr:color-type=R -compress dwaa {out}/o.exr | bytes
+cli | dwa-5 | photo:172x148:rgba | {in} -define exr:color-type=Y -compress dwab {out}/o.exr | bytes
+
+cli | warning-1 | photo:20x16:rgb | {in} -define exr:color-type=foo {out}/o.exr | bytes errors
+cli | warning-2 | photo:20x16:rgb | {in} -sampling-factor 2x1 {out}/o.exr | bytes errors
+cli | warning-3 | photo:20x16:rgb | {in} -sampling-factor 4:1:1 {out}/o.exr | bytes errors
+cli | warning-4 | photo:20x16:rgb | {in} -sampling-factor 1x1 -define exr:color-type=YC {out}/o.exr | bytes errors
+cli | warning-5 | photo:20x16:rgb | {in} -sampling-factor 2x2 -define exr:color-type=RGB {out}/o.exr | bytes errors
+cli | warning-6 | photo:20x16:rgb | {in} -sampling-factor x {out}/o.exr | bytes errors
+cli | two-images | photo:20x16:rgb | {in} {in} {out}/o.exr | bytes
+cli | identify | - | identify {repo}/dotnet/tests/data/exr/mixed-dwaa.exr {repo}/dotnet/tests/data/exr/gray.exr {repo}/dotnet/tests/data/exr/moved.exr
+cli | escapes | - | {repo}/dotnet/tests/data/exr/moved.exr -format '%m %C %z %r %g %U %x %[gamma] %[type] %[exr:*]|' info:

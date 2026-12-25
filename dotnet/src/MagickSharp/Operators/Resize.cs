@@ -60,7 +60,7 @@ public static partial class Resize
     /// <summary>ResizeImage(): separable filtering, by default Lanczos to shrink and Mitchell to enlarge.</summary>
     public static void Apply(Image image, int width, int height, FilterType filter = FilterType.Undefined)
     {
-        if (width <= 0 || height <= 0) throw new MagickException("negative or zero image size");
+        if (width <= 0 || height <= 0) throw new MagickException($"negative or zero image size `{image.Attributes.FileName}'");
         if (width == image.Width && height == image.Height && filter == FilterType.Undefined) return;
         double fx = width * Quantum.SafeReciprocal(image.Width), fy = height * Quantum.SafeReciprocal(image.Height);
         if (filter == FilterType.Undefined)
@@ -197,7 +197,7 @@ public static partial class Resize
     /// <summary>InterpolativeResizeImage(): one interpolated lookup per output pixel, whatever the reduction.</summary>
     public static void Interpolate(Image image, int width, int height, InterpolateMethod method)
     {
-        if (width <= 0 || height <= 0) throw new MagickException("negative or zero image size");
+        if (width <= 0 || height <= 0) throw new MagickException($"negative or zero image size `{image.Attributes.FileName}'");
         if (width == image.Width && height == image.Height) return;
         Image result = Transform.NewCanvas(image, width, height);
         double sx = (double)image.Width / width, sy = (double)image.Height / height;
@@ -222,7 +222,7 @@ public static partial class Resize
     public static void Resample(Image image, double resolutionX, double resolutionY)
     {
         const double defaultResolution = 72.0;
-        if (!(resolutionX > 0.0) || !(resolutionY > 0.0)) throw new MagickException("negative or zero image size");
+        if (!(resolutionX > 0.0) || !(resolutionY > 0.0)) throw new MagickException($"negative or zero image size `{image.Attributes.FileName}'");
         ImageAttributes a = image.Attributes;
         double width = resolutionX * image.Width / (a.ResolutionX == 0.0 ? defaultResolution : a.ResolutionX) + 0.5;
         double height = resolutionY * image.Height / (a.ResolutionY == 0.0 ? defaultResolution : a.ResolutionY) + 0.5;
@@ -235,7 +235,7 @@ public static partial class Resize
     /// <summary>ThumbnailImage(): a cheap multi-step reduction that also drops metadata.</summary>
     public static void Thumbnail(Image image, int width, int height)
     {
-        if (width <= 0 || height <= 0) throw new MagickException("negative or zero image size");
+        if (width <= 0 || height <= 0) throw new MagickException($"negative or zero image size `{image.Attributes.FileName}'");
         int columns = image.Width, rows = image.Height;
         if (width != columns || height != rows)
         {
@@ -258,7 +258,7 @@ public static partial class Resize
     /// <summary>ScaleImage(): averages the source area each output pixel covers.</summary>
     public static void Scale(Image image, int width, int height)
     {
-        if (width <= 0 || height <= 0) throw new MagickException("negative or zero image size");
+        if (width <= 0 || height <= 0) throw new MagickException($"negative or zero image size `{image.Attributes.FileName}'");
         if (width == image.Width && height == image.Height) return;
         Image result = Transform.NewCanvas(image, width, height);
         using Contributions columns = new(image.Width, width, horizontal: true), rows = new(image.Height, height, horizontal: false);
@@ -294,7 +294,7 @@ public static partial class Resize
     /// <summary>SampleImage(): picks one source pixel per output pixel.</summary>
     public static void Sample(Image image, int width, int height)
     {
-        if (width <= 0 || height <= 0) throw new MagickException("negative or zero image size");
+        if (width <= 0 || height <= 0) throw new MagickException($"negative or zero image size `{image.Attributes.FileName}'");
         if (width == image.Width && height == image.Height) return;
         double offsetX = 0.5 - Quantum.Epsilon, offsetY = offsetX;
         if (image.Attributes.Artifacts.TryGetValue("sample:offset", out string? text))

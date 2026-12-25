@@ -41,7 +41,7 @@ internal abstract class PseudoCoder : IPseudoCoder
         Image image = Create(specification, format.ToUpperInvariant(), size.Width, size.Height, settings);
         ImageAttributes a = image.Attributes;
         settings.ApplyTo(image);
-        a.Format = format.ToUpperInvariant();
+        if (settings.Size is not null || format != "PATTERN" || a.Format.Length == 0) a.Format = format.ToUpperInvariant();
         a.FileName = specification;
         return [image];
     }

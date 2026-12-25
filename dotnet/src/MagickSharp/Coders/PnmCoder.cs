@@ -147,8 +147,8 @@ internal sealed class PnmCoder : IImageCoder
             }
             image.Attributes.Type = format switch
             {
-                '1' => ImageType.Bilevel,
-                '2' or '5' => ImageType.Grayscale,
+                '1' or '4' => ImageType.Bilevel,
+                '2' or '5' or 'f' or 'h' => ImageType.Grayscale,
                 '7' => image.HasAlpha ? image.IsGray ? ImageType.GrayscaleAlpha : ImageType.TrueColorAlpha : image.IsGray ? ImageType.Grayscale : ImageType.TrueColor,
                 '3' or '6' => CoderSupport.IdentifyGray(image) switch
                 {
