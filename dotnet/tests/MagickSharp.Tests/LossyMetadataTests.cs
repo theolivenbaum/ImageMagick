@@ -95,4 +95,56 @@ public class LossyMetadataTests
         foreach (string name in check.AttributeNames.Where(n => n.StartsWith("tiff:") && n != "tiff:strip-offsets"))
             Assert.Equal((name, check.GetAttribute(name)), (name, a.Properties.GetValueOrDefault(name)));
     }
+
+    [Theory]
+    [InlineData(75)]
+    [InlineData(100)]
+    public void WebPProfilesOfTheOriginalAreRead(uint quality)
+    {
+        using MagickImage source = new(MagickColors.Teal, 33, 21) { Quality = quality };
+        source.SetProfile(ColorProfiles.SRGB);
+        source.SetProfile(new ImageProfile("exif", Exif()));
+        source.SetProfile(new ImageProfile("xmp", Xmp));
+        byte[] file = source.ToByteArray(MagickFormat.WebP);
+        using MagickImage check = new(file);
+        using Image image = ImageFile.Read(file)[0];
+        ImageAttributes a = image.Attributes;
+        Assert.Equal(check.ProfileNames.Order(), a.Profiles.Keys.Order());
+        foreach (string name in check.ProfileNames) Assert.Equal(check.GetProfile(name)!.ToByteArray(), a.Profiles[name]);
+        Assert.Equal((int)check.Orientation, (int)a.Orientation);
+        Assert.Equal((check.Density.X, check.Density.Y), (a.ResolutionX, a.ResolutionY));
+        Assert.Equal((int)check.Quality, a.Quality);
+    }
+
+    [Theory]
+    [InlineData(75)]
+    [InlineData(100)]
+    public void WebPAnimationsOfTheOriginalAreRead(uint quality)
+    {
+        using MagickImageCollection source = [];
+        for (int i = 0; i < 5; i++)
+        {
+            MagickImage frame = new(new MagickColor(0, 40, 200, 90), 64, 48) { Quality = quality, AnimationDelay = (uint)(5 + i), AnimationIterations = 3 };
+            using MagickImage spot = new(MagickColors.Red, 11, 9);
+            frame.Composite(spot, 7 * i + 3, 5 * i + 2, CompositeOperator.Over);
+            source.Add(frame);
+        }
+        byte[] file = source.ToByteArray(MagickFormat.WebP);
+        using MagickImageCollection check = new(file);
+        List<Image> images = ImageFile.Read(file);
+        Assert.Equal(check.Count, images.Count);
+        for (int i = 0; i < images.Count; i++)
+        {
+            ImageAttributes a = images[i].Attributes;
+            Assert.Equal((check[i].Width, check[i].Height), ((uint)images[i].Width, (uint)images[i].Height));
+            Assert.Equal((check[i].Page.X, check[i].Page.Y, (int)check[i].Page.Width, (int)check[i].Page.Height), (a.Page.X, a.Page.Y, a.Page.Width, a.Page.Height));
+            Assert.Equal((int)check[i].AnimationDelay, (int)a.Delay);
+            Assert.Equal(check[i].HasAlpha, images[i].HasAlpha);
+            float[] expected = check[i].GetPixels().GetValues()!;
+            for (int y = 0, at = 0; y < images[i].Height; y++)
+                foreach (float v in images[i].Row(y)) Assert.Equal(expected[at++], v);
+            images[i].Dispose();
+        }
+        Assert.Equal((int)check[0].AnimationIterations, (int)images[0].Attributes.Iterations);
+    }
 }

@@ -70,6 +70,11 @@ public class LossyRobustnessTests
         { "TIFF", "photo:123x77:gray", "-compress ZSTD -define tiff:tile-geometry=32x32" },
         { "TIFF", "photo:123x77:bilevel", "-compress Group4" },
         { "TIFF", "photo:123x77:bilevel", "-compress Fax -define tiff:rows-per-strip=16" },
+        { "WEBP", "photo:123x77:rgb", "-quality 60" },
+        { "WEBP", "photo:123x77:rgb", "-quality 20 -define webp:partitions=2 -define webp:filter-type=0" },
+        { "WEBP", "photo:123x77:rgba", "-quality 80" },
+        { "WEBP", "photo:123x77:rgba", "-quality 100" },
+        { "WEBP", "flat:123x77:rgb", "-quality 100" },
     };
 
     [Theory]
@@ -107,8 +112,8 @@ public class LossyRobustnessTests
             if (problem is not null) failures.Add($"{bad.Length} of {good.Length} bytes: {problem}");
         }
         Assert.True(failures.Count == 0, string.Join('\n', failures));
-        // The original treats most truncated TIFF files as an error.
-        Assert.True(decoded > 0 || format == "TIFF", "the original decoded none of the truncated files");
+        // The original treats most truncated TIFF files and all truncated WebP files as an error.
+        Assert.True(decoded > 0 || format != "JPEG", "the original decoded none of the truncated files");
     }
 
     /// <summary>Not a test of correctness: set MAGICKSHARP_MUTATIONS to list how decoders differ on damaged files.</summary>

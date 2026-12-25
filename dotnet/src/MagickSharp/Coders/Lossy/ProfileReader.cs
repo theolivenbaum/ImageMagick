@@ -8,6 +8,9 @@ internal static class ProfileReader
 {
     internal static void Set(ImageAttributes a, string name, byte[] data)
     {
+        // PatchCorruptProfile(): a bare TIFF header gets the prefix that EXIF has in JPEG files.
+        if ((name is "exif" or "app1") && data.Length > 2 && (data[0] | 32) == (data[1] | 32) && (data[0] | 32) is ('m' or 'i'))
+            data = [.. "Exif\0\0"u8, .. data];
         if (name == "app1" && data.AsSpan().StartsWith("Exif"u8)) name = "exif";
         if (name == "xmp")
         {
