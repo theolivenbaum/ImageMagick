@@ -64,6 +64,12 @@ Warm-up is in `WarmUp.cs`; reaching the final JIT tier takes several rounds of c
 The `Magick.NET-Q16-HDRI` NuGet package wraps the native library and may be used in **test projects only**, as a second
 opinion. The source build stays the primary oracle: it is the same version as the code being ported.
 
+Text shaping and glyph outlines come from `HarfBuzz.Net`, our C# port (github.com/curiosity-ai/harfbuzz). Until it is
+published it is restored from `dotnet/local-packages`, mapped in `dotnet/nuget.config` so that only the local build is used.
+To refresh it, clone that repository and run `dotnet pack src/HarfBuzz/HarfBuzz.csproj -c Release -o <local-packages>
+-p:Version=0.1.0-local.<commit>`, then update the version in `MagickSharp.csproj`. Once published, delete the folder and
+the mapping and reference the real version.
+
 ## Case files
 
 One case per line, ` | ` separated: `kind | name | input | arguments | flags`
