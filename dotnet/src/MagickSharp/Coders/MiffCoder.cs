@@ -465,7 +465,8 @@ internal sealed class MiffCoder : IImageCoder
                 int limit = Math.Min(256, width - x), n;
                 if (indexed is null) n = Run(f.Slice(x * channels, limit * channels), channels, alpha);
                 else for (n = 1; n < limit && s[x + n] == s[x]; n++) { }
-                s.Slice(x * pixel, pixel).CopyTo(t[o..]);
+                // The last pixel of the run, which matters when transparent pixels differ in colour.
+                s.Slice((x + n - 1) * pixel, pixel).CopyTo(t[o..]);
                 o += pixel;
                 t[o++] = (byte)(n - 1);
                 x += n;
