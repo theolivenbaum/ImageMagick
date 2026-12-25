@@ -18,10 +18,10 @@ against the original and its benchmarks are within 2x.
 | 4 threads | 0.18x | 12 | 1.69x (random-threshold) |
 | 1 thread | 0.27x | 43 | 1.81x (PICT, 256 colours, write) |
 
-- [ ] Largest allocations left: lossless JPEG XL writing (40-50 MB per image), seamless blend with 4 threads (22 MB)
+- [ ] Largest allocations left: lossless JPEG XL writing (40-50 MB per image)
 - [ ] Measure again on a quiet machine, with the formats added since: JPEG 2000, JPEG XL, HEIC, EXR, XWD, PDF, PostScript
 - [ ] On one thread near or above the original's time under load, to be measured again: JPEG with a colour limit, lossy WebP
-  both ways, PICT with 256 colours, LZMA, lossless JPEG XL reading
+  both ways, PICT with 256 colours, LZMA, lossless JPEG XL reading, AVIF writing (gray, with alpha, speed 9), `-complex` polar and cartesian
 - [ ] XWD palette writing takes 2-3x the original's time (`IndexedImage.Fill`)
 - [ ] Start-up of the command line (about 125 ms, the original 18 ms): try ReadyToRun
 
@@ -31,30 +31,27 @@ against the original and its benchmarks are within 2x.
 - [x] effect.c, local-contrast, guided-filter: validated, also on CMYK, Lab and linear input
 - [x] morphology.c: validated
 - [x] statistic.c: validated
-- [~] colorspace.c, colour syntax, illuminants: validated; to do: the rest of gem.c
+- [x] colorspace.c, gem.c, colour syntax, illuminants: validated
 - [x] enhance.c: validated
 - [x] threshold.c: validated
 - [x] composite.c: all operators, validated
 - [x] compare.c: metrics, -compare and subimage search validated
-- [~] decorate.c, paint.c: validated; to do: tile patterns as floodfill fill
+- [x] decorate.c, paint.c: validated
 - [~] channel.c: alpha, separate, combine, -channel-fx validated; operators with meta channels validated; to do:
   statistics after `-channel A -separate`
 - [x] layer.c, append, smush, montage: validated
-- [~] distort.c, resample.c, shear.c, deskew: validated. Random virtual pixels match on one thread, except in operators that
-  fetch a pixel several times (motion blur, kuwahara ...)
-- [~] quantize.c, k-means, dithering, unique colours, -remap FILE, -type, -monochrome, -depth, segment.c: validated; to do:
-  rest of histogram.c
+- [~] distort.c, resample.c, shear.c, deskew: validated. Random virtual pixels are fetched in the original's order; to do:
+  together with masks or meta channels
+- [x] quantize.c, histogram.c, k-means, dithering, unique colours, -remap FILE, -type, -monochrome, -depth, segment.c: validated
 - [~] visual-effects.c: validated. Wavelet denoise under 32 pixels differs where the original reads out of bounds
 - [x] fx.c, with `%[fx:]` escapes: validated
-- [~] draw.c, annotate.c, type.c: drawing, text, font lookup, colour and bitmap glyphs and `+antialias` text
-  validated; to do: partial image after a drawing error
-- [~] Image masks (read, write, composite; -region, -clip-path): validated for every operator family; to do: -colors followed
-  by -colorspace, seamless blend on CMYK with alpha. -canny ends where the original loops for ever
+- [x] draw.c, annotate.c, type.c: drawing, text, font lookup, colour and bitmap glyphs and `+antialias` text: validated
+- [x] Image masks (read, write, composite; -region, -clip-path): validated for every operator family. -canny ends where the original loops for ever
 - [~] property.c, EXIF/IPTC/XMP, identify (plain, verbose, JSON, YAML), command line and the programs convert, mogrify,
   composite, compare, montage, identify, conjure, stream, with usage texts and lists: validated through whole command lines;
   to do: options still missing (`-cdl`, `-encipher`, `-decipher`, `-integral`, `-reshape`, `-shuffle` ...)
-- [~] profile.c: managed ICC engine (port of Little CMS) validated; to do: floating-point tags, named colours, 2 or 5+
-  channels
+- [x] profile.c: managed ICC engine (port of Little CMS) validated, with floating-point tags; named colours and 2 or 5+ inks
+  are refused as in the original
 - [x] fourier.c, vision.c (connected components), feature.c (texture, Hough lines, mean shift): validated
 
 ## Coders
@@ -75,11 +72,14 @@ against the original and its benchmarks are within 2x.
 - [~] OpenEXR, XWD: read and write validated; to do: benchmarks on a quiet machine
 - [~] PDF, PS, EPS, EPT: writing ported, mostly byte-identical; reading in MagickSharp.Pdf through X-Ray. Page sizes and counts
   are exact, pixels cannot be (the original uses Ghostscript); to do: XPS, direct PDF to PS conversion, PS3 clip path
-- [ ] X-Ray.PS: shadings with an array of functions are rejected, CMYK colours become RGB
+- [ ] X-Ray.PS: take the version with x-ray-others PR 23 (shadings, CMYK), then tighten wizard, bench-eps and process-colors
 - [~] JPEG XL (port of libjxl 0.7.0): reading exact, writing with the original's choices up to effort 7; to do: the search of
   efforts 8 and 9, half size at quality 5 and below, patches; two files with odd upsampling differ, probably defects of libjxl
 - [~] HEIC, HEIF (own HEVC codec for still pictures, up to 12 bit, 4:0:0 to 4:4:4): validated; to do: sequences (need a
   reference with libheif 1.18), files from phones, one level of difference in 12-bit lossless writing with matrix 2.
   HEVC is covered by patents: `Coders/Hevc` can be removed on its own
-- [ ] AVIF
-- [~] Pixel model: meta channels in all operators, read from TIFF and PSD; to do: writers
+- [~] AVIF (port of dav1d's still-picture decoder, own encoder with parts of libaom): validated; to do: predicted frames
+  (layered files, which the original opens; sequences), in the encoder intra block copy and 4x4 blocks (lossless graphics are
+  14-35% larger than the original's), rectangular partitions, CDEF
+- [~] Pixel model: meta channels in all operators, TIFF, PSD, MIFF, TXT and FL32; to do: FTXT, MPC, `-channel-fx` with index
+  and mask channels, `-fft` of small images with meta channels
