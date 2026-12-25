@@ -168,6 +168,27 @@ public static class SampleConversion
         for (; i < target.Length; i++) if (float.IsNaN(target[i])) target[i] = 0;
     }
 
+    /// <summary>Quanta to IEEE half samples (1.0 is QuantumRange).</summary>
+    public static void ToHalf(ReadOnlySpan<float> source, Span<byte> target, bool bigEndian)
+    {
+        for (int i = 0; i < source.Length; i++)
+        {
+            Half h = (Half)(float)(Quantum.Scale * source[i]);
+            if (bigEndian) BinaryPrimitives.WriteHalfBigEndian(target[(2 * i)..], h);
+            else BinaryPrimitives.WriteHalfLittleEndian(target[(2 * i)..], h);
+        }
+    }
+
+    /// <summary>IEEE half samples to quanta; NaN becomes 0.</summary>
+    public static void FromHalf(ReadOnlySpan<byte> source, Span<float> target, bool bigEndian)
+    {
+        for (int i = 0; i < target.Length; i++)
+        {
+            Half h = bigEndian ? BinaryPrimitives.ReadHalfBigEndian(source[(2 * i)..]) : BinaryPrimitives.ReadHalfLittleEndian(source[(2 * i)..]);
+            target[i] = Quantum.FromDouble(Quantum.Range * (double)(float)h);
+        }
+    }
+
     private static void Scale(ReadOnlySpan<float> source, Span<float> target, double scale)
     {
         target = target[..source.Length];
@@ -313,6 +334,29 @@ public static class SampleConversion
             Span<byte> p = packed[..(n * dc * bytes)];
             z.Run(source.Slice(x * sc * bytes, n * sc * bytes), p);
             Convert(p, row.Slice(x * dc, n * dc), format);
+        }
+    }
+
+    /// <summary>Copies one image row as floats in another channel layout, with the same rules as PackRow.</summary>
+    public static void SelectChannels(Image image, int y, Span<float> target, SampleLayout layout)
+    {
+        ReadOnlySpan<float> row = image.Row(y);
+        SampleLayout source = LayoutOf(image);
+        if (source == layout) { row.CopyTo(target); return; }
+        int sc = image.Channels, dc = ChannelCount(layout), alpha = image.AlphaIndex;
+        if (dc == 1 && sc >= 3) { ToLuma(row, target[..image.Width], sc); return; }
+        Span<byte> map = stackalloc byte[5];
+        BuildMap(source, layout, map);
+        for (int i = 0, o = 0; i < row.Length; i += sc, o += dc)
+        {
+            ReadOnlySpan<float> s = row.Slice(i, sc);
+            if (dc == 2 && sc >= 3)
+            {
+                target[o] = s[0] == s[1] && s[1] == s[2] ? s[0] : (float)(0.212656 * s[0] + 0.715158 * s[1] + 0.072186 * s[2]);
+                target[o + 1] = alpha < 0 ? Quantum.Opaque : s[alpha];
+                continue;
+            }
+            for (int c = 0; c < dc; c++) target[o + c] = map[c] == Opaque ? Quantum.Opaque : s[map[c]];
         }
     }
 
