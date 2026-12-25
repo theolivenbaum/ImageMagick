@@ -213,7 +213,7 @@ internal static class AnnotatePainter
         while (more)
         {
             int character = runes.Current.Value;
-            int layout = index, advance = size.Load(layout).Advance;
+            int layout = index, advance = (surface is null ? null : size.LoadBitmap(layout))?.Advance ?? size.Load(layout).Advance;
             more = runes.MoveNext();
             if (more)
             {
@@ -223,7 +223,10 @@ internal static class AnnotatePainter
             }
             int id = layout != 0 ? layout : missing;
             if (id != 0 && lastGlyph != 0) originX += kerning;
-            Glyph glyph = size.Load(id);
+            GlyphBitmap? bitmap = surface is null || id == 0 ? null : size.LoadBitmap(id);
+            Glyph glyph = bitmap is null ? size.Load(id) : Glyph.Empty;
+            // A bitmap is not transformed, and only a monochrome one is moved to its place in the line.
+            if (bitmap is not null) Paint(surface!, info, bitmap, offset with { X = offset.X + (bitmap.Mono ? originX / 64.0 : 0) });
             if (!glyph.IsEmpty)
             {
                 if (glyph.MinX < m.Bounds.X1 && glyph.MinX != 0) m.Bounds.X1 = glyph.MinX;
@@ -283,17 +286,31 @@ internal static class AnnotatePainter
         System.Buffers.ArrayPool<(int, int)>.Shared.Return(rented);
         if (!visible) return;
 
+        Rows(surface, info, raster.Width, raster.Height, column + raster.Left, y => PrimitivePainter.Round(offset.Y - high + (high - 1 - raster.Bottom - y)), y => raster.Row(y));
+    }
+
+    private static void Paint(DrawSurface surface, DrawInfo info, GlyphBitmap bitmap, PointD at)
+    {
+        double x = at.X + bitmap.Left, y = at.Y - bitmap.Top;
+        int left = PrimitivePainter.Round(x), skip = Math.Max(-left, 0), width = Math.Min(bitmap.Width, surface.Image.Width - left) - skip;
+        if (width > 0) Rows(surface, info, width, bitmap.Height, left + skip, i => PrimitivePainter.Round(y + i), i => bitmap.Coverage.AsSpan(i * bitmap.Width + skip, width));
+    }
+
+    /// <summary>Paints rows of coverage starting at column <paramref name="first"/>. Rows outside of the image are skipped.</summary>
+    private static void Rows(DrawSurface surface, DrawInfo info, int width, int height, int first, Func<int, int> rowOf, Func<int, ReadOnlySpan<byte>> coverageOf)
+    {
+        Image image = surface.Image;
         bool erase = info.Fill.Alpha == 0 && info.FillPattern is null && info.Stroke.Alpha == 0 && info.StrokePattern is null;
         if (erase) surface.Opaque = false;
         int channels = image.Channels;
         Vector256<double> color = surface.Samples(info.Fill);
         double alpha = info.Fill.Alpha;
-        float[]? old = surface.Masked ? new float[raster.Width * channels] : null;
-        for (int y = 0; y < raster.Height; y++)
+        float[]? old = surface.Masked ? new float[width * channels] : null;
+        for (int y = 0; y < height; y++)
         {
-            int target = PrimitivePainter.Round(offset.Y - high + (high - 1 - raster.Bottom - y)), first = column + raster.Left;
+            int target = rowOf(y);
             if ((uint)target >= (uint)image.Height) continue;
-            ReadOnlySpan<byte> coverage = raster.Row(y);
+            ReadOnlySpan<byte> coverage = coverageOf(y);
             Span<float> pixels = image.MutableRow(target).Slice(first * channels, coverage.Length * channels);
             if (old is not null) pixels.CopyTo(old);
             for (int x = 0, i = 0; x < coverage.Length; x++, i += channels)

@@ -83,3 +83,22 @@ op | family-list-none | photo:223x77:rgb | -family 'Nowhere, Neither Inter' -poi
 op | family-words | photo:223x77:rgb | -family "'Liberation Mono'" -pointsize 24 -annotate +10+40 'Hagfish 123' | tol=0
 op | mvg-font-family | photo:223x77:rgb | -draw 'font-size 20 font-family "Liberation Serif" font-weight 700 text 5,25 "Bold" font-style italic text 5,50 "Bold italic" font-weight normal font-stretch normal font-family Inter text 100,40 "Inter"' | tol=0
 op | mvg-font-name | photo:223x77:rgb | -font FreeSans -draw 'font-size 20 text 5,25 "One" font FreeSerif-Italic text 5,50 "Two" font none text 100,40 "Three"' | tol=0
+
+# Bitmap fonts: coverage from colour bitmaps, and black and white strikes. The original draws the former all at the same place.
+op | emoji | photo:300x160:rgb | -font Noto-Color-Emoji -pointsize 109 -fill red -annotate +5+130 '😀' | tol=0
+op | emoji-text | photo:300x160:rgb | -font Noto-Color-Emoji -pointsize 109 -gravity Center -annotate 0 'a😀12' | tol=0
+op | emoji-rotate | photo:300x160:rgba | -font Noto-Color-Emoji -pointsize 109 -stroke blue -annotate 20x20+100+100 '👍🏽 z' | tol=0
+op | strike-12 | photo:223x77:rgb | -font WenQuanYi-Zen-Hei-Sharp -pointsize 12 -annotate +5+30 'Hello, World 123' | tol=0
+op | strike-14 | photo:223x77:gray | -font WenQuanYi-Zen-Hei-Sharp -pointsize 14.3 -gravity Center -annotate 0 'Hello,\nWorld 文泉驿' | tol=0
+op | strike-16 | photo:223x77:rgb | -font WenQuanYi-Zen-Hei-Sharp -pointsize 16 -kerning 2.5 -annotate 30x30+5+30 'Hello, World 123' | tol=0
+op | strike-none | photo:223x77:rgb | -font WenQuanYi-Zen-Hei-Sharp -pointsize 17 -annotate +5+30 'Hello, World 123' | tol=0
+op | strike-undercolor | photo:223x77:rgb | -font WenQuanYi-Zen-Hei-Sharp -pointsize 15 -undercolor yellow -gravity East -annotate +5+0 'World 123' | tol=0
+op | cbdt | photo:223x177:rgb | -font {repo}/dotnet/tests/data/fonts/chromacheck-cbdt.ttf -pointsize 80 -annotate +5+130 'x' | tol=0
+op | sbix | photo:323x377:rgb | -font {repo}/dotnet/tests/data/fonts/chromacheck-sbix.ttf -pointsize 300 -annotate +5+330 'x' | tol=0
+op | sbix-kinds | photo:123x77:rgb | -font {repo}/dotnet/tests/data/fonts/sbix-png-kinds.ttf -pointsize 8 -annotate +5+30 'abc' | tol=0
+op | sbix-kinds-2 | photo:123x77:rgb | -font {repo}/dotnet/tests/data/fonts/sbix-png-kinds.ttf -pointsize 8 -annotate +5+30 'h' | tol=0
+op | sbix-kinds-3 | photo:123x77:rgb | -font {repo}/dotnet/tests/data/fonts/sbix-png-kinds.ttf -pointsize 8 -annotate +5+30 'dm' | tol=0
+op | sbix-size | photo:123x77:rgb | -font {repo}/dotnet/tests/data/fonts/sbix-not-square.ttf -pointsize 4 -annotate +5+30 'ab' | tol=0
+op | cbdt-19-2 | photo:123x77:rgb | -font {repo}/dotnet/tests/data/fonts/cbdt-format19-index2.ttf -pointsize 10 -annotate +5+30 'abc' | tol=0
+op | cbdt-19-5 | photo:123x77:rgb | -font {repo}/dotnet/tests/data/fonts/cbdt-format19-index5.ttf -pointsize 10 -annotate +5+30 'abc' | tol=0
+op | colr | photo:123x77:rgb | -font {repo}/dotnet/tests/data/fonts/chromacheck-colr.ttf -pointsize 40 -annotate +5+50 'x' | tol=0

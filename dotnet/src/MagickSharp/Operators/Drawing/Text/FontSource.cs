@@ -27,6 +27,10 @@ internal sealed class FontSource
     /// <summary>Unhinted TrueType outlines; null for other formats.</summary>
     public readonly GlyphPoints? Points;
 
+    /// <summary>False for a font of bitmaps only.</summary>
+    public readonly bool Scalable = true;
+    public readonly EmbeddedBitmaps? Bitmaps;
+
     public bool HasKerning => _kerning is not null;
 
     private FontSource(byte[] data, int index)
@@ -70,6 +74,16 @@ internal sealed class FontSource
             if (Range(data, index, "hmtx"u8) is { } hmtx)
                 Points = new GlyphPoints(data.AsMemory(glyf), data.AsMemory(loca), data.AsMemory(hmtx), (ushort)Short(hhea, 34), Short(head, 50) != 0);
         }
+        Scalable = Range(data, index, "glyf"u8) is not null || Range(data, index, "CFF "u8) is not null || Range(data, index, "CFF2"u8) is not null;
+        (Range? list, Range? images) = (Range(data, index, "CBLC"u8), Range(data, index, "CBDT"u8));
+        if (list is null) (list, images) = (Range(data, index, "EBLC"u8), Range(data, index, "EBDT"u8));
+        bool sbix = list is null;
+        if (sbix) list = images = Range(data, index, "sbix"u8);
+        if (list is { } where && images is { } bits)
+            Bitmaps = new EmbeddedBitmaps(data.AsMemory(where), data.AsMemory(bits), sbix, UnitsPerEm, Short(hhea, 4), Short(hhea, 6),
+                Short(hhea, 4) - Short(hhea, 6) + Short(hhea, 8), g => g < 0 ? MaxAdvance : (int)Face.GetAdvanceWidth(new((ushort)g)), g => Points?.Origin(g));
+        if (Bitmaps is { Strikes.Count: 0 }) Bitmaps = null;
+        if (!Scalable && Bitmaps is null) throw new MagickException("font has no glyphs");
         _kerning = ReadKerning(Table(data, index, "kern"u8));
     }
 
@@ -117,12 +131,15 @@ internal sealed class FontSource
     /// <summary>The font at a size in 26.6 pixels per em.</summary>
     public FontSize Size(int width, int height, bool hinted)
     {
+        Strike? strike = Bitmaps?.Match(width, height);
+        if (strike is { } found) (width, height) = (found.XPixelsPerEm * 64, found.YPixelsPerEm * 64);
+        else if (!Scalable) throw new MagickException("unable to read font: it has bitmaps, but not of this size");
         lock (_lock)
         {
             foreach (FontSize s in _sizes)
                 if (s.Width == width && s.HeightPerEm == height && s.Hinted == hinted) return s;
             if (_sizes.Count == MaxCachedSizes) _sizes.RemoveAt(0);
-            FontSize size = new(this, width, height, hinted);
+            FontSize size = new(this, width, height, hinted, strike);
             _sizes.Add(size);
             return size;
         }

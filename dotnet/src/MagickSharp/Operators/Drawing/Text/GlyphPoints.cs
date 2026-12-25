@@ -77,6 +77,13 @@ internal sealed class GlyphPoints(ReadOnlyMemory<byte> glyf, ReadOnlyMemory<byte
         to.Add(OutlineVerb.LineTo, to.Points[first]);
     }
 
+    /// <summary>Left side bearing and lower edge in font units; null without contours.</summary>
+    public (int Bearing, int Bottom)? Origin(int glyph)
+    {
+        ReadOnlySpan<byte> d = Data(glyph);
+        return d.Length < 10 || S16(d, 0) == 0 ? null : (Bearing(glyph), S16(d, 4));
+    }
+
     private ReadOnlySpan<byte> Data(int glyph)
     {
         ReadOnlySpan<byte> l = loca.Span;
