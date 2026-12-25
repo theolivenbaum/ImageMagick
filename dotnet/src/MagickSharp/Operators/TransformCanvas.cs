@@ -35,7 +35,7 @@ public static partial class Transform
     /// </summary>
     internal static PixelColor Conform(in PixelColor color, Colorspace target)
     {
-        if (target == Colorspace.CMYK) return color.Colorspace == Colorspace.CMYK ? color : ToCmyk(color);
+        if (target == Colorspace.CMYK) return color.Colorspace == Colorspace.CMYK ? color : ToCmyk(AlphaChannel.IsSrgbCompatible(color.Colorspace) ? color : ColorspaceTransform.Convert(color, Colorspace.sRGB));
         return color.Colorspace is Colorspace.sRGB or Colorspace.RGB || color.Colorspace == target
             ? color : ColorspaceTransform.Convert(color, target);
     }

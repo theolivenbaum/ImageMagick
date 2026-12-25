@@ -41,6 +41,7 @@ internal static class Canvas
     {
         if (target == Colorspace.CMYK && color.Colorspace != Colorspace.CMYK)
         {
+            if (!AlphaChannel.IsSrgbCompatible(color.Colorspace)) return Conform(target, ColorspaceTransform.Convert(color, Colorspace.sRGB));
             bool encoded = color.Colorspace == Colorspace.sRGB;
             double r = Quantum.Scale * (encoded ? PixelGamma.Decode(color.Red) : color.Red);
             double g = Quantum.Scale * (encoded ? PixelGamma.Decode(color.Green) : color.Green);
@@ -62,6 +63,8 @@ internal static class Canvas
                 Black = 0, Colorspace = Colorspace.sRGB,
             };
         }
+        if (color.Colorspace != target && color.Colorspace != Colorspace.CMYK && !AlphaChannel.IsSrgbCompatible(color.Colorspace))
+            return ColorspaceTransform.Convert(color, AlphaChannel.IsSrgbCompatible(target) ? Colorspace.sRGB : target);
         return color;
     }
 

@@ -221,3 +221,32 @@ op | image-interpolate-integer | photo:123x77:rgb | -interpolate Integer -backgr
 op | image-interpolate-mesh | photo:123x77:rgb | -interpolate Mesh -background red -draw 'rotate 20 scale 1.5,1.2 image over 30,-10 0,0 "{repo}/PerlMagick/t/input_p6.ppm"' | tol=0.1
 op | image-interpolate-nearest | photo:123x77:rgb | -interpolate Nearest -background red -draw 'rotate 20 scale 1.5,1.2 image over 30,-10 0,0 "{repo}/PerlMagick/t/input_p6.ppm"' | tol=0
 op | image-interpolate-spline | photo:123x77:rgb | -interpolate Spline -background red -draw 'rotate 20 scale 1.5,1.2 image over 30,-10 0,0 "{repo}/PerlMagick/t/input_p6.ppm"' | tol=0.1
+
+# Colour functions (QueryColorCompliance).
+op | color-rgba-1-2-3-50 | flat:31x17:rgb | -fill 'rgba(1,2,3,50%)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-rgba-10-20-30-0-3 | flat:31x17:rgba | -fill 'rgba(10,20,30,0.3)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-rgb-10-20-30-0-5 | flat:31x17:rgb | -fill 'rgb(10 20 30 / 0.5)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-rgb-10-20-30-50 | flat:31x17:rgba | -fill 'rgb(10 20 30 / 50%)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-graya-50-0-5 | flat:31x17:rgb | -fill 'graya(50%,0.5)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-lab-50-20-30 | flat:31x17:rgba | -fill 'lab(50,20,-30)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-device-rgb-1-0-5-0 | flat:31x17:rgb | -fill 'device-rgb(1,0.5,0)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-color-srgb-1-0-5-0 | flat:31x17:rgba | -fill 'color(srgb 1 0.5 0)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-hsl-120-60-40 | flat:31x17:rgb | -fill 'hsl(120,60%,40%)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-hsl-480deg-60-40 | flat:31x17:rgba | -fill 'hsl(480deg,60%,40%)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-hsla-120-60-40-0-4 | flat:31x17:rgb | -fill 'hsla(120,60%,40%,0.4)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-hwb-200-20-30 | flat:31x17:rgba | -fill 'hwb(200,20%,30%)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-hcl-200-20-30 | flat:31x17:rgb | -fill 'hcl(200,20%,30%)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-hsv-20-20-30 | flat:31x17:rgba | -fill 'hsv(-20,20%,30%)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-hsi-20-20-30 | flat:31x17:rgb | -fill 'hsi(20,20%,30%)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-123456789 | flat:31x17:rgba | -fill '#123456789' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-123456789abcdef0 | flat:31x17:rgb | -fill '#123456789abcdef0' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-fff-foo | flat:31x17:rgba | -fill '#fff foo' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-rgb-300-20-0 | flat:31x17:rgb | -fill 'rgb(300,-20,0)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-lch-50-20-30 | flat:31x17:rgba | -fill 'lch(50,20,30)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-oklch-0-5-0-1-30 | flat:31x17:rgb | -fill 'oklch(0.5,0.1,30)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-rgb-red | flat:31x17:rgba | -fill 'rgb(red)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-xyz-50-20-30 | flat:31x17:rgb | -fill 'xyz(50%,20%,30%)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-rgb-1-2 | flat:31x17:rgba | -fill 'rgb(1,2)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-cmyka-10-20-30-40-0-5 | flat:31x17:rgb | -fill 'cmyka(10,20,30,40,0.5)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-lineargray-50 | flat:31x17:rgba | -fill 'lineargray(50%)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-rgba-10-20-30-5 | flat:31x17:rgb | -fill 'rgba( 10% , 20% , 30% , .5 )' -draw 'rectangle 3,2 20,11' | tol=0
