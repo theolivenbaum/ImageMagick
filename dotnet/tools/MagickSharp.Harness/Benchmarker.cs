@@ -85,6 +85,15 @@ public sealed class Benchmarker(Oracle oracle, double budgetMs) : IDisposable
                     foreach (Image i in CommandLine.Apply(images.Select(i => i.Clone()), tokens)) i.Dispose();
                 };
             }
+            case "file" when Validator.HasOptions(c):
+            {
+                string[] tokens = Validator.FileTokens(c, Path.Combine(Paths.Repository, c.Input));
+                List<Image> images = Input(Validator.RawPlaceholder);
+                return () =>
+                {
+                    foreach (Image i in CommandLine.Apply(images.Select(i => i.Clone()), tokens)) i.Dispose();
+                };
+            }
             case "read" or "file":
             {
                 byte[] data = File.ReadAllBytes(EncodedFile(c));
@@ -116,6 +125,8 @@ public sealed class Benchmarker(Oracle oracle, double budgetMs) : IDisposable
             "op" => oracle.Send(["bench", TestImages.Materialize(c.BenchmarkInput), budget, .. c.Arguments]),
             "raw" => oracle.Send(["bench", TestImages.Materialize(Validator.RawPlaceholder), budget,
                 .. Validator.RawTokens(c, EncodedFile(c), c.BenchmarkInput)]),
+            "file" when Validator.HasOptions(c) => oracle.Send(["bench", TestImages.Materialize(Validator.RawPlaceholder), budget,
+                .. Validator.FileTokens(c, Path.Combine(Paths.Repository, c.Input))]),
             "write" => oracle.Send(["benchwrite", TestImages.Materialize(c.BenchmarkInput), c.Arguments[0], budget, .. c.Arguments[1..]]),
             _ => BenchRead(c, budget),
         };
