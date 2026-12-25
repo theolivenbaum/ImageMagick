@@ -95,9 +95,13 @@ internal sealed class IndexedImage : IDisposable
         try
         {
             if (image.Attributes is { StorageClass: StorageClass.Pseudo, Colormap: { Length: <= 256 and > 0 } map } && map.Length <= limit)
-                foreach (PixelColor c in map)
-                    result.Add(Quantum.ToByte((float)c.Red) | (uint)Quantum.ToByte((float)c.Green) << 8 | (uint)Quantum.ToByte((float)c.Blue) << 16
-                        | (opaqueOnly ? 0xff000000 : (uint)Quantum.ToByte((float)c.Alpha) << 24), 256, unique: false);
+                foreach (PixelColor p in map)
+                {
+                    uint c = Quantum.ToByte((float)p.Red) | (uint)Quantum.ToByte((float)p.Green) << 8 | (uint)Quantum.ToByte((float)p.Blue) << 16
+                        | (opaqueOnly ? 0xff000000 : (uint)Quantum.ToByte((float)p.Alpha) << 24);
+                    if (!opaqueOnly && hidden is { } h) c = c >> 24 < 128 ? h : c | 0xff000000;
+                    result.Add(c, 256, unique: false);
+                }
             uint previous = 0;
             int index = -1;
             for (int y = 0; y < height; y++)
