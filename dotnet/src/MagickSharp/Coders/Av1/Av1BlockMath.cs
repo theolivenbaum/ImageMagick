@@ -14,7 +14,7 @@ internal static class Av1BlockMath
         {
             ReadOnlySpan<ushort> ra = a.Slice(y * aStride, w), rb = b.Slice(y * bStride, w);
             Span<short> rd = d.Slice(y * w, w);
-            if (w == 4) (Vector64.Create(ra) - Vector64.Create(rb)).AsInt16().CopyTo(rd);
+            if (w == 4) (Vector64.Create(ra).ToVector128() - Vector64.Create(rb).ToVector128()).AsInt16().GetLower().CopyTo(rd);
             else if (w == 8) (Vector128.Create(ra) - Vector128.Create(rb)).AsInt16().CopyTo(rd);
             else
                 for (int x = 0; x < w; x += 16) (Vector256.Create(ra[x..]) - Vector256.Create(rb[x..])).AsInt16().CopyTo(rd[x..]);

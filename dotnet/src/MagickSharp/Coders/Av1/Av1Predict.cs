@@ -523,9 +523,9 @@ internal static partial class Av1Predict
         // 1023 * 64 + 32 just fits.
         if (d.Length == 4)
         {
-            Vector64<ushort> v = Vector64.Create(a) * Vector64.Create((ushort)(64 - f)) + Vector64.Create(b) * Vector64.Create((ushort)f)
-                + Vector64.Create((ushort)32);
-            (v >>> 6).CopyTo(d);
+            Vector128<ushort> v = Vector64.Create(a).ToVector128() * (ushort)(64 - f) + Vector64.Create(b).ToVector128() * (ushort)f
+                + Vector128.Create((ushort)32);
+            (v >>> 6).GetLower().CopyTo(d);
             return;
         }
         if (d.Length == 8)
@@ -660,7 +660,7 @@ internal static partial class Av1Predict
             ReadOnlySpan<ushort> a = luma.Slice((y << sy) * stride, visibleW << sx);
             Span<short> r = ac.Slice(y * w, w);
             if (sx == 0)
-                for (int x = 0; x < visibleW; x += 4) (Vector64.Create(a[x..]) << 3).AsInt16().CopyTo(r[x..]);
+                for (int x = 0; x < visibleW; x += 4) (Vector64.Create(a[x..]).ToVector128() << 3).AsInt16().GetLower().CopyTo(r[x..]);
             else
             {
                 Vector128<ushort> ones = Vector128.Create((ushort)1);

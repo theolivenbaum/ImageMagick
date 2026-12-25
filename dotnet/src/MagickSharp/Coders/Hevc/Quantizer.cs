@@ -13,6 +13,9 @@ internal sealed class Quantizer
     /// <summary>2^20 / LevelScale.</summary>
     private static ReadOnlySpan<int> Scale => [26214, 23302, 20560, 18396, 16384, 14564];
 
+    /// <summary>Square of the step size by QP with the offset for the bit depth.</summary>
+    private static readonly double[] SquaredSteps = [.. Enumerable.Range(0, 128).Select(qp => Math.Pow(2, (qp - 4) / 3.0))];
+
     private readonly int[] _scaled = new int[1024];
     private readonly short[] _nearest = new short[1024];
     private readonly byte[] _coded = new byte[81];
@@ -48,7 +51,7 @@ internal sealed class Quantizer
         if (any == Vector256<int>.Zero) return false;
 
         // Squared error in samples of 1 in "scaled": the step size of the QP is 2^((qp - 4) / 6).
-        float weight = (float)(Math.Pow(2, (qp - 4) / 3.0) / ((double)(1L << shift) * (1L << shift)));
+        float weight = (float)(SquaredSteps[qp] / ((double)(1L << shift) * (1L << shift)));
         float bit = lambda / BitCounter.One;
         ReadOnlySpan<int> price = BitCounter.Costs;
         ReadOnlySpan<byte> blockScan = HevcTables.Scan(log2 - 2, scan), order = HevcTables.Scan(2, scan);
@@ -259,8 +262,7 @@ internal sealed class Quantizer
             int high = BitOperations.Log2(mask), low = BitOperations.TrailingZeroCount(mask);
             if (high - low > 3)
             {
-                int sum = 0;
-                foreach (short v in block) sum += v;
+                int sum = Vector256.Sum(Vector256.Create<short>(block));
                 int at = origin + ((order[low] >> 2) << log2) + (order[low] & 3);
                 if ((sum & 1) != (coefficients[at] < 0 ? 1 : 0))
                 {
@@ -289,12 +291,11 @@ internal sealed class Quantizer
                     levels[bestAt] = (short)bestLevel;
                 }
             }
-            for (int y = 0; y < 4; y++)
-                for (int x = 0; x < 4; x++)
-                {
-                    int at = origin + (y << log2) + x;
-                    if (coefficients[at] < 0) levels[at] = (short)-levels[at];
-                }
+        }
+        for (int i = 0; i < levels.Length; i += 16)
+        {
+            Vector256<short> sign = Vector256.Create(coefficients.Slice(i, 16)) >> 15;
+            ((Vector256.Create<short>(levels.Slice(i, 16)) ^ sign) - sign).CopyTo(levels.Slice(i, 16));
         }
     }
 }

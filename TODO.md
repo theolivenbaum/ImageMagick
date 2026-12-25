@@ -16,13 +16,14 @@ against the original and its benchmarks are within 2x.
 | | Geometric mean | Slower than the original | Slowest |
 |---|---|---|---|
 | 4 threads | 0.18x | 12 | 1.90x (reading a large PostScript file) |
-| 1 thread | being measured again with the original on one core | | |
+| 1 thread | 0.30x | about 70 | 1.9-2.2x (reading a large PostScript file) |
 
 On one thread the original is limited to one core, too: its AVIF and HEIC encoders ignore its thread limit.
 
 - [ ] Largest allocations left: PostScript reading (1.2 GB for a 1080p image), lossless JPEG XL writing (40-50 MB per image)
-- [ ] Above the original's time: HEIC writing (1.5-1.9x on one core), AVIF writing (1.0-2.0x on one core, speed 9: 1.55x on four),
-  LZMA (1.2-1.5x), fax writing, `-complex` polar, lossy WebP (1.2x on one core)
+- [ ] Reading large PostScript files is at the limit of 2x: the time goes to the interpreter of X-Ray.PS (names looked up as strings)
+- [ ] Above the original's time on one core: LZMA (1.2-1.7x), HEIC writing (1.1-1.7x), `-magnify` hq2x (1.65x), `-rotate 90` (1.4x),
+  AVIF writing (0.7-1.4x), lossy WebP and lossless JPEG XL reading (1.2x), `-complex` polar (1.2x); on four: fax writing (1.4x)
 - [x] Palette files: readers keep the indices, too; file to file 0.15-0.55x, MAP writing 0.15-0.54x
 - [ ] Start-up of the command line (about 125 ms, the original 18 ms): try ReadyToRun
 

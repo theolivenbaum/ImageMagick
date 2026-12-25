@@ -176,49 +176,58 @@ internal sealed class CtuEncoder
     /// <summary>Position in z-order of a 4x4 unit of the CTB.</summary>
     private int Order(int x, int y) => HevcTables.ZOrder[(y - _ctbY >> 2) * 16 + (x - _ctbX >> 2)];
 
+    /// <summary>What a part may cost at most when the whole may cost <paramref name="limit"/>, with room for rounding.</summary>
+    private static float Rest(float limit, float used) => limit - used + limit * 1e-5f;
+
     /// <summary>Decides about a node of the quadtree. The contexts for trials are left as after coding it.</summary>
-    private float DecideTree(int x, int y, int log2, int depth)
+    /// <param name="limit">With a cost above this the node is of no use: the decision may then be left unfinished.</param>
+    private float DecideTree(int x, int y, int log2, int depth, float limit = float.PositiveInfinity)
     {
         EncoderPicture p = _picture;
         if (x >= p.Width || y >= p.Height) return 0;
         int size = 1 << log2, half = size >> 1;
         if (x + size > p.Width || y + size > p.Height)
-            return DecideTree(x, y, log2 - 1, depth + 1) + DecideTree(x + half, y, log2 - 1, depth + 1) + DecideTree(x, y + half, log2 - 1, depth + 1)
-                + DecideTree(x + half, y + half, log2 - 1, depth + 1);
+        {
+            float sum = 0;
+            for (int i = 0; i < 4 && sum <= limit; i++) sum += DecideTree(x + (i & 1) * half, y + (i >> 1) * half, log2 - 1, depth + 1, Rest(limit, sum));
+            return sum;
+        }
 
         BitCounter bits = default;
-        if (log2 == 3) return DecideSmallest(x, y, depth);
+        if (log2 == 3) return DecideSmallest(x, y, depth, limit);
 
         Saved saved = _saved[depth];
         ref byte flag = ref _trial[HevcTables.SplitCu + SplitContext(x, y, depth)];
         _trial.CopyTo(saved.Start, 0);
         bits.Bit(ref flag, 0);
-        float whole = bits.Total * _lambda / BitCounter.One + DecideUnit(x, y, log2, depth, false, out bool coded);
+        float whole = bits.Total * _lambda / BitCounter.One + DecideUnit(x, y, log2, depth, false, out bool coded, limit);
         // Nothing left to win where nothing but the prediction is needed.
         if (!coded && !_lossless) return whole;
-        Save(saved, x, y, log2);
+        float bound = Math.Min(whole, limit);
+        if (whole <= limit) Save(saved, x, y, log2);
         saved.Start.CopyTo(_trial, 0);
         bits = default;
         bits.Bit(ref flag, 1);
         float parts = bits.Total * _lambda / BitCounter.One;
-        for (int i = 0; i < 4 && parts < whole; i++) parts += DecideTree(x + (i & 1) * half, y + (i >> 1) * half, log2 - 1, depth + 1);
-        if (parts < whole) return parts;
-        Restore(saved, x, y, log2, depth);
+        for (int i = 0; i < 4 && parts < bound; i++) parts += DecideTree(x + (i & 1) * half, y + (i >> 1) * half, log2 - 1, depth + 1, Rest(bound, parts));
+        if (parts < bound) return parts;
+        if (whole <= limit) Restore(saved, x, y, log2, depth);
         return whole;
     }
 
     /// <summary>A block of 8x8: one prediction, or four of 4x4.</summary>
-    private float DecideSmallest(int x, int y, int depth)
+    private float DecideSmallest(int x, int y, int depth, float limit)
     {
         Saved saved = _saved[2];
         _trial.CopyTo(saved.Start, 0);
-        float whole = DecideUnit(x, y, 3, depth, false, out bool coded);
+        float whole = DecideUnit(x, y, 3, depth, false, out bool coded, limit);
         if (!coded && !_lossless) return whole;
-        Save(saved, x, y, 3);
+        float bound = Math.Min(whole, limit);
+        if (whole <= limit) Save(saved, x, y, 3);
         saved.Start.CopyTo(_trial, 0);
-        float parts = DecideUnit(x, y, 3, depth, true, out _, whole);
-        if (parts < whole) return parts;
-        Restore(saved, x, y, 3, depth);
+        float parts = DecideUnit(x, y, 3, depth, true, out _, bound);
+        if (parts < bound) return parts;
+        if (whole <= limit) Restore(saved, x, y, 3, depth);
         return whole;
     }
 
@@ -292,7 +301,7 @@ internal sealed class CtuEncoder
 
     /// <summary>Codes a coding unit for trial and leaves it in the picture and in _choice.</summary>
     /// <param name="coded">Whether it has any coefficients.</param>
-    /// <param name="limit">Costs above this do not have to be exact.</param>
+    /// <param name="limit">Costs above this do not have to be exact, but <paramref name="coded"/> of a whole unit always is.</param>
     private float DecideUnit(int x, int y, int log2, int depth, bool split, out bool coded, float limit = float.MaxValue)
     {
         int order = Order(x, y), partLog2 = split ? log2 - 1 : log2, parts = split ? 4 : 1, transformDepth = split ? 1 : 0;
@@ -309,7 +318,7 @@ internal sealed class CtuEncoder
             int px = x + ((i & 1) << partLog2), py = y + ((i >> 1) << partLog2);
             cost += DecideLuma(px, py, partLog2, transformDepth, out bool any);
             coded |= any;
-            if (cost > limit) return cost;
+            if (cost > limit && (split || coded)) return cost;
         }
         if (_picture.Components == 1) return cost;
         int chromaParts = _chroma == ChromaFormat.Yuv444 ? parts : 1, chromaLog2 = _chroma == ChromaFormat.Yuv444 ? partLog2 : log2 - 1;
@@ -384,7 +393,7 @@ internal sealed class CtuEncoder
             int rank = mode == c0 ? 0 : mode == c1 ? 1 : mode == c2 ? 2 : -1;
             bits.Bit(ref _trial[HevcTables.PrevIntraPred], rank >= 0 ? 1 : 0);
             bits.Bypass(0, rank < 0 ? 5 : rank == 0 ? 1 : 2);
-            bool any = CodeBlock(0, log2, mode, transformDepth, ref bits, out float error);
+            bool any = CodeBlock(0, log2, mode, transformDepth, ref bits, out float error, best);
             float cost = error + bits.Total * _lambda / BitCounter.One;
             if (cost >= best) continue;
             (best, bestMode, coded) = (cost, mode, any);
@@ -529,7 +538,8 @@ internal sealed class CtuEncoder
     /// Transforms, quantises and reconstructs the difference of _sourceBlock and _prediction. The levels are left in
     /// _levels, the samples in _prediction, and the cost of the flag and the coefficients is counted.
     /// </summary>
-    private bool CodeBlock(int c, int log2, int mode, int transformDepth, ref BitCounter bits, out float error)
+    /// <param name="limit">When the cost comes to at least this without the coefficients, their bits are not counted.</param>
+    private bool CodeBlock(int c, int log2, int mode, int transformDepth, ref BitCounter bits, out float error, float limit = float.PositiveInfinity)
     {
         int count = 1 << 2 * log2, size = 1 << log2;
         ReadOnlySpan<ushort> source = _sourceBlock.AsSpan(0, count);
@@ -558,12 +568,12 @@ internal sealed class CtuEncoder
         bits.Bit(ref flag, any ? 1 : 0);
         if (any)
         {
-            ResidualWriter.Write(ref bits, _trial, levels, log2, c, scan, true);
             (int lastX, int lastY) = Dequantize(levels, log2, qp);
             InverseTransform.Run(_coefficients, log2, lastX, lastY, sine, _depth, residual);
             InverseTransform.Add(prediction, size, residual, size, (1 << _depth) - 1);
         }
         error = SquaredError(source, prediction);
+        if (any && error + bits.Total * _lambda / BitCounter.One < limit) ResidualWriter.Write(ref bits, _trial, levels, log2, c, scan, true);
         return any;
     }
 

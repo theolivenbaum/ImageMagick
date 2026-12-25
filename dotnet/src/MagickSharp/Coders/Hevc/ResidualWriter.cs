@@ -141,25 +141,21 @@ internal static class ResidualWriter
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static uint Load(ReadOnlySpan<short> levels, int at, int size, ReadOnlySpan<byte> order, Span<short> block)
     {
-        Vector128<ulong> low = Vector128.Create(Four(levels, at), Four(levels, at + size)), high = Vector128.Create(Four(levels, at + 2 * size), Four(levels, at + 3 * size));
-        if ((low | high) == Vector128<ulong>.Zero) return 0;
-        Span<short> raster = stackalloc short[16];
-        low.AsInt16().CopyTo(raster);
-        high.AsInt16().CopyTo(raster[8..]);
-        uint mask = 0;
-        for (int i = 0; i < 16; i++)
+        Vector256<short> raster;
+        if (size == 4) raster = Vector256.Create(levels[..16]);
+        else
         {
-            short v = raster[order[i] & 15];
-            block[i] = v;
-            if (v != 0) mask |= 1u << i;
+            // Rows of the pair of blocks that this one is in, of which it is the left or the right one.
+            ReadOnlySpan<short> pair = levels.Slice(at & ~7, 3 * size + 8);
+            Vector128<long> a = Vector128.Create(pair[..8]).AsInt64(), b = Vector128.Create(pair.Slice(size, 8)).AsInt64();
+            Vector128<long> c = Vector128.Create(pair.Slice(2 * size, 8)).AsInt64(), d = Vector128.Create(pair.Slice(3 * size, 8)).AsInt64();
+            raster = ((at & 4) == 0
+                ? Vector256.Create(Vector128.Create(a.GetLower(), b.GetLower()), Vector128.Create(c.GetLower(), d.GetLower()))
+                : Vector256.Create(Vector128.Create(a.GetUpper(), b.GetUpper()), Vector128.Create(c.GetUpper(), d.GetUpper()))).AsInt16();
         }
-        return mask;
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ulong Four(ReadOnlySpan<short> s, int at)
-    {
-        s = s.Slice(at, 4);
-        return (ushort)s[0] | (ulong)(ushort)s[1] << 16 | (ulong)(ushort)s[2] << 32 | (ulong)(ushort)s[3] << 48;
+        if (raster == Vector256<short>.Zero) return 0;
+        Vector256<short> scanned = Vector256.ShuffleNative(raster, Vector256.WidenLower(Vector128.Create(order[..16]).ToVector256()).AsInt16());
+        scanned.CopyTo(block);
+        return ~Vector256.Equals(scanned, Vector256<short>.Zero).ExtractMostSignificantBits() & 0xFFFF;
     }
 }

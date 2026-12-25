@@ -1,6 +1,7 @@
 // Range coder of AV1, after libaom's entenc.c (BSD 2-Clause), see licenses/aom.txt.
 
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 
 namespace MagickSharp.Coders.Av1;
@@ -128,12 +129,20 @@ internal sealed class Av1SymbolWriter : IDisposable
         Span<ushort> cdf = Cdf.AsSpan(at, 4);
         Interval(cdf, n, symbol);
         uint count = cdf[n];
-        Vector64<ushort> below = Vector64.LessThan(Vector64.Create((ushort)0, 1, 2, 3), Vector64.Create((ushort)symbol));
-        Vector64<ushort> c = Vector64.Create<ushort>(cdf);
         int rate = 4 + (int)(count >> 4) + (n > 2 ? 1 : 0);
-        Vector64<ushort> d = ((c ^ below) - below + (below & Vector64.Create((ushort)32768))) >>> rate;
-        (c - ((d ^ below) - below)).CopyTo(cdf);
+        // Not with Vector64, which x64 has no instructions for.
+        cdf[0] = Adapted(cdf[0], -symbol >> 31, rate);
+        cdf[1] = Adapted(cdf[1], 1 - symbol >> 31, rate);
+        cdf[2] = Adapted(cdf[2], 2 - symbol >> 31, rate);
         cdf[n] = (ushort)(count + (count < 32 ? 1u : 0));
+    }
+
+    /// <param name="below">All ones for an entry before the symbol, which goes towards 32768; 0 for the others, which go towards 0.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ushort Adapted(int c, int below, int rate)
+    {
+        int d = ((c ^ below) - below + (below & 32768)) >> rate;
+        return (ushort)(c - ((d ^ below) - below));
     }
 
     /// <summary>A symbol of [0, n], where n is at most 7.</summary>
