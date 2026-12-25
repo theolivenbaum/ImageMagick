@@ -9,6 +9,7 @@ internal static partial class BuiltinOperators
 {
     static partial void RegisterVisual(OperatorTable table)
     {
+        RegisterFx(table);
         table.Each("-blue-shift", 1, static (image, a) => Visual.BlueShift(image, Angle(a[0])));
         table.Each("-charcoal", 1, static (image, a) =>
         {
