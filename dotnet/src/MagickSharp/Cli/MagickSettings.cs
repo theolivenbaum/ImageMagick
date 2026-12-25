@@ -71,8 +71,6 @@ public sealed class MagickSettings
         a.Quality = Quality ?? a.Quality;
         a.Units = Units ?? a.Units;
         a.Interlace = Interlace ?? a.Interlace;
-        a.Delay = Delay ?? a.Delay;
-        a.Dispose = Dispose ?? a.Dispose;
         a.Iterations = Loop ?? a.Iterations;
         if (Density is not null)
         {
@@ -81,5 +79,12 @@ public sealed class MagickSettings
             a.ResolutionY = (f & GeometryFlags.Sigma) != 0 ? g.Sigma : g.Rho;
         }
         foreach ((string k, string v) in Options) a.Artifacts[k] = v;
+    }
+
+    /// <summary>Settings that images take only when they are read or created (AcquireImage).</summary>
+    public void ApplyToNew(Image image)
+    {
+        image.Attributes.Delay = Delay ?? image.Attributes.Delay;
+        image.Attributes.Dispose = Dispose ?? image.Attributes.Dispose;
     }
 }

@@ -1,0 +1,606 @@
+# -composite: every compose operator over mixed layouts, then geometry, clipping, channel masks and compose:* settings.
+# kind | name | input | arguments | flags
+# Over fast paths
+op | over-rgb-rgb | photo:97x71:rgb+noise:97x71:rgb | -composite | bench
+op | over-rgb-rgba | photo:97x71:rgb+noise:97x71:rgba | -composite | bench
+op | over-rgba-rgb | photo:97x71:rgba+noise:97x71:rgb | -composite | bench
+op | over-rgba-rgba | photo:97x71:rgba+noise:97x71:rgba | -composite | bench
+op | over-rgb-rgb-offset | photo:61x43:rgb+flat:37x59:rgb | -geometry +11-7 -composite
+op | over-rgb-rgba-offset | photo:61x43:rgb+flat:37x59:rgba | -geometry +11-7 -composite
+op | over-rgb-gray-offset | photo:61x43:rgb+flat:37x59:gray | -geometry +11-7 -composite
+op | over-rgb-graya-offset | photo:61x43:rgb+flat:37x59:graya | -geometry +11-7 -composite
+op | over-rgb-cmyk-offset | photo:61x43:rgb+flat:37x59:cmyk | -geometry +11-7 -composite
+op | over-rgb-bilevel-offset | photo:61x43:rgb+flat:37x59:bilevel | -geometry +11-7 -composite
+op | over-rgba-rgb-offset | photo:61x43:rgba+flat:37x59:rgb | -geometry +11-7 -composite
+op | over-rgba-rgba-offset | photo:61x43:rgba+flat:37x59:rgba | -geometry +11-7 -composite
+op | over-rgba-gray-offset | photo:61x43:rgba+flat:37x59:gray | -geometry +11-7 -composite
+op | over-rgba-graya-offset | photo:61x43:rgba+flat:37x59:graya | -geometry +11-7 -composite
+op | over-rgba-cmyk-offset | photo:61x43:rgba+flat:37x59:cmyk | -geometry +11-7 -composite
+op | over-rgba-bilevel-offset | photo:61x43:rgba+flat:37x59:bilevel | -geometry +11-7 -composite
+op | over-gray-rgb-offset | photo:61x43:gray+flat:37x59:rgb | -geometry +11-7 -composite
+op | over-gray-rgba-offset | photo:61x43:gray+flat:37x59:rgba | -geometry +11-7 -composite
+op | over-gray-gray-offset | photo:61x43:gray+flat:37x59:gray | -geometry +11-7 -composite
+op | over-gray-graya-offset | photo:61x43:gray+flat:37x59:graya | -geometry +11-7 -composite
+op | over-gray-cmyk-offset | photo:61x43:gray+flat:37x59:cmyk | -geometry +11-7 -composite
+op | over-gray-bilevel-offset | photo:61x43:gray+flat:37x59:bilevel | -geometry +11-7 -composite
+op | over-graya-rgb-offset | photo:61x43:graya+flat:37x59:rgb | -geometry +11-7 -composite
+op | over-graya-rgba-offset | photo:61x43:graya+flat:37x59:rgba | -geometry +11-7 -composite
+op | over-graya-gray-offset | photo:61x43:graya+flat:37x59:gray | -geometry +11-7 -composite
+op | over-graya-graya-offset | photo:61x43:graya+flat:37x59:graya | -geometry +11-7 -composite
+op | over-graya-cmyk-offset | photo:61x43:graya+flat:37x59:cmyk | -geometry +11-7 -composite
+op | over-graya-bilevel-offset | photo:61x43:graya+flat:37x59:bilevel | -geometry +11-7 -composite
+op | over-cmyk-rgb-offset | photo:61x43:cmyk+flat:37x59:rgb | -geometry +11-7 -composite
+op | over-cmyk-rgba-offset | photo:61x43:cmyk+flat:37x59:rgba | -geometry +11-7 -composite
+op | over-cmyk-gray-offset | photo:61x43:cmyk+flat:37x59:gray | -geometry +11-7 -composite
+op | over-cmyk-graya-offset | photo:61x43:cmyk+flat:37x59:graya | -geometry +11-7 -composite
+op | over-cmyk-cmyk-offset | photo:61x43:cmyk+flat:37x59:cmyk | -geometry +11-7 -composite
+op | over-cmyk-bilevel-offset | photo:61x43:cmyk+flat:37x59:bilevel | -geometry +11-7 -composite
+op | over-bilevel-rgb-offset | photo:61x43:bilevel+flat:37x59:rgb | -geometry +11-7 -composite
+op | over-bilevel-rgba-offset | photo:61x43:bilevel+flat:37x59:rgba | -geometry +11-7 -composite
+op | over-bilevel-gray-offset | photo:61x43:bilevel+flat:37x59:gray | -geometry +11-7 -composite
+op | over-bilevel-graya-offset | photo:61x43:bilevel+flat:37x59:graya | -geometry +11-7 -composite
+op | over-bilevel-cmyk-offset | photo:61x43:bilevel+flat:37x59:cmyk | -geometry +11-7 -composite
+op | over-bilevel-bilevel-offset | photo:61x43:bilevel+flat:37x59:bilevel | -geometry +11-7 -composite
+# All operators, rgba on rgba and mixed layouts
+op | atop-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Atop -composite
+op | atop-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Atop -composite
+op | atop-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Atop -geometry +31+9 -composite
+op | atop-gray | photo:35x41:gray+noise:35x41:gray | -compose Atop -composite
+op | atop-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Atop -composite
+op | atop-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Atop -define compose:clip-to-self=false -geometry -9+13 -composite
+op | blend-rgba | photo:67x45:rgba+noise:67x45:rgba | -define compose:args=30x60 -compose Blend -composite | bench
+op | blend-rgb | photo:67x45:rgb+flat:67x45:rgb | -define compose:args=30x60 -compose Blend -composite
+op | blend-mixed | flat:53x41:rgb+photo:31x37:graya | -define compose:args=30x60 -compose Blend -geometry +31+9 -composite
+op | blend-gray | photo:35x41:gray+noise:35x41:gray | -define compose:args=30x60 -compose Blend -composite
+op | blend-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -define compose:args=30x60 -compose Blend -composite
+op | blend-outside | photo:53x41:rgba+photo:31x37:rgba | -define compose:args=30x60 -compose Blend -define compose:clip-to-self=false -geometry -9+13 -composite
+op | bumpmap-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Bumpmap -composite | bench
+op | bumpmap-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Bumpmap -composite
+op | bumpmap-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Bumpmap -geometry +31+9 -composite
+op | bumpmap-gray | photo:35x41:gray+noise:35x41:gray | -compose Bumpmap -composite
+op | bumpmap-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Bumpmap -composite
+op | bumpmap-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Bumpmap -define compose:clip-to-self=false -geometry -9+13 -composite
+op | change-mask-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Change_Mask -composite | bench
+op | change-mask-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Change_Mask -composite
+op | change-mask-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Change_Mask -geometry +31+9 -composite
+op | change-mask-gray | photo:35x41:gray+noise:35x41:gray | -compose Change_Mask -composite
+op | change-mask-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Change_Mask -composite
+op | change-mask-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Change_Mask -define compose:clip-to-self=false -geometry -9+13 -composite
+op | clear-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Clear -composite
+op | clear-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Clear -composite
+op | clear-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Clear -geometry +31+9 -composite
+op | clear-gray | photo:35x41:gray+noise:35x41:gray | -compose Clear -composite
+op | clear-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Clear -composite
+op | clear-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Clear -define compose:clip-to-self=false -geometry -9+13 -composite
+op | color-burn-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Color_Burn -composite
+op | color-burn-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Color_Burn -composite
+op | color-burn-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Color_Burn -geometry +31+9 -composite
+op | color-burn-gray | photo:35x41:gray+noise:35x41:gray | -compose Color_Burn -composite
+op | color-burn-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Color_Burn -composite
+op | color-burn-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Color_Burn -define compose:clip-to-self=false -geometry -9+13 -composite
+op | color-dodge-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Color_Dodge -composite | bench
+op | color-dodge-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Color_Dodge -composite
+op | color-dodge-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Color_Dodge -geometry +31+9 -composite
+op | color-dodge-gray | photo:35x41:gray+noise:35x41:gray | -compose Color_Dodge -composite
+op | color-dodge-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Color_Dodge -composite
+op | color-dodge-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Color_Dodge -define compose:clip-to-self=false -geometry -9+13 -composite
+op | colorize-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Colorize -composite
+op | colorize-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Colorize -composite
+op | colorize-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Colorize -geometry +31+9 -composite
+op | colorize-gray | photo:35x41:gray+noise:35x41:gray | -compose Colorize -composite
+op | colorize-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Colorize -composite
+op | colorize-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Colorize -define compose:clip-to-self=false -geometry -9+13 -composite
+op | copy-black-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Copy_Black -composite
+op | copy-black-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Copy_Black -composite
+op | copy-black-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Copy_Black -geometry +31+9 -composite
+op | copy-black-gray | photo:35x41:gray+noise:35x41:gray | -compose Copy_Black -composite
+op | copy-black-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Copy_Black -composite
+op | copy-black-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Copy_Black -define compose:clip-to-self=false -geometry -9+13 -composite
+op | copy-blue-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Copy_Blue -composite
+op | copy-blue-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Copy_Blue -composite
+op | copy-blue-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Copy_Blue -geometry +31+9 -composite
+op | copy-blue-gray | photo:35x41:gray+noise:35x41:gray | -compose Copy_Blue -composite
+op | copy-blue-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Copy_Blue -composite
+op | copy-blue-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Copy_Blue -define compose:clip-to-self=false -geometry -9+13 -composite
+op | copy-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Copy -composite | bench
+op | copy-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Copy -composite
+op | copy-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Copy -geometry +31+9 -composite
+op | copy-gray | photo:35x41:gray+noise:35x41:gray | -compose Copy -composite
+op | copy-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Copy -composite
+op | copy-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Copy -define compose:clip-to-self=false -geometry -9+13 -composite
+op | copy-cyan-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Copy_Cyan -composite
+op | copy-cyan-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Copy_Cyan -composite
+op | copy-cyan-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Copy_Cyan -geometry +31+9 -composite
+op | copy-cyan-gray | photo:35x41:gray+noise:35x41:gray | -compose Copy_Cyan -composite
+op | copy-cyan-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Copy_Cyan -composite
+op | copy-cyan-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Copy_Cyan -define compose:clip-to-self=false -geometry -9+13 -composite
+op | copy-green-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Copy_Green -composite
+op | copy-green-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Copy_Green -composite
+op | copy-green-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Copy_Green -geometry +31+9 -composite
+op | copy-green-gray | photo:35x41:gray+noise:35x41:gray | -compose Copy_Green -composite
+op | copy-green-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Copy_Green -composite
+op | copy-green-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Copy_Green -define compose:clip-to-self=false -geometry -9+13 -composite
+op | copy-magenta-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Copy_Magenta -composite
+op | copy-magenta-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Copy_Magenta -composite
+op | copy-magenta-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Copy_Magenta -geometry +31+9 -composite
+op | copy-magenta-gray | photo:35x41:gray+noise:35x41:gray | -compose Copy_Magenta -composite
+op | copy-magenta-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Copy_Magenta -composite
+op | copy-magenta-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Copy_Magenta -define compose:clip-to-self=false -geometry -9+13 -composite
+op | copy-alpha-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Copy_Alpha -composite | bench
+op | copy-alpha-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Copy_Alpha -composite
+op | copy-alpha-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Copy_Alpha -geometry +31+9 -composite
+op | copy-alpha-gray | photo:35x41:gray+noise:35x41:gray | -compose Copy_Alpha -composite
+op | copy-alpha-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Copy_Alpha -composite
+op | copy-alpha-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Copy_Alpha -define compose:clip-to-self=false -geometry -9+13 -composite
+op | copy-red-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Copy_Red -composite
+op | copy-red-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Copy_Red -composite
+op | copy-red-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Copy_Red -geometry +31+9 -composite
+op | copy-red-gray | photo:35x41:gray+noise:35x41:gray | -compose Copy_Red -composite
+op | copy-red-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Copy_Red -composite
+op | copy-red-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Copy_Red -define compose:clip-to-self=false -geometry -9+13 -composite
+op | copy-yellow-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Copy_Yellow -composite
+op | copy-yellow-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Copy_Yellow -composite
+op | copy-yellow-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Copy_Yellow -geometry +31+9 -composite
+op | copy-yellow-gray | photo:35x41:gray+noise:35x41:gray | -compose Copy_Yellow -composite
+op | copy-yellow-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Copy_Yellow -composite
+op | copy-yellow-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Copy_Yellow -define compose:clip-to-self=false -geometry -9+13 -composite
+op | darken-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Darken -composite
+op | darken-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Darken -composite
+op | darken-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Darken -geometry +31+9 -composite
+op | darken-gray | photo:35x41:gray+noise:35x41:gray | -compose Darken -composite
+op | darken-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Darken -composite
+op | darken-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Darken -define compose:clip-to-self=false -geometry -9+13 -composite
+op | darken-intensity-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Darken_Intensity -composite
+op | darken-intensity-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Darken_Intensity -composite
+op | darken-intensity-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Darken_Intensity -geometry +31+9 -composite
+op | darken-intensity-gray | photo:35x41:gray+noise:35x41:gray | -compose Darken_Intensity -composite
+op | darken-intensity-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Darken_Intensity -composite
+op | darken-intensity-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Darken_Intensity -define compose:clip-to-self=false -geometry -9+13 -composite
+op | difference-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Difference -composite
+op | difference-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Difference -composite
+op | difference-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Difference -geometry +31+9 -composite
+op | difference-gray | photo:35x41:gray+noise:35x41:gray | -compose Difference -composite
+op | difference-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Difference -composite
+op | difference-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Difference -define compose:clip-to-self=false -geometry -9+13 -composite
+op | dissolve-rgba | photo:67x45:rgba+noise:67x45:rgba | -define compose:args=40 -compose Dissolve -composite | bench
+op | dissolve-rgb | photo:67x45:rgb+flat:67x45:rgb | -define compose:args=40 -compose Dissolve -composite
+op | dissolve-mixed | flat:53x41:rgb+photo:31x37:graya | -define compose:args=40 -compose Dissolve -geometry +31+9 -composite
+op | dissolve-gray | photo:35x41:gray+noise:35x41:gray | -define compose:args=40 -compose Dissolve -composite
+op | dissolve-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -define compose:args=40 -compose Dissolve -composite
+op | dissolve-outside | photo:53x41:rgba+photo:31x37:rgba | -define compose:args=40 -compose Dissolve -define compose:clip-to-self=false -geometry -9+13 -composite
+op | divide-dst-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Divide_Dst -composite
+op | divide-dst-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Divide_Dst -composite
+op | divide-dst-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Divide_Dst -geometry +31+9 -composite
+op | divide-dst-gray | photo:35x41:gray+noise:35x41:gray | -compose Divide_Dst -composite
+op | divide-dst-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Divide_Dst -composite
+op | divide-dst-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Divide_Dst -define compose:clip-to-self=false -geometry -9+13 -composite
+op | divide-src-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Divide_Src -composite
+op | divide-src-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Divide_Src -composite
+op | divide-src-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Divide_Src -geometry +31+9 -composite
+op | divide-src-gray | photo:35x41:gray+noise:35x41:gray | -compose Divide_Src -composite
+op | divide-src-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Divide_Src -composite
+op | divide-src-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Divide_Src -define compose:clip-to-self=false -geometry -9+13 -composite
+op | divide-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Divide -composite
+op | divide-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Divide -composite
+op | divide-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Divide -geometry +31+9 -composite
+op | divide-gray | photo:35x41:gray+noise:35x41:gray | -compose Divide -composite
+op | divide-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Divide -composite
+op | divide-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Divide -define compose:clip-to-self=false -geometry -9+13 -composite
+op | dst-atop-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Dst_Atop -composite
+op | dst-atop-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Dst_Atop -composite
+op | dst-atop-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Dst_Atop -geometry +31+9 -composite
+op | dst-atop-gray | photo:35x41:gray+noise:35x41:gray | -compose Dst_Atop -composite
+op | dst-atop-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Dst_Atop -composite
+op | dst-atop-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Dst_Atop -define compose:clip-to-self=false -geometry -9+13 -composite
+op | dst-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Dst -composite
+op | dst-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Dst -composite
+op | dst-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Dst -geometry +31+9 -composite
+op | dst-gray | photo:35x41:gray+noise:35x41:gray | -compose Dst -composite
+op | dst-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Dst -composite
+op | dst-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Dst -define compose:clip-to-self=false -geometry -9+13 -composite
+op | dst-in-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Dst_In -composite | bench
+op | dst-in-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Dst_In -composite
+op | dst-in-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Dst_In -geometry +31+9 -composite
+op | dst-in-gray | photo:35x41:gray+noise:35x41:gray | -compose Dst_In -composite
+op | dst-in-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Dst_In -composite
+op | dst-in-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Dst_In -define compose:clip-to-self=false -geometry -9+13 -composite
+op | dst-out-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Dst_Out -composite
+op | dst-out-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Dst_Out -composite
+op | dst-out-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Dst_Out -geometry +31+9 -composite
+op | dst-out-gray | photo:35x41:gray+noise:35x41:gray | -compose Dst_Out -composite
+op | dst-out-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Dst_Out -composite
+op | dst-out-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Dst_Out -define compose:clip-to-self=false -geometry -9+13 -composite
+op | dst-over-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Dst_Over -composite
+op | dst-over-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Dst_Over -composite
+op | dst-over-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Dst_Over -geometry +31+9 -composite
+op | dst-over-gray | photo:35x41:gray+noise:35x41:gray | -compose Dst_Over -composite
+op | dst-over-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Dst_Over -composite
+op | dst-over-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Dst_Over -define compose:clip-to-self=false -geometry -9+13 -composite
+op | exclusion-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Exclusion -composite
+op | exclusion-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Exclusion -composite
+op | exclusion-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Exclusion -geometry +31+9 -composite
+op | exclusion-gray | photo:35x41:gray+noise:35x41:gray | -compose Exclusion -composite
+op | exclusion-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Exclusion -composite
+op | exclusion-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Exclusion -define compose:clip-to-self=false -geometry -9+13 -composite
+op | hard-light-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Hard_Light -composite
+op | hard-light-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Hard_Light -composite
+op | hard-light-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Hard_Light -geometry +31+9 -composite
+op | hard-light-gray | photo:35x41:gray+noise:35x41:gray | -compose Hard_Light -composite
+op | hard-light-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Hard_Light -composite
+op | hard-light-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Hard_Light -define compose:clip-to-self=false -geometry -9+13 -composite
+op | hard-mix-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Hard_Mix -composite
+op | hard-mix-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Hard_Mix -composite
+op | hard-mix-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Hard_Mix -geometry +31+9 -composite
+op | hard-mix-gray | photo:35x41:gray+noise:35x41:gray | -compose Hard_Mix -composite
+op | hard-mix-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Hard_Mix -composite
+op | hard-mix-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Hard_Mix -define compose:clip-to-self=false -geometry -9+13 -composite
+op | hue-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Hue -composite | bench
+op | hue-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Hue -composite
+op | hue-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Hue -geometry +31+9 -composite
+op | hue-gray | photo:35x41:gray+noise:35x41:gray | -compose Hue -composite
+op | hue-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Hue -composite
+op | hue-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Hue -define compose:clip-to-self=false -geometry -9+13 -composite
+op | in-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose In -composite
+op | in-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose In -composite
+op | in-mixed | flat:53x41:rgb+photo:31x37:graya | -compose In -geometry +31+9 -composite
+op | in-gray | photo:35x41:gray+noise:35x41:gray | -compose In -composite
+op | in-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose In -composite
+op | in-outside | photo:53x41:rgba+photo:31x37:rgba | -compose In -define compose:clip-to-self=false -geometry -9+13 -composite
+op | intensity-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Intensity -composite
+op | intensity-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Intensity -composite
+op | intensity-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Intensity -geometry +31+9 -composite
+op | intensity-gray | photo:35x41:gray+noise:35x41:gray | -compose Intensity -composite
+op | intensity-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Intensity -composite
+op | intensity-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Intensity -define compose:clip-to-self=false -geometry -9+13 -composite
+op | lighten-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Lighten -composite
+op | lighten-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Lighten -composite
+op | lighten-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Lighten -geometry +31+9 -composite
+op | lighten-gray | photo:35x41:gray+noise:35x41:gray | -compose Lighten -composite
+op | lighten-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Lighten -composite
+op | lighten-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Lighten -define compose:clip-to-self=false -geometry -9+13 -composite
+op | lighten-intensity-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Lighten_Intensity -composite
+op | lighten-intensity-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Lighten_Intensity -composite
+op | lighten-intensity-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Lighten_Intensity -geometry +31+9 -composite
+op | lighten-intensity-gray | photo:35x41:gray+noise:35x41:gray | -compose Lighten_Intensity -composite
+op | lighten-intensity-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Lighten_Intensity -composite
+op | lighten-intensity-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Lighten_Intensity -define compose:clip-to-self=false -geometry -9+13 -composite
+op | linear-burn-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Linear_Burn -composite
+op | linear-burn-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Linear_Burn -composite
+op | linear-burn-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Linear_Burn -geometry +31+9 -composite
+op | linear-burn-gray | photo:35x41:gray+noise:35x41:gray | -compose Linear_Burn -composite
+op | linear-burn-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Linear_Burn -composite
+op | linear-burn-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Linear_Burn -define compose:clip-to-self=false -geometry -9+13 -composite
+op | linear-dodge-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Linear_Dodge -composite
+op | linear-dodge-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Linear_Dodge -composite
+op | linear-dodge-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Linear_Dodge -geometry +31+9 -composite
+op | linear-dodge-gray | photo:35x41:gray+noise:35x41:gray | -compose Linear_Dodge -composite
+op | linear-dodge-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Linear_Dodge -composite
+op | linear-dodge-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Linear_Dodge -define compose:clip-to-self=false -geometry -9+13 -composite
+op | linear-light-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Linear_Light -composite
+op | linear-light-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Linear_Light -composite
+op | linear-light-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Linear_Light -geometry +31+9 -composite
+op | linear-light-gray | photo:35x41:gray+noise:35x41:gray | -compose Linear_Light -composite
+op | linear-light-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Linear_Light -composite
+op | linear-light-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Linear_Light -define compose:clip-to-self=false -geometry -9+13 -composite
+op | luminize-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Luminize -composite
+op | luminize-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Luminize -composite
+op | luminize-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Luminize -geometry +31+9 -composite
+op | luminize-gray | photo:35x41:gray+noise:35x41:gray | -compose Luminize -composite
+op | luminize-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Luminize -composite
+op | luminize-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Luminize -define compose:clip-to-self=false -geometry -9+13 -composite
+op | mathematics-rgba | photo:67x45:rgba+noise:67x45:rgba | -define compose:args=0.5,-0.25,0.75,0.1 -compose Mathematics -composite
+op | mathematics-rgb | photo:67x45:rgb+flat:67x45:rgb | -define compose:args=0.5,-0.25,0.75,0.1 -compose Mathematics -composite
+op | mathematics-mixed | flat:53x41:rgb+photo:31x37:graya | -define compose:args=0.5,-0.25,0.75,0.1 -compose Mathematics -geometry +31+9 -composite
+op | mathematics-gray | photo:35x41:gray+noise:35x41:gray | -define compose:args=0.5,-0.25,0.75,0.1 -compose Mathematics -composite
+op | mathematics-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -define compose:args=0.5,-0.25,0.75,0.1 -compose Mathematics -composite
+op | mathematics-outside | photo:53x41:rgba+photo:31x37:rgba | -define compose:args=0.5,-0.25,0.75,0.1 -compose Mathematics -define compose:clip-to-self=false -geometry -9+13 -composite
+op | minus-dst-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Minus_Dst -composite
+op | minus-dst-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Minus_Dst -composite
+op | minus-dst-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Minus_Dst -geometry +31+9 -composite
+op | minus-dst-gray | photo:35x41:gray+noise:35x41:gray | -compose Minus_Dst -composite
+op | minus-dst-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Minus_Dst -composite
+op | minus-dst-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Minus_Dst -define compose:clip-to-self=false -geometry -9+13 -composite
+op | minus-src-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Minus_Src -composite
+op | minus-src-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Minus_Src -composite
+op | minus-src-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Minus_Src -geometry +31+9 -composite
+op | minus-src-gray | photo:35x41:gray+noise:35x41:gray | -compose Minus_Src -composite
+op | minus-src-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Minus_Src -composite
+op | minus-src-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Minus_Src -define compose:clip-to-self=false -geometry -9+13 -composite
+op | modulate-rgba | photo:67x45:rgba+noise:67x45:rgba | -define compose:args=60x140 -compose Modulate -composite
+op | modulate-rgb | photo:67x45:rgb+flat:67x45:rgb | -define compose:args=60x140 -compose Modulate -composite
+op | modulate-mixed | flat:53x41:rgb+photo:31x37:graya | -define compose:args=60x140 -compose Modulate -geometry +31+9 -composite
+op | modulate-gray | photo:35x41:gray+noise:35x41:gray | -define compose:args=60x140 -compose Modulate -composite
+op | modulate-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -define compose:args=60x140 -compose Modulate -composite
+op | modulate-outside | photo:53x41:rgba+photo:31x37:rgba | -define compose:args=60x140 -compose Modulate -define compose:clip-to-self=false -geometry -9+13 -composite
+op | modulus-add-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Modulus_Add -composite
+op | modulus-add-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Modulus_Add -composite
+op | modulus-add-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Modulus_Add -geometry +31+9 -composite
+op | modulus-add-gray | photo:35x41:gray+noise:35x41:gray | -compose Modulus_Add -composite
+op | modulus-add-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Modulus_Add -composite
+op | modulus-add-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Modulus_Add -define compose:clip-to-self=false -geometry -9+13 -composite
+op | modulus-subtract-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Modulus_Subtract -composite
+op | modulus-subtract-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Modulus_Subtract -composite
+op | modulus-subtract-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Modulus_Subtract -geometry +31+9 -composite
+op | modulus-subtract-gray | photo:35x41:gray+noise:35x41:gray | -compose Modulus_Subtract -composite
+op | modulus-subtract-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Modulus_Subtract -composite
+op | modulus-subtract-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Modulus_Subtract -define compose:clip-to-self=false -geometry -9+13 -composite
+op | multiply-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Multiply -composite | bench
+op | multiply-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Multiply -composite
+op | multiply-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Multiply -geometry +31+9 -composite
+op | multiply-gray | photo:35x41:gray+noise:35x41:gray | -compose Multiply -composite
+op | multiply-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Multiply -composite
+op | multiply-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Multiply -define compose:clip-to-self=false -geometry -9+13 -composite
+op | none-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose None -composite
+op | none-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose None -composite
+op | none-mixed | flat:53x41:rgb+photo:31x37:graya | -compose None -geometry +31+9 -composite
+op | none-gray | photo:35x41:gray+noise:35x41:gray | -compose None -composite
+op | none-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose None -composite
+op | none-outside | photo:53x41:rgba+photo:31x37:rgba | -compose None -define compose:clip-to-self=false -geometry -9+13 -composite
+op | out-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Out -composite
+op | out-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Out -composite
+op | out-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Out -geometry +31+9 -composite
+op | out-gray | photo:35x41:gray+noise:35x41:gray | -compose Out -composite
+op | out-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Out -composite
+op | out-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Out -define compose:clip-to-self=false -geometry -9+13 -composite
+op | over-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Over -composite
+op | over-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Over -composite
+op | over-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Over -geometry +31+9 -composite
+op | over-gray | photo:35x41:gray+noise:35x41:gray | -compose Over -composite
+op | over-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Over -composite
+op | over-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Over -define compose:clip-to-self=false -geometry -9+13 -composite
+op | overlay-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Overlay -composite
+op | overlay-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Overlay -composite
+op | overlay-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Overlay -geometry +31+9 -composite
+op | overlay-gray | photo:35x41:gray+noise:35x41:gray | -compose Overlay -composite
+op | overlay-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Overlay -composite
+op | overlay-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Overlay -define compose:clip-to-self=false -geometry -9+13 -composite
+op | pegtop-light-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Pegtop_Light -composite | bench
+op | pegtop-light-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Pegtop_Light -composite
+op | pegtop-light-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Pegtop_Light -geometry +31+9 -composite
+op | pegtop-light-gray | photo:35x41:gray+noise:35x41:gray | -compose Pegtop_Light -composite
+op | pegtop-light-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Pegtop_Light -composite
+op | pegtop-light-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Pegtop_Light -define compose:clip-to-self=false -geometry -9+13 -composite
+op | pin-light-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Pin_Light -composite
+op | pin-light-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Pin_Light -composite
+op | pin-light-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Pin_Light -geometry +31+9 -composite
+op | pin-light-gray | photo:35x41:gray+noise:35x41:gray | -compose Pin_Light -composite
+op | pin-light-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Pin_Light -composite
+op | pin-light-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Pin_Light -define compose:clip-to-self=false -geometry -9+13 -composite
+op | plus-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Plus -composite | bench
+op | plus-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Plus -composite
+op | plus-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Plus -geometry +31+9 -composite
+op | plus-gray | photo:35x41:gray+noise:35x41:gray | -compose Plus -composite
+op | plus-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Plus -composite
+op | plus-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Plus -define compose:clip-to-self=false -geometry -9+13 -composite
+op | replace-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Replace -composite
+op | replace-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Replace -composite
+op | replace-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Replace -geometry +31+9 -composite
+op | replace-gray | photo:35x41:gray+noise:35x41:gray | -compose Replace -composite
+op | replace-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Replace -composite
+op | replace-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Replace -define compose:clip-to-self=false -geometry -9+13 -composite
+op | saturate-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Saturate -composite
+op | saturate-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Saturate -composite
+op | saturate-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Saturate -geometry +31+9 -composite
+op | saturate-gray | photo:35x41:gray+noise:35x41:gray | -compose Saturate -composite
+op | saturate-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Saturate -composite
+op | saturate-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Saturate -define compose:clip-to-self=false -geometry -9+13 -composite
+op | screen-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Screen -composite | bench
+op | screen-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Screen -composite
+op | screen-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Screen -geometry +31+9 -composite
+op | screen-gray | photo:35x41:gray+noise:35x41:gray | -compose Screen -composite
+op | screen-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Screen -composite
+op | screen-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Screen -define compose:clip-to-self=false -geometry -9+13 -composite
+op | soft-light-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Soft_Light -composite | bench
+op | soft-light-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Soft_Light -composite
+op | soft-light-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Soft_Light -geometry +31+9 -composite
+op | soft-light-gray | photo:35x41:gray+noise:35x41:gray | -compose Soft_Light -composite
+op | soft-light-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Soft_Light -composite
+op | soft-light-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Soft_Light -define compose:clip-to-self=false -geometry -9+13 -composite
+op | src-atop-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Src_Atop -composite
+op | src-atop-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Src_Atop -composite
+op | src-atop-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Src_Atop -geometry +31+9 -composite
+op | src-atop-gray | photo:35x41:gray+noise:35x41:gray | -compose Src_Atop -composite
+op | src-atop-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Src_Atop -composite
+op | src-atop-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Src_Atop -define compose:clip-to-self=false -geometry -9+13 -composite
+op | src-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Src -composite | bench
+op | src-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Src -composite
+op | src-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Src -geometry +31+9 -composite
+op | src-gray | photo:35x41:gray+noise:35x41:gray | -compose Src -composite
+op | src-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Src -composite
+op | src-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Src -define compose:clip-to-self=false -geometry -9+13 -composite
+op | src-in-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Src_In -composite
+op | src-in-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Src_In -composite
+op | src-in-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Src_In -geometry +31+9 -composite
+op | src-in-gray | photo:35x41:gray+noise:35x41:gray | -compose Src_In -composite
+op | src-in-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Src_In -composite
+op | src-in-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Src_In -define compose:clip-to-self=false -geometry -9+13 -composite
+op | src-out-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Src_Out -composite
+op | src-out-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Src_Out -composite
+op | src-out-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Src_Out -geometry +31+9 -composite
+op | src-out-gray | photo:35x41:gray+noise:35x41:gray | -compose Src_Out -composite
+op | src-out-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Src_Out -composite
+op | src-out-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Src_Out -define compose:clip-to-self=false -geometry -9+13 -composite
+op | src-over-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Src_Over -composite
+op | src-over-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Src_Over -composite
+op | src-over-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Src_Over -geometry +31+9 -composite
+op | src-over-gray | photo:35x41:gray+noise:35x41:gray | -compose Src_Over -composite
+op | src-over-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Src_Over -composite
+op | src-over-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Src_Over -define compose:clip-to-self=false -geometry -9+13 -composite
+op | threshold-rgba | photo:67x45:rgba+noise:67x45:rgba | -define compose:args=0.7,0.1 -compose Threshold -composite
+op | threshold-rgb | photo:67x45:rgb+flat:67x45:rgb | -define compose:args=0.7,0.1 -compose Threshold -composite
+op | threshold-mixed | flat:53x41:rgb+photo:31x37:graya | -define compose:args=0.7,0.1 -compose Threshold -geometry +31+9 -composite
+op | threshold-gray | photo:35x41:gray+noise:35x41:gray | -define compose:args=0.7,0.1 -compose Threshold -composite
+op | threshold-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -define compose:args=0.7,0.1 -compose Threshold -composite
+op | threshold-outside | photo:53x41:rgba+photo:31x37:rgba | -define compose:args=0.7,0.1 -compose Threshold -define compose:clip-to-self=false -geometry -9+13 -composite
+op | vivid-light-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Vivid_Light -composite
+op | vivid-light-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Vivid_Light -composite
+op | vivid-light-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Vivid_Light -geometry +31+9 -composite
+op | vivid-light-gray | photo:35x41:gray+noise:35x41:gray | -compose Vivid_Light -composite
+op | vivid-light-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Vivid_Light -composite
+op | vivid-light-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Vivid_Light -define compose:clip-to-self=false -geometry -9+13 -composite
+op | xor-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Xor -composite
+op | xor-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Xor -composite
+op | xor-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Xor -geometry +31+9 -composite
+op | xor-gray | photo:35x41:gray+noise:35x41:gray | -compose Xor -composite
+op | xor-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Xor -composite
+op | xor-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Xor -define compose:clip-to-self=false -geometry -9+13 -composite
+op | stereo-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Stereo -composite
+op | stereo-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Stereo -composite
+op | stereo-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Stereo -geometry +31+9 -composite
+op | stereo-gray | photo:35x41:gray+noise:35x41:gray | -compose Stereo -composite
+op | stereo-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Stereo -composite
+op | stereo-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Stereo -define compose:clip-to-self=false -geometry -9+13 -composite
+op | freeze-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Freeze -composite
+op | freeze-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Freeze -composite
+op | freeze-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Freeze -geometry +31+9 -composite
+op | freeze-gray | photo:35x41:gray+noise:35x41:gray | -compose Freeze -composite
+op | freeze-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Freeze -composite
+op | freeze-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Freeze -define compose:clip-to-self=false -geometry -9+13 -composite
+op | interpolate-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Interpolate -composite
+op | interpolate-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Interpolate -composite
+op | interpolate-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Interpolate -geometry +31+9 -composite
+op | interpolate-gray | photo:35x41:gray+noise:35x41:gray | -compose Interpolate -composite
+op | interpolate-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Interpolate -composite
+op | interpolate-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Interpolate -define compose:clip-to-self=false -geometry -9+13 -composite
+op | negate-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Negate -composite
+op | negate-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Negate -composite
+op | negate-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Negate -geometry +31+9 -composite
+op | negate-gray | photo:35x41:gray+noise:35x41:gray | -compose Negate -composite
+op | negate-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Negate -composite
+op | negate-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Negate -define compose:clip-to-self=false -geometry -9+13 -composite
+op | reflect-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Reflect -composite
+op | reflect-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Reflect -composite
+op | reflect-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Reflect -geometry +31+9 -composite
+op | reflect-gray | photo:35x41:gray+noise:35x41:gray | -compose Reflect -composite
+op | reflect-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Reflect -composite
+op | reflect-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Reflect -define compose:clip-to-self=false -geometry -9+13 -composite
+op | soft-burn-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Soft_Burn -composite
+op | soft-burn-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Soft_Burn -composite
+op | soft-burn-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Soft_Burn -geometry +31+9 -composite
+op | soft-burn-gray | photo:35x41:gray+noise:35x41:gray | -compose Soft_Burn -composite
+op | soft-burn-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Soft_Burn -composite
+op | soft-burn-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Soft_Burn -define compose:clip-to-self=false -geometry -9+13 -composite
+op | soft-dodge-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Soft_Dodge -composite
+op | soft-dodge-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Soft_Dodge -composite
+op | soft-dodge-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Soft_Dodge -geometry +31+9 -composite
+op | soft-dodge-gray | photo:35x41:gray+noise:35x41:gray | -compose Soft_Dodge -composite
+op | soft-dodge-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Soft_Dodge -composite
+op | soft-dodge-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Soft_Dodge -define compose:clip-to-self=false -geometry -9+13 -composite
+op | stamp-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose Stamp -composite
+op | stamp-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose Stamp -composite
+op | stamp-mixed | flat:53x41:rgb+photo:31x37:graya | -compose Stamp -geometry +31+9 -composite
+op | stamp-gray | photo:35x41:gray+noise:35x41:gray | -compose Stamp -composite
+op | stamp-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose Stamp -composite
+op | stamp-outside | photo:53x41:rgba+photo:31x37:rgba | -compose Stamp -define compose:clip-to-self=false -geometry -9+13 -composite
+op | rmse-rgba | photo:67x45:rgba+noise:67x45:rgba | -compose RMSE -composite
+op | rmse-rgb | photo:67x45:rgb+flat:67x45:rgb | -compose RMSE -composite
+op | rmse-mixed | flat:53x41:rgb+photo:31x37:graya | -compose RMSE -geometry +31+9 -composite
+op | rmse-gray | photo:35x41:gray+noise:35x41:gray | -compose RMSE -composite
+op | rmse-cmyk | photo:35x41:cmyk+noise:35x41:cmyk | -compose RMSE -composite
+op | rmse-outside | photo:53x41:rgba+photo:31x37:rgba | -compose RMSE -define compose:clip-to-self=false -geometry -9+13 -composite
+# compose:sync=false: plain channel arithmetic
+op | raw-darken | photo:67x45:rgba+noise:67x45:rgba | -define compose:sync=false -compose Darken -composite
+op | raw-lighten | photo:67x45:rgba+noise:67x45:rgba | -define compose:sync=false -compose Lighten -composite
+op | raw-difference | photo:67x45:rgba+noise:67x45:rgba | -define compose:sync=false -compose Difference -composite
+op | raw-divide-dst | photo:67x45:rgba+noise:67x45:rgba | -define compose:sync=false -compose Divide_Dst -composite
+op | raw-divide-src | photo:67x45:rgba+noise:67x45:rgba | -define compose:sync=false -compose Divide_Src -composite
+op | raw-mathematics | photo:67x45:rgba+noise:67x45:rgba | -define compose:args=0.5,-0.25,0.75,0.1 -define compose:sync=false -compose Mathematics -composite
+op | raw-minus-dst | photo:67x45:rgba+noise:67x45:rgba | -define compose:sync=false -compose Minus_Dst -composite
+op | raw-minus-src | photo:67x45:rgba+noise:67x45:rgba | -define compose:sync=false -compose Minus_Src -composite
+op | raw-modulus-add | photo:67x45:rgba+noise:67x45:rgba | -define compose:sync=false -compose Modulus_Add -composite
+op | raw-modulus-subtract | photo:67x45:rgba+noise:67x45:rgba | -define compose:sync=false -compose Modulus_Subtract -composite
+op | raw-multiply | photo:67x45:rgba+noise:67x45:rgba | -define compose:sync=false -compose Multiply -composite
+op | raw-plus | photo:67x45:rgba+noise:67x45:rgba | -define compose:sync=false -compose Plus -composite
+op | raw-reflect | photo:67x45:rgba+noise:67x45:rgba | -define compose:sync=false -compose Reflect -composite
+op | raw-screen | photo:67x45:rgba+noise:67x45:rgba | -define compose:sync=false -compose Screen -composite
+op | raw-darken-intensity | photo:67x45:rgba+noise:67x45:rgba | -define compose:sync=false -compose Darken_Intensity -composite
+op | raw-lighten-intensity | photo:67x45:rgba+noise:67x45:rgba | -define compose:sync=false -compose Lighten_Intensity -composite
+# Placement
+op | gravity-northwest | photo:64x47:rgb+photo:21x18:rgba | -gravity NorthWest -geometry +5+3 -composite
+op | gravity-north | photo:64x47:rgb+photo:21x18:rgba | -gravity North -geometry +5+3 -composite
+op | gravity-northeast | photo:64x47:rgb+photo:21x18:rgba | -gravity NorthEast -geometry +5+3 -composite
+op | gravity-west | photo:64x47:rgb+photo:21x18:rgba | -gravity West -geometry +5+3 -composite
+op | gravity-center | photo:64x47:rgb+photo:21x18:rgba | -gravity Center -geometry +5+3 -composite
+op | gravity-east | photo:64x47:rgb+photo:21x18:rgba | -gravity East -geometry +5+3 -composite
+op | gravity-southwest | photo:64x47:rgb+photo:21x18:rgba | -gravity SouthWest -geometry +5+3 -composite
+op | gravity-south | photo:64x47:rgb+photo:21x18:rgba | -gravity South -geometry +5+3 -composite
+op | gravity-southeast | photo:64x47:rgb+photo:21x18:rgba | -gravity SouthEast -geometry +5+3 -composite
+op | off-canvas | photo:64x47:rgb+photo:21x18:rgba | -geometry +100+3 -composite
+op | off-canvas-src | photo:64x47:rgba+photo:21x18:rgba | -compose Src -geometry -100-100 -composite
+op | bigger-source | photo:33x31:rgba+photo:70x80:rgba | -gravity Center -composite
+op | copy-partly-out | photo:33x31:rgba+photo:30x20:rgb | -compose Copy -geometry +20-5 -composite
+op | copy-inside | photo:63x51:rgba+photo:30x20:rgb | -compose Copy -geometry +20+5 -composite
+# Channel masks
+op | mask-r-over | photo:41x39:rgba+noise:41x39:rgba | -channel R -compose Over -composite
+op | mask-r-multiply | photo:41x39:rgba+noise:41x39:rgba | -channel R -compose Multiply -composite
+op | mask-r-copy | photo:41x39:rgba+noise:41x39:rgba | -channel R -compose Copy -composite
+op | mask-r-plus | photo:41x39:rgba+noise:41x39:rgba | -channel R -compose Plus -composite
+op | mask-r-hue | photo:41x39:rgba+noise:41x39:rgba | -channel R -compose Hue -composite
+op | mask-r-dst-in | photo:41x39:rgba+noise:41x39:rgba | -channel R -compose Dst_In -composite
+op | mask-g-over | photo:41x39:rgba+noise:41x39:rgba | -channel G -compose Over -composite
+op | mask-g-multiply | photo:41x39:rgba+noise:41x39:rgba | -channel G -compose Multiply -composite
+op | mask-g-copy | photo:41x39:rgba+noise:41x39:rgba | -channel G -compose Copy -composite
+op | mask-g-plus | photo:41x39:rgba+noise:41x39:rgba | -channel G -compose Plus -composite
+op | mask-g-hue | photo:41x39:rgba+noise:41x39:rgba | -channel G -compose Hue -composite
+op | mask-g-dst-in | photo:41x39:rgba+noise:41x39:rgba | -channel G -compose Dst_In -composite
+op | mask-rb-over | photo:41x39:rgba+noise:41x39:rgba | -channel RB -compose Over -composite
+op | mask-rb-multiply | photo:41x39:rgba+noise:41x39:rgba | -channel RB -compose Multiply -composite
+op | mask-rb-copy | photo:41x39:rgba+noise:41x39:rgba | -channel RB -compose Copy -composite
+op | mask-rb-plus | photo:41x39:rgba+noise:41x39:rgba | -channel RB -compose Plus -composite
+op | mask-rb-hue | photo:41x39:rgba+noise:41x39:rgba | -channel RB -compose Hue -composite
+op | mask-rb-dst-in | photo:41x39:rgba+noise:41x39:rgba | -channel RB -compose Dst_In -composite
+op | mask-a-over | photo:41x39:rgba+noise:41x39:rgba | -channel A -compose Over -composite
+op | mask-a-multiply | photo:41x39:rgba+noise:41x39:rgba | -channel A -compose Multiply -composite
+op | mask-a-copy | photo:41x39:rgba+noise:41x39:rgba | -channel A -compose Copy -composite
+op | mask-a-plus | photo:41x39:rgba+noise:41x39:rgba | -channel A -compose Plus -composite
+op | mask-a-hue | photo:41x39:rgba+noise:41x39:rgba | -channel A -compose Hue -composite
+op | mask-a-dst-in | photo:41x39:rgba+noise:41x39:rgba | -channel A -compose Dst_In -composite
+op | mask-rgb-over | photo:41x39:rgba+noise:41x39:rgba | -channel RGB -compose Over -composite
+op | mask-rgb-multiply | photo:41x39:rgba+noise:41x39:rgba | -channel RGB -compose Multiply -composite
+op | mask-rgb-copy | photo:41x39:rgba+noise:41x39:rgba | -channel RGB -compose Copy -composite
+op | mask-rgb-plus | photo:41x39:rgba+noise:41x39:rgba | -channel RGB -compose Plus -composite
+op | mask-rgb-hue | photo:41x39:rgba+noise:41x39:rgba | -channel RGB -compose Hue -composite
+op | mask-rgb-dst-in | photo:41x39:rgba+noise:41x39:rgba | -channel RGB -compose Dst_In -composite
+op | mask-g-over-rgb | photo:41x39:rgb+noise:41x39:rgb | -channel G -composite
+# Other settings
+op | clamp-off-plus | photo:41x39:rgba+noise:41x39:rgba | -define compose:clamp=false -compose Plus -composite
+op | clamp-off-minus | photo:41x39:rgb+noise:41x39:rgb | -define compose:clamp=false -compose Minus_Src -composite
+op | clamp-off-over | photo:41x39:rgba+noise:41x39:rgba | -define compose:clamp=false -composite
+op | change-mask-fuzz | photo:41x39:rgb+flat:41x39:rgb | -fuzz 30% -compose Change_Mask -composite
+op | intensity-luminance | photo:41x39:rgb+noise:41x39:rgb | -intensity Rec709Luminance -compose Copy_Alpha -composite
+op | intensity-brightness | photo:41x39:rgba+noise:41x39:rgb | -intensity Brightness -compose Lighten_Intensity -composite
+op | dissolve-150 | photo:41x39:rgba+noise:41x39:rgba | -define compose:args=150 -compose Dissolve -composite
+op | dissolve-both | photo:41x39:rgba+noise:41x39:rgba | -define compose:args=30x80 -compose Dissolve -geometry +7+7 -define compose:outside-overlay=true -composite
+op | blend-one | photo:41x39:rgba+noise:41x39:rgb | -define compose:args=25 -compose Blend -composite
+op | mask-third | photo:64x47:rgb+noise:64x47:rgb+photo:64x47:gray | -composite
+op | mask-third-alpha | photo:64x47:rgba+noise:64x47:rgba+noise:64x47:graya | -compose Multiply -composite
+op | mask-third-blend | photo:64x47:rgb+noise:64x47:rgb+photo:64x47:gray | -define compose:args=40 -compose Blend -composite
+# Displacement maps, variable blur and relaxation
+op | displace | photo:67x45:rgb+photo:67x45:rgb | -define compose:args=9x5 -compose Displace -composite | bench
+op | displace-rgba | photo:67x45:rgba+noise:37x45:rgba | -define compose:args=20% -compose Displace -geometry +20+3 -composite
+op | displace-default | photo:67x45:gray+photo:50x45:rgb | -compose Displace -composite
+op | displace-canvas | photo:67x45:cmyk+photo:50x45:rgb | -define compose:args=10%x20%! -compose Displace -composite
+op | displace-mask | photo:67x45:rgb+photo:67x45:gray+noise:67x45:gray | -define compose:args=9x5 -compose Displace -composite
+op | distort | photo:67x45:rgba+photo:67x45:rgb | -define compose:args=30x20 -compose Distort -composite
+op | distort-center | photo:67x45:rgb+photo:40x45:rgb | -define compose:args=30x20+12+8 -virtual-pixel Tile -compose Distort -geometry +9+0 -composite
+op | distort-canvas | photo:67x45:rgb+photo:40x45:rgb | -define compose:args=30x20! -virtual-pixel Mirror -compose Distort -composite
+op | displace-average | photo:47x35:rgba+photo:47x35:rgb | -interpolate Average -define compose:args=9x5 -compose Displace -composite
+op | displace-average9 | photo:47x35:rgba+photo:47x35:rgb | -interpolate Average9 -define compose:args=9x5 -compose Displace -composite
+op | displace-average16 | photo:47x35:rgba+photo:47x35:rgb | -interpolate Average16 -define compose:args=9x5 -compose Displace -composite
+op | displace-background | photo:47x35:rgba+photo:47x35:rgb | -interpolate Background -define compose:args=9x5 -compose Displace -composite
+op | displace-bilinear | photo:47x35:rgba+photo:47x35:rgb | -interpolate Bilinear -define compose:args=9x5 -compose Displace -composite
+op | displace-blend | photo:47x35:rgba+photo:47x35:rgb | -interpolate Blend -define compose:args=9x5 -compose Displace -composite
+op | displace-catrom | photo:47x35:rgba+photo:47x35:rgb | -interpolate Catrom -define compose:args=9x5 -compose Displace -composite
+op | displace-integer | photo:47x35:rgba+photo:47x35:rgb | -interpolate Integer -define compose:args=9x5 -compose Displace -composite
+op | displace-mesh | photo:47x35:rgba+photo:47x35:rgb | -interpolate Mesh -define compose:args=9x5 -compose Displace -composite
+op | displace-nearest | photo:47x35:rgba+photo:47x35:rgb | -interpolate Nearest -define compose:args=9x5 -compose Displace -composite
+op | displace-spline | photo:47x35:rgba+photo:47x35:rgb | -interpolate Spline -define compose:args=9x5 -compose Displace -composite
+op | blur-map | photo:67x45:rgb+photo:67x45:rgb | -define compose:args=6x3 -compose Blur -composite | bench=640x480
+op | blur-map-rgba | photo:67x45:rgba+photo:37x45:rgb | -define compose:args=6x3+30 -compose Blur -geometry +20+4 -composite
+op | blur-map-angle | photo:67x45:rgb+photo:67x45:rgb | -define compose:args=8x1+0+90 -compose Blur -composite
+op | blur-map-tile | photo:67x45:gray+photo:67x45:rgb | -virtual-pixel Tile -define compose:args=5 -compose Blur -composite
+op | saliency | photo:47x35:rgb+flat:27x25:rgba | -define compose:args=60 -compose Saliency_Blend -geometry +9+5 -composite
+op | saliency-rgba | photo:47x35:rgba+flat:27x25:rgba | -define compose:args=30x0.001 -compose Saliency_Blend -geometry +9+5 -composite
+op | seamless | photo:47x35:rgb+flat:27x25:rgba | -define compose:args=60 -compose Seamless_Blend -geometry +9+5 -composite | bench=640x480
+op | seamless-rgba | photo:47x35:rgba+flat:27x25:rgba | -compose Seamless_Blend -geometry +9+5 -composite
+op | seamless-mask | photo:47x35:rgb+photo:47x35:rgb+flat:47x35:gray | -define compose:args=40 -compose Seamless_Blend -composite

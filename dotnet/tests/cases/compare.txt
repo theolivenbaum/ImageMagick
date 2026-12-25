@@ -1,0 +1,80 @@
+# -compare: the difference picture. The metrics are checked in ImageComparisonTests.
+# kind | name | input | arguments | flags
+op | rgb | photo:61x43:rgb+flat:61x43:rgb | -compare | bench
+op | rgb-fuzz | photo:61x43:rgb+flat:61x43:rgb | -fuzz 15% -compare | bench
+op | rgb-channel | photo:61x43:rgb+flat:61x43:rgb | -channel RA -fuzz 5% -compare
+op | rgb-colors | photo:61x43:rgb+flat:61x43:rgb | -fuzz 10% -highlight-color #00ff0080 -lowlight-color #0000ff40 -compare
+op | rgb-src | photo:61x43:rgb+flat:61x43:rgb | -fuzz 15% -compose Src -compare
+op | rgb-equal | photo:61x43:rgb+photo:61x43:rgb | -compare
+op | rgb-smaller | photo:61x43:rgb+flat:40x50:rgb | -fuzz 15% -compare
+op | rgb-virtual | photo:51x33:rgb+flat:40x50:rgb | -fuzz 15% -define compare:virtual-pixels=true -compare
+op | rgba | photo:61x43:rgba+flat:61x43:rgba | -compare | bench
+op | rgba-fuzz | photo:61x43:rgba+flat:61x43:rgba | -fuzz 15% -compare | bench
+op | rgba-channel | photo:61x43:rgba+flat:61x43:rgba | -channel RA -fuzz 5% -compare
+op | rgba-colors | photo:61x43:rgba+flat:61x43:rgba | -fuzz 10% -highlight-color #00ff0080 -lowlight-color #0000ff40 -compare
+op | rgba-src | photo:61x43:rgba+flat:61x43:rgba | -fuzz 15% -compose Src -compare
+op | rgba-equal | photo:61x43:rgba+photo:61x43:rgba | -compare
+op | rgba-smaller | photo:61x43:rgba+flat:40x50:rgba | -fuzz 15% -compare
+op | rgba-virtual | photo:51x33:rgba+flat:40x50:rgba | -fuzz 15% -define compare:virtual-pixels=true -compare
+op | gray | photo:61x43:gray+flat:61x43:gray | -compare
+op | gray-fuzz | photo:61x43:gray+flat:61x43:gray | -fuzz 15% -compare
+op | gray-channel | photo:61x43:gray+flat:61x43:gray | -channel RA -fuzz 5% -compare
+op | gray-colors | photo:61x43:gray+flat:61x43:gray | -fuzz 10% -highlight-color #00ff0080 -lowlight-color #0000ff40 -compare
+op | gray-src | photo:61x43:gray+flat:61x43:gray | -fuzz 15% -compose Src -compare
+op | gray-equal | photo:61x43:gray+photo:61x43:gray | -compare
+op | gray-smaller | photo:61x43:gray+flat:40x50:gray | -fuzz 15% -compare
+op | gray-virtual | photo:51x33:gray+flat:40x50:gray | -fuzz 15% -define compare:virtual-pixels=true -compare
+op | graya | photo:61x43:graya+flat:61x43:graya | -compare
+op | graya-fuzz | photo:61x43:graya+flat:61x43:graya | -fuzz 15% -compare
+op | graya-channel | photo:61x43:graya+flat:61x43:graya | -channel RA -fuzz 5% -compare
+op | graya-colors | photo:61x43:graya+flat:61x43:graya | -fuzz 10% -highlight-color #00ff0080 -lowlight-color #0000ff40 -compare
+op | graya-src | photo:61x43:graya+flat:61x43:graya | -fuzz 15% -compose Src -compare
+op | graya-equal | photo:61x43:graya+photo:61x43:graya | -compare
+op | graya-smaller | photo:61x43:graya+flat:40x50:graya | -fuzz 15% -compare
+op | graya-virtual | photo:51x33:graya+flat:40x50:graya | -fuzz 15% -define compare:virtual-pixels=true -compare
+op | cmyk | photo:61x43:cmyk+flat:61x43:cmyk | -compare
+op | cmyk-fuzz | photo:61x43:cmyk+flat:61x43:cmyk | -fuzz 15% -compare
+op | cmyk-channel | photo:61x43:cmyk+flat:61x43:cmyk | -channel RA -fuzz 5% -compare
+op | cmyk-colors | photo:61x43:cmyk+flat:61x43:cmyk | -fuzz 10% -highlight-color #00ff0080 -lowlight-color #0000ff40 -compare
+op | cmyk-src | photo:61x43:cmyk+flat:61x43:cmyk | -fuzz 15% -compose Src -compare
+op | cmyk-equal | photo:61x43:cmyk+photo:61x43:cmyk | -compare
+op | cmyk-smaller | photo:61x43:cmyk+flat:40x50:cmyk | -fuzz 15% -compare
+op | cmyk-virtual | photo:51x33:cmyk+flat:40x50:cmyk | -fuzz 15% -define compare:virtual-pixels=true -compare
+op | bilevel | photo:61x43:bilevel+flat:61x43:bilevel | -compare
+op | bilevel-fuzz | photo:61x43:bilevel+flat:61x43:bilevel | -fuzz 15% -compare
+op | bilevel-channel | photo:61x43:bilevel+flat:61x43:bilevel | -channel RA -fuzz 5% -compare
+op | bilevel-colors | photo:61x43:bilevel+flat:61x43:bilevel | -fuzz 10% -highlight-color #00ff0080 -lowlight-color #0000ff40 -compare
+op | bilevel-src | photo:61x43:bilevel+flat:61x43:bilevel | -fuzz 15% -compose Src -compare
+op | bilevel-equal | photo:61x43:bilevel+photo:61x43:bilevel | -compare
+op | bilevel-smaller | photo:61x43:bilevel+flat:40x50:bilevel | -fuzz 15% -compare
+op | bilevel-virtual | photo:51x33:bilevel+flat:40x50:bilevel | -fuzz 15% -define compare:virtual-pixels=true -compare
+op | rgb-with-rgba | photo:47x31:rgb+flat:47x31:rgba | -fuzz 12% -compare
+op | rgb-with-gray | photo:47x31:rgb+flat:47x31:gray | -fuzz 12% -compare
+op | rgb-with-graya | photo:47x31:rgb+flat:47x31:graya | -fuzz 12% -compare
+op | rgb-with-cmyk | photo:47x31:rgb+flat:47x31:cmyk | -fuzz 12% -compare
+op | rgba-with-rgb | photo:47x31:rgba+flat:47x31:rgb | -fuzz 12% -compare
+op | rgba-with-gray | photo:47x31:rgba+flat:47x31:gray | -fuzz 12% -compare
+op | rgba-with-graya | photo:47x31:rgba+flat:47x31:graya | -fuzz 12% -compare
+op | rgba-with-cmyk | photo:47x31:rgba+flat:47x31:cmyk | -fuzz 12% -compare
+op | gray-with-rgb | photo:47x31:gray+flat:47x31:rgb | -fuzz 12% -compare
+op | gray-with-rgba | photo:47x31:gray+flat:47x31:rgba | -fuzz 12% -compare
+op | gray-with-graya | photo:47x31:gray+flat:47x31:graya | -fuzz 12% -compare
+op | gray-with-cmyk | photo:47x31:gray+flat:47x31:cmyk | -fuzz 12% -compare
+op | graya-with-rgb | photo:47x31:graya+flat:47x31:rgb | -fuzz 12% -compare
+op | graya-with-rgba | photo:47x31:graya+flat:47x31:rgba | -fuzz 12% -compare
+op | graya-with-gray | photo:47x31:graya+flat:47x31:gray | -fuzz 12% -compare
+op | graya-with-cmyk | photo:47x31:graya+flat:47x31:cmyk | -fuzz 12% -compare
+op | cmyk-with-rgb | photo:47x31:cmyk+flat:47x31:rgb | -fuzz 12% -compare
+op | cmyk-with-rgba | photo:47x31:cmyk+flat:47x31:rgba | -fuzz 12% -compare
+op | cmyk-with-gray | photo:47x31:cmyk+flat:47x31:gray | -fuzz 12% -compare
+op | cmyk-with-graya | photo:47x31:cmyk+flat:47x31:graya | -fuzz 12% -compare
+op | three | photo:20x15:rgb+flat:20x15:rgb+noise:20x15:rgb | -compare
+op | page | photo:30x20:rgb+flat:30x20:rgb | -repage 50x50+4+5 -compare
+op | metric-ncc | photo:61x43:rgb+flat:61x43:rgb | -metric NCC -compare | bench
+op | metric-ssim | photo:61x43:rgb+flat:61x43:rgb | -metric SSIM -compare | bench
+op | metric-pae | photo:61x43:rgb+flat:61x43:rgb | -metric PAE -compare | bench
+op | metric-pdc | photo:61x43:rgb+flat:61x43:rgb | -metric PDC -compare | bench
+op | metric-ssim-rgba | photo:61x43:rgba+flat:61x43:rgba | -metric SSIM -compare | bench
+op | metric | photo:30x20:rgb+flat:30x20:rgb | -metric SSIM -compare
+op | opaque-colors | photo:30x20:rgb+flat:30x20:rgb | -fuzz 20% -highlight-color red -lowlight-color white -compare
+op | background | photo:30x20:rgba+flat:36x26:rgba | -background orange -fuzz 20% -define compare:virtual-pixels=true -compare
