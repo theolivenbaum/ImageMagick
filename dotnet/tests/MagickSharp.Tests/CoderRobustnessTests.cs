@@ -73,6 +73,11 @@ public class CoderRobustnessTests
         yield return Encode("psd-palette-alpha", "PSD", "flat:23x17:rgba", "-colors 8 -depth 8");
         yield return Encode("psb-cmyk", "PSB", "photo:23x17:cmyk", "-depth 16 -compress RLE");
         yield return Encode("psd-bilevel", "PSD", Bilevel, "-depth 1");
+        yield return Encode("heic", "HEIC", Rgba, "-depth 8");
+        yield return Encode("heic-lossless", "HEIC", Rgb, "-depth 8 -quality 100");
+        yield return Encode("heic-gray", "HEIC", Gray, "-depth 10");
+        foreach (string f in (string[])["grid-alpha", "overlay", "identity", "transform-1", "exif", "item-offset", "in-band-sets", "slices", "transform-skip", "scaling-lists-422", "color-identity"])
+            yield return FromFile($"dotnet/tests/data/heif/{f}.heic", "HEIC") with { Name = "heic-" + f };
         yield return Encode("tiff-lzma", "TIFF", Rgb, "-compress LZMA");
         yield return Encode("tiff-lzma-flat", "TIFF", "flat:101x57:rgb", "-compress LZMA");
         yield return Encode("tiff-webp", "TIFF", Rgba, "-depth 8 -compress WebP");
@@ -150,6 +155,12 @@ public class CoderRobustnessTests
         yield return FromFile("PerlMagick/t/input.tga", "TGA");
         yield return FromFile("PerlMagick/t/input.pcx", "PCX");
         yield return FromFile("PerlMagick/t/input.sgi", "SGI");
+        yield return Encode("jxl", "JXL", Rgba, "-quality 100");
+        yield return Encode("jxl-lossy", "JXL", "photo:40x33:rgba", "-quality 80");
+        yield return Encode("jxl-gray", "JXL", GrayA, "-quality 100 -define jxl:effort=3");
+        yield return Encode("jxl-animation", "JXL", "photo:23x17:rgba+noise:23x17:rgba", "-delay 20 -quality 100");
+        foreach (string f in Directory.EnumerateFiles(Path.Combine(Paths.Repository, "dotnet/tests/data/jxl")).Order())
+            if (new FileInfo(f).Length < 9500) yield return FromFile("dotnet/tests/data/jxl/" + Path.GetFileName(f), "JXL");
     }
 
     public static TheoryData<string> Names() => [.. Seeds.Value.Keys];
