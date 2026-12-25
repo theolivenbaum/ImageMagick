@@ -9,6 +9,8 @@ internal static partial class BuiltinOperators
 {
     static partial void RegisterVisual(OperatorTable table)
     {
+        RegisterFx(table);
+        RegisterFourier(table);
         table.Each("-blue-shift", 1, static (image, a) => Visual.BlueShift(image, Angle(a[0])));
         table.Each("-charcoal", 1, static (image, a) =>
         {
@@ -33,6 +35,27 @@ internal static partial class BuiltinOperators
         {
             GeometryInfo g = RadiusSigma(a[0], out _);
             Warp.Wave(image, g.Rho, g.Sigma);
+        });
+        table.Each("-vignette", 1, static (image, a) =>
+        {
+            GeometryInfo g = RadiusSigma(a[0], out GeometryFlags f);
+            bool percent = (f & GeometryFlags.Percent) != 0;
+            double x = (f & GeometryFlags.Xi) == 0 ? 0.1 * image.Width : percent ? g.Xi * image.Width / 100.0 : g.Xi;
+            double y = (f & GeometryFlags.Psi) == 0 ? 0.1 * image.Height : percent ? g.Psi * image.Height / 100.0 : g.Psi;
+            TwoImageEffects.Vignette(image, g.Rho, g.Sigma, (int)Math.Ceiling(x - 0.5), (int)Math.Ceiling(y - 0.5));
+        });
+        table.List("-morph", 1, static (context, a) =>
+        {
+            if (Geometry.Parse(a[0], out _) == 0) throw new MagickException($"invalid argument for option -morph '{a[0]}'");
+            if (context.Images.Count == 0) return;
+            context.ReplaceImages(TwoImageEffects.Morph(context.Images, (int)Math.Clamp(OptionParser.Number(a[0]), 0.0, 1e6)));
+        });
+        table.Each("-random-threshold", 1, static (image, a) =>
+        {
+            GeometryFlags f = RequireFlags(a[0], GeometryFlags.Rho | GeometryFlags.Sigma, out GeometryInfo g);
+            if ((f & GeometryFlags.Sigma) == 0) g.Sigma = g.Rho;
+            double scale = (f & GeometryFlags.Percent) != 0 ? 0.01 * Quantum.Range : 1.0;
+            Visual.RandomThreshold(image, scale * g.Rho, scale * g.Sigma, a.Settings);
         });
         table.Each("-wavelet-denoise", 1, static (image, a) =>
         {
@@ -101,7 +124,7 @@ public static class Visual
         image.GetUpdateFlags(update);
         MapSamples(image, update, static v => Quantum.ClampPixel(v));
         Effect.Blur(image, radius, sigma, precise: true);
-        FilterTone.Normalize(image);
+        HistogramOperations.Normalize(image);
         update = new bool[image.Channels];
         image.GetUpdateFlags(update);
         MapSamples(image, update, static v => Quantum.Range - v);
@@ -153,7 +176,7 @@ public static class Visual
     public static void Colorize(Image image, string blend, in PixelColor color)
     {
         GeometryFlags flags = Geometry.Parse(blend, out GeometryInfo g);
-        if (image.IsGray && !color.IsGray) FilterTone.ToRgb(image);
+        if (image.IsGray && !color.IsGray) ColorspaceTransform.Assign(image, Colorspace.sRGB);
         if (color.HasAlpha) image.AddAlpha();
         bool cmyk = image.ColorChannels == 4;
         int ch = image.Channels, cc = image.ColorChannels;
@@ -195,7 +218,7 @@ public static class Visual
     public static void Tint(Image image, string blend, in PixelColor color)
     {
         GeometryFlags flags = Geometry.Parse(blend, out GeometryInfo g);
-        if (image.IsGray && !color.IsGray) FilterTone.ToRgb(image);
+        if (image.IsGray && !color.IsGray) ColorspaceTransform.Assign(image, Colorspace.sRGB);
         double intensity = FilterIntensity.Pixel(color.Red, color.Green, color.Blue, Colorspace.sRGB, PixelIntensity.Undefined);
         double red = g.Rho, green = (flags & GeometryFlags.Sigma) != 0 ? g.Sigma : g.Rho,
             blue = (flags & GeometryFlags.Xi) != 0 ? g.Xi : g.Rho, black = (flags & GeometryFlags.Psi) != 0 ? g.Psi : g.Rho;
@@ -252,14 +275,14 @@ public static class Visual
             }
             ArrayPool<double>.Shared.Return(line);
         });
-        FilterTone.Normalize(image);
-        FilterTone.Contrast(image, sharpen: true);
+        HistogramOperations.Normalize(image);
+        Enhancement.Contrast(image, sharpen: true);
     }
 
     /// <summary>SolarizeImage(): negates samples above the threshold.</summary>
     public static void Solarize(Image image, double threshold)
     {
-        FilterTone.ToRgbIfGray(image);
+        if (image.IsGray) ColorspaceTransform.Assign(image, Colorspace.sRGB);
         int ch = image.Channels;
         bool[] update = new bool[ch];
         image.GetUpdateFlags(update);
@@ -333,7 +356,7 @@ public static class Visual
     /// AddNoiseImage(). With -seed the samples use one generator in order, which is what the original does on one thread (on
     /// several, each of its threads repeats the same sequence).
     /// </summary>
-    internal static void AddNoise(Image image, NoiseType type, double attenuate, MagickSettings settings)
+    internal static void AddNoise(Image image, NoiseType type, double attenuate, MagickSettings settings, bool clamp = false)
     {
         bool[] update = new bool[image.Channels];
         image.GetUpdateFlags(update);
@@ -375,8 +398,43 @@ public static class Visual
             Span<float> row = image.MutableRow(y);
             for (int i = 0, c = 0; i < row.Length; i++)
             {
-                if (update[c]) row[i] = Quantum.FromDouble(Noise(source, row[i], type, attenuate));
+                if (update[c])
+                {
+                    double v = Noise(source, row[i], type, attenuate);
+                    row[i] = clamp ? Quantum.ClampPixel(v) : Quantum.FromDouble(v);
+                }
                 if (++c == update.Length) c = 0;
+            }
+        }
+    }
+
+    /// <summary>
+    /// RandomThresholdImage(): compares each sample with a random level, or with the nearest limit when it lies outside
+    /// them. Seeded results equal the original's on one thread.
+    /// </summary>
+    internal static void RandomThreshold(Image image, double low, double high, MagickSettings settings)
+    {
+        bool[] update = new bool[image.Channels];
+        image.GetUpdateFlags(update);
+        if (settings.Option("seed") is null)
+            RowParallel.ForRange(image.Height, image.Stride * 2L, (from, to) => Rows(FilterRandom.FromSettings(settings), from, to));
+        else Rows(FilterRandom.FromSettings(settings), 0, image.Height);
+
+        void Rows(FilterRandom random, int from, int to)
+        {
+            for (int y = from; y < to; y++)
+            {
+                Span<float> row = image.MutableRow(y);
+                for (int i = 0, c = 0; i < row.Length; i++)
+                {
+                    if (update[c])
+                    {
+                        double v = row[i];
+                        double threshold = v < low ? low : v > high ? high : Quantum.Range * random.Next();
+                        row[i] = v <= threshold ? 0f : Quantum.Range;
+                    }
+                    if (++c == update.Length) c = 0;
+                }
             }
         }
     }

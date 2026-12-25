@@ -75,7 +75,7 @@ public static class Morphology
     {
         if (iterations == 0) return null;
         int kernelLimit = iterations < 0 ? Math.Max(image.Width, image.Height) : iterations, methodLimit = 1, stages = 1;
-        FilterComposite.Op? composite = null;
+        ComposeOperator? composite = null;
         switch (method)
         {
             case MorphologyMethod.Smooth: stages = 4; break;
@@ -85,7 +85,7 @@ public static class Morphology
                 stages = 2;
                 break;
             case MorphologyMethod.HitAndMiss or MorphologyMethod.Thinning or MorphologyMethod.Thicken:
-                if (method == MorphologyMethod.HitAndMiss) composite = FilterComposite.Op.Lighten;
+                if (method == MorphologyMethod.HitAndMiss) composite = ComposeOperator.Lighten;
                 (methodLimit, kernelLimit) = (kernelLimit, 1);
                 break;
             case MorphologyMethod.Distance or MorphologyMethod.Voronoi:
@@ -97,10 +97,14 @@ public static class Morphology
         }
         if (compose is not null)
         {
-            if (compose.Equals("None", StringComparison.OrdinalIgnoreCase)) composite = null;
-            else if (compose.Equals("Undefined", StringComparison.OrdinalIgnoreCase)) { }
-            else if (FilterComposite.TryParse(compose, out FilterComposite.Op op)) composite = op;
-            else throw new NotSupportedException($"morphology:compose={compose}");
+            // An unknown name only warns in the original and keeps the method's default.
+            if (OptionParser.TryEnum(compose, out ComposeOperator _)
+                || compose.ToLowerInvariant() is "add" or "subtract" or "minus" or "copy-opacity" or "copyopacity")
+            {
+                ComposeOperator op = ComposeOperators.Parse(compose);
+                if (op == ComposeOperator.None) composite = null;
+                else if (op != ComposeOperator.Undefined) composite = op;
+            }
         }
         Kernel? reflected = method is MorphologyMethod.Correlate or MorphologyMethod.Close or MorphologyMethod.CloseIntensity
             or MorphologyMethod.BottomHat or MorphologyMethod.Smooth ? kernel.Reflected() : null;
@@ -132,17 +136,17 @@ public static class Morphology
                 }
                 if (method is MorphologyMethod.EdgeIn or MorphologyMethod.EdgeOut or MorphologyMethod.TopHat
                     or MorphologyMethod.BottomHat)
-                    FilterComposite.Apply(current, image, FilterComposite.Op.Difference);
+                    Compositor.Composite(current, image, ComposeOperator.Difference, clipToSelf: true, 0, 0);
                 else if (saved is not null)
                 {
-                    FilterComposite.Apply(current, saved, FilterComposite.Op.Difference);
+                    Compositor.Composite(current, saved, ComposeOperator.Difference, clipToSelf: true, 0, 0);
                     saved.Dispose();
                 }
                 if (kernel.Next is null || composite is null) result = current;
                 else if (result is null) (result, current) = (current, image);
                 else
                 {
-                    FilterComposite.Apply(result, current, composite.Value);
+                    Compositor.Composite(result, current, composite.Value, clipToSelf: true, 0, 0);
                     current.Dispose();
                     current = image;
                 }
