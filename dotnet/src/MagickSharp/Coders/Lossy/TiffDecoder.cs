@@ -43,9 +43,13 @@ internal sealed class TiffDecoder
             }
             if (!alpha && settings.Option("tiff:assume-alpha") is { } o && o.Equals("true", StringComparison.OrdinalIgnoreCase)) alpha = true;
         }
-        // Damaged files must not reserve much more memory than they can fill; no codec packs better than Group 4 and WebP.
+        // Damaged files must not reserve much more memory than they can fill. A strip that is missing at the end is an error in any case.
+        if (!t.Tiled) t.Encoded(file, t.ChunksPerPlane * t.Planes - 1);
         int channels = (space == Colorspace.Gray ? 1 : space == Colorspace.CMYK ? 4 : 3) + (alpha ? 1 : 0);
-        if ((double)t.Width * t.Height * channels > 32768.0 * file.Length + (1 << 25)) throw CoderSupport.Truncated();
+        // Fax takes a bit for each row at least.
+        bool plausible = t.Compression is TiffCompression.Group3 or TiffCompression.Group4 ? t.Width <= 1 << 17 && t.Height <= 8L * file.Length
+            : (double)t.Width * t.Height * channels <= 32768.0 * file.Length + (1 << 25);
+        if (!plausible) throw CoderSupport.Truncated();
         if (t.Compression == TiffCompression.WebP && Math.Max(t.ChunkWidth, t.ChunkHeight) > 16383) throw new MagickException("strip or tile too large for WebP");
         Image image = CoderSupport.NewImage(t.Width, t.Height, space, alpha, file.Length, double.PositiveInfinity);
         try
