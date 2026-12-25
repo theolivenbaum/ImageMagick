@@ -13,7 +13,12 @@ internal sealed class Av1ForwardTransform
     private const float HalfRoot = 0.70710678f;
 
     private readonly Vector256<float>[] _line = new Vector256<float>[128];
-    private readonly float[] _middle = new float[64 * 64];
+    /// <summary>What the columns gave, by kind of transform, and for which kinds that is still valid.</summary>
+    private readonly float[][] _middles = [new float[64 * 64], new float[64 * 64], new float[64 * 64]];
+    private int _valid;
+
+    /// <summary>To be called when the differences change: columns that are transformed already are not done again.</summary>
+    internal void Reset() => _valid = 0;
 
     /// <summary>1 / (2 cos((2 i + 1) pi / 2 n)), at n / 2 + i.</summary>
     private static readonly float[] s_secants = BuildSecants();
@@ -47,8 +52,11 @@ internal sealed class Av1ForwardTransform
     {
         int keptW = Math.Min(w, 32), keptH = Math.Min(h, 32);
         Span<Vector256<float>> v = _line.AsSpan(0, 64);
-        Span<float> middle = _middle;
-        for (int x = 0; x < w; x += 8)
+        int slot = vertical == 3 ? 2 : vertical;
+        Span<float> middle = _middles[slot];
+        bool valid = (_valid >> slot & 1) != 0;
+        _valid |= 1 << slot;
+        for (int x = 0; x < w && !valid; x += 8)
         {
             for (int y = 0; y < h; y++)
                 v[y] = Vector256.ConvertToSingle(w == 4 ? Vector256.WidenLower(Vector64.Create(s[(y * stride)..]).ToVector128().ToVector256())

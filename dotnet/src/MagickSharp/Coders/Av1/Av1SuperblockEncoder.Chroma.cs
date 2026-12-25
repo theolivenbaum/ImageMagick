@@ -81,7 +81,7 @@ internal sealed partial class Av1SuperblockEncoder
             {
                 int at = f.At(f.Coded, p, cx, cy), stride = f.Coded.Strides[p];
                 PredictChroma(f.Coded.Planes[p], at, stride, w, h, mode, angle, p == 1 ? alphaU : alphaV, in place);
-                Av1BlockMath.Subtract(f.Source.Planes[p].AsSpan(f.At(f.Source, p, cx, cy)), f.Source.Strides[p], f.Coded.Planes[p].AsSpan(at), stride, w, h, _residual);
+                Difference(f.Source.Planes[p].AsSpan(f.At(f.Source, p, cx, cy)), f.Source.Strides[p], f.Coded.Planes[p].AsSpan(at), stride, w, h);
                 ReadOnlySpan<byte> above = f.Above.Levels[p].AsSpan(cx, cw), left = _left.Levels[p].AsSpan(lcy, ch);
                 cost += Av1BlockMath.Energy(_residual.AsSpan(0, w * h))
                     + Trial(tx, type, mode, p, Av1SyntaxContext.DcSign(above, left), Av1SyntaxContext.ChromaSkip(above, left, false), out int count);
@@ -147,7 +147,7 @@ internal sealed partial class Av1SuperblockEncoder
             {
                 int at = f.At(f.Coded, p, cx, cy), stride = f.Coded.Strides[p];
                 Av1Palette.Paint(_palette.Colors.AsSpan((p - 1) * 8), _palette.Map, w, f.Coded.Planes[p].AsSpan(at), stride, w, h);
-                Av1BlockMath.Subtract(p == 1 ? u : v, sStride, f.Coded.Planes[p].AsSpan(at), stride, w, h, _residual);
+                Difference(p == 1 ? u : v, sStride, f.Coded.Planes[p].AsSpan(at), stride, w, h);
                 ReadOnlySpan<byte> above = f.Above.Levels[p].AsSpan(cx, w / 4), left = _left.Levels[p].AsSpan((b.Y & 15) >> f.Sy, h / 4);
                 cost += Av1BlockMath.Energy(_residual.AsSpan(0, w * h))
                     + Trial(tx, type, PredictionMode.Dc, p, Av1SyntaxContext.DcSign(above, left), Av1SyntaxContext.ChromaSkip(above, left, false), out int count);
@@ -177,7 +177,7 @@ internal sealed partial class Av1SuperblockEncoder
                 {
                     int cx = (b.X >> f.Sx) + k, cy = (b.Y >> f.Sy) + i, at = f.At(f.Coded, p, cx, cy), stride = f.Coded.Strides[p];
                     PredictChroma(f.Coded.Planes[p], at, stride, n, n, b.UvMode, b.UvAngle, 0, ChromaPlace(in b, k, i, cw, ch, step, step));
-                    Av1BlockMath.Subtract(f.Source.Planes[p].AsSpan(f.At(f.Source, p, cx, cy)), f.Source.Strides[p], f.Coded.Planes[p].AsSpan(at), stride, n, n, _residual);
+                    Difference(f.Source.Planes[p].AsSpan(f.At(f.Source, p, cx, cy)), f.Source.Strides[p], f.Coded.Planes[p].AsSpan(at), stride, n, n);
                     Span<byte> above = f.Above.Levels[p].AsSpan(cx, step), left = _left.Levels[p].AsSpan(((b.Y & 15) >> f.Sy) + i, step);
                     int sign = Av1SyntaxContext.DcSign(above, left), skip = Av1SyntaxContext.ChromaSkip(above, left, true);
                     Trial(tx, type, b.UvMode, p, sign, skip, out int count);

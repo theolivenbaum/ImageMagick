@@ -280,6 +280,7 @@ internal sealed partial class Av1SuperblockEncoder
         ReadOnlySpan<ushort> modeCost = of.Slice(Av1Cdf.YMode + (Av1Tables.IntraModeContext[aboveMode] * 5 + Av1Tables.IntraModeContext[leftMode]) * 16, 16);
 
         // All modes by the Hadamard transform.
+        bool thorough = f.Effort >= 6;
         int keep = f.Effort switch { >= 6 => 5, >= 2 => 3, 1 => 2, _ => 1 };
         Span<Choice> choices = _choices.AsSpan(0, keep);
         choices.Fill(new Choice { Cost = float.MaxValue });
@@ -322,23 +323,30 @@ internal sealed partial class Av1SuperblockEncoder
         Span<byte> above = f.Above.Levels[0].AsSpan(x, n4), left = _left.Levels[0].AsSpan(ly, n4);
         int dcSign = Av1SyntaxContext.DcSign(above, left);
         float best = float.MaxValue, bestEnergy = 0;
-        int bestType = 0, bestCount = 0, bestChoice = 0;
+        int bestType = 0, bestCount = 0, bestChoice = 0, firstType = 0;
         for (int i = 0; i < choices.Length; i++)
         {
             ref Choice c = ref choices[i];
-            if (c.Cost == float.MaxValue || c.Cost > choices[0].Cost * 1.25f) break;
+            if (c.Cost == float.MaxValue || c.Cost > choices[0].Cost * (thorough ? 1.25f : 1.1f)) break;
             Av1Predict.Predict(plane, at, stride, n, n, c.Mode, c.Angle, in place, _edges, _scratch);
-            Av1BlockMath.Subtract(pixels, sStride, plane.AsSpan(at), stride, n, n, _residual);
+            Difference(pixels, sStride, plane.AsSpan(at), stride, n, n);
             float energy = Av1BlockMath.Energy(_residual.AsSpan(0, n * n)), modeBits = (c.Bits + sizeCost[0]) * _lambda;
-            foreach (byte type in Types(max, c.Mode))
+            ReadOnlySpan<byte> types = i == 0 || thorough ? Types(max, c.Mode) : firstType == 0 ? [TxType.DctDct] : [TxType.DctDct, (byte)firstType];
+            foreach (byte type in types)
             {
                 float cost = Trial(tx, type, c.Mode, 0, dcSign, 0, out int count) + modeBits;
                 if (count == 0) cost += skipCost[1] * _lambda;
                 else cost += skipCost[0] * _lambda;
-                if (cost + energy >= best) continue;
+                if (cost + energy >= best)
+                {
+                    if (count == 0 && type == TxType.DctDct && !thorough) break;
+                    continue;
+                }
                 (best, bestType, bestCount, bestChoice, bestEnergy) = (cost + energy, type, count, i, energy);
                 (_coefficients, _best) = (_best, _coefficients);
+                if (count == 0 && type == TxType.DctDct && !thorough) break;
             }
+            if (i == 0) firstType = bestType;
         }
 
         Candidate none = _none[level];
@@ -368,7 +376,7 @@ internal sealed partial class Av1SuperblockEncoder
                     float fixedCost = (spent + sizeCost[0]) * _lambda;
                     if (fixedCost + skipCost[1] * _lambda >= best) continue;
                     Av1Palette.Paint(_palette.Colors, _palette.Map, n, plane.AsSpan(at), stride, n, n);
-                    Av1BlockMath.Subtract(pixels, sStride, plane.AsSpan(at), stride, n, n, _residual);
+                    Difference(pixels, sStride, plane.AsSpan(at), stride, n, n);
                     float energy = Av1BlockMath.Energy(_residual.AsSpan(0, n * n));
                     bool better = false;
                     foreach (byte type in Types(max, PredictionMode.Dc))
@@ -403,6 +411,8 @@ internal sealed partial class Av1SuperblockEncoder
         Av1BlockMath.Copy(plane.AsSpan(at), stride, none.Pixels, n, n, n);
 
         if (used == 0 || level == 1 || f.Effort == 0) return;
+        // Below blocks of 8x8 nothing else offers smaller transforms.
+        if (!thorough && level < 4) return;
         Divided(level, x, y, in chosen, tx, edges, smooth, pixels, sizeCost, skipCost);
     }
 
@@ -412,6 +422,7 @@ internal sealed partial class Av1SuperblockEncoder
     {
         Av1EncoderTile f = _f;
         Candidate c = _split[level];
+        bool thorough = _f.Effort >= 6;
         int n4 = 32 >> level, n = n4 * 4, ly = y & 15, stride = f.Coded.Strides[0], at = f.At(f.Coded, 0, x, y), sStride = f.Source.Strides[0];
         ushort[] plane = f.Coded.Planes[0];
         int sub = Av1Tables.TransformInfo[tx * 8 + 6], step = Av1Tables.TransformInfo[sub * 8], w = step * 4;
@@ -428,7 +439,7 @@ internal sealed partial class Av1SuperblockEncoder
                 Candidate whole = _none[level];
                 if (whole.Block.PaletteY != 0) Av1Palette.Paint(whole.Colors, whole.Map.AsSpan((i * n + k) * 4), n, plane.AsSpan(to), stride, w, w);
                 else Av1Predict.Predict(plane, to, stride, w, w, chosen.Mode, chosen.Angle, in place, _edges, _scratch);
-                Av1BlockMath.Subtract(pixels[((i * sStride + k) * 4)..], sStride, plane.AsSpan(to), stride, w, w, _residual);
+                Difference(pixels[((i * sStride + k) * 4)..], sStride, plane.AsSpan(to), stride, w, w);
                 float energy = Av1BlockMath.Energy(_residual.AsSpan(0, w * w));
                 Span<byte> above = c.Above.AsSpan(k, step), left = c.Left.AsSpan(i, step);
                 int dcSign = Av1SyntaxContext.DcSign(above, left), skip = Av1SyntaxContext.LumaSkip(above, left);
@@ -440,6 +451,7 @@ internal sealed partial class Av1SuperblockEncoder
                     if (one >= best) continue;
                     (best, bestType, bestCount) = (one, type, count);
                     (_coefficients, _best) = (_best, _coefficients);
+                    if (count == 0 && type == TxType.DctDct && !thorough) break;
                 }
                 cost += energy + Finish(ref stream, sub, bestType, chosen.Mode, 0, dcSign, skip, bestCount, plane.AsSpan(to), stride, above, left, above, left, out int coded);
                 any |= coded;
@@ -482,6 +494,12 @@ internal sealed partial class Av1SuperblockEncoder
         return cost;
     }
 
+    private void Difference(ReadOnlySpan<ushort> source, int sourceStride, ReadOnlySpan<ushort> prediction, int stride, int w, int h)
+    {
+        Av1BlockMath.Subtract(source, sourceStride, prediction, stride, w, h, _residual);
+        _forward.Reset();
+    }
+
     /// <summary>
     /// Transforms <see cref="_residual"/> and estimates the change of the cost, coefficients included, against no coefficients
     /// at no cost. The coefficients are left in <see cref="_coefficients"/>.
@@ -496,7 +514,8 @@ internal sealed partial class Av1SuperblockEncoder
         count = _quantizer.Quantize(_coefficients, tx, l, 0.4f, out float gain);
         ReadOnlySpan<ushort> skip = _costs.Of.AsSpan(Av1Cdf.CoefSkip + (t[7] * 13 + skipContext) * 2, 2);
         if (count == 0) return skip[1] * _lambda;
-        int rate = _quantizer.Rate(tx, l, kind, chroma, count, dcSign, _coefficients[0] < 0) + skip[0] + (plane == 0 ? TypeCost(t, type, mode) : 0);
+        _lastRate = _quantizer.Rate(tx, l, kind, chroma, count, dcSign, _coefficients[0] < 0);
+        int rate = _lastRate + skip[0] + (plane == 0 ? TypeCost(t, type, mode) : 0);
         return gain + rate * _lambda;
     }
 
@@ -506,6 +525,8 @@ internal sealed partial class Av1SuperblockEncoder
         ReadOnlySpan<byte> all = [TxType.DctDct, TxType.AdstAdst, TxType.AdstDct, TxType.DctAdst, TxType.Identity, TxType.VDct, TxType.HDct];
         if (max > 2) return all[..1];
         if (_f.Effort >= 2) return all[..(max == 2 ? 5 : 7)];
+        // The type that belongs to the mode; the levels of the only trial can be kept then.
+        if (_f.Effort == 0) return Av1Tables.TxTypeFromUvMode.Slice(mode, 1);
         return Av1Tables.TxTypeFromUvMode[mode] switch
         {
             TxType.DctDct => all[..1],
@@ -514,6 +535,9 @@ internal sealed partial class Av1SuperblockEncoder
             _ => [TxType.DctDct, TxType.DctAdst],
         };
     }
+
+    /// <summary>Rate of the coefficients in the last trial.</summary>
+    private int _lastRate;
 
     private int TypeCost(ReadOnlySpan<byte> t, int type, int mode)
     {
@@ -548,8 +572,8 @@ internal sealed partial class Av1SuperblockEncoder
         {
             if (_f.Effort == 0)
             {
-                coded = _quantizer.Quantize(_best, tx, l, 0.36f, out gain);
-                rate = coded == 0 ? 0 : _quantizer.Rate(tx, l, kind, plane == 0 ? 0 : 1, coded, dcSign, _best[0] < 0);
+                coded = _quantizer.Quantize(_best, tx, l, 0.4f, out gain);
+                if (coded != 0) rate = plane == 0 ? _lastRate : _quantizer.Rate(tx, l, kind, 1, coded, dcSign, _best[0] < 0);
             }
             else
             {
