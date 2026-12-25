@@ -50,7 +50,7 @@ internal static class ImagePainter
     internal static Image? LoadPattern(MagickSettings settings, string key)
     {
         if (settings.Option(key) is not { } file) return null;
-        Image tile = ImageFile.ReadFile(file)[0];
+        Image tile = ImageFile.ReadFile(file, settings)[0];
         Rect offset = default;
         Geometry.ParseRect(settings.Option(key + "-offset"), ref offset);
         int dx = Modulo(offset.X, tile.Width), dy = Modulo(offset.Y, tile.Height);

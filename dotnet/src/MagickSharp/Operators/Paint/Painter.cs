@@ -60,9 +60,10 @@ public static class Painter
 
     /// <summary>
     /// FloodfillPaintImage(): fills the 4-connected area around a point whose pixels match <paramref name="target"/>, or
-    /// with <paramref name="invert"/> the area bounded by that colour.
+    /// with <paramref name="invert"/> the area bounded by that colour. A <paramref name="pattern"/> is tiled over the image in
+    /// place of the colour.
     /// </summary>
-    public static void FloodFill(Image image, int x, int y, in PixelColor target, in PixelColor fill, bool invert)
+    public static void FloodFill(Image image, int x, int y, in PixelColor target, in PixelColor fill, bool invert, Image? pattern = null)
     {
         if ((uint)x >= (uint)image.Width || (uint)y >= (uint)image.Height) return;
         Canvas.RetagAsRgb(image);
@@ -85,7 +86,8 @@ public static class Painter
                 {
                     int length = mask[start..].IndexOf((byte)0);
                     if (length < 0) length = width - start;
-                    for (int i = start * ch; i < (start + length) * ch; i += ch)
+                    if (pattern is not null) Tile(image, pattern, d.Slice(start * ch, length * ch), start, row, update);
+                    else for (int i = start * ch; i < (start + length) * ch; i += ch)
                         for (int c = 0; c < color.Length; c++) if (update[c]) d[i + c] = color[c];
                     int next = mask[(start + length)..].IndexOf((byte)1);
                     start = next < 0 ? -1 : start + length + next;
@@ -96,6 +98,27 @@ public static class Painter
         {
             ArrayPool<byte>.Shared.Return(plane);
             ArrayPool<Segment>.Shared.Return(stack);
+        }
+    }
+
+    /// <summary>GetFillColor() for a run of pixels: the samples of the pattern as they are, whatever its colorspace.</summary>
+    private static void Tile(Image image, Image pattern, Span<float> d, int x, int y, ReadOnlySpan<bool> update)
+    {
+        int ch = update.Length, step = pattern.Channels, from = x % pattern.Width * step;
+        ReadOnlySpan<float> s = pattern.Row(y % pattern.Height);
+        for (; d.Length >= ch; d = d[ch..])
+        {
+            ReadOnlySpan<float> p = s.Slice(from, step);
+            for (int c = 0; c < ch; c++)
+            {
+                if (!update[c]) continue;
+                d[c] = c == image.AlphaIndex ? pattern.HasAlpha ? p[^1] : Quantum.Opaque
+                    : c == 3 ? pattern.ColorChannels == 4 ? p[3] : 0f
+                    // A gray image gets red, green and blue in turn.
+                    : pattern.IsGray ? p[0] : p[image.IsGray ? 2 : c];
+            }
+            from += step;
+            if (from == s.Length) from = 0;
         }
     }
 

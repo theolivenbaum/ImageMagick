@@ -409,7 +409,7 @@ internal sealed class MvgInterpreter
             case "symbol": _context.Render = --_symbols <= 0; break;
             case "graphic-context":
             {
-                if (!_parents.TryPop(out DrawInfo? parent)) throw new MagickException("unbalanced graphic context push/pop");
+                if (!_parents.TryPop(out DrawInfo? parent)) throw new MagickException($"unbalanced graphic context push-pop `{t}'");
                 if (_context.ClipMask is { } mask && _context.Compliance != Compliance.SVG && !(parent.ClipMask is { } other && Is(mask, other)))
                     _surface.SetWriteMask(null);
                 _context = parent;
@@ -707,7 +707,7 @@ internal sealed class MvgInterpreter
 
         void Need(bool condition)
         {
-            if (!condition) throw MvgReader.Error(type.ToString());
+            if (!condition) throw MvgReader.Error(char.ToLowerInvariant(type.ToString()[0]) + type.ToString()[1..]);
         }
     }
 }
