@@ -22,44 +22,55 @@ internal static class StagedRows
         }
         object gate = new();
         int[] done = new int[stages.Length];
+        bool[] busy = new bool[stages.Length];
         Exception? failure = null;
-        Task[] tasks = new Task[stages.Length - 1];
+        // A helper may start late or never when the thread pool is busy. Nobody waits for one that has not started: whoever is
+        // here does what is next, and only waits for a stage that another thread is working on.
         for (int i = 1; i < stages.Length; i++)
         {
             int stage = i;
-            tasks[i - 1] = Task.Run(() => Work(stage));
+            ThreadPool.UnsafeQueueUserWorkItem(_ => Work(stage), null);
         }
         Work(0);
-        Task.WaitAll(tasks);
         if (failure != null) ExceptionDispatchInfo.Throw(failure);
 
-        void Work(int stage)
+        void Work(int preferred)
         {
-            try
+            while (true)
             {
-                for (int y = 0; y < rows; y++)
-                {
-                    lock (gate)
-                    {
-                        while (failure == null && (stage == 0 ? y - done[1] >= ring : done[stage - 1] <= y)) Monitor.Wait(gate);
-                        if (failure != null) return;
-                    }
-                    stages[stage](y);
-                    lock (gate)
-                    {
-                        done[stage] = y + 1;
-                        Monitor.PulseAll(gate);
-                    }
-                }
-            }
-            catch (Exception e)
-            {
+                int stage;
                 lock (gate)
                 {
-                    failure ??= e;
+                    while ((stage = Next(preferred)) < 0)
+                    {
+                        if (!busy.Contains(true) && (failure != null || done[^1] == rows)) return;
+                        Monitor.Wait(gate);
+                    }
+                    busy[stage] = true;
+                }
+                Exception? problem = null;
+                try { stages[stage](done[stage]); }
+                catch (Exception e) { problem = e; }
+                lock (gate)
+                {
+                    failure ??= problem;
+                    done[stage]++;
+                    busy[stage] = false;
                     Monitor.PulseAll(gate);
                 }
             }
+        }
+
+        // The stage to go on with, or -1 if there is nothing to do now.
+        int Next(int preferred)
+        {
+            if (failure != null) return -1;
+            for (int i = 0; i < stages.Length; i++)
+            {
+                int stage = (preferred + i) % stages.Length, y = done[stage];
+                if (y < rows && !busy[stage] && (stage == 0 ? y - done[1] < ring : done[stage - 1] > y)) return stage;
+            }
+            return -1;
         }
     }
 }

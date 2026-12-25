@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Buffers.Binary;
 using System.IO.Compression;
+using System.Runtime.CompilerServices;
 
 namespace MagickSharp.Coders.Lossy;
 
@@ -201,21 +202,8 @@ internal static class LzmaDecoder
                 {
                     int before = position > 0 ? window[position - 1] : 0;
                     Span<ushort> literal = p.Slice(LzmaModel.Literals + 0x300 * (((position & literalMask) << lc) + (before >> (8 - lc))), 0x300);
-                    int symbol = 1;
-                    if (state >= 7)
-                    {
-                        int match = window[position - (int)rep0 - 1];
-                        do
-                        {
-                            match <<= 1;
-                            int bit = match & 0x100;
-                            int got = rc.Bit(ref literal[0x100 + bit + symbol]);
-                            symbol = symbol << 1 | got;
-                            if (bit >> 8 != got) break;
-                        } while (symbol < 0x100);
-                    }
-                    while (symbol < 0x100) symbol = symbol << 1 | rc.Bit(ref literal[symbol]);
-                    window[position++] = (byte)symbol;
+                    window[position] = (byte)(state >= 7 ? rc.Literal(literal, window[position - (int)rep0 - 1]) : rc.Literal(literal));
+                    position++;
                     state = LzmaModel.AfterLiteral(state);
                     continue;
                 }
@@ -317,6 +305,57 @@ internal static class LzmaDecoder
             _code -= bound;
             p = (ushort)(probability - (probability >> 5));
             return 1;
+        }
+
+        /// <summary>A byte, without branches on its bits: they are hard to predict.</summary>
+        internal int Literal(Span<ushort> p)
+        {
+            uint range = _range, code = _code;
+            int symbol = 1;
+            while (symbol < 0x100)
+            {
+                if (range < 1u << 24) (range, code) = (range << 8, code << 8 | Next());
+                symbol = symbol << 1 | Step(ref p[symbol], ref range, ref code) + 1;
+            }
+            (_range, _code) = (range, code);
+            return symbol;
+        }
+
+        /// <summary>A byte after a match, which is coded relative to the byte that would have continued it.</summary>
+        internal int Literal(Span<ushort> p, int match)
+        {
+            uint range = _range, code = _code;
+            int symbol = 1, offset = 0x100;
+            while (symbol < 0x100)
+            {
+                if (range < 1u << 24) (range, code) = (range << 8, code << 8 | Next());
+                match <<= 1;
+                int expected = match & offset, zero = Step(ref p[offset + expected + symbol], ref range, ref code);
+                symbol = symbol << 1 | zero + 1;
+                offset &= expected ^ zero;
+            }
+            (_range, _code) = (range, code);
+            return symbol;
+        }
+
+        private uint Next()
+        {
+            int at = _at++;
+            return (uint)at < (uint)_s.Length ? _s[at] : 0u;
+        }
+
+        /// <summary>Decodes a bit: -1 for 0, 0 for 1.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static int Step(ref ushort p, ref uint range, ref uint code)
+        {
+            int probability = p;
+            uint bound = (range >> 11) * (uint)probability, rest = range - bound;
+            ulong difference = (ulong)code - bound;
+            uint zero = (uint)(difference >> 32);
+            code = (uint)difference + (bound & zero);
+            range = rest ^ ((rest ^ bound) & zero);
+            p = (ushort)(probability - (probability + ((int)zero & 31 - 2048) >> 5));
+            return (int)zero;
         }
 
         internal int Tree(Span<ushort> p, int bits)

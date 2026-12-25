@@ -1,3 +1,4 @@
+using System.Runtime.Intrinsics;
 using System.Buffers;
 using MagickSharp.Coders.Lossy;
 using MagickSharp.Coders.Metadata;
@@ -118,19 +119,25 @@ namespace MagickSharp.Coders.Lossy
         private static void ReduceColors(Image image, string option)
         {
             int n = image.Channels, w = image.Width, p = 0;
-            byte[] samples = new byte[checked(image.Stride * image.Height)];
-            for (int y = 0; y < image.Height; y++) CodecSimd.QuantaToBytes(image.Row(y), samples.AsSpan(y * image.Stride, image.Stride));
+            byte[] rented = ArrayPool<byte>.Shared.Rent(checked(image.Stride * image.Height + 1)), numbers = ArrayPool<byte>.Shared.Rent(w * image.Height);
+            Span<byte> samples = rented.AsSpan(0, image.Stride * image.Height + 1), indices = numbers.AsSpan(0, w * image.Height);
+            for (int y = 0; y < image.Height; y++) CodecSimd.QuantaToBytes(image.Row(y), samples.Slice(y * image.Stride, image.Stride));
             if (n == 4) CodecSimd.Invert(samples);
             JpegColorQuantizer q = new();
-            byte[] indices = q.Quantize(samples, w, image.Height, n, (int)Geometry.ReadDouble(option, ref p));
-            float[] palette = new float[q.Count * n];
-            for (int i = 0; i < palette.Length; i++) palette[i] = Quantum.FromByte((byte)(n == 4 ? ~q.Palette[i % n][i / n] : q.Palette[i % n][i / n]));
+            q.Quantize(samples, indices, w, n, (int)Geometry.ReadDouble(option, ref p));
+            float[] palette = new float[q.Count * n + 4];
+            for (int i = 0; i < q.Count * n; i++) palette[i] = Quantum.FromByte((byte)(n == 4 ? ~q.Palette[i % n][i / n] : q.Palette[i % n][i / n]));
             for (int y = 0; y < image.Height; y++)
             {
                 Span<float> d = image.MutableRow(y);
-                ReadOnlySpan<byte> s = indices.AsSpan(y * w, w);
-                for (int x = 0; x < s.Length; x++) palette.AsSpan(s[x] * n, n).CopyTo(d[(x * n)..]);
+                ReadOnlySpan<byte> s = indices.Slice(y * w, w);
+                int x = 0;
+                // Four samples at a time; what is too much is overwritten by the next pixel.
+                for (; d.Length >= 4 && x < s.Length; x++, d = d[n..]) Vector128.Create(palette.AsSpan(s[x] * n, 4)).CopyTo(d);
+                for (; x < s.Length; x++, d = d[n..]) palette.AsSpan(s[x] * n, n).CopyTo(d);
             }
+            ArrayPool<byte>.Shared.Return(rented);
+            ArrayPool<byte>.Shared.Return(numbers);
             if (n == 4) return;
             ImageAttributes a = image.Attributes;
             a.StorageClass = StorageClass.Pseudo;

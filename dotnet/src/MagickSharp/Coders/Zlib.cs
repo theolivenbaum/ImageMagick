@@ -96,7 +96,7 @@ internal static class Zlib
             source = source[read..];
             if (w.WrittenCount > limit) return null;
             if (s == OperationStatus.Done) return w.WrittenSpan.ToArray();
-            if (s == OperationStatus.DestinationTooSmall) continue;
+            if (s == OperationStatus.DestinationTooSmall && (read | written) != 0) continue;
             return null;
         }
     }
@@ -116,13 +116,14 @@ internal ref struct ZlibReader(ReadOnlyMemory<byte> data, List<(int Offset, int 
         {
             if (_finished || _segment >= segments.Count) throw CoderSupport.Truncated();
             (int offset, int length) = segments[_segment];
+            if (length == 0) { _segment++; continue; }
             OperationStatus s = _decoder.Decompress(data.Span.Slice(offset + _used, length - _used), target, out int read, out int written);
             _used += read;
             target = target[written..];
             if (_used == length) { _segment++; _used = 0; }
             if (s == OperationStatus.Done) _finished = true;
             else if (s == OperationStatus.InvalidData) throw CoderSupport.Corrupt("damaged deflate stream");
-            else if (read == 0 && written == 0 && _used != 0) throw CoderSupport.Corrupt("damaged deflate stream");
+            else if (read == 0 && written == 0) throw CoderSupport.Corrupt("damaged deflate stream");
         }
     }
 

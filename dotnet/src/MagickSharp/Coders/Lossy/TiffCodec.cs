@@ -108,8 +108,8 @@ internal sealed class TiffCodec : IDisposable
             if (status != OperationStatus.InvalidData) written = n;
             return status == OperationStatus.Done;
         }
-        // A window that is too large, as damage makes them.
-        catch (IOException) { return false; }
+        // A window that is too large or a dictionary that is not there, as damage makes them.
+        catch (Exception e) when (e is IOException or InvalidDataException) { return false; }
     }
 
     private void DecodeLerc(ReadOnlySpan<byte> source, int rows, Span<byte> target)
