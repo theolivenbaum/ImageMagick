@@ -102,6 +102,7 @@ public static partial class Validator
         StringWriter problems = new();
         int exit = CommandLine.Main(Arguments(ours), output, problems);
         if (exit != 0 && process.ExitCode == 0) return new(c, false, $"failed: {problems.ToString().Trim()}");
+        if (exit == 0 && process.ExitCode != 0) return new(c, false, $"succeeded, but the original failed: {errors.Result.Trim()}");
         string actual = Normalize(Encoding.UTF8.GetString(output.ToArray()), ours);
         expected = Normalize(expected, theirs);
         if (actual != expected) return new(c, false, $"printed {JsonSerializer.Serialize(actual)}, expected {JsonSerializer.Serialize(expected)} {errors.Result.Trim()}");
