@@ -134,14 +134,19 @@ internal sealed class JxlTree(JxlTreeNode[] nodes, JxlHistograms? code)
         }
     }
 
-    /// <summary>FilterTree(): the tree of one channel of one group.</summary>
-    internal JxlFlatNode[] Flatten(int channel, int group, out int references, out bool usesWeighted, out bool weightedOnly, out bool gradientOnly)
+    [ThreadStatic] private static List<JxlFlatNode>? s_output;
+    [ThreadStatic] private static Queue<int>? s_queue;
+
+    /// <summary>FilterTree(): the tree of one channel of one group. The array is pooled.</summary>
+    internal JxlFlatNode[] Flatten(int channel, int group, out int count, out int references, out bool usesWeighted, out bool weightedOnly, out bool gradientOnly)
     {
         JxlTreeNode[] nodes = Nodes;
         int properties = 0;
         bool weighted = false, other = false, gradient = true;
-        List<JxlFlatNode> output = [];
-        Queue<int> queue = [];
+        List<JxlFlatNode> output = s_output ??= [];
+        Queue<int> queue = s_queue ??= [];
+        output.Clear();
+        queue.Clear();
         queue.Enqueue(0);
         while (queue.TryDequeue(out int at))
         {
@@ -167,7 +172,10 @@ internal sealed class JxlTree(JxlTreeNode[] nodes, JxlHistograms? code)
         usesWeighted = weighted;
         weightedOnly = weighted && !other;
         gradientOnly = gradient;
-        return output.ToArray();
+        count = output.Count;
+        JxlFlatNode[] result = ArrayPool<JxlFlatNode>.Shared.Rent(count);
+        output.CopyTo(result);
+        return result;
 
         int Resolve(int at)
         {
@@ -473,8 +481,15 @@ internal sealed class JxlModularImage(int bitDepth)
 
     private void DecodeChannel(ref JxlBitReader br, ref JxlSymbolReader reader, JxlTree tree, int index, int group)
     {
+        JxlFlatNode[] nodes = tree.Flatten(index, group, out int count, out int references, out bool usesWeighted, out bool weightedOnly, out bool gradientOnly);
+        DecodeChannel(ref br, ref reader, tree, index, group, nodes.AsSpan(0, count), references, usesWeighted, weightedOnly, gradientOnly);
+        ArrayPool<JxlFlatNode>.Shared.Return(nodes);
+    }
+
+    private void DecodeChannel(ref JxlBitReader br, ref JxlSymbolReader reader, JxlTree tree, int index, int group, ReadOnlySpan<JxlFlatNode> flat,
+        int references, bool usesWeighted, bool weightedOnly, bool gradientOnly)
+    {
         JxlChannel c = Channels[index];
-        JxlFlatNode[] flat = tree.Flatten(index, group, out int references, out bool usesWeighted, out bool weightedOnly, out bool gradientOnly);
         if (flat.Length == 1)
         {
             DecodeSingle(ref br, ref reader, c, flat[0]);
@@ -487,6 +502,7 @@ internal sealed class JxlModularImage(int bitDepth)
             {
                 if (weightedOnly) DecodeWeighted(ref br, ref reader, c, table);
                 else DecodeGradient(ref br, ref reader, c, table);
+                ArrayPool<JxlFlatNode>.Shared.Return(table);
                 return;
             }
         }
@@ -497,8 +513,8 @@ internal sealed class JxlModularImage(int bitDepth)
         if (references > 0) ArrayPool<int>.Shared.Return(extra);
     }
 
-    /// <summary>One leaf for each value of the only property, if that is possible.</summary>
-    internal static JxlFlatNode[]? MakeLookup(JxlFlatNode[] tree, int property, int size)
+    /// <summary>One leaf for each value of the only property, if that is possible. The table is pooled.</summary>
+    internal static JxlFlatNode[]? MakeLookup(ReadOnlySpan<JxlFlatNode> tree, int property, int size)
     {
         foreach (JxlFlatNode n in tree)
         {
@@ -507,8 +523,8 @@ internal sealed class JxlModularImage(int bitDepth)
         }
         Span<int> properties = stackalloc int[JxlTree.FixedProperties];
         properties.Clear();
-        JxlFlatNode[] table = new JxlFlatNode[LookupRange * 2];
-        for (int i = 0; i < table.Length; i++)
+        JxlFlatNode[] table = ArrayPool<JxlFlatNode>.Shared.Rent(LookupRange * 2);
+        for (int i = 0; i < LookupRange * 2; i++)
         {
             properties[property] = i - LookupRange;
             table[i] = JxlTree.Lookup(tree, properties);
@@ -634,13 +650,28 @@ internal sealed class JxlModularImage(int bitDepth)
         {
             Span<int> row = c.Row(y);
             state.StartRow(y);
+            if (y == 0)
+            {
+                for (int x = 0; x < row.Length; x++)
+                {
+                    Neighbours(c, row, x, y, out long l, out long t, out long tl, out long tr, out long tt);
+                    long guess = state.Predict(x, t, l, tr, tl, tt);
+                    ref readonly JxlFlatNode leaf = ref table[LookupRange + Math.Clamp(state.Property, -LookupRange, LookupRange - 1)];
+                    row[x] = Pixel(reader.ReadClustered(leaf.Child, ref br), leaf.Multiplier, leaf.Offset + guess);
+                    state.Update(row[x], x);
+                }
+                continue;
+            }
+            ReadOnlySpan<int> above = c.Row(y - 1)[..row.Length], above2 = c.Row(y > 1 ? y - 2 : 0)[..row.Length];
+            int left = above[0], top = left, topLeft = left;
             for (int x = 0; x < row.Length; x++)
             {
-                Neighbours(c, row, x, y, out long left, out long top, out long topLeft, out long topRight, out long topTop);
-                long guess = state.Predict(x, top, left, topRight, topLeft, topTop);
+                int topRight = x + 1 < above.Length ? above[x + 1] : top;
+                long guess = state.Predict(x, top, left, topRight, topLeft, above2[x]);
                 ref readonly JxlFlatNode leaf = ref table[LookupRange + Math.Clamp(state.Property, -LookupRange, LookupRange - 1)];
-                row[x] = Pixel(reader.ReadClustered(leaf.Child, ref br), leaf.Multiplier, leaf.Offset + guess);
-                state.Update(row[x], x);
+                row[x] = left = Pixel(reader.ReadClustered(leaf.Child, ref br), leaf.Multiplier, leaf.Offset + guess);
+                state.Update(left, x);
+                (topLeft, top) = (top, topRight);
             }
         }
         state.Dispose();
@@ -659,19 +690,24 @@ internal sealed class JxlModularImage(int bitDepth)
             (p[2], p[9]) = (y, 0);
             if (references > 0) PrepareReferences(index, y, extra, perPixel);
             state.StartRow(y);
+            ReadOnlySpan<int> above = c.Row(y > 0 ? y - 1 : 0)[..row.Length], above2 = c.Row(y > 1 ? y - 2 : 0)[..row.Length];
+            // The neighbours move along: only two of them are read for each pixel.
+            int left = y > 0 ? above[0] : 0, top = left, topLeft = left, leftLeft = left, topRight = y > 0 && above.Length > 1 ? above[1] : top;
             for (int x = 0; x < row.Length; x++)
             {
-                Neighbours(c, row, x, y, out long left, out long top, out long topLeft, out long topRight, out long topTop);
-                long leftLeft = x > 1 ? row[x - 2] : left;
-                long topRightRight = x + 2 < row.Length && y > 0 ? c.Data[(y - 1) * c.Width + x + 2] : topRight;
+                int topRightRight = x + 2 < above.Length ? above[x + 2] : topRight, topTop = above2[x];
+                if (y == 0) topTop = top = topLeft = topRight = topRightRight = left;
+                if (x < 2) leftLeft = left;
                 SetProperties(p, x, left, top, topLeft, topRight, topTop, leftLeft);
                 long weighted = state.Predict(x, top, left, topRight, topLeft, topTop);
                 p[15] = state.Property;
                 if (perPixel > 0) extra.AsSpan(x * perPixel, perPixel).CopyTo(p[16..]);
                 ref readonly JxlFlatNode leaf = ref JxlTree.Lookup(tree, p);
                 long guess = leaf.Offset + PredictOne(leaf.Predictor, left, top, topTop, topLeft, topRight, leftLeft, topRightRight, weighted);
-                row[x] = Pixel(reader.ReadClustered(leaf.Child, ref br), leaf.Multiplier, guess);
-                state.Update(row[x], x);
+                int value = Pixel(reader.ReadClustered(leaf.Child, ref br), leaf.Multiplier, guess);
+                row[x] = value;
+                state.Update(value, x);
+                (leftLeft, left, topLeft, top, topRight) = (left, value, top, topRight, topRightRight);
             }
         }
         state.Dispose();

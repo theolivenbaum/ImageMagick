@@ -661,8 +661,10 @@ internal sealed class JxlModularEncoder : IDisposable
         JxlChannel c = image.Channels[index];
         Span<JxlToken> output = tokens.Items.AsSpan(tokens.Count, c.Width * c.Height);
         tokens.Count += output.Length;
-        JxlFlatNode[] flat = tree.Flatten(index, group, out int references, out bool usesWeighted, out bool weightedOnly, out bool gradientOnly);
-        ReadOnlySpan<JxlFlatNode> table = weightedOnly || gradientOnly ? JxlModularImage.MakeLookup(flat, weightedOnly ? JxlTree.WeightedProperty : JxlTree.GradientProperty, 0) : null;
+        JxlFlatNode[] nodes = tree.Flatten(index, group, out int count, out int references, out bool usesWeighted, out bool weightedOnly, out bool gradientOnly);
+        ReadOnlySpan<JxlFlatNode> flat = nodes.AsSpan(0, count);
+        JxlFlatNode[]? pooled = weightedOnly || gradientOnly ? JxlModularImage.MakeLookup(flat, weightedOnly ? JxlTree.WeightedProperty : JxlTree.GradientProperty, 0) : null;
+        ReadOnlySpan<JxlFlatNode> table = pooled;
         if (table.Length > 0 && gradientOnly)
         {
             for (int y = 0; y < c.Height; y++)
@@ -680,6 +682,8 @@ internal sealed class JxlModularEncoder : IDisposable
                     left = row[x];
                 }
             }
+            ArrayPool<JxlFlatNode>.Shared.Return(pooled!);
+            ArrayPool<JxlFlatNode>.Shared.Return(nodes);
             return;
         }
         JxlWeighted state = usesWeighted ? new(image.Weighted, c.Width) : default;
@@ -725,6 +729,8 @@ internal sealed class JxlModularEncoder : IDisposable
             }
         }
         if (usesWeighted) state.Dispose();
+        ArrayPool<JxlFlatNode>.Shared.Return(nodes);
+        if (pooled is not null) ArrayPool<JxlFlatNode>.Shared.Return(pooled);
         if (references > 0) ArrayPool<int>.Shared.Return(extra);
     }
 
