@@ -125,6 +125,9 @@ internal sealed class DrawInfo
     public string Compose = "over";
     public double PointSize = 12.0, Kerning, InterlineSpacing, InterwordSpacing;
     public TextDirection Direction;
+
+    /// <summary>-word-break break-word: captions break anywhere.</summary>
+    public bool WordBreak;
     public TextAlign Align;
     public GradientType GradientType;
     public Bounds Bounds;

@@ -103,7 +103,7 @@ internal static class AnnotatePainter
             if (++count > MaxGlyphs) throw new MagickException($"text glyph limit exceeded `{MaxGlyphs}'");
     }
 
-    private static string[] SplitLines(string text) => text.Replace("\r\n", "\n").Split('\n', '\r');
+    internal static string[] SplitLines(string text) => text.Replace("\r\n", "\n").Split('\n', '\r');
 
     /// <summary>Position of line i for the gravity or alignment.</summary>
     private static PointD Offset(Image image, DrawInfo info, in TextMetrics m, double tx, double ty, int i, int lines, double height)
@@ -255,7 +255,7 @@ internal static class AnnotatePainter
         static int Fixed(double v) => (int)(65536.0 * v + 0.5);
     }
 
-    private static bool IsSpace(int c) =>
+    internal static bool IsSpace(int c) =>
         c is (>= 0x09 and <= 0x0D) or 0x20 or 0x85 or 0xA0 or 0x1680 or 0x180E or (>= 0x2000 and <= 0x200A) or 0x2028 or 0x2029
             or 0x202F or 0x205F or 0x3000;
 

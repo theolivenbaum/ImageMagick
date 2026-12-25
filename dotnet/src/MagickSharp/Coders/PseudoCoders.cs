@@ -10,6 +10,9 @@ internal static partial class BuiltinCoders
         coders.Add(new GradientCoder());
         coders.Add(new PatternCoder());
         coders.Add(new TileCoder());
+        coders.Add(new LabelCoder());
+        coders.Add(new CaptionCoder());
+        coders.Add(new TextFileCoder());
     }
 }
 
