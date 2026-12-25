@@ -18,6 +18,7 @@ internal sealed class JpegComponent
     internal int BlockStride;
     internal ushort[]? Quant;
     internal Vector256<short>[]? Dequant;
+    internal Vector256<float>[]? FloatDequant;
     internal short[] Coefficients = [];
     internal byte[] Samples = [];
     /// <summary>Samples per block side after the inverse DCT, and that transform unless it is the usual 8.</summary>
@@ -30,8 +31,8 @@ internal sealed class JpegComponent
 }
 
 /// <summary>
-/// Baseline, extended and progressive Huffman JPEG decoder, producing the same samples as libjpeg-turbo with its default
-/// settings (accurate integer IDCT, triangle upsampling, block smoothing of incomplete progressive files). Damaged data
+/// Baseline, extended and progressive JPEG decoder, producing the same samples as libjpeg-turbo 2.1 (which knows neither
+/// 12-bit nor lossless files), with its three IDCTs, triangle upsampling and block smoothing of incomplete progressive files. Damaged data
 /// is concealed the way libjpeg does it; only unusable headers throw.
 /// </summary>
 internal sealed partial class JpegDecoder : IDisposable
@@ -59,6 +60,8 @@ internal sealed partial class JpegDecoder : IDisposable
     /// <summary>Triangle filters rather than pixel replication for subsampled components.</summary>
     internal bool FancyUpsampling { get; set; } = true;
     internal bool BlockSmoothing { get; set; } = true;
+    /// <summary>The inverse DCT of components that are not scaled; the scaled ones have only an accurate integer version.</summary>
+    internal JpegDctMethod DctMethod { get; set; }
     private int _minSize = 8;
     internal int Precision { get; private set; }
     internal bool Progressive => _progressive;
@@ -464,9 +467,17 @@ internal sealed partial class JpegDecoder : IDisposable
                 if (smooth) { SmoothRow(c, b, target); continue; }
                 ReadOnlySpan<short> coefficients = c.Coefficients.AsSpan((storedRow * c.V + b - first) * size, size);
                 if (c.Scaled is { } scaled) scaled.InverseRow(coefficients, c.BlocksWide, target, c.Stride);
-                else JpegIdct.InverseRow(coefficients, c.BlockStride / 2, c.Dequant, target, c.Stride);
+                else InverseRow(c, coefficients, c.BlockStride / 2, target);
             }
         }
+    }
+
+    /// <summary>The unscaled transform of pairs of blocks with the selected method.</summary>
+    private void InverseRow(JpegComponent c, ReadOnlySpan<short> coefficients, int pairs, Span<byte> target)
+    {
+        if (c.FloatDequant is { } table) JpegAanIdct.InverseRow(coefficients, pairs * 2, table, target, c.Stride);
+        else if (DctMethod == JpegDctMethod.Fast) JpegAanIdct.InverseRow(coefficients, pairs, c.Dequant, target, c.Stride);
+        else JpegIdct.InverseRow(coefficients, pairs, c.Dequant, target, c.Stride);
     }
 
     public void Dispose()

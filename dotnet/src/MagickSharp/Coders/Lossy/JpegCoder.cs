@@ -45,6 +45,7 @@ namespace MagickSharp.Coders.Lossy
             if (decoder.OutputSpace != JpegColorSpace.YCbCr && settings.Option("jpeg:size") is { } size) decoder.SetScale(Scale(decoder, size));
             if (settings.Option("jpeg:fancy-upsampling") is { } fancy) decoder.FancyUpsampling = IsTrue(fancy);
             if (settings.Option("jpeg:block-smoothing") is { } smoothing) decoder.BlockSmoothing = IsTrue(smoothing);
+            decoder.DctMethod = DctMethod(settings, JpegDctMethod.Slow);
             CodecSimd.CheckPixelCount(decoder.Width, decoder.Height, long.MaxValue, decoder.Components.Count);
             Image image = new(decoder.Width, decoder.Height, decoder.OutputSpace switch
             {
@@ -110,6 +111,15 @@ namespace MagickSharp.Coders.Lossy
             for (int i = 0; i < q.Count; i++)
                 a.Colormap[i] = new(palette[i * n], palette[i * n + (n == 3 ? 1 : 0)], palette[i * n + (n == 3 ? 2 : 0)]);
         }
+
+        private static JpegDctMethod DctMethod(MagickSettings settings, JpegDctMethod standard)
+            => settings.Option("jpeg:dct-method")?.ToLowerInvariant() switch
+            {
+                "ifast" or "fastest" => JpegDctMethod.Fast,
+                "float" => JpegDctMethod.Float,
+                null => standard,
+                _ => JpegDctMethod.Slow,
+            };
 
         internal static bool IsTrue(string? option) => option?.ToLowerInvariant() is "true" or "on" or "yes" or "1";
 

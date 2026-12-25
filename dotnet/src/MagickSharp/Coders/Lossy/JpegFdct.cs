@@ -5,7 +5,7 @@ using System.Runtime.Intrinsics.X86;
 namespace MagickSharp.Coders.Lossy;
 
 /// <summary>
-/// libjpeg-turbo's integer forward DCTs with reciprocal quantisation, two blocks at a time (one per 128-bit lane).
+/// libjpeg-turbo's forward DCTs with quantisation; the integer ones transform two blocks at a time, one per 128-bit lane.
 /// Coefficients come out in zigzag order together with a bit mask of the non-zero ones.
 /// </summary>
 internal sealed class JpegFdct
@@ -14,30 +14,23 @@ internal sealed class JpegFdct
     private const short F0298 = 2446, F0390 = 3196, F0541 = 4433, F0765 = 6270, F0899 = 7373, F1175 = 9633,
         F1501 = 12299, F1847 = 15137, F1961 = 16069, F2053 = 16819, F2562 = 20995, F3072 = 25172;
 
-    private static readonly double[] AanFactors =
-        [1.0, 1.387039845, 1.306562965, 1.175875602, 1.0, 0.785694958, 0.541196100, 0.275899379];
-
     private readonly bool _fast, _scalar;
     private readonly Vector256<ushort>[] _reciprocal = new Vector256<ushort>[8], _correction = new Vector256<ushort>[8],
         _scale = new Vector256<ushort>[8];
+    private readonly Vector256<float>[]? _float;
     private readonly int[] _divisors = new int[64];
     private static readonly Vector512<short>[] ZigzagOrder = BuildZigzag();
 
     /// <param name="natural">Quantisation steps in natural order.</param>
-    /// <param name="fast">The AA&amp;N transform (JDCT_IFAST) instead of the accurate one.</param>
-    internal JpegFdct(ReadOnlySpan<ushort> natural, bool fast)
+    internal JpegFdct(ReadOnlySpan<ushort> natural, JpegDctMethod method)
     {
-        _fast = fast;
+        if (method == JpegDctMethod.Float) _float = JpegFloatFdct.BuildTable(natural);
+        _fast = method == JpegDctMethod.Fast;
         Span<ushort> reciprocal = stackalloc ushort[64], correction = stackalloc ushort[64], scale = stackalloc ushort[64];
         for (int i = 0; i < 64; i++)
         {
             int d = natural[i] << 3;
-            if (fast)
-            {
-                // aanscales[] of jcdctmgr.c: the factors with 14 fraction bits.
-                int aan = (int)Math.Round(AanFactors[i >> 3] * AanFactors[i & 7] * 16384);
-                d = (natural[i] * aan + (1 << 10)) >> 11;
-            }
+            if (_fast) d = (natural[i] * JpegAanIdct.Factor(i) + (1 << 10)) >> 11;
             _divisors[i] = d;
             // compute_reciprocal(); divisor 1 cannot be expressed with a 16-bit scale.
             int b = 31 - int.LeadingZeroCount(d), r = 16 + b;
@@ -72,6 +65,16 @@ internal sealed class JpegFdct
     /// </summary>
     internal void ForwardRow(ReadOnlySpan<byte> samples, int stride, int blocks, Span<short> coefficients, Span<ulong> masks)
     {
+        if (_float is { } table)
+        {
+            Span<Vector128<short>> r = stackalloc Vector128<short>[8];
+            for (int b = 0; b < blocks; b++)
+            {
+                JpegFloatFdct.Forward(samples[(b * 8)..], stride, table, r);
+                masks[b] = Zigzag(coefficients.Slice(b * 64, 64), r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7]);
+            }
+            return;
+        }
         for (int b = 0; b < blocks; b += 2)
             Forward(samples[(b * 8)..], stride, coefficients.Slice(b * 64, 128), masks.Slice(b, 2));
     }

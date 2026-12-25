@@ -1,0 +1,20 @@
+# kind | name | input | arguments | flags
+raw | jpeg-dct-ifast | photo:123x77:rgb | JPEG -quality 85 -- -define jpeg:dct-method=ifast | tol=0 bench
+raw | jpeg-dct-fastest | noise:123x77:rgb | JPEG -quality 100 -- -define jpeg:dct-method=fastest | tol=0
+raw | jpeg-dct-float | photo:123x77:rgb | JPEG -quality 85 -- -define jpeg:dct-method=float | tol=0 bench
+raw | jpeg-dct-float-noise | noise:123x77:rgb | JPEG -quality 100 -- -define jpeg:dct-method=float | tol=0
+raw | jpeg-dct-islow | photo:123x77:rgb | JPEG -quality 85 -- -define jpeg:dct-method=islow | tol=0
+raw | jpeg-dct-default | photo:123x77:rgb | JPEG -quality 85 -- -define jpeg:dct-method=default | tol=0
+raw | jpeg-dct-ifast-q5 | noise:131x67:rgb | JPEG -quality 5 -- -define jpeg:dct-method=ifast | tol=0
+raw | jpeg-dct-float-q5 | noise:131x67:rgb | JPEG -quality 5 -- -define jpeg:dct-method=float | tol=0
+raw | jpeg-dct-ifast-gray | noise:75x91:gray | JPEG -quality 90 -- -define jpeg:dct-method=ifast | tol=0
+raw | jpeg-dct-float-cmyk | photo:75x91:cmyk | JPEG -quality 80 -- -define jpeg:dct-method=float | tol=0
+raw | jpeg-dct-float-progressive | photo:75x91:rgb | JPEG -quality 80 -interlace JPEG -- -define jpeg:dct-method=float | tol=0
+raw | jpeg-dct-ifast-scaled | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x2 -- -define jpeg:dct-method=ifast -define jpeg:size=60x40 | tol=0
+raw | jpeg-dct-float-scaled-up | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x1 -- -define jpeg:dct-method=float -define jpeg:size=240x140 | tol=0
+raw | jpeg-dct-float-box | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x2 -- -define jpeg:dct-method=float -define jpeg:fancy-upsampling=false | tol=0
+write | jpeg-write-dct-float | photo:123x77:rgb | JPEG -quality 85 -define jpeg:dct-method=float | tol=0 size=1.0 bench
+write | jpeg-write-dct-float-q100 | noise:131x67:rgb | JPEG -quality 100 -define jpeg:dct-method=float | tol=0 size=1.0
+write | jpeg-write-dct-float-gray | noise:75x91:gray | JPEG -quality 30 -define jpeg:dct-method=float | tol=0 size=1.0
+write | jpeg-write-dct-ifast-q95 | photo:123x77:rgb | JPEG -quality 95 -define jpeg:dct-method=ifast | tol=0 size=1.0
+write | jpeg-write-dct-islow-q50 | photo:123x77:rgb | JPEG -quality 50 -define jpeg:dct-method=islow | tol=0 size=1.0

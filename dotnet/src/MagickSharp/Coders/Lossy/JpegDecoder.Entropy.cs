@@ -47,7 +47,8 @@ internal sealed partial class JpegDecoder
             if (c.QuantIndex > 3 || _quant[c.QuantIndex] is not { } q)
                 throw new MagickException($"quantization table 0x{c.QuantIndex:x2} was not defined");
             c.Quant = q;
-            c.Dequant = JpegIdct.BuildTable(q);
+            c.Dequant = DctMethod == JpegDctMethod.Fast ? JpegAanIdct.BuildFastTable(q) : JpegIdct.BuildTable(q);
+            if (DctMethod == JpegDctMethod.Float) c.FloatDequant = JpegAanIdct.BuildFloatTable(q);
         }
         if (_progressive) StartProgressiveScan();
         if (_arithmetic) StartArithmetic();
@@ -564,7 +565,7 @@ internal sealed partial class JpegDecoder
                 Predict(w, dc, q, bits, changeDc);
             }
             if (c.Scaled is { } scaled) scaled.InverseRow(work, 2, target[(x * c.Size)..], c.Stride);
-            else JpegIdct.InverseRow(work, 1, c.Dequant, target[(x * 8)..], c.Stride);
+            else InverseRow(c, work, 1, target[(x * 8)..]);
         }
     }
 
