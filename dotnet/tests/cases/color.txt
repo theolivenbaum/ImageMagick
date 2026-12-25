@@ -1,0 +1,197 @@
+# kind | name | input | arguments | flags
+# Every colorspace: from sRGB, there and back, and from gray.
+op | cs-to-cmy | photo:123x77:rgb | -colorspace CMY
+op | cs-back-cmy | noise:67x41:rgba | -colorspace CMY -colorspace sRGB
+op | cs-gray-cmy | photo:45x33:graya | -colorspace CMY
+op | cs-cmyk-cmy | photo:45x33:cmyk | -colorspace CMY
+op | cs-raw-cmy | noise:67x41:rgb | -set colorspace CMY -colorspace sRGB
+op | cs-to-cmyk | photo:123x77:rgb | -colorspace CMYK | bench
+op | cs-back-cmyk | noise:67x41:rgba | -colorspace CMYK -colorspace sRGB | bench
+op | cs-gray-cmyk | photo:45x33:graya | -colorspace CMYK
+op | cs-cmyk-cmyk | photo:45x33:cmyk | -colorspace CMYK
+op | cs-raw-cmyk | noise:67x41:rgb | -set colorspace CMYK -colorspace sRGB
+op | cs-to-gray | photo:123x77:rgb | -colorspace Gray | bench
+op | cs-back-gray | noise:67x41:rgba | -colorspace Gray -colorspace sRGB | bench
+op | cs-gray-gray | photo:45x33:graya | -colorspace Gray
+op | cs-cmyk-gray | photo:45x33:cmyk | -colorspace Gray
+op | cs-raw-gray | noise:67x41:rgb | -set colorspace Gray -colorspace sRGB
+op | cs-to-hcl | photo:123x77:rgb | -colorspace HCL
+op | cs-back-hcl | noise:67x41:rgba | -colorspace HCL -colorspace sRGB
+op | cs-gray-hcl | photo:45x33:graya | -colorspace HCL
+op | cs-cmyk-hcl | photo:45x33:cmyk | -colorspace HCL
+op | cs-raw-hcl | noise:67x41:rgb | -set colorspace HCL -colorspace sRGB
+op | cs-to-hclp | photo:123x77:rgb | -colorspace HCLp
+op | cs-back-hclp | noise:67x41:rgba | -colorspace HCLp -colorspace sRGB
+op | cs-gray-hclp | photo:45x33:graya | -colorspace HCLp
+op | cs-cmyk-hclp | photo:45x33:cmyk | -colorspace HCLp
+op | cs-raw-hclp | noise:67x41:rgb | -set colorspace HCLp -colorspace sRGB
+op | cs-to-hsb | photo:123x77:rgb | -colorspace HSB | bench
+op | cs-back-hsb | noise:67x41:rgba | -colorspace HSB -colorspace sRGB | bench
+op | cs-gray-hsb | photo:45x33:graya | -colorspace HSB
+op | cs-cmyk-hsb | photo:45x33:cmyk | -colorspace HSB
+op | cs-raw-hsb | noise:67x41:rgb | -set colorspace HSB -colorspace sRGB
+op | cs-to-hsi | photo:123x77:rgb | -colorspace HSI | bench
+op | cs-back-hsi | noise:67x41:rgba | -colorspace HSI -colorspace sRGB | bench
+op | cs-gray-hsi | photo:45x33:graya | -colorspace HSI
+op | cs-cmyk-hsi | photo:45x33:cmyk | -colorspace HSI
+op | cs-raw-hsi | noise:67x41:rgb | -set colorspace HSI -colorspace sRGB
+op | cs-to-hsl | photo:123x77:rgb | -colorspace HSL | bench
+op | cs-back-hsl | noise:67x41:rgba | -colorspace HSL -colorspace sRGB | bench
+op | cs-gray-hsl | photo:45x33:graya | -colorspace HSL
+op | cs-cmyk-hsl | photo:45x33:cmyk | -colorspace HSL
+op | cs-raw-hsl | noise:67x41:rgb | -set colorspace HSL -colorspace sRGB
+op | cs-to-hsv | photo:123x77:rgb | -colorspace HSV
+op | cs-back-hsv | noise:67x41:rgba | -colorspace HSV -colorspace sRGB
+op | cs-gray-hsv | photo:45x33:graya | -colorspace HSV
+op | cs-cmyk-hsv | photo:45x33:cmyk | -colorspace HSV
+op | cs-raw-hsv | noise:67x41:rgb | -set colorspace HSV -colorspace sRGB
+op | cs-to-hwb | photo:123x77:rgb | -colorspace HWB
+op | cs-back-hwb | noise:67x41:rgba | -colorspace HWB -colorspace sRGB
+op | cs-gray-hwb | photo:45x33:graya | -colorspace HWB
+op | cs-cmyk-hwb | photo:45x33:cmyk | -colorspace HWB
+op | cs-raw-hwb | noise:67x41:rgb | -set colorspace HWB -colorspace sRGB
+op | cs-to-lab | photo:123x77:rgb | -colorspace Lab | bench
+op | cs-back-lab | noise:67x41:rgba | -colorspace Lab -colorspace sRGB | bench
+op | cs-gray-lab | photo:45x33:graya | -colorspace Lab
+op | cs-cmyk-lab | photo:45x33:cmyk | -colorspace Lab
+op | cs-raw-lab | noise:67x41:rgb | -set colorspace Lab -colorspace sRGB
+op | cs-to-lch | photo:123x77:rgb | -colorspace LCH | bench
+op | cs-back-lch | noise:67x41:rgba | -colorspace LCH -colorspace sRGB | bench
+op | cs-gray-lch | photo:45x33:graya | -colorspace LCH
+op | cs-cmyk-lch | photo:45x33:cmyk | -colorspace LCH
+op | cs-raw-lch | noise:67x41:rgb | -set colorspace LCH -colorspace sRGB
+op | cs-to-lchab | photo:123x77:rgb | -colorspace LCHab
+op | cs-back-lchab | noise:67x41:rgba | -colorspace LCHab -colorspace sRGB
+op | cs-gray-lchab | photo:45x33:graya | -colorspace LCHab
+op | cs-cmyk-lchab | photo:45x33:cmyk | -colorspace LCHab
+op | cs-raw-lchab | noise:67x41:rgb | -set colorspace LCHab -colorspace sRGB
+op | cs-to-lchuv | photo:123x77:rgb | -colorspace LCHuv
+op | cs-back-lchuv | noise:67x41:rgba | -colorspace LCHuv -colorspace sRGB
+op | cs-gray-lchuv | photo:45x33:graya | -colorspace LCHuv
+op | cs-cmyk-lchuv | photo:45x33:cmyk | -colorspace LCHuv
+op | cs-raw-lchuv | noise:67x41:rgb | -set colorspace LCHuv -colorspace sRGB
+op | cs-to-log | photo:123x77:rgb | -colorspace Log | bench
+op | cs-back-log | noise:67x41:rgba | -colorspace Log -colorspace sRGB | bench
+op | cs-gray-log | photo:45x33:graya | -colorspace Log
+op | cs-cmyk-log | photo:45x33:cmyk | -colorspace Log
+op | cs-raw-log | noise:67x41:rgb | -set colorspace Log -colorspace sRGB
+op | cs-to-lms | photo:123x77:rgb | -colorspace LMS
+op | cs-back-lms | noise:67x41:rgba | -colorspace LMS -colorspace sRGB
+op | cs-gray-lms | photo:45x33:graya | -colorspace LMS
+op | cs-cmyk-lms | photo:45x33:cmyk | -colorspace LMS
+op | cs-raw-lms | noise:67x41:rgb | -set colorspace LMS -colorspace sRGB
+op | cs-to-luv | photo:123x77:rgb | -colorspace Luv | bench
+op | cs-back-luv | noise:67x41:rgba | -colorspace Luv -colorspace sRGB | bench
+op | cs-gray-luv | photo:45x33:graya | -colorspace Luv
+op | cs-cmyk-luv | photo:45x33:cmyk | -colorspace Luv
+op | cs-raw-luv | noise:67x41:rgb | -set colorspace Luv -colorspace sRGB
+op | cs-to-ohta | photo:123x77:rgb | -colorspace OHTA
+op | cs-back-ohta | noise:67x41:rgba | -colorspace OHTA -colorspace sRGB
+op | cs-gray-ohta | photo:45x33:graya | -colorspace OHTA
+op | cs-cmyk-ohta | photo:45x33:cmyk | -colorspace OHTA
+op | cs-raw-ohta | noise:67x41:rgb | -set colorspace OHTA -colorspace sRGB
+op | cs-to-rec601ycbcr | photo:123x77:rgb | -colorspace Rec601YCbCr | bench
+op | cs-back-rec601ycbcr | noise:67x41:rgba | -colorspace Rec601YCbCr -colorspace sRGB | bench
+op | cs-gray-rec601ycbcr | photo:45x33:graya | -colorspace Rec601YCbCr
+op | cs-cmyk-rec601ycbcr | photo:45x33:cmyk | -colorspace Rec601YCbCr
+op | cs-raw-rec601ycbcr | noise:67x41:rgb | -set colorspace Rec601YCbCr -colorspace sRGB
+op | cs-to-rec709ycbcr | photo:123x77:rgb | -colorspace Rec709YCbCr
+op | cs-back-rec709ycbcr | noise:67x41:rgba | -colorspace Rec709YCbCr -colorspace sRGB
+op | cs-gray-rec709ycbcr | photo:45x33:graya | -colorspace Rec709YCbCr
+op | cs-cmyk-rec709ycbcr | photo:45x33:cmyk | -colorspace Rec709YCbCr
+op | cs-raw-rec709ycbcr | noise:67x41:rgb | -set colorspace Rec709YCbCr -colorspace sRGB
+op | cs-to-rgb | photo:123x77:rgb | -colorspace RGB | bench
+op | cs-back-rgb | noise:67x41:rgba | -colorspace RGB -colorspace sRGB | bench
+op | cs-gray-rgb | photo:45x33:graya | -colorspace RGB
+op | cs-cmyk-rgb | photo:45x33:cmyk | -colorspace RGB
+op | cs-raw-rgb | noise:67x41:rgb | -set colorspace RGB -colorspace sRGB
+op | cs-to-scrgb | photo:123x77:rgb | -colorspace scRGB
+op | cs-back-scrgb | noise:67x41:rgba | -colorspace scRGB -colorspace sRGB
+op | cs-gray-scrgb | photo:45x33:graya | -colorspace scRGB
+op | cs-cmyk-scrgb | photo:45x33:cmyk | -colorspace scRGB
+op | cs-raw-scrgb | noise:67x41:rgb | -set colorspace scRGB -colorspace sRGB
+op | cs-to-transparent | photo:123x77:rgb | -colorspace Transparent
+op | cs-back-transparent | noise:67x41:rgba | -colorspace Transparent -colorspace sRGB
+op | cs-gray-transparent | photo:45x33:graya | -colorspace Transparent
+op | cs-cmyk-transparent | photo:45x33:cmyk | -colorspace Transparent
+op | cs-raw-transparent | noise:67x41:rgb | -set colorspace Transparent -colorspace sRGB
+op | cs-to-xyy | photo:123x77:rgb | -colorspace xyY
+op | cs-back-xyy | noise:67x41:rgba | -colorspace xyY -colorspace sRGB
+op | cs-gray-xyy | photo:45x33:graya | -colorspace xyY
+op | cs-cmyk-xyy | photo:45x33:cmyk | -colorspace xyY
+op | cs-raw-xyy | noise:67x41:rgb | -set colorspace xyY -colorspace sRGB
+op | cs-to-xyz | photo:123x77:rgb | -colorspace XYZ | bench
+op | cs-back-xyz | noise:67x41:rgba | -colorspace XYZ -colorspace sRGB | bench
+op | cs-gray-xyz | photo:45x33:graya | -colorspace XYZ
+op | cs-cmyk-xyz | photo:45x33:cmyk | -colorspace XYZ
+op | cs-raw-xyz | noise:67x41:rgb | -set colorspace XYZ -colorspace sRGB
+op | cs-to-ycbcr | photo:123x77:rgb | -colorspace YCbCr | bench
+op | cs-back-ycbcr | noise:67x41:rgba | -colorspace YCbCr -colorspace sRGB | bench
+op | cs-gray-ycbcr | photo:45x33:graya | -colorspace YCbCr
+op | cs-cmyk-ycbcr | photo:45x33:cmyk | -colorspace YCbCr
+op | cs-raw-ycbcr | noise:67x41:rgb | -set colorspace YCbCr -colorspace sRGB
+op | cs-to-ycc | photo:123x77:rgb | -colorspace YCC | bench
+op | cs-back-ycc | noise:67x41:rgba | -colorspace YCC -colorspace sRGB | bench
+op | cs-gray-ycc | photo:45x33:graya | -colorspace YCC
+op | cs-cmyk-ycc | photo:45x33:cmyk | -colorspace YCC
+op | cs-raw-ycc | noise:67x41:rgb | -set colorspace YCC -colorspace sRGB
+op | cs-to-ydbdr | photo:123x77:rgb | -colorspace YDbDr
+op | cs-back-ydbdr | noise:67x41:rgba | -colorspace YDbDr -colorspace sRGB
+op | cs-gray-ydbdr | photo:45x33:graya | -colorspace YDbDr
+op | cs-cmyk-ydbdr | photo:45x33:cmyk | -colorspace YDbDr
+op | cs-raw-ydbdr | noise:67x41:rgb | -set colorspace YDbDr -colorspace sRGB
+op | cs-to-yiq | photo:123x77:rgb | -colorspace YIQ
+op | cs-back-yiq | noise:67x41:rgba | -colorspace YIQ -colorspace sRGB
+op | cs-gray-yiq | photo:45x33:graya | -colorspace YIQ
+op | cs-cmyk-yiq | photo:45x33:cmyk | -colorspace YIQ
+op | cs-raw-yiq | noise:67x41:rgb | -set colorspace YIQ -colorspace sRGB
+op | cs-to-ypbpr | photo:123x77:rgb | -colorspace YPbPr
+op | cs-back-ypbpr | noise:67x41:rgba | -colorspace YPbPr -colorspace sRGB
+op | cs-gray-ypbpr | photo:45x33:graya | -colorspace YPbPr
+op | cs-cmyk-ypbpr | photo:45x33:cmyk | -colorspace YPbPr
+op | cs-raw-ypbpr | noise:67x41:rgb | -set colorspace YPbPr -colorspace sRGB
+op | cs-to-yuv | photo:123x77:rgb | -colorspace YUV
+op | cs-back-yuv | noise:67x41:rgba | -colorspace YUV -colorspace sRGB
+op | cs-gray-yuv | photo:45x33:graya | -colorspace YUV
+op | cs-cmyk-yuv | photo:45x33:cmyk | -colorspace YUV
+op | cs-raw-yuv | noise:67x41:rgb | -set colorspace YUV -colorspace sRGB
+op | cs-to-lineargray | photo:123x77:rgb | -colorspace LinearGray | bench
+op | cs-back-lineargray | noise:67x41:rgba | -colorspace LinearGray -colorspace sRGB | bench
+op | cs-gray-lineargray | photo:45x33:graya | -colorspace LinearGray
+op | cs-cmyk-lineargray | photo:45x33:cmyk | -colorspace LinearGray
+op | cs-raw-lineargray | noise:67x41:rgb | -set colorspace LinearGray -colorspace sRGB
+op | cs-to-jzazbz | photo:123x77:rgb | -colorspace Jzazbz | bench
+op | cs-back-jzazbz | noise:67x41:rgba | -colorspace Jzazbz -colorspace sRGB | bench
+op | cs-gray-jzazbz | photo:45x33:graya | -colorspace Jzazbz
+op | cs-cmyk-jzazbz | photo:45x33:cmyk | -colorspace Jzazbz
+op | cs-raw-jzazbz | noise:67x41:rgb | -set colorspace Jzazbz -colorspace sRGB
+op | cs-to-displayp3 | photo:123x77:rgb | -colorspace DisplayP3
+op | cs-back-displayp3 | noise:67x41:rgba | -colorspace DisplayP3 -colorspace sRGB
+op | cs-gray-displayp3 | photo:45x33:graya | -colorspace DisplayP3
+op | cs-cmyk-displayp3 | photo:45x33:cmyk | -colorspace DisplayP3
+op | cs-raw-displayp3 | noise:67x41:rgb | -set colorspace DisplayP3 -colorspace sRGB
+op | cs-to-adobe98 | photo:123x77:rgb | -colorspace Adobe98
+op | cs-back-adobe98 | noise:67x41:rgba | -colorspace Adobe98 -colorspace sRGB
+op | cs-gray-adobe98 | photo:45x33:graya | -colorspace Adobe98
+op | cs-cmyk-adobe98 | photo:45x33:cmyk | -colorspace Adobe98
+op | cs-raw-adobe98 | noise:67x41:rgb | -set colorspace Adobe98 -colorspace sRGB
+op | cs-to-prophoto | photo:123x77:rgb | -colorspace ProPhoto | bench
+op | cs-back-prophoto | noise:67x41:rgba | -colorspace ProPhoto -colorspace sRGB | bench
+op | cs-gray-prophoto | photo:45x33:graya | -colorspace ProPhoto
+op | cs-cmyk-prophoto | photo:45x33:cmyk | -colorspace ProPhoto
+op | cs-raw-prophoto | noise:67x41:rgb | -set colorspace ProPhoto -colorspace sRGB
+op | cs-to-oklab | photo:123x77:rgb | -colorspace Oklab | bench
+op | cs-back-oklab | noise:67x41:rgba | -colorspace Oklab -colorspace sRGB | bench
+op | cs-gray-oklab | photo:45x33:graya | -colorspace Oklab
+op | cs-cmyk-oklab | photo:45x33:cmyk | -colorspace Oklab
+op | cs-raw-oklab | noise:67x41:rgb | -set colorspace Oklab -colorspace sRGB
+op | cs-to-oklch | photo:123x77:rgb | -colorspace Oklch | bench
+op | cs-back-oklch | noise:67x41:rgba | -colorspace Oklch -colorspace sRGB | bench
+op | cs-gray-oklch | photo:45x33:graya | -colorspace Oklch
+op | cs-cmyk-oklch | photo:45x33:cmyk | -colorspace Oklch
+op | cs-raw-oklch | noise:67x41:rgb | -set colorspace Oklch -colorspace sRGB
+op | cs-to-cat02lms | photo:123x77:rgb | -colorspace CAT02LMS
+op | cs-back-cat02lms | noise:67x41:rgba | -colorspace CAT02LMS -colorspace sRGB
+op | cs-gray-cat02lms | photo:45x33:graya | -colorspace CAT02LMS
+op | cs-cmyk-cat02lms | photo:45x33:cmyk | -colorspace CAT02LMS
+op | cs-raw-cat02lms | noise:67x41:rgb | -set colorspace CAT02LMS -colorspace sRGB
