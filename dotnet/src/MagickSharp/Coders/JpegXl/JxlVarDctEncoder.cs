@@ -113,7 +113,7 @@ internal sealed partial class JxlVarDctEncoder : IDisposable
         foreach (JxlPlane p in _planes) p.Release();
         RowParallel.For(_size.DcGroups, 1L << 20, g =>
         {
-            _modular.Add(_modular.VarDctDc(g), QuantiseDc(g), _speed >= 1 ? JxlTreeKind.GradientDc : JxlTreeKind.WeightedDc);
+            if (!UsesLowFrame) _modular.Add(_modular.VarDctDc(g), QuantiseDc(g), _speed >= 1 ? JxlTreeKind.GradientDc : JxlTreeKind.WeightedDc);
             _modular.Add(_modular.Metadata(g), Metadata(g), _effort <= 3 ? JxlTreeKind.MetadataFast : JxlTreeKind.Metadata);
         });
         Tokenize();
@@ -132,6 +132,7 @@ internal sealed partial class JxlVarDctEncoder : IDisposable
                     f.EpfIterations++;
         _header.XQmScale = 2 + (_distance > 1.25f ? 1 : 0) + (_distance > 9 ? 1 : 0) + (_distance < 0.299f ? 1 : 0);
         _header.BQmScale = 2;
+        if (UsesLowFrame) _header.Flags |= JxlFrameFlags.UseDcFrame;
         _multiplierX = MathF.Pow(1.25f, _header.XQmScale - 2f);
         _multiplierB = MathF.Pow(1.25f, _header.BQmScale - 2f);
     }
@@ -335,6 +336,9 @@ internal sealed partial class JxlVarDctEncoder : IDisposable
 
     // ---- Lowest frequencies and parameters ----
 
+    /// <summary>The lowest frequencies are a frame of their own.</summary>
+    private bool UsesLowFrame => _distance >= 4.5f && _effort >= 4;
+    internal JxlPlane[] LowFrequencies => _dc;
     private bool ExtraPrecision => _distance >= 2 && _effort >= 4;
 
     private (int X, int Y, int Width, int Height) DcGroup(int group)
@@ -449,6 +453,7 @@ internal sealed partial class JxlVarDctEncoder : IDisposable
 
     internal void WriteLowGroup(JxlBitWriter w, int group)
     {
+        if (UsesLowFrame) return;
         w.Write(2, ExtraPrecision ? 1u : 0);
         _modular.WriteStream(_modular.VarDctDc(group), w);
     }

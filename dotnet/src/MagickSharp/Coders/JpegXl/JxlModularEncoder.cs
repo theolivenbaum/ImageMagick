@@ -114,27 +114,72 @@ internal sealed class JxlModularEncoder : IDisposable
         bool colorize = colors == 3 && image.Channels.Count - image.MetaChannels >= 3 && maxDepth + 1 < 32;
         if (colorize && effort < 5) JxlTransform.Colorize(image, image.MetaChannels, 6, true);
 
-        List<int> steps = [];
         // The bits of floats can not be averaged.
         _squeezed &= !isFloat;
+        Split(image, colorize && effort >= 5, false);
+    }
+
+    private static readonly float[] LowSteps = [1f / 32768, 1f / 2048, 1f / 2048];
+
+    /// <summary>The factors for the lowest frequencies in the frame that holds them.</summary>
+    internal static void WriteLowSteps(JxlBitWriter w)
+    {
+        w.Write(false);
+        foreach (float step in LowSteps) w.F16(step * 128);
+    }
+
+    /// <summary>Adds a picture of X, Y and B that a following frame uses as its lowest frequencies.</summary>
+    internal void AddLowFrequencies(JxlPlane[] planes, int extras, int depth)
+    {
+        _squeezed = true;
+        JxlModularImage image = new(depth);
+        for (int i = 0; i < 3 + extras; i++)
+        {
+            image.Channels.Add(new(_size.Width, _size.Height));
+            image.Channels[i].Allocate();
+            // The other channels of this frame are not used.
+            if (i >= 3) image.Channels[i].Data.AsSpan(0, _size.Width * _size.Height).Clear();
+        }
+        for (int y = 0; y < _size.Height; y++)
+        {
+            Span<int> luma = image.Channels[0].Row(y);
+            for (int c = 0; c < 2; c++)
+            {
+                Span<int> o = image.Channels[1 - c].Row(y);
+                ReadOnlySpan<float> from = planes[c].Row(y)[..o.Length];
+                float inverse = 1f / LowSteps[c];
+                for (int x = 0; x < o.Length; x++) o[x] = (int)(from[x] * inverse + (from[x] < 0 ? -0.5f : 0.5f));
+            }
+            Span<int> last = image.Channels[2].Row(y);
+            ReadOnlySpan<float> b = planes[2].Row(y)[..last.Length];
+            for (int x = 0; x < last.Length; x++) last[x] = ((int)(b[x] * (1f / LowSteps[2]) + 0.5f) - luma[x]) / 2 * 2;
+        }
+        Split(image, false, true);
+    }
+
+    /// <summary>Distributes the channels among the streams, after the squeeze and its quantisation where wanted.</summary>
+    private void Split(JxlModularImage image, bool tryColors, bool isXyb)
+    {
+        List<int> steps = [];
         if (_squeezed)
         {
+            int count = image.Channels.Count;
             JxlTransform.Squeeze(image);
-            Quantize(image, steps);
+            Quantize(image, steps, isXyb ? count : 0);
         }
 
         Stream global = new(image) { MaxSize = _size.GroupDim };
         for (int i = 0; i < image.Channels.Count; i++) global.Source.Add(i);
         _streams[0] = global;
         bool single = _size.Groups == 1 && _size.DcGroups == 1;
-        if (single) Prepare(global, colorize && effort >= 5);
+        if (single) Prepare(global, tryColors);
         else
         {
             int first = image.MetaChannels;
             while (first < image.Channels.Count && image.Channels[first].Width <= _size.GroupDim && image.Channels[first].Height <= _size.GroupDim) first++;
             int dim = _size.GroupDim;
             RowParallel.For(_size.DcGroups, 1L << 20, i => Cut(ModularDc(i), i % _size.DcGroupsX, i / _size.DcGroupsX, dim * 8, 3, 1000, false));
-            RowParallel.For(_size.Groups, 1L << 20, i => Cut(ModularAc(i), i % _size.GroupsX, i / _size.GroupsX, dim, 0, 2, colorize && effort >= 5));
+            RowParallel.For(_size.Groups, 1L << 20, i => Cut(ModularAc(i), i % _size.GroupsX, i / _size.GroupsX, dim, 0, 2, tryColors));
             for (int i = first; i < image.Channels.Count; i++) image.Channels[i].Release();
 
             void Cut(int stream, int gx, int gy, int groupDim, int minShift, int maxShift, bool tryColors)
@@ -163,14 +208,19 @@ internal sealed class JxlModularEncoder : IDisposable
 
     private static readonly float[] LumaSteps = [163.84f, 81.92f, 40.96f, 20.48f, 10.24f, 5.12f, 2.56f, 1.28f, 0.64f, 0.32f, 0.16f, 0.08f, 0.04f, 0.02f, 0.01f, 0.005f];
 
-    /// <summary>Alpha of lossy pictures loses precision in its fine differences.</summary>
-    private void Quantize(JxlModularImage image, List<int> steps)
+    private static readonly float[] XSteps = [1024, 512, 256, 128, 64, 32, 16, 8, 4, 2, 1, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f];
+    private static readonly float[] BSteps = [2048, 1024, 512, 256, 128, 64, 32, 16, 8, 4, 2, 1, 0.5f, 0.5f, 0.5f, 0.5f];
+
+    /// <summary>The fine differences of alpha, or of X, Y and B if <paramref name="components"/> is not 0, lose precision.</summary>
+    private void Quantize(JxlModularImage image, List<int> steps, int components)
     {
-        float quality = 0.25f * _settings.Distance * 0.35f * 1.1f;
+        float alpha = 0.25f * _settings.Distance * 0.35f * 1.1f, color = 0.25f * _settings.Distance * 2.4f;
         for (int i = 0; i < image.Channels.Count; i++)
         {
             JxlChannel c = image.Channels[i];
-            int shift = Math.Clamp(c.HShift + c.VShift - 1, 0, 15), q = Math.Max(1, (int)(quality * LumaSteps[shift]));
+            int shift = Math.Clamp(c.HShift + c.VShift - 1, 0, 15);
+            int component = components == 0 ? 3 : i >= image.Channels.Count - 4 ? 1 : i % components;
+            int q = Math.Max(1, (int)(component switch { 0 => color * LumaSteps[shift], 1 => color * XSteps[shift], 2 => color * BSteps[shift], _ => alpha * LumaSteps[shift] }));
             steps.Add(q);
             if (q == 1) continue;
             foreach (ref int v in c.Data.AsSpan(0, c.Width * c.Height)) v = v < 0 ? -((-v + q / 2) / q * q) : (v + q / 2) / q * q;

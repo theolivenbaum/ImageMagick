@@ -278,7 +278,7 @@ internal sealed partial class JxlVarDctEncoder
 
     // ---- Tiles ----
 
-    /// <summary>One by the steps of the quantisation, for each table.</summary>
+    /// <summary>One by the steps of the quantisation, for each table; 0 for the lowest frequencies, which are coded apart.</summary>
     private static readonly float[]?[] s_weights = new float[]?[JxlStrategy.Tables];
 
     private static float[] Weights(int strategy)
@@ -287,6 +287,8 @@ internal sealed partial class JxlVarDctEncoder
         if (s_weights[table] is { } known) return known;
         float[] steps = JxlQuantEncoding.LibrarySteps(table), w = new float[steps.Length];
         for (int i = 0; i < w.Length; i++) w[i] = 1f / steps[i];
+        int cx = Math.Max(JxlStrategy.BlocksX(strategy), JxlStrategy.BlocksY(strategy)), cy = Math.Min(JxlStrategy.BlocksX(strategy), JxlStrategy.BlocksY(strategy));
+        for (int i = 0; i < 3 * cy; i++) w.AsSpan(i / cy * (w.Length / 3) + i % cy * cx * 8, cx).Clear();
         return s_weights[table] = w;
     }
 
@@ -431,7 +433,7 @@ internal sealed partial class JxlVarDctEncoder
                 sa += a * a;
                 sb += a * b;
             }
-            x = -sb / (sa + m.Length * penalty * 0.5f);
+            x = -sb / (sa + (m.Length + 15 & ~15) * penalty * 0.5f);
         }
         else
         {
@@ -450,7 +452,8 @@ internal sealed partial class JxlVarDctEncoder
     private static (float Here, float Above, float Below) Slope(ReadOnlySpan<float> m, ReadOnlySpan<float> s, float start, float penalty, float x)
     {
         const float InverseFactor = 1f / JxlCorrelation.DefaultFactor;
-        float line = 2 * penalty * m.Length;
+        // The original counts whole vectors.
+        float line = 2 * penalty * (m.Length + 15 & ~15);
         Vector512<float> x0 = Vector512.Create(x), x1 = Vector512.Create(x + 1), x2 = Vector512.Create(x - 1), d0 = default, d1 = default, d2 = default;
         Span<float> rest = stackalloc float[32];
         while (m.Length > 0)

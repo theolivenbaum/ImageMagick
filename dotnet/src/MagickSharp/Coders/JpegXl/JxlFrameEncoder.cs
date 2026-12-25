@@ -22,15 +22,33 @@ internal static class JxlFrameEncoder
         int depth = m.Depth.Bits, colors = h.IsModular ? image.ColorChannels : 0;
         if (colors > 0 || image.HasAlpha) modular.AddPicture(Samples(image, colors, m.Depth), colors, depth, m.Depth.IsFloat);
         modular.Prepare();
-        JxlHeaderWriter.Write(w, h, m);
+        if (h.Has(JxlFrameFlags.UseDcFrame)) EncodeLowFrequencies(w, m, settings, lossy!, size);
+        Write(w, m, h, size, modular, lossy);
+    }
 
+    /// <summary>A frame without transforms for the lowest frequencies of the next: takes fewer bits at low quality.</summary>
+    private static void EncodeLowFrequencies(JxlBitWriter w, JxlMetadata m, JxlEncoderSettings settings, JxlVarDctEncoder lossy, JxlFrameSize full)
+    {
+        JxlFrameHeader h = new() { Type = JxlFrameType.Dc, DcLevel = 1, IsModular = true, IsLast = false, Transform = JxlColorTransform.Xyb };
+        h.Filter.Gaborish = false;
+        h.Filter.EpfIterations = 0;
+        JxlFrameSize size = new(full.BlocksX, full.BlocksY, h.GroupSizeShift, 0, 0, true, 1);
+        using JxlModularEncoder modular = new(settings with { Distance = Math.Max(0.01f, settings.Distance * 0.03f) }, size, true);
+        modular.AddLowFrequencies(lossy.LowFrequencies, m.ExtraChannels.Length, m.Depth.Bits);
+        modular.Prepare();
+        Write(w, m, h, size, modular, null);
+    }
+
+    private static void Write(JxlBitWriter w, JxlMetadata m, JxlFrameHeader h, JxlFrameSize size, JxlModularEncoder modular, JxlVarDctEncoder? lossy)
+    {
+        JxlHeaderWriter.Write(w, h, m);
         bool single = size.Groups == 1;
         JxlBitWriter[] sections = new JxlBitWriter[single ? 1 : 2 + size.DcGroups + size.Groups];
         foreach (ref JxlBitWriter s in sections.AsSpan()) s = new();
         try
         {
-            // Default factors for the lowest frequencies.
-            sections[0].Write(true);
+            if (h.Type == JxlFrameType.Dc) JxlModularEncoder.WriteLowSteps(sections[0]);
+            else sections[0].Write(true);
             lossy?.WriteGlobal(sections[0]);
             modular.WriteGlobal(sections[0]);
             modular.WriteStream(0, sections[0]);

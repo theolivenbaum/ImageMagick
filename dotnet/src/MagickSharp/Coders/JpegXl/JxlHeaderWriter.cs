@@ -133,25 +133,29 @@ internal static class JxlHeaderWriter
         w.U64((ulong)h.Flags);
         if (!m.IsXyb) w.Write(h.Transform == JxlColorTransform.YCbCr);
         // No upsampling.
-        w.Write(2 + 2 * extras, 0);
+        if (!h.Has(JxlFrameFlags.UseDcFrame)) w.Write(2 + 2 * extras, 0);
         if (h.IsModular) w.Write(2, (uint)h.GroupSizeShift);
         else if (h.Transform == JxlColorTransform.Xyb) w.Write(6, (uint)(h.XQmScale | h.BQmScale << 3));
         w.U32(1, 1, 0, 2, 0, 3, 0, 4, 3);
-        w.Write(h.HasCustomSize);
-        if (h.HasCustomSize)
+        if (h.Type == JxlFrameType.Dc) w.Write(2, (uint)h.DcLevel - 1);
+        else
         {
-            FrameNumber(JxlBitWriter.PackSigned(h.X0));
-            FrameNumber(JxlBitWriter.PackSigned(h.Y0));
-            FrameNumber((uint)h.Width);
-            FrameNumber((uint)h.Height);
+            w.Write(h.HasCustomSize);
+            if (h.HasCustomSize)
+            {
+                FrameNumber(JxlBitWriter.PackSigned(h.X0));
+                FrameNumber(JxlBitWriter.PackSigned(h.Y0));
+                FrameNumber((uint)h.Width);
+                FrameNumber((uint)h.Height);
+            }
+            bool partial = h.HasCustomSize && (h.X0 > 0 || h.Y0 > 0 || (long)h.Width + h.X0 < m.Width || (long)h.Height + h.Y0 < m.Height);
+            Write(w, h.Blending, extras, partial);
+            foreach (JxlBlending b in h.ExtraBlending) Write(w, b, extras, partial);
+            if (m.HasAnimation) w.U32(h.Duration, 0, 0, 1, 0, 0, 8, 0, 32);
+            w.Write(h.IsLast);
+            if (!h.IsLast) w.Write(2, (uint)h.SaveAsReference);
+            if (h.CanBeReferenced && h.Blending.Mode == JxlBlendMode.Replace && !partial) w.Write(h.SaveBeforeColorTransform);
         }
-        bool partial = h.HasCustomSize && (h.X0 > 0 || h.Y0 > 0 || (long)h.Width + h.X0 < m.Width || (long)h.Height + h.Y0 < m.Height);
-        Write(w, h.Blending, extras, partial);
-        foreach (JxlBlending b in h.ExtraBlending) Write(w, b, extras, partial);
-        if (m.HasAnimation) w.U32(h.Duration, 0, 0, 1, 0, 0, 8, 0, 32);
-        w.Write(h.IsLast);
-        if (!h.IsLast) w.Write(2, (uint)h.SaveAsReference);
-        if (h.CanBeReferenced && h.Blending.Mode == JxlBlendMode.Replace && !partial) w.Write(h.SaveBeforeColorTransform);
         // No name.
         w.Write(2, 0);
         JxlLoopFilter f = h.Filter;
