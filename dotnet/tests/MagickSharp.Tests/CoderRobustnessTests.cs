@@ -87,6 +87,9 @@ public class CoderRobustnessTests
         yield return Encode("uyvy", "UYVY", Rgb, "-size 24x17");
         yield return Encode("yuv", "YUV", "photo:24x18:rgb", "-size 24x18 -depth 8");
         yield return Encode("yuv-422", "YUV", "photo:24x18:rgb", "-size 24x18 -depth 16 -sampling-factor 2x1");
+        foreach (string f in (string[])["bit.viff", "f64-rgb.viff", "i16-map.viff", "i16.fits", "f32-planes.fits", "real.vicar", "doub.vicar"])
+            yield return FromFile("dotnet/tests/data/science/" + f, Path.GetExtension(f)[1..].ToUpperInvariant());
+        yield return Encode("viff", "VIFF", Rgba);
         yield return Encode("qoi", "QOI", Rgba);
         yield return Encode("farbfeld", "FARBFELD", Rgba);
         yield return Encode("tga", "TGA", Rgba);

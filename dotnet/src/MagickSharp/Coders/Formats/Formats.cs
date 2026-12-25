@@ -24,6 +24,9 @@ namespace MagickSharp.Coders
             coders.Add(new MapCoder());
             coders.Add(new UyvyCoder());
             coders.Add(new YuvCoder());
+            coders.Add(new ViffCoder());
+            coders.Add(new VicarCoder());
+            coders.Add(new FitsCoder());
         }
     }
 }

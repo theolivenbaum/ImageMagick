@@ -1,0 +1,54 @@
+# VIFF, VICAR and FITS.
+file | viff-sample | PerlMagick/t/input.viff | VIFF: | tol=0
+file | fits-sample | PerlMagick/t/input.fits | FITS: | tol=0
+file | science-bit.viff | dotnet/tests/data/science/bit.viff | VIFF: | tol=0
+file | science-byte.vicar | dotnet/tests/data/science/byte.vicar | VICAR: | tol=0
+file | science-doub.vicar | dotnet/tests/data/science/doub.vicar | VICAR: | tol=0
+file | science-f32-planes.fits | dotnet/tests/data/science/f32-planes.fits | FITS: | tol=0
+file | science-f32.viff | dotnet/tests/data/science/f32.viff | VIFF: | tol=0
+file | science-f64-little.fits | dotnet/tests/data/science/f64-little.fits | FITS: | tol=0
+file | science-f64-range.fits | dotnet/tests/data/science/f64-range.fits | FITS: | tol=0
+file | science-f64-rgb.viff | dotnet/tests/data/science/f64-rgb.viff | VIFF: | tol=0
+file | science-full-high.vicar | dotnet/tests/data/science/full-high.vicar | VICAR: | tol=0
+file | science-half-low.vicar | dotnet/tests/data/science/half-low.vicar | VICAR: | tol=0
+file | science-i16-little-two.fits | dotnet/tests/data/science/i16-little-two.fits | FITS: | tol=0
+file | science-i16-map.viff | dotnet/tests/data/science/i16-map.viff | VIFF: | tol=0
+file | science-i16.fits | dotnet/tests/data/science/i16.fits | FITS: | tol=0
+file | science-i16.viff | dotnet/tests/data/science/i16.viff | VIFF: | tol=0
+file | science-i32-scaled.fits | dotnet/tests/data/science/i32-scaled.fits | FITS: | tol=0
+file | science-i32.viff | dotnet/tests/data/science/i32.viff | VIFF: | tol=0
+file | science-i64.fits | dotnet/tests/data/science/i64.fits | FITS: | tol=0
+file | science-real.vicar | dotnet/tests/data/science/real.vicar | VICAR: | tol=0
+file | science-shared-map.viff | dotnet/tests/data/science/shared-map.viff | VIFF: | tol=0
+write | viff-write-rgb | photo:71x47:rgb | VIFF | bytes
+write | fits-write-rgb | photo:71x47:rgb | FITS | bytes
+write | vicar-write-rgb | photo:47x47:rgb | VICAR | bytes
+write | viff-write-rgba | photo:71x47:rgba | VIFF | bytes
+write | fits-write-rgba | photo:71x47:rgba | FITS | bytes
+write | vicar-write-rgba | photo:47x47:rgba | VICAR | bytes
+write | viff-write-gray | photo:71x47:gray | VIFF | bytes
+write | fits-write-gray | photo:71x47:gray | FITS | bytes
+write | vicar-write-gray | photo:47x47:gray | VICAR | bytes
+write | viff-write-graya | photo:71x47:graya | VIFF | bytes
+write | fits-write-graya | photo:71x47:graya | FITS | bytes
+write | vicar-write-graya | photo:47x47:graya | VICAR | bytes
+write | viff-write-cmyk | photo:71x47:cmyk | VIFF | bytes
+write | fits-write-cmyk | photo:71x47:cmyk | FITS | bytes
+write | vicar-write-cmyk | photo:47x47:cmyk | VICAR | bytes
+write | viff-write-bilevel | photo:71x47:bilevel | VIFF | bytes
+write | fits-write-bilevel | photo:71x47:bilevel | FITS | bytes
+write | vicar-write-bilevel | photo:47x47:bilevel | VICAR | bytes
+write | viff-write-palette | photo:71x47:rgb | VIFF -colors 20 | bytes
+write | viff-write-comment | photo:71x47:rgb | VIFF -set comment hello | bytes
+write | viff-write-gray-2 | photo:71x47:gray | VIFF -type Palette -colors 2 | bytes
+cli | viff-write-map | - | wbmp:{repo}/PerlMagick/t/input.wbmp viff:{out}/a.viff | bytes
+write | fits-write-8 | photo:71x47:rgb | FITS -depth 8 | bytes
+write | fits-write-32 | photo:71x47:rgb | FITS -depth 32 | bytes
+read | viff-read | photo:71x47:rgba | VIFF | bench
+read | fits-read | photo:71x47:rgb | FITS | bench
+read | vicar-read | photo:47x47:gray | VICAR | bench=1080x1080
+write | viff-bench | photo:71x47:rgb | VIFF | bytes bench
+write | fits-bench | photo:71x47:rgb | FITS | bytes bench
+write | vicar-bench | photo:47x47:rgb | VICAR | bytes bench=1080x1080
+cli | science-sequence | - | {repo}/PerlMagick/t/input_p5.pgm {repo}/PerlMagick/t/input.wbmp {repo}/PerlMagick/t/input_p4.pbm -write viff:{out}/a.viff fits:{out}/a.fits | bytes
+cli | science-properties | - | {repo}/dotnet/tests/data/science/real.vicar {repo}/dotnet/tests/data/science/i32-scaled.fits {repo}/dotnet/tests/data/science/bit.viff -format '%m %wx%h %z %[type] %[colorspace] [%c] [%[vicar:history]] [%[vicar:realfmt]] [%[fits:bscale]] [%[fits:naxis1]]\n' info:

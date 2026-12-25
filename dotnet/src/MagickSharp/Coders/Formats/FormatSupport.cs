@@ -160,4 +160,27 @@ internal static class FormatSupport
     /// <summary>ResizeImage() with a given filter.</summary>
     public static Image Resize(Image image, int width, int height, string? filter = "Triangle")
         => CommandLine.Apply([image.Clone()], filter is null ? ["-resize", $"{width}x{height}!"] : ["-filter", filter, "-resize", $"{width}x{height}!"], new())[0];
+
+    /// <summary>strtol(): leading blanks, a sign, digits; 0 without digits.</summary>
+    public static long Integer(ReadOnlySpan<char> s)
+    {
+        s = s.TrimStart();
+        bool negative = s.StartsWith("-");
+        if (s.Length > 0 && s[0] is '-' or '+') s = s[1..];
+        long v = 0;
+        foreach (char c in s)
+        {
+            if (!char.IsAsciiDigit(c) || v > long.MaxValue / 10 - 9) break;
+            v = v * 10 + (c - '0');
+        }
+        return negative ? -v : v;
+    }
+
+    /// <summary>strtod(): 0 without digits.</summary>
+    public static double Real(string s)
+    {
+        s = s.TrimStart();
+        int p = 0;
+        return Geometry.ReadDouble(s, ref p);
+    }
 }
