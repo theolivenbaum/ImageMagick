@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 
 namespace MagickSharp.Operators;
@@ -65,6 +66,18 @@ internal static class Despeckle
         });
     }
 
+    /// <summary>
+    /// x >= a + b with the exact sum, as in double precision: ties are common in images made from bytes. The rounding
+    /// error of the sum (Knuth's TwoSum) decides them.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector512<float> AtLeast(Vector512<float> x, Vector512<float> a, Vector512<float> b)
+    {
+        Vector512<float> sum = a + b, t = sum - a, error = (a - (sum - t)) + (b - t);
+        return Vector512.GreaterThan(x, sum)
+            | Vector512.Equals(x, sum) & Vector512.LessThanOrEqual(error, Vector512<float>.Zero);
+    }
+
     private static void Raise(ReadOnlySpan<float> v, ReadOnlySpan<float> r, Span<float> target, float sign)
     {
         r = r[..v.Length];
@@ -73,11 +86,11 @@ internal static class Despeckle
         for (; v.Length >= 16; v = v[16..], r = r[16..], target = target[16..])
         {
             Vector512<float> a = Vector512.Create(v);
-            Vector512<float> far = Vector512.GreaterThanOrEqual(Vector512.Create(r) * flip, (a + two) * flip);
+            Vector512<float> far = AtLeast(Vector512.Create(r) * flip, a * flip, two * flip);
             (a + (level & far)).CopyTo(target);
         }
         for (int i = 0; i < v.Length; i++)
-            target[i] = r[i] * sign >= (v[i] + 2f * sign * Level) * sign ? v[i] + sign * Level : v[i];
+            target[i] = (double)r[i] * sign >= (double)v[i] * sign + 2.0 * Level ? v[i] + sign * Level : v[i];
     }
 
     private static void RaiseBetween(ReadOnlySpan<float> v, ReadOnlySpan<float> s, ReadOnlySpan<float> r, Span<float> target,
@@ -90,13 +103,13 @@ internal static class Despeckle
         for (; v.Length >= 16; v = v[16..], s = s[16..], r = r[16..], target = target[16..])
         {
             Vector512<float> a = Vector512.Create(v);
-            Vector512<float> far = Vector512.GreaterThanOrEqual(Vector512.Create(s) * flip, (a + two) * flip)
+            Vector512<float> far = AtLeast(Vector512.Create(s) * flip, a * flip, two * flip)
                 & Vector512.GreaterThan(Vector512.Create(r) * flip, a * flip);
             (a + (level & far)).CopyTo(target);
         }
         for (int i = 0; i < v.Length; i++)
         {
-            bool far = s[i] * sign >= (v[i] + 2f * sign * Level) * sign && r[i] * sign > v[i] * sign;
+            bool far = (double)s[i] * sign >= (double)v[i] * sign + 2.0 * Level && r[i] * sign > v[i] * sign;
             target[i] = far ? v[i] + sign * Level : v[i];
         }
     }

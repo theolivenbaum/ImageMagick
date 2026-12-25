@@ -9,7 +9,7 @@ internal static class Canny
     {
         Effect.Blur(image, radius, sigma);
         image.RemoveAlphaChannel();
-        FilterTone.ToGray(image);
+        ColorspaceTransform.Convert(image, Colorspace.Gray);
         int width = image.Width, height = image.Height, stride = width + 2, length = checked(stride * (height + 2));
         // Gradient magnitudes with a one-pixel border that repeats the edge.
         double[] magnitude = ArrayPool<double>.Shared.Rent(length), intensity = ArrayPool<double>.Shared.Rent(length);

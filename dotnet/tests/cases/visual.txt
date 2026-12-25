@@ -56,3 +56,121 @@ op | sepia-tone-size | photo:517x389:rgb | -sepia-tone 75%
 op | wavelet-denoise-size | noise:517x389:rgb | -wavelet-denoise 7%x0.1
 op | noise-size | photo:517x389:rgba | -channel RB -seed 5 +noise Gaussian
 op | swirl-size | photo:389x517:rgba | -swirl 400
+
+# ---- other colorspaces and inactive alpha
+op | space-CMYK-rgb-12-charcoal | photo:61x47:rgb | -colorspace CMYK -charcoal 1
+op | space-CMYK-rgb-13-sepia-tone | photo:61x47:rgb | -colorspace CMYK -sepia-tone 70%
+op | space-CMYK-rgb-14-solarize | photo:61x47:rgb | -colorspace CMYK -solarize 40%
+op | space-CMYK-rgb-15-tint | photo:61x47:rgb | -colorspace CMYK -tint 40
+op | space-CMYK-rgb-16-colorize | photo:61x47:rgb | -colorspace CMYK -fill navy -colorize 30
+op | space-CMYK-rgb-27-tint | photo:61x47:rgb | -colorspace CMYK -fill gold -tint 60
+op | space-CMYK-rgba-39-charcoal | photo:61x47:rgba | -colorspace CMYK -charcoal 1
+op | space-CMYK-rgba-40-sepia-tone | photo:61x47:rgba | -colorspace CMYK -sepia-tone 70%
+op | space-CMYK-rgba-41-solarize | photo:61x47:rgba | -colorspace CMYK -solarize 40%
+op | space-CMYK-rgba-42-tint | photo:61x47:rgba | -colorspace CMYK -tint 40
+op | space-CMYK-rgba-43-colorize | photo:61x47:rgba | -colorspace CMYK -fill navy -colorize 30
+op | space-CMYK-rgba-54-tint | photo:61x47:rgba | -colorspace CMYK -fill gold -tint 60
+op | space-Lab-rgb-66-charcoal | photo:61x47:rgb | -colorspace Lab -charcoal 1
+op | space-Lab-rgb-67-sepia-tone | photo:61x47:rgb | -colorspace Lab -sepia-tone 70%
+op | space-Lab-rgb-68-solarize | photo:61x47:rgb | -colorspace Lab -solarize 40%
+op | space-Lab-rgb-69-tint | photo:61x47:rgb | -colorspace Lab -tint 40
+op | space-Lab-rgb-70-colorize | photo:61x47:rgb | -colorspace Lab -fill navy -colorize 30
+op | space-Lab-rgb-81-tint | photo:61x47:rgb | -colorspace Lab -fill gold -tint 60
+op | space-Lab-rgba-93-charcoal | photo:61x47:rgba | -colorspace Lab -charcoal 1
+op | space-Lab-rgba-94-sepia-tone | photo:61x47:rgba | -colorspace Lab -sepia-tone 70%
+op | space-Lab-rgba-95-solarize | photo:61x47:rgba | -colorspace Lab -solarize 40%
+op | space-Lab-rgba-96-tint | photo:61x47:rgba | -colorspace Lab -tint 40
+op | space-Lab-rgba-97-colorize | photo:61x47:rgba | -colorspace Lab -fill navy -colorize 30
+op | space-Lab-rgba-108-tint | photo:61x47:rgba | -colorspace Lab -fill gold -tint 60
+op | space-RGB-rgb-120-charcoal | photo:61x47:rgb | -colorspace RGB -charcoal 1
+op | space-RGB-rgb-121-sepia-tone | photo:61x47:rgb | -colorspace RGB -sepia-tone 70%
+op | space-RGB-rgb-122-solarize | photo:61x47:rgb | -colorspace RGB -solarize 40%
+op | space-RGB-rgb-123-tint | photo:61x47:rgb | -colorspace RGB -tint 40
+op | space-RGB-rgb-124-colorize | photo:61x47:rgb | -colorspace RGB -fill navy -colorize 30
+op | space-RGB-rgb-135-tint | photo:61x47:rgb | -colorspace RGB -fill gold -tint 60
+op | space-RGB-rgba-147-charcoal | photo:61x47:rgba | -colorspace RGB -charcoal 1
+op | space-RGB-rgba-148-sepia-tone | photo:61x47:rgba | -colorspace RGB -sepia-tone 70%
+op | space-RGB-rgba-149-solarize | photo:61x47:rgba | -colorspace RGB -solarize 40%
+op | space-RGB-rgba-150-tint | photo:61x47:rgba | -colorspace RGB -tint 40
+op | space-RGB-rgba-151-colorize | photo:61x47:rgba | -colorspace RGB -fill navy -colorize 30
+op | space-RGB-rgba-162-tint | photo:61x47:rgba | -colorspace RGB -fill gold -tint 60
+op | space-LinearGray-rgb-174-charcoal | photo:61x47:rgb | -colorspace LinearGray -charcoal 1
+op | space-LinearGray-rgb-175-sepia-tone | photo:61x47:rgb | -colorspace LinearGray -sepia-tone 70%
+op | space-LinearGray-rgb-176-solarize | photo:61x47:rgb | -colorspace LinearGray -solarize 40%
+op | space-LinearGray-rgb-177-tint | photo:61x47:rgb | -colorspace LinearGray -tint 40
+op | space-LinearGray-rgb-178-colorize | photo:61x47:rgb | -colorspace LinearGray -fill navy -colorize 30
+op | space-LinearGray-rgb-189-tint | photo:61x47:rgb | -colorspace LinearGray -fill gold -tint 60
+op | space-LinearGray-rgba-201-charcoal | photo:61x47:rgba | -colorspace LinearGray -charcoal 1
+op | space-LinearGray-rgba-202-sepia-tone | photo:61x47:rgba | -colorspace LinearGray -sepia-tone 70%
+op | space-LinearGray-rgba-203-solarize | photo:61x47:rgba | -colorspace LinearGray -solarize 40%
+op | space-LinearGray-rgba-204-tint | photo:61x47:rgba | -colorspace LinearGray -tint 40
+op | space-LinearGray-rgba-205-colorize | photo:61x47:rgba | -colorspace LinearGray -fill navy -colorize 30
+op | space-LinearGray-rgba-216-tint | photo:61x47:rgba | -colorspace LinearGray -fill gold -tint 60
+op | space-HSL-rgb-228-charcoal | photo:61x47:rgb | -colorspace HSL -charcoal 1
+op | space-HSL-rgb-229-sepia-tone | photo:61x47:rgb | -colorspace HSL -sepia-tone 70%
+op | space-HSL-rgb-230-solarize | photo:61x47:rgb | -colorspace HSL -solarize 40%
+op | space-HSL-rgb-231-tint | photo:61x47:rgb | -colorspace HSL -tint 40
+op | space-HSL-rgb-232-colorize | photo:61x47:rgb | -colorspace HSL -fill navy -colorize 30
+op | space-HSL-rgb-243-tint | photo:61x47:rgb | -colorspace HSL -fill gold -tint 60
+op | space-HSL-rgba-255-charcoal | photo:61x47:rgba | -colorspace HSL -charcoal 1
+op | space-HSL-rgba-256-sepia-tone | photo:61x47:rgba | -colorspace HSL -sepia-tone 70%
+op | space-HSL-rgba-257-solarize | photo:61x47:rgba | -colorspace HSL -solarize 40%
+op | space-HSL-rgba-258-tint | photo:61x47:rgba | -colorspace HSL -tint 40
+op | space-HSL-rgba-259-colorize | photo:61x47:rgba | -colorspace HSL -fill navy -colorize 30
+op | space-HSL-rgba-270-tint | photo:61x47:rgba | -colorspace HSL -fill gold -tint 60
+op | space-off-293-charcoal 1 | photo:61x47:rgba | -alpha off -charcoal 1
+op | space-offon-294-charcoal 1 | photo:61x47:rgba | -alpha off -charcoal 1 -alpha on
+op | space-off-295-sepia-tone 70% | photo:61x47:rgba | -alpha off -sepia-tone 70%
+op | space-offon-296-sepia-tone 70% | photo:61x47:rgba | -alpha off -sepia-tone 70% -alpha on
+op | space-off-297-solarize 40% | photo:61x47:rgba | -alpha off -solarize 40%
+op | space-offon-298-solarize 40% | photo:61x47:rgba | -alpha off -solarize 40% -alpha on
+op | space-off-299-tint 40 | photo:61x47:rgba | -alpha off -tint 40
+op | space-offon-300-tint 40 | photo:61x47:rgba | -alpha off -tint 40 -alpha on
+op | space-off-301-fill navy -colorize 30 | photo:61x47:rgba | -alpha off -fill navy -colorize 30
+op | space-offon-302-fill navy -colorize 30 | photo:61x47:rgba | -alpha off -fill navy -colorize 30 -alpha on
+op | space-off-323-fill gold -tint 60 | photo:61x47:rgba | -alpha off -fill gold -tint 60
+op | space-offon-324-fill gold -tint 60 | photo:61x47:rgba | -alpha off -fill gold -tint 60 -alpha on
+
+# ---- vignette
+op | vignette | photo:123x77:rgb | -vignette 0x5 | bench
+op | vignette-offset | photo:123x77:rgba | -vignette 0x3+10+20
+op | vignette-gray-red | photo:123x77:gray | -background red -vignette 0x5+5+5
+op | vignette-percent | photo:123x77:graya | -background navy -vignette 3x5+5%+5%
+op | vignette-cmyk | photo:123x77:cmyk | -vignette 0x5
+op | vignette-lab | photo:123x77:rgb | -colorspace Lab -vignette 0x5
+op | vignette-linear | photo:200x150:rgb | -colorspace RGB -background gold -vignette 0x0
+op | vignette-channel | photo:123x77:rgb | -channel R -vignette 0x5
+op | vignette-none | photo:123x77:rgb | -background none -vignette 0x5
+op | vignette-linear-gray | photo:123x77:rgb | -colorspace LinearGray -vignette 0x5
+
+# ---- morph
+op | morph | photo:61x47:rgb+noise:61x47:rgb | -morph 3 | bench
+op | morph-layouts | photo:61x47:rgb+noise:61x47:gray+flat:61x47:rgba | -morph 2
+op | morph-single | photo:61x47:rgb | -morph 3
+op | morph-cmyk | photo:61x47:gray+noise:61x47:rgb+flat:61x47:cmyk | -morph 1
+op | morph-channel | photo:61x47:rgba+noise:61x47:rgba | -channel RA -morph 1
+op | morph-sizes | photo:61x47:rgba+noise:90x20:rgba | -morph 2
+op | morph-filter | photo:61x47:rgb+noise:33x80:rgb | -filter Triangle -morph 2
+op | morph-zero | photo:61x47:rgb+noise:61x47:rgb | -morph 0
+
+# ---- random operators, reproducible with a seed on one thread
+op | random-threshold | photo:61x47:rgb | -seed 3 -random-threshold 20x80% | bench
+op | random-threshold-one | photo:61x47:rgba | -seed 3 -random-threshold 30%
+op | random-threshold-levels | photo:61x47:gray | -seed 3 -random-threshold 1000x60000
+op | random-threshold-black | photo:61x47:cmyk | -seed 3 -channel K -random-threshold 0x100%
+op | evaluate-gaussian | photo:61x47:rgb | -seed 3 -evaluate GaussianNoise 1 | bench
+op | evaluate-impulse | photo:61x47:rgba | -seed 3 -evaluate ImpulseNoise 2
+op | evaluate-laplacian | photo:61x47:gray | -seed 3 -evaluate LaplacianNoise 1.5
+op | evaluate-multiplicative | photo:61x47:cmyk | -seed 3 -evaluate MultiplicativeNoise 0.5
+op | evaluate-poisson | photo:61x47:rgb | -seed 3 -evaluate PoissonNoise 0.5
+op | evaluate-uniform-clamp | photo:61x47:rgb | -seed 3 -define evaluate:clamp=true -evaluate UniformNoise 50
+
+# ---- plasma
+op | plasma | photo:1x1:rgb | -delete 0 -seed 42 -size 123x77 plasma:
+op | plasma-colors | photo:1x1:rgb | -delete 0 -seed 42 -size 123x77 plasma:red-blue
+op | plasma-large | photo:1x1:rgb | -delete 0 -seed 5 -size 640x480 plasma:red-blue | bench=1x1
+op | plasma-thin | photo:1x1:rgb | -delete 0 -seed 7 -size 1x20 plasma:tomato
+op | plasma-tiny | photo:1x1:rgb | -delete 0 -seed 7 -size 2x2 plasma:tomato
+op | plasma-alpha | photo:1x1:rgb | -delete 0 -seed 7 -size 40x300 plasma:red-none
+op | plasma-gray | photo:1x1:rgb | -delete 0 -seed 7 -size 256x256 plasma:gray20-gray80
+op | plasma-fractal | photo:1x1:rgb | -delete 0 -seed 7 -size 73x40 plasma:fractal
