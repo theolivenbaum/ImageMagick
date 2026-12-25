@@ -114,3 +114,16 @@ write | avif-write-speed4 | photo:301x207:rgb | AVIF -depth 8 -quality 60 -defin
 write | avif-write-speed8 | photo:301x207:rgb | AVIF -depth 8 -quality 60 -define heic:speed=8 | lossy size=1.1 bench
 write | avif-write-speed9 | photo:301x207:rgb | AVIF -depth 8 -quality 60 -define heic:speed=9 | lossy size=1.1 bench
 write | avif-write-graphic | file:www/image/wizard.png | AVIF -depth 8 -quality 60 | lossy size=1.1
+
+# Files of avifenc 1.0.4 with tools that the original does not write itself.
+file | avif-file-422-12bit | dotnet/tests/data/avif/422-12bit.avif |  | tol=0
+file | avif-file-copies | dotnet/tests/data/avif/copies.avif |  | tol=0
+file | avif-file-film-grain-444-10 | dotnet/tests/data/avif/film-grain-444-10.avif |  | tol=0
+file | avif-file-film-grain | dotnet/tests/data/avif/film-grain.avif |  | tol=0
+file | avif-file-grid | dotnet/tests/data/avif/grid.avif |  | tol=0
+file | avif-file-matrices | dotnet/tests/data/avif/matrices.avif |  | tol=0
+file | avif-file-mono-12bit | dotnet/tests/data/avif/mono-12bit.avif |  | tol=0
+file | avif-file-palette | dotnet/tests/data/avif/palette.avif |  | tol=0
+file | avif-file-restoration | dotnet/tests/data/avif/restoration.avif |  | tol=0
+file | avif-file-rotated | dotnet/tests/data/avif/rotated.avif |  | tol=0
+file | avif-file-tiles | dotnet/tests/data/avif/tiles.avif |  | tol=0

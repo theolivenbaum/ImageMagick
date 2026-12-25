@@ -41,10 +41,19 @@ internal sealed class Av1Codec : IHeifCodec
         return y;
     }
 
+    /// <summary>C's atoi: anything that is no number counts as zero.</summary>
+    private static int LeadingNumber(string text)
+    {
+        ReadOnlySpan<char> s = text.AsSpan().TrimStart();
+        int length = !s.IsEmpty && s[0] is ('-' or '+') ? 1 : 0;
+        while (length < s.Length && char.IsAsciiDigit(s[length])) length++;
+        return int.TryParse(s[..length], out int v) ? v : length > 9 ? int.MaxValue : 0;
+    }
+
     public EncodedPicture Encode(YuvPicture picture, HeifEncodeOptions options) 
     {
         int quality = options.Quality == 0 ? 50 : Math.Clamp(options.Quality, 1, 100), speed = 6;
-        if (options.Speed is { } text && (!int.TryParse(text, out speed) || speed is < 0 or > 9)) throw new MagickException($"AV1: bad speed '{text}'");
+        if (options.Speed is { } text && (speed = LeadingNumber(text)) is < 0 or > 9) throw new MagickException($"AV1: bad speed '{text}'");
         int q = options.Lossless ? 0 : (int)(((100 - quality) * 63 + 50L) / 100);
         // The quantiser steps of libaom's command line: multiples of four up to 249.
         int baseQ = q switch { 63 => 255, 62 => 249, _ => q * 4 };
