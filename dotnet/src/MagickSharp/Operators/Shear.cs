@@ -112,14 +112,16 @@ public static class Shear
                 ReadOnlySpan<float> a = source[..^ch], b = source[ch..];
                 Span<float> moved = row.Slice((right ? left + step - 1 : left - step) * ch, a.Length);
                 Blend(right ? b : a, right ? a : b, area, moved, image.HasAlpha, ch);
-                // The original leaves out black when it blends the last pixel with the (RGB) background.
-                if (image.ColorChannels == 4) moved[(right ? 0 : width) * ch + 3] = moved[(right ? 1 : width - 1) * ch + 3];
+                // The original leaves out black when it blends the last pixel with a background of another colorspace.
+                if (LosesBlack(image)) moved[(right ? 0 : width) * ch + 3] = moved[(right ? 1 : width - 1) * ch + 3];
                 Span<float> vacated = row.Slice((right ? left : left - step + width + 1) * ch, (step - 1) * ch);
                 for (; vacated.Length > 0; vacated = vacated[ch..]) source[..ch].CopyTo(vacated);
             }
             ArrayPool<float>.Shared.Return(rented);
         });
     }
+
+    private static bool LosesBlack(Image image) => image.ColorChannels == 4 && image.Attributes.Background.Colorspace != Colorspace.CMYK;
 
     /// <summary>YShearImage(): the same for columns, computed row by row from a copy.</summary>
     private static void ShearColumns(Image image, double slope, int width, int height, int left, int top, PixelColor background)
@@ -156,7 +158,7 @@ public static class Shear
             ReadOnlySpan<float> source = rented.AsSpan(0, (height + 2) * stride);
             Span<float> before = stackalloc float[5];
             before = before[..ch];
-            int colors = image.ColorChannels;
+            bool losesBlack = LosesBlack(image);
             for (int y = from; y < to; y++)
             {
                 Span<float> row = image.MutableRow(y).Slice(left * ch, stride);
@@ -170,7 +172,7 @@ public static class Shear
                         ReadOnlySpan<float> a = source.Slice(j * stride + x * ch, ch), b = source.Slice((j + 1) * stride + x * ch, ch);
                         if (d > 0) BlendPixel(b, a, weight[x], q, image.HasAlpha);
                         else BlendPixel(a, b, weight[x], q, image.HasAlpha);
-                        if (colors == 4 && j == (d > 0 ? 0 : height)) // black is left out here too; repeat the one before
+                        if (losesBlack && j == (d > 0 ? 0 : height)) // black is left out here too; repeat the one before
                         {
                             int o = (d > 0 ? 1 : height - 1) * stride + x * ch;
                             a = source.Slice(o, ch);

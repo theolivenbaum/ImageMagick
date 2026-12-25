@@ -184,3 +184,69 @@ op | stroke-image | photo:123x77:rgba | -stroke {repo}/PerlMagick/t/MasterImage_
 op | fill-after-tile | photo:123x77:rgb | -tile {repo}/PerlMagick/t/MasterImage_70x46.ppm -fill red -draw 'circle 60,38 60,10' | tol=0
 op | image-gray | photo:123x77:gray | -draw 'rotate -10 image over 20,30 0,0 "{repo}/PerlMagick/t/MasterImage_70x46.ppm"' | tol=0
 op | image-dst-over | photo:123x77:rgba | -draw 'image dst-over 20,10 0,0 "{repo}/PerlMagick/t/MasterImage_70x46.ppm"' | tol=0
+
+# Masks stay on the image after -draw and hold back later operators.
+op | clip-persists-draw | photo:123x77:rgb | -draw 'push clip-path "c" ellipse 60,38 40,30 0,360 pop clip-path clip-path url(#c) fill red rectangle 0,0 60,40' -fill blue -draw 'rectangle 50,30 100,70' | tol=0
+op | clip-persists-annotate | photo:123x77:rgba | -draw 'push clip-path "c" ellipse 60,38 40,30 0,360 pop clip-path clip-path url(#c)' -font {repo}/PerlMagick/t/Generic.ttf -pointsize 40 -annotate +5+50 'Text' | tol=0
+op | clip-persists-clone | photo:123x77:rgba | -draw 'push clip-path "c" ellipse 60,38 40,30 0,360 pop clip-path clip-path url(#c)' ( +clone -negate ) -append | tol=0
+op | mask-persists-draw | photo:123x77:rgb | -draw 'push mask "m" fill white circle 60,30 60,60 pop mask mask url(#m)' -draw 'rectangle 5,5 70,70' | tol=0
+op | clip-persists-alpha | photo:61x47:rgba | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -alpha activate | tol=1
+op | clip-persists-negate | photo:61x47:rgba | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -negate | tol=1
+op | clip-persists-modulate | photo:61x47:rgba | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -modulate 120,80,130 | tol=1
+op | clip-persists-frame | photo:61x47:rgb | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -frame 12x9+3+2 | tol=1
+op | clip-persists-raise | photo:61x47:rgba | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -raise 8x5 | tol=1
+op | clip-persists-sharpen | photo:61x47:rgb | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -sharpen 0x1 | tol=1
+op | clip-persists-shade | photo:61x47:rgba | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -shade 120x45 | tol=1
+op | clip-persists-gamma | photo:61x47:rgb | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -gamma 1.6 | tol=1
+op | clip-persists-normalize | photo:61x47:rgba | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -normalize | tol=1
+op | clip-persists-contrast-stretch | photo:61x47:rgb | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -contrast-stretch 5%,15% | tol=1
+op | clip-persists-brightness-contrast | photo:61x47:rgb | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -brightness-contrast 10x20 | tol=1
+op | clip-persists-equalize | photo:61x47:rgba | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -equalize | tol=1
+op | clip-persists-evaluate | photo:61x47:rgb | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -evaluate abs -30% | tol=1
+op | clip-persists-flip | photo:61x47:rgb | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -flip | tol=1
+op | clip-persists-roll | photo:61x47:rgb | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -roll -20-210 | tol=1
+op | clip-persists-solarize | photo:61x47:rgba | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -solarize 50% | tol=1
+op | clip-persists-swirl | photo:61x47:rgba | -draw 'push clip-path "c" ellipse 30,18 20,15 0,360 pop clip-path clip-path url(#c)' -swirl 90 | tol=1
+
+# data: images and the other interpolations of the image primitive
+op | image-inline-png | photo:123x77:rgb | -draw 'image over 20,10 0,0 "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAOCAYAAAAvxDzwAAADaUlEQVQ4ywXBy29UVQDA4d953HncaefRoR1ooRRCi8ijhmJQRAyagMTExIULm4iPxLhl4T9A/APcuXPvlpho4g6CG6IBkYDFUqQwU5xOZzqP+5h7zz3H7xOvLZ/8SWMRTuCcwwmHl9OUCop5D76UPkuZ4pbr8tKBsNAolPl+N6KfWUQacfHEJTr6MNK/i2rs27vqMkuSSSwSJ0A6UFawPbaMbEqUg01r6GWORPuYK2/zvO7x/J9NwsBS2l9g+aMjJCJAl/wcvjdJEg2JogBd8KnnJX1jOSZ8KiphYB1TtsCBnMfObI23Hm6zXJnm34XT/Lr1lPy0pChHKKvQSWIoaMOryxeRVLj/1y8M8po9+SKXkg6zFlQGx8OUTi5g2PGgv8UFb4ELk8e4fLjG7iefcnTlHHfv/YZu1HzCYYdyeYFzV64xM/cmx+/8wCsuoRtvM50prB2zK4FUUExTtvKOWxMd3pgJiGzG7qADOTh18gjq7PFDq6VCnnDQJBpO8MH6TU61H9BLByhpqUcpe4IS44LPSGUY6xBCEI+GTB86jE0dP1fb/B0+ItrpoyUGpSwiX6deHrFY6bKxMSb2FfOpZFJXkNUKquSReCXygz57x7AQWmwQ096JeNjZolFs8Sx9hB47qNROMjn7BUdX5vhRrPPeIMDrtYjjPn0vxpuqsW97SM1BV1i0NYzzlplWyI1hk2CkiAaCF80W8km7y8hMUJ3Yw73b69x9uMaWiylHAT1hGAmDaW8ClmEWU3A52sqwPVHkjyhgbUlycGaaUX9Eue6jlw7MURCP6b74jmbvKbPKUW12GSchbS2YFwW0lNzJDTmmPWIn+N1ZEllgtAjDxPDg5gZH32/gpEJPVavgJCZpoaXjxX87DEtTuMRwJF/GSMEN+oSpYZ2MSMBmmrG/VmTbGrrNHr6n0dqj24mRxjmcdIRjy9XPrvHNt9e5nnZJPvyYXL5IOhriKYVF8thJnhhHmimeWcftjRZx6EiMpNsaE+4mqDOvn1q1WUZ1Zo7Vz79mbn+FQwcXOX/1K+zZFV6u3efxZpNdlQMkoXOI+Tp/BiH9XoA1AmMd49DgYo1aOXNilcwyMbOPdy6c5+WzdU4vvwsyw683aFy+TGVhjrXmE1pJQL+eIykq4iBDqBza80hjg7UWk1r+B8SZtcUFgtD1AAAAAElFTkSuQmCC"' | tol=0
+op | image-inline-gif | photo:123x77:rgba | -draw 'image multiply 20,10 0,0 "data:image/gif;base64,R0lGODlhFAAOAPcAAC0rLSEnJDMuKzQtJC0yLDMzLDo1LjE7Lz04Lj8zMDY8NTs5NDQ0MEE4Jkw8L0I9MEI6NlszNms0LGM3LnA1J346LHM5L3A5MWQ5ODpGLzxENTtGNkVGNlxMO1lINk9QNkZUOVVaPWFBMWhSP1FDQlVYT1pURm1JQGNaS3BZRndcSWNaW01gQllhRFt7RFd8RUxyV21hTndlTmdjVGpjVGJqV1pZcGZdZHRYbGhlb3FnaHV0amplfow8LYMzKZU8LZ46KoI9NIk9MJw8Nas+Lbg6Krs/McQ8Lck7Lds1KtQ4Ldw4LNQ3LM03McQ+Mcw7M9I7M9o6M+stKeMzKfIyLfEqNeg1MOM6NOo2Oeg7OOI4OPE3O45AM5dANZhCOKhDOc9AMMNEOtREPtVFPOlAPoA7Qsc/UvY3QPE4QPM6SP89UoxLQZRbS6ZLVoxnUslJRdhKSsBYT89OXtlZV+VFTfpIXc9gX8ViVt9fZclYdP9Ke+hVaMFvbO5lZOVhafBtb/lhcGWKS3GbT2KIUHCXUXKeU3aSWnmlXW+JbHKHb3qAd36gaZKKdIycd2BcjnZzj315sHN3xYd+vJaIgJKthomrkpCHpICAt7i3tr69sMmFhc21qMi4sZ3DksPJrsjFtIOD2be64LC8/87JxN3Zx9jGxezb1vr35vD19//9/vb48gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACH5BAAAAAAALAAAAAAUAA4AAAj/AAUIFGjggYgwZIj8+PEFQoEBOBzVICAAgEUBCQxY+NKjQhBGMAIEKFEJ0QIICAYYcIAAQ5AuQ76wscOnTYQalBIxeJCDxwINJIgccUJliRgoavTsKZVqFIcGj0RdagPnSBQlU5KMcRIGEB5OqU518GACUp4sT55MqaJFCZQnRf74adTJU4cOKyz1aRLmypY0dN5A0SKlj5xAhxZ1uBEp1KQ5YpZAgYPmzBUrU+qUeUHIRQEboCStiBMFCRImW7BgUQLGTAtDgQKZQKHDRAooSYpAiWLkihYgXtywACGoEA0aMUx4eNNEjBghFX70oLBGhgYOhQIdR4HpEwdNcJpAOr8gQcIJDQc0DHJBY8YOVKcypTJ1x8eFCxNGaCBA4AAIFjXMoIgqpKRioCqbqODBByFwoIACBGSwQUAAOw=="' | tol=0
+op | image-interpolate-average | photo:123x77:rgb | -interpolate Average -background red -draw 'rotate 20 scale 1.5,1.2 image over 30,-10 0,0 "{repo}/PerlMagick/t/input_p6.ppm"' | tol=0.1
+op | image-interpolate-average9 | photo:123x77:rgb | -interpolate Average9 -background red -draw 'rotate 20 scale 1.5,1.2 image over 30,-10 0,0 "{repo}/PerlMagick/t/input_p6.ppm"' | tol=0.1
+op | image-interpolate-average16 | photo:123x77:rgb | -interpolate Average16 -background red -draw 'rotate 20 scale 1.5,1.2 image over 30,-10 0,0 "{repo}/PerlMagick/t/input_p6.ppm"' | tol=0.1
+op | image-interpolate-background | photo:123x77:rgb | -interpolate Background -background red -draw 'rotate 20 scale 1.5,1.2 image over 30,-10 0,0 "{repo}/PerlMagick/t/input_p6.ppm"' | tol=0
+op | image-interpolate-blend | photo:123x77:rgb | -interpolate Blend -background red -draw 'rotate 20 scale 1.5,1.2 image over 30,-10 0,0 "{repo}/PerlMagick/t/input_p6.ppm"' | tol=0.1
+op | image-interpolate-catrom | photo:123x77:rgb | -interpolate Catrom -background red -draw 'rotate 20 scale 1.5,1.2 image over 30,-10 0,0 "{repo}/PerlMagick/t/input_p6.ppm"' | tol=0.1
+op | image-interpolate-integer | photo:123x77:rgb | -interpolate Integer -background red -draw 'rotate 20 scale 1.5,1.2 image over 30,-10 0,0 "{repo}/PerlMagick/t/input_p6.ppm"' | tol=0
+op | image-interpolate-mesh | photo:123x77:rgb | -interpolate Mesh -background red -draw 'rotate 20 scale 1.5,1.2 image over 30,-10 0,0 "{repo}/PerlMagick/t/input_p6.ppm"' | tol=0.1
+op | image-interpolate-nearest | photo:123x77:rgb | -interpolate Nearest -background red -draw 'rotate 20 scale 1.5,1.2 image over 30,-10 0,0 "{repo}/PerlMagick/t/input_p6.ppm"' | tol=0
+op | image-interpolate-spline | photo:123x77:rgb | -interpolate Spline -background red -draw 'rotate 20 scale 1.5,1.2 image over 30,-10 0,0 "{repo}/PerlMagick/t/input_p6.ppm"' | tol=0.1
+
+# Colour functions (QueryColorCompliance).
+op | color-rgba-1-2-3-50 | flat:31x17:rgb | -fill 'rgba(1,2,3,50%)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-rgba-10-20-30-0-3 | flat:31x17:rgba | -fill 'rgba(10,20,30,0.3)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-rgb-10-20-30-0-5 | flat:31x17:rgb | -fill 'rgb(10 20 30 / 0.5)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-rgb-10-20-30-50 | flat:31x17:rgba | -fill 'rgb(10 20 30 / 50%)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-graya-50-0-5 | flat:31x17:rgb | -fill 'graya(50%,0.5)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-lab-50-20-30 | flat:31x17:rgba | -fill 'lab(50,20,-30)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-device-rgb-1-0-5-0 | flat:31x17:rgb | -fill 'device-rgb(1,0.5,0)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-color-srgb-1-0-5-0 | flat:31x17:rgba | -fill 'color(srgb 1 0.5 0)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-hsl-120-60-40 | flat:31x17:rgb | -fill 'hsl(120,60%,40%)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-hsl-480deg-60-40 | flat:31x17:rgba | -fill 'hsl(480deg,60%,40%)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-hsla-120-60-40-0-4 | flat:31x17:rgb | -fill 'hsla(120,60%,40%,0.4)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-hwb-200-20-30 | flat:31x17:rgba | -fill 'hwb(200,20%,30%)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-hcl-200-20-30 | flat:31x17:rgb | -fill 'hcl(200,20%,30%)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-hsv-20-20-30 | flat:31x17:rgba | -fill 'hsv(-20,20%,30%)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-hsi-20-20-30 | flat:31x17:rgb | -fill 'hsi(20,20%,30%)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-123456789 | flat:31x17:rgba | -fill '#123456789' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-123456789abcdef0 | flat:31x17:rgb | -fill '#123456789abcdef0' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-fff-foo | flat:31x17:rgba | -fill '#fff foo' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-rgb-300-20-0 | flat:31x17:rgb | -fill 'rgb(300,-20,0)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-lch-50-20-30 | flat:31x17:rgba | -fill 'lch(50,20,30)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-oklch-0-5-0-1-30 | flat:31x17:rgb | -fill 'oklch(0.5,0.1,30)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-rgb-red | flat:31x17:rgba | -fill 'rgb(red)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-xyz-50-20-30 | flat:31x17:rgb | -fill 'xyz(50%,20%,30%)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-rgb-1-2 | flat:31x17:rgba | -fill 'rgb(1,2)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-cmyka-10-20-30-40-0-5 | flat:31x17:rgb | -fill 'cmyka(10,20,30,40,0.5)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-lineargray-50 | flat:31x17:rgba | -fill 'lineargray(50%)' -draw 'rectangle 3,2 20,11' | tol=0
+op | color-rgba-10-20-30-5 | flat:31x17:rgb | -fill 'rgba( 10% , 20% , 30% , .5 )' -draw 'rectangle 3,2 20,11' | tol=0

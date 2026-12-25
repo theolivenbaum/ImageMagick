@@ -14,7 +14,7 @@ internal sealed class TxtCoder : IImageCoder
 
     private static ReadOnlySpan<byte> Header => "# ImageMagick pixel enumeration:"u8;
 
-    public IReadOnlyList<string> Formats { get; } = ["TXT", "TEXT", "SPARSE-COLOR"];
+    public IReadOnlyList<string> Formats { get; } = ["TXT", "SPARSE-COLOR"];
     public bool CanWrite => true;
     public bool Matches(ReadOnlySpan<byte> h) => h.Length >= 40 && Ascii.EqualsIgnoreCase(h[..Header.Length], Header) && TryParse(h, out _);
 
@@ -63,11 +63,6 @@ internal sealed class TxtCoder : IImageCoder
     public List<Image> Read(ReadOnlyMemory<byte> data, string format, MagickSettings settings)
     {
         using Frames frames = new();
-        if (format == "TEXT")
-        {
-            Typeset(data.Span, frames, settings);
-            return frames.Take();
-        }
         ReadOnlySpan<byte> s = data.Span;
         TryLine(ref s, out ReadOnlySpan<byte> line);
         bool more = true;
@@ -200,52 +195,6 @@ internal sealed class TxtCoder : IImageCoder
 
     // ---- TEXT
 
-    /// <summary>ReadTEXTImage(): pages of text, by default on US Letter paper.</summary>
-    private static void Typeset(ReadOnlySpan<byte> s, Frames frames, MagickSettings settings)
-    {
-        double rx = 72, ry = 72;
-        if (settings.Density is { } density)
-        {
-            GeometryFlags flags = Geometry.Parse(density, out GeometryInfo g);
-            if (g.Rho != 0) (rx, ry) = (g.Rho, (flags & GeometryFlags.Sigma) != 0 && g.Sigma != 0 ? g.Sigma : g.Rho);
-        }
-        Rect page = new(43, 43, 612, 792);
-        if (settings.Page is { } size) PageGeometry.Apply(size, ref page);
-        double width = Math.Floor(page.Width * rx / 72 + 0.5), height = Math.Floor(page.Height * ry / 72 + 0.5);
-        if (!(width >= 1 && height >= 1 && width * height <= 1 << 28)) throw new MagickException("negative or zero image size");
-        Rect canvas = settings.Page is null ? default : page;
-        DrawInfo info = BuiltinOperators.CreateDrawInfo(settings);
-        // Ascent and descent are the font's, whatever the text.
-        info.Text = "x";
-        TextMetrics metrics = AnnotatePainter.Measure(info);
-        page.Y = (int)Math.Ceiling(page.Y + metrics.Ascent - 0.5);
-        PixelColor background = settings.Background ?? PixelColor.FromBytes(255, 255, 255);
-        TryLine(ref s, out ReadOnlySpan<byte> line);
-        string next = Encoding.UTF8.GetString(line);
-        long pages = 0;
-        for (bool more = true; more;)
-        {
-            if (++pages * width * height > 1L << 30) throw new MagickException("list length exceeds limit");
-            StringBuilder text = new();
-            long offset = 2L * page.Y;
-            do
-            {
-                text.Append(next).Append('\n');
-                offset += (long)(metrics.Ascent - metrics.Descent);
-                more = TryLine(ref s, out line);
-                if (more) next = Encoding.UTF8.GetString(line);
-            } while (more && offset < height);
-            Image image = frames.Add(new Image((int)width, (int)height, Colorspace.sRGB, background.Alpha != Quantum.Opaque));
-            image.Attributes.ResolutionX = rx;
-            image.Attributes.ResolutionY = ry;
-            Fill(image, background);
-            // The original takes the offset off the first page only, so that the text of the others starts at the corner.
-            image.Attributes.Page = pages == 1 ? canvas with { X = 0, Y = 0 } : canvas;
-            info.Text = text.ToString();
-            AnnotatePainter.Annotate(image, info, page.X, page.Y);
-        }
-    }
-
     // ---- writing
 
     private const int BlockRows = 8;
@@ -357,13 +306,12 @@ internal sealed class TxtCoder : IImageCoder
 
     private static readonly Dictionary<uint, string> Names = SvgNames();
 
-    /// <summary>The names in color.c with SVGCompliance: those of X11 without a number or an SVG name of their own.</summary>
+    /// <summary>The names in color.c with SVGCompliance.</summary>
     private static Dictionary<uint, string> SvgNames()
     {
-        HashSet<string> seen = [.. "LightGoldenrod LightSlateBlue MediumForestGreen MediumGoldenRod NavyBlue VioletRed".Split(' ')];
         Dictionary<uint, string> names = [];
-        foreach ((string name, byte r, byte g, byte b, bool opaque) in ColorNames.All)
-            if (seen.Add(name) && (!char.IsAsciiDigit(name[^1]) || name.StartsWith("grey", StringComparison.Ordinal))) names.TryAdd((uint)(r << 24 | g << 16 | b << 8 | (opaque ? 1 : 0)), name);
+        foreach ((string name, byte r, byte g, byte b, bool opaque, byte standards) in ColorNames.All)
+            if ((standards & ColorNames.Svg) != 0) names.TryAdd((uint)(r << 24 | g << 16 | b << 8 | (opaque ? 1 : 0)), name);
         return names;
     }
 

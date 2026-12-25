@@ -84,9 +84,10 @@ internal sealed class IndexedImage : IDisposable
         for (int i = 0; i < map.Length; i++)
         {
             PixelColor p = map[i];
-            S key = Vector128.Create((float)p.Red, (float)p.Green, (float)p.Blue, image.HasAlpha ? (float)p.Alpha : Quantum.Opaque);
+            S key = Quantization.Key(image, p);
             _keys[i] = key;
-            Colors[i] = Quantum.ToByte(key[0]) | (uint)Quantum.ToByte(key[1]) << 8 | (uint)Quantum.ToByte(key[2]) << 16 | (uint)Quantum.ToByte(key[3]) << 24;
+            float alpha = image.HasAlpha ? (float)p.Alpha : Quantum.Opaque;
+            Colors[i] = Quantum.ToByte(key[0]) | (uint)Quantum.ToByte(key[1]) << 8 | (uint)Quantum.ToByte(key[2]) << 16 | (uint)Quantum.ToByte(alpha) << 24;
             // A repeated entry keeps its place but is never referenced.
             if (Find(key, out int slot) < 0) _slots[slot] = (short)(i + 1);
         }
@@ -122,7 +123,7 @@ internal sealed class IndexedImage : IDisposable
             ReadOnlySpan<S> pixels = rented.AsSpan(0, width);
             for (int y = from; y < to && Volatile.Read(ref failed) == 0; y++)
             {
-                ColorOctree.LoadRow(image, y, rented);
+                Quantization.LoadKeys(image, y, rented);
                 Span<byte> t = Indices.AsSpan(y * width, width);
                 S previous = pixels[0];
                 int index = Find(previous, out _);

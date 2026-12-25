@@ -61,8 +61,9 @@ internal static class WaveletDenoise
 
     /// <summary>
     /// The samples a position is averaged with: <paramref name="scale"/> away on both sides, mirrored at the ends. The
-    /// original reads past the row or column when it is shorter than twice the scale (images under 32 pixels); here the
-    /// position is clamped instead.
+    /// original reads past the row or column when it is shorter than twice the scale, which happens when the shorter side of
+    /// the image is under 32 pixels and no power of two. In most of those sizes it gets as far as memory it never wrote, so
+    /// that its result depends on what the heap holds; here the position is clamped instead.
     /// </summary>
     private static (int Before, int After) Neighbours(int i, int extent, int scale)
     {

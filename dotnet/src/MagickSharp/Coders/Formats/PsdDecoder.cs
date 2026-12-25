@@ -159,7 +159,7 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
 
     private static void Fill(Image image, PixelColor color)
     {
-        color = Transform.Conform(color, image.Colorspace);
+        color = ColorspaceTransform.Conform(color, image.Colorspace, image);
         Span<float> pixel = stackalloc float[5];
         pixel = pixel[..image.Channels];
         image.SetPixel(pixel, color);

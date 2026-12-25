@@ -64,7 +64,7 @@ internal static class Convolution
             T[] weights = ArrayPool<T>.Shared.Rent(elements.Length);
             int[] offsets = ArrayPool<int>.Shared.Rent(Math.Max(elements.Length, 1));
             using KernelRows<T> rows = new(source, kernel.Width, kernel.Height, kernel.Width - kernel.X - 1,
-                kernel.Height - kernel.Y - 1, source.HasAlpha);
+                kernel.Height - kernel.Y - 1, source.HasAlpha, byColumns: kernel.Width == 1);
             for (int i = 0; i < elements.Length; i++) weights[i] = T.CreateTruncating(elements[i].Weight);
             for (int y = from; y < to; y++)
             {

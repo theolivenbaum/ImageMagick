@@ -14,7 +14,7 @@ public static class ImageJoiner
         Image result = first.CloneEmpty(width, height, space, alpha || back.HasAlpha);
         result.Attributes.Depth = images.Max(i => i.Attributes.Depth);
         float[] pixel = new float[result.Channels];
-        result.SetPixel(pixel, Canvas.Conform(space, back));
+        result.SetPixel(pixel, ColorspaceTransform.Conform(back, space, first));
 
         // Rows are independent, so each one is assembled in a single pass: background, then the pieces crossing it.
         (Image Image, int X, int Y)[] pieces = new (Image, int, int)[images.Count];

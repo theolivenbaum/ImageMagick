@@ -15,6 +15,7 @@ internal static partial class BuiltinCoders
         RegisterTiff(coders);
         RegisterWebP(coders);
         RegisterIcon(coders);
+        RegisterListings(coders);
         RegisterPseudo(coders);
         RegisterFormats(coders);
     }

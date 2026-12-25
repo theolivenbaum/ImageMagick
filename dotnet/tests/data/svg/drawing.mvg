@@ -1,0 +1,14 @@
+push graphic-context
+viewbox 0 0 90,70
+fill none
+stroke blue
+stroke-width 3
+circle 45,35 45,10
+push graphic-context "inner"
+translate 10,5
+fill 'rgba(255,128,0,0.6)'
+roundRectangle 0,0 40,30 6,6
+pop graphic-context
+# done
+path "M5 60 L 80 65"
+pop graphic-context

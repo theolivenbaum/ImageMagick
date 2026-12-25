@@ -19,9 +19,13 @@ internal sealed class InlineCoder : IPseudoCoder
         return Read(ImageFile.ReadBytes(specification), format, settings);
     }
 
-    public List<Image> Read(ReadOnlyMemory<byte> data, string format, MagickSettings settings)
+    /// <summary>An image given as "data:image/TYPE;base64,...".</summary>
+    public static List<Image> Decode(string url, MagickSettings settings) => Decode(Encoding.Latin1.GetBytes(url), settings);
+
+    public List<Image> Read(ReadOnlyMemory<byte> data, string format, MagickSettings settings) => Decode(data.Span, settings);
+
+    private static List<Image> Decode(ReadOnlySpan<byte> s, MagickSettings settings)
     {
-        ReadOnlySpan<byte> s = data.Span;
         int comma = s.IndexOf((byte)',');
         if (comma < 0) throw CoderSupport.Corrupt("no data in inline image");
         ReadOnlySpan<byte> type = s[..comma], text = s[(comma + 1)..];
@@ -36,7 +40,8 @@ internal sealed class InlineCoder : IPseudoCoder
         string name = CoderSupport.Latin1(type[(slash + 1)..]);
         if (name.IndexOf('+') is >= 0 and int plus) name = name[..plus];
         if (name.StartsWith("x-", StringComparison.OrdinalIgnoreCase)) name = name[2..];
-        if (ImageFile.Find(name) is null or InlineCoder or IPseudoCoder) throw new MagickException($"image type not supported '{name}'");
+        // Only real files: no images made from specifications.
+        if (ImageFile.Find(name) is null or IPseudoCoder or MvgCoder) throw new MagickException($"image type not supported '{name}'");
         // As for any file, the data say what they are; the name only helps with formats that have no signature.
         return ImageFile.Read(decoded, ImageFile.Sniff(decoded) is null ? name : null, settings);
     }
@@ -76,8 +81,8 @@ internal sealed class InlineCoder : IPseudoCoder
     /// <summary>The image is stored in the format it came in.</summary>
     public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings)
     {
-        string name = images[0].Attributes.Format;
-        if (PropertyText.MimeType(name) is not { } mime) throw new MagickException($"image type not supported '{name}'");
+        string name = images[0].Attributes.FormatName;
+        if (FormatInfo.Find(name)?.MimeType is not { } mime) throw new MagickException($"image type not supported '{name}'");
         using PooledBufferWriter encoded = new();
         ImageFile.Write([images[0]], encoded, name, settings);
         output.Write($"data:{mime};base64,");

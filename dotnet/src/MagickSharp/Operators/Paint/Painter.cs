@@ -11,8 +11,8 @@ public static class Painter
     {
         Canvas.ConformImage(image, fill);
         Canvas.ConformImage(image, target);
-        ColorMatcher matcher = new(image, Canvas.Conform(image.Colorspace, target));
-        float[] color = FillSamples(image, Canvas.Conform(image.Colorspace, fill));
+        ColorMatcher matcher = new(image, ColorspaceTransform.Conform(target, image.Colorspace, image));
+        float[] color = FillSamples(image, ColorspaceTransform.Conform(fill, image.Colorspace, image));
         bool[] update = new bool[image.Channels];
         image.GetUpdateFlags(update);
         // The channel mask of a gray image governs its red alias only; green and blue are always written.

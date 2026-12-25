@@ -16,21 +16,48 @@ internal sealed class KernelRows<T> : IDisposable where T : unmanaged, INumber<T
     private readonly bool _premultiply;
     private readonly T[] _ring;
     private readonly float[] _line;
+    private readonly float[]? _columns;
+    private readonly bool _random;
     private int _next = int.MinValue;
 
     /// <summary>Distance between ring rows, in samples.</summary>
     public int Stride { get; }
 
-    /// <summary><paramref name="premultiply"/> multiplies colour samples by normalised alpha.</summary>
-    public KernelRows(Image image, int kernelWidth, int kernelHeight, int offsetX, int offsetY, bool premultiply = false)
+    /// <summary>
+    /// <paramref name="premultiply"/> multiplies colour samples by normalised alpha. <paramref name="byColumns"/> tells that
+    /// the original visits the image column by column, which decides which random virtual pixel goes where.
+    /// </summary>
+    public KernelRows(Image image, int kernelWidth, int kernelHeight, int offsetX, int offsetY, bool premultiply = false, bool byColumns = false)
     {
         _image = image;
+        _random = image.Attributes.VirtualPixel == VirtualPixelMethod.Random;
         (_offsetX, _offsetY, _kernelHeight, _premultiply) = (offsetX, offsetY, kernelHeight, premultiply);
         _padded = checked((image.Width + kernelWidth - 1) * image.Channels);
         Stride = _padded + Vector512<float>.Count;
         _ring = ArrayPool<T>.Shared.Rent(checked(Stride * kernelHeight));
         // For float the ring rows are filled directly.
         _line = typeof(T) == typeof(float) ? [] : ArrayPool<float>.Shared.Rent(Stride);
+        if (byColumns && _random) _columns = RandomColumns();
+    }
+
+    /// <summary>Random pixels above and below the image, drawn column by column.</summary>
+    private float[] RandomColumns()
+    {
+        int ch = _image.Channels, below = _kernelHeight - 1 - _offsetY;
+        float[] rows = new float[checked((_offsetY + below) * _image.Stride)];
+        for (int x = 0; x < _image.Width; x++)
+            for (int v = 0; v < _offsetY + below; v++)
+                VirtualPixels.CopyPixel(_image, x, v < _offsetY ? v - _offsetY : _image.Height + v - _offsetY,
+                    rows.AsSpan(v * _image.Stride + x * ch, ch));
+        return rows;
+    }
+
+    private void CopyRow(int row, Span<float> destination)
+    {
+        if (_columns is null || (uint)row < (uint)_image.Height)
+            VirtualPixels.CopyRow(_image, -_offsetX, row, _padded / _image.Channels, destination);
+        else
+            _columns.AsSpan((row < 0 ? row + _offsetY : row - _image.Height + _offsetY) * _image.Stride, _image.Stride).CopyTo(destination);
     }
 
     public ReadOnlySpan<T> Ring => _ring;
@@ -39,6 +66,8 @@ internal sealed class KernelRows<T> : IDisposable where T : unmanaged, INumber<T
     public void MoveTo(int y)
     {
         int first = y - _offsetY, end = first + _kernelHeight;
+        // The original fetches the whole window for each row, so random pixels differ from one to the next.
+        if (_random) _next = first;
         for (int r = Math.Max(first, _next); r < end; r++) Load(r);
         _next = end;
     }
@@ -56,11 +85,11 @@ internal sealed class KernelRows<T> : IDisposable where T : unmanaged, INumber<T
         if (typeof(T) == typeof(float))
         {
             Span<float> r = ((float[])(object)_ring).AsSpan(start, Stride);
-            VirtualPixels.CopyRow(_image, -_offsetX, row, _padded / _image.Channels, r);
+            CopyRow(row, r);
         }
         else
         {
-            VirtualPixels.CopyRow(_image, -_offsetX, row, _padded / _image.Channels, _line);
+            CopyRow(row, _line);
             FilterSimd.Widen(_line.AsSpan(0, Stride), ((double[])(object)_ring).AsSpan(start, Stride));
         }
         if (_premultiply) Premultiply(_ring.AsSpan(start, Stride), _image.Channels);

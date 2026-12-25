@@ -64,7 +64,9 @@ public sealed class FxExpression
         source.GetUpdateFlags(update);
         if (!update.AsSpan(0, channels).Contains(true)) return result;
         if (source.IsShared) result.ReplacePixels(source.CloneEmpty(source.Width, source.Height));
-        FxPlan? plan = FxPlan.TryCreate(this, update);
+        // Each channel of each pixel draws random virtual pixels of its own.
+        bool random = Images.Any(static i => i.Attributes.VirtualPixel == VirtualPixelMethod.Random);
+        FxPlan? plan = random ? null : FxPlan.TryCreate(this, update);
         bool copies = update.AsSpan(0, channels).Contains(false);
         long cost = channels * (8L + Elements.Length);
         int threads = RowParallel.MaxThreads;
@@ -81,7 +83,7 @@ public sealed class FxExpression
             });
             return result;
         }
-        bool sequential = IsSequential();
+        bool sequential = random || IsSequential();
         void Rows(int from, int to)
         {
             FxMachine machine = new(this, _settings);

@@ -15,9 +15,23 @@ public static class RowParallel
         int.TryParse(Environment.GetEnvironmentVariable("MAGICKSHARP_THREADS"), out int n) && n > 0
             ? n : Environment.ProcessorCount;
 
+    [ThreadStatic] private static bool t_inOrder;
+
+    /// <summary>
+    /// Runs an operator whose rows must follow one another on this thread, because they draw from one random sequence.
+    /// </summary>
+    internal static void InOrder(Action body)
+    {
+        bool before = t_inOrder;
+        t_inOrder = true;
+        try { body(); }
+        finally { t_inOrder = before; }
+    }
+
     /// <summary>Threads worth using for the given amount of work.</summary>
     public static int ThreadCount(int rows, long costPerRow)
     {
+        if (t_inOrder) return 1;
         long byWork = rows * Math.Max(costPerRow, 1) / SamplesPerThread + 1;
         return (int)Math.Clamp(Math.Min(byWork, rows), 1, MaxThreads);
     }

@@ -18,7 +18,7 @@ internal static partial class BuiltinOperators
             GeometryInfo g = RadiusSigma(a[0], out _);
             Visual.Charcoal(image, g.Rho, g.Sigma);
         });
-        table.Each("-colorize", 1, static (image, a) => Visual.Colorize(image, a[0], a.Settings.Fill ?? new PixelColor(0, 0, 0)));
+        table.Each("-colorize", 1, static (image, a) => Visual.Colorize(image, a[0], a.Settings.Fill ?? DefaultFill));
         table.Each("-tint", 1, static (image, a) => Visual.Tint(image, a[0], a.Settings.Fill ?? new PixelColor(0, 0, 0)));
         table.Each("-sepia-tone", 1, static (image, a) =>
             Visual.SepiaTone(image, OptionParser.NumberOrPercent(a[0], Quantum.Range + 1.0)));
@@ -380,35 +380,11 @@ public static partial class Visual
         // Samples take a fixed number of values from the generator, except for Poisson noise.
         int perSample = type is NoiseType.Gaussian or NoiseType.Multiplicative ? 2 : 1;
         long cost = image.Stride * (type is NoiseType.Gaussian or NoiseType.Multiplicative or NoiseType.Laplacian ? 16L : 2L);
-        FilterRandom random = FilterRandom.FromSettings(settings);
-        if (settings.Option("seed") is null)
+        long draws = type == NoiseType.Poisson ? -1 : (long)update.Count(static u => u) * image.Width * perSample;
+        FilterRandom.Rows(settings, image.Height, cost, draws, (random, from, to) =>
         {
-            RowParallel.ForRange(image.Height, cost, (from, to) =>
-            {
-                FilterRandom own = FilterRandom.FromSettings(settings);
-                for (int y = from; y < to; y++) Row(own, y);
-            });
-        }
-        else if (type == NoiseType.Poisson || RowParallel.ThreadCount(image.Height, cost) == 1)
-        {
-            for (int y = 0; y < image.Height; y++) Row(random, y);
-        }
-        else
-        {
-            // Run the generator ahead to find its state at the start of each block of rows; the maths is the slow part.
-            const int block = 16;
-            FilterRandom[] states = new FilterRandom[(image.Height + block - 1) / block];
-            long draws = (long)update.Count(static u => u) * image.Width * perSample * block;
-            for (int i = 0; i < states.Length; i++)
-            {
-                states[i] = random.Clone();
-                if (i + 1 < states.Length) random.Skip(draws);
-            }
-            RowParallel.For(states.Length, cost * block, i =>
-            {
-                for (int y = i * block; y < Math.Min((i + 1) * block, image.Height); y++) Row(states[i], y);
-            });
-        }
+            for (int y = from; y < to; y++) Row(random, y);
+        });
 
         void Row(FilterRandom source, int y)
         {
@@ -457,7 +433,7 @@ public static partial class Visual
     }
 
     /// <summary>GenerateDifferentialNoise() of gem.c.</summary>
-    private static double Noise(FilterRandom random, double pixel, NoiseType type, double attenuate)
+    internal static double Noise(FilterRandom random, double pixel, NoiseType type, double attenuate)
     {
         const double range = Quantum.Range;
         double alpha = random.Next(), beta;

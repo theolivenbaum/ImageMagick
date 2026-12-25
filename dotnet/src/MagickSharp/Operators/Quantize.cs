@@ -12,6 +12,9 @@ internal static partial class BuiltinOperators
     /// <summary>The colour count of the last -colors; +remap reuses it, as QuantizeInfo does in the original.</summary>
     private const string LastColors = "quantize:colors";
 
+    /// <summary>Whether the last -colors came with -verbose.</summary>
+    private const string LastMeasure = "quantize:measure";
+
     static partial void RegisterQuantize(OperatorTable table)
     {
         table.List("-colors", 1, static (context, args) =>
@@ -19,6 +22,9 @@ internal static partial class BuiltinOperators
             int colors = (int)Math.Clamp(OptionParser.Number(args[0]), 0, int.MaxValue);
             if (colors == 0) throw new MagickException($"invalid argument for option '-colors': {args[0]}");
             context.Settings.Options[LastColors] = colors.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            // The original's QuantizeInfo keeps this for a later -remap, too.
+            if (args.Settings.IsVerbose) context.Settings.Options[LastMeasure] = "true";
+            else context.Settings.Options.Remove(LastMeasure);
             QuantizeSettings settings = GetQuantizeSettings(args.Settings) with { Colors = colors };
             foreach (Image image in context.Images)
             {
@@ -35,6 +41,7 @@ internal static partial class BuiltinOperators
         table.List("-remap", 1, static (context, args) =>
         {
             List<Image> maps = Coders.ImageFile.ReadFile(args[0], args.Settings);
+            context.Settings.Session.Values["cache:" + args[0]] = maps[0].Attributes.FileName;
             foreach (Image image in context.Images) Quantization.Remap(image, maps[0], GetQuantizeSettings(args.Settings));
             foreach (Image map in maps) map.Dispose();
         });
@@ -56,7 +63,8 @@ internal static partial class BuiltinOperators
             "" => DitherMethod.None,
             string name => OptionParser.Enum<DitherMethod>(name),
         },
-        settings.Option("quantize") is { } space ? OptionParser.Enum<Colorspace>(space) : Colorspace.Undefined);
+        settings.Option("quantize") is { } space ? OptionParser.Enum<Colorspace>(space) : Colorspace.Undefined,
+        settings.Option(LastMeasure) is not null);
 }
 
 /// <summary>-colors, -posterize, -remap, -kmeans and -unique-colors (quantize.c).</summary>
@@ -71,6 +79,7 @@ public static class Quantization
         {
             // SetGrayscaleImage(). An image known to be gray stays in the colorspace it has.
             if (image.Attributes.Type != ImageType.Grayscale) ColorspaceTransform.Convert(image, Colorspace.Gray);
+            image.Attributes.StorageClass = StorageClass.Pseudo;
             image.Attributes.Type = ImageType.Grayscale;
             ImageTypes.TrySetMonochrome(image);
         }
@@ -130,17 +139,83 @@ public static class Quantization
         if (a.StorageClass != StorageClass.Pseudo || a.Colormap is not { Length: > 0 } map) return false;
         HashSet<S> colors = new(map.Length);
         foreach (PixelColor c in map)
-            colors.Add(Vector128.Create((float)c.Red, (float)c.Green, (float)c.Blue, image.HasAlpha ? (float)c.Alpha : Quantum.Opaque));
+            colors.Add(Key(image, c));
         S[] pixels = ArrayPool<S>.Shared.Rent(image.Width);
         bool match = true;
         for (int y = 0; match && y < image.Height; y++)
         {
-            ColorOctree.LoadRow(image, y, pixels);
+            LoadKeys(image, y, pixels);
             for (int x = 0; match && x < image.Width; x++)
                 if (x == 0 || pixels[x] != pixels[x - 1]) match = colors.Contains(pixels[x]);
         }
         ArrayPool<S>.Shared.Return(pixels);
         return match;
+    }
+
+    /// <summary>An entry of the colormap as it is stored in the image.</summary>
+    internal static S Key(Image image, PixelColor c)
+    {
+        float alpha = image.HasAlpha && !image.Attributes.ColormapAlphaIsStale ? (float)c.Alpha : Quantum.Opaque, blue = (float)c.Blue;
+        return image.ColorChannels == 1 ? Vector128.Create(blue).WithElement(3, alpha) : Vector128.Create((float)c.Red, (float)c.Green, blue, alpha);
+    }
+
+    /// <summary>The pixels of a row in a form that compares with <see cref="Key"/>.</summary>
+    internal static void LoadKeys(Image image, int y, Span<S> pixels)
+    {
+        ColorOctree.LoadRow(image, y, pixels);
+        if (!image.Attributes.ColormapAlphaIsStale) return;
+        foreach (ref S p in pixels[..image.Width]) p = p.WithElement(3, Quantum.Opaque);
+    }
+
+    /// <summary>Runs an operator that maps colours to colours, and gives the entries of the colormaps the new values, too.</summary>
+    internal static void WithColormap(PipelineContext context, OperatorArguments args, Action<PipelineContext, OperatorArguments> run)
+    {
+        // NegateImage() forgets the alpha values of the colormap.
+        bool keepsAlpha = args.Name.EndsWith("negate", StringComparison.OrdinalIgnoreCase);
+        Image?[] before = [.. context.Images.Select(static i => HasColormap(i) ? i.Clone() : null)];
+        Image[] images = [.. context.Images];
+        run(context, args);
+        for (int i = 0; i < images.Length; i++)
+        {
+            using Image? old = before[i];
+            Image image = images[i];
+            if (old is null || (image.Width, image.Height) != (old.Width, old.Height)) continue;
+            PixelColor[] map = old.Attributes.Colormap!;
+            Dictionary<S, S> changed = [];
+            S[] from = ArrayPool<S>.Shared.Rent(image.Width), to = ArrayPool<S>.Shared.Rent(image.Width);
+            for (int y = 0; y < image.Height; y++)
+            {
+                LoadKeys(old, y, from);
+                ColorOctree.LoadRow(image, y, to);
+                for (int x = 0; x < image.Width; x++) if (x == 0 || from[x] != from[x - 1]) changed.TryAdd(from[x], to[x]);
+            }
+            ArrayPool<S>.Shared.Return(from);
+            ArrayPool<S>.Shared.Return(to);
+            PixelColor[] next = new PixelColor[map.Length];
+            PixelColor[] unused = [.. map.Where(c => !changed.ContainsKey(Key(old, c)))];
+            if (unused.Length > 0)
+            {
+                // An entry that no pixel has: this takes the value that a pixel would get.
+                Image strip = old.CloneEmpty(unused.Length, 1);
+                Span<float> row = strip.MutableRow(0);
+                for (int x = 0; x < unused.Length; x++) Store(row, x, strip.Channels, Key(old, unused[x]));
+                strip.Attributes.StorageClass = StorageClass.Direct;
+                PipelineContext side = new() { Images = [strip], Settings = context.Settings };
+                run(side, args);
+                S[] values = new S[unused.Length];
+                ColorOctree.LoadRow(side.Images[0], 0, values);
+                for (int x = 0; x < unused.Length; x++) changed.TryAdd(Key(old, unused[x]), values[x]);
+                side.Images[0].Dispose();
+            }
+            for (int k = 0; k < map.Length; k++)
+            {
+                S c = changed[Key(old, map[k])];
+                next[k] = map[k] with { Red = c[0], Green = c[1], Blue = c[2], Alpha = image.HasAlpha && !keepsAlpha ? c[3] : map[k].Alpha };
+            }
+            image.Attributes.Colormap = next;
+            image.Attributes.ColormapAlphaIsStale = old.Attributes.ColormapAlphaIsStale || keepsAlpha && image.HasAlpha;
+            image.Attributes.StorageClass = StorageClass.Pseudo;
+        }
     }
 
     /// <summary>CompressImageColormap(): drops unused and duplicate colours without dithering.</summary>
@@ -157,6 +232,7 @@ public static class Quantization
         if (settings.Colorspace != Colorspace.Undefined) ColorspaceTransform.Convert(image, settings.Colorspace);
         tree.DefineColormap();
         S[] output = OutputColors(tree);
+        using Image? before = settings.MeasureError ? image.Clone() : null;
         _ = image.MutablePixels;
         if (settings.Dither == DitherMethod.None) AssignClosest(image, tree, output);
         else
@@ -168,8 +244,38 @@ public static class Quantization
             else FloydSteinberg(image, tree, output, diffusion);
         }
         SetColormap(image, output);
+        if (before is not null) MeasureError(image, before);
         if (settings.Colorspace != Colorspace.Undefined && !AlphaChannel.IsSrgbCompatible(original))
             ColorspaceTransform.Convert(image, original);
+    }
+
+    /// <summary>GetImageQuantizeError(): how far the image is from what it was.</summary>
+    private static void MeasureError(Image image, Image before)
+    {
+        ImageAttributes a = image.Attributes;
+        a.TotalColors = ColorHistogram.Count(before);
+        double sum = 0, squares = 0, maximum = 0;
+        S[] from = ArrayPool<S>.Shared.Rent(image.Width), to = ArrayPool<S>.Shared.Rent(image.Width);
+        for (int y = 0; y < image.Height; y++)
+        {
+            ColorOctree.LoadRow(before, y, from);
+            ColorOctree.LoadRow(image, y, to);
+            for (int x = 0; x < image.Width; x++)
+            {
+                double alpha = image.HasAlpha ? Quantum.Scale * from[x][3] : 1.0, beta = image.HasAlpha ? Quantum.Scale * to[x][3] : 1.0;
+                for (int c = 0; c < 3; c++)
+                {
+                    double distance = Math.Abs(alpha * from[x][c] - beta * to[x][c]);
+                    sum += distance;
+                    squares += distance * distance;
+                    maximum = Math.Max(maximum, distance);
+                }
+            }
+        }
+        ArrayPool<S>.Shared.Return(from);
+        ArrayPool<S>.Shared.Return(to);
+        double area = 3.0 * image.Width * image.Height;
+        a.QuantizeError = (sum / area, (double)Quantum.Scale * Quantum.Scale * squares / area, Quantum.Scale * maximum);
     }
 
     /// <summary>The colours to write. Two-colour quantization in gray gives pure black and white.</summary>

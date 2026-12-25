@@ -11,10 +11,10 @@ internal sealed class DrawSurface
     public bool Opaque;
 
     /// <summary>One sample per pixel: where it is set, drawing keeps the old pixel. Null when absent.</summary>
-    public float[]? WriteMask, CompositeMask;
+    public float[]? WriteMask => _masks.Write;
+    public float[]? CompositeMask => _masks.Composite;
 
-    /// <summary>MagickCore's mask_trait: masks are stored but idle unless the last mask call set one.</summary>
-    public bool MaskActive;
+    private PixelMasks _masks;
 
     public readonly PolygonRasterizer Rasterizer = new();
     public readonly StrokeTracer Stroker = new();
@@ -22,6 +22,7 @@ internal sealed class DrawSurface
     public DrawSurface(Image image)
     {
         Image = image;
+        _masks = image.Attributes.Masks is { } m && m.Width == image.Width && m.Height == image.Height ? m : new(image.Width, image.Height, null, null, false);
         if (!image.HasAlpha)
         {
             image.AddAlpha();
@@ -41,16 +42,19 @@ internal sealed class DrawSurface
         }
     }
 
-    public bool Masked => MaskActive && (WriteMask ?? CompositeMask) is not null;
+    public bool Masked => _masks.Applies;
 
     /// <summary>As in SetImageMask(), taking the write mask away also takes the composite mask away.</summary>
-    public void SetWriteMask(float[]? mask)
-    {
-        (WriteMask, MaskActive) = (mask, mask is not null);
-        if (mask is null) CompositeMask = null;
-    }
+    public void SetWriteMask(float[]? mask) => SetMasks(_masks with { Write = mask, Composite = mask is null ? null : CompositeMask, Active = mask is not null });
 
-    public void SetCompositeMask(float[]? mask) => (CompositeMask, MaskActive) = (mask, mask is not null);
+    public void SetCompositeMask(float[]? mask) => SetMasks(_masks with { Composite = mask, Active = mask is not null });
+
+    /// <summary>The masks stay with the image, also when drawing is done.</summary>
+    private void SetMasks(PixelMasks masks)
+    {
+        _masks = masks;
+        Image.Attributes.Masks = masks is { Write: null, Composite: null } ? null : masks;
+    }
 
     /// <summary>Gray images turn into sRGB before anything coloured is drawn on them.</summary>
     public void EnsureColor()
@@ -86,50 +90,8 @@ internal sealed class DrawSurface
     /// <summary>Sample values of a colour in this image's channel order, without alpha.</summary>
     public Vector256<double> Samples(in PixelColor c) => Vector256.Create(c.Red, c.Green, c.Blue, c.Black);
 
-    /// <summary>
-    /// Blends a row written over (<paramref name="old"/>) with what was there, as the cache does when synchronising
-    /// under a mask. Both spans hold the same pixels starting at column <paramref name="x"/>.
-    /// </summary>
-    public void ApplyMasks(ReadOnlySpan<float> old, Span<float> row, int x, int y)
-    {
-        int channels = Image.Channels, a = Image.AlphaIndex;
-        if (WriteMask is { } write)
-        {
-            ReadOnlySpan<float> m = write.AsSpan(y * Image.Width + x);
-            for (int i = 0, k = 0; i < row.Length; i += channels, k++)
-            {
-                double mask = m[k];
-                if (Math.Abs(mask) < Quantum.Epsilon) continue;
-                double maskAlpha = Quantum.Scale * mask * old[i + a], destinationAlpha = row[i + a];
-                for (int c = 0; c < a; c++) row[i + c] = Quantum.FromDouble(Over(old[i + c], maskAlpha, row[i + c], destinationAlpha));
-                row[i + a] = old[i + a];
-            }
-        }
-        if (CompositeMask is { } composite)
-        {
-            ReadOnlySpan<float> m = composite.AsSpan(y * Image.Width + x);
-            for (int i = 0, k = 0; i < row.Length; i += channels, k++)
-            {
-                double alpha = m[k], beta = old[i + a];
-                if (Math.Abs(alpha) < Quantum.Epsilon)
-                {
-                    old.Slice(i, channels).CopyTo(row[i..]);
-                    continue;
-                }
-                double gamma = Quantum.SafeReciprocal(Quantum.Scale * alpha + Quantum.Scale * beta
-                    - Quantum.Scale * Quantum.Scale * alpha * beta);
-                for (int c = 0; c < channels; c++)
-                    row[i + c] = Quantum.FromDouble(gamma * Over(row[i + c], alpha, old[i + c], beta));
-            }
-        }
-    }
-
-    /// <summary>MagickOver_().</summary>
-    internal static double Over(double p, double alpha, double q, double beta)
-    {
-        double sa = Quantum.Scale * alpha, da = Quantum.Scale * beta;
-        return Math.FusedMultiplyAdd(sa, p, da * q * (1.0 - sa));
-    }
+    /// <summary>Applies the masks to a part of a row that starts at column <paramref name="x"/>.</summary>
+    public void ApplyMasks(ReadOnlySpan<float> old, Span<float> row, int x, int y) => _masks.Apply(old, row, x, y, Image.Channels, Image.AlphaIndex);
 
     internal static double RoundToUnity(double v) => v > 0.0 ? v < 1.0 ? v : 1.0 : 0.0;
 

@@ -12,7 +12,7 @@ public enum DitherMethod { Undefined, None, Riemersma, FloydSteinberg }
 
 /// <summary>QuantizeInfo: what a quantization aims for.</summary>
 public readonly record struct QuantizeSettings(int Colors = 256, int TreeDepth = 0, DitherMethod Dither = DitherMethod.Riemersma,
-    Colorspace Colorspace = Colorspace.Undefined);
+    Colorspace Colorspace = Colorspace.Undefined, bool MeasureError = false);
 
 /// <summary>
 /// The colour tree of quantize.c (QCubeInfo). It classifies pixels into cubes of the (r, g, b[, alpha]) space, merges the

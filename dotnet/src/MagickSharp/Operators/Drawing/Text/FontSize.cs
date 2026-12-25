@@ -44,6 +44,19 @@ internal sealed class FontSize
     private readonly Lock _lock = new();
     private readonly int _xScale, _yScale;
 
+    private readonly Strike? _strike;
+
+    /// <summary>
+    /// The glyph's bitmap for painting, when the font has bitmaps of this size. Measuring never uses them. In a font without
+    /// outlines a missing glyph is an empty bitmap.
+    /// </summary>
+    public GlyphBitmap? LoadBitmap(int glyph)
+    {
+        if (_strike is not { } strike) return null;
+        return _font.Bitmaps!.ReadGlyph(strike, glyph)
+            ?? (_font.Scalable ? null : new(0, 0, 0, 0, FixedPoint.Round(FixedPoint.Multiply(_font.Face.GetAdvanceWidth(new((ushort)glyph)), _xScale)), [], false));
+    }
+
     /// <summary>Requested size in 26.6 pixels.</summary>
     public readonly int Width, HeightPerEm;
     public readonly bool Hinted;
@@ -53,7 +66,7 @@ internal sealed class FontSize
     /// <summary>Face metrics in 26.6 pixels, rounded outwards to whole pixels.</summary>
     public readonly int Ascender, Descender, Height, MaxAdvance;
 
-    public FontSize(FontSource font, int width, int height, bool hinted)
+    public FontSize(FontSource font, int width, int height, bool hinted, Strike? strike)
     {
         (_font, Width, HeightPerEm, Hinted) = (font, width, height, hinted);
         _xScale = FixedPoint.Divide(width, font.UnitsPerEm);
@@ -65,6 +78,8 @@ internal sealed class FontSize
         Descender = FixedPoint.Floor(FixedPoint.Multiply(font.Descender, _yScale));
         Height = FixedPoint.Round(FixedPoint.Multiply(font.Height, _yScale));
         MaxAdvance = FixedPoint.Round(FixedPoint.Multiply(font.MaxAdvance, _xScale));
+        _strike = strike;
+        if (strike is { } s && !font.Scalable) (Ascender, Descender, Height, MaxAdvance) = (s.Ascender, s.Descender, s.Height, s.MaxAdvance);
     }
 
     /// <summary>FT_Get_Kerning() with ft_kerning_default: damped below 25 pixels per em and rounded to whole pixels.</summary>
@@ -90,9 +105,20 @@ internal sealed class FontSize
 
     private Glyph Create(int index)
     {
+        // Measuring text of a font without outlines finds nothing.
+        if (!_font.Scalable) return Glyph.Empty;
         GlyphId id = new((ushort)index);
         int advance = FixedPoint.Multiply(_font.Face.GetAdvanceWidth(id), _xScale);
         if (Hinted) advance = FixedPoint.Round(advance);
+        if (_font.Composites is { } composites && composites.TryGetValue(index, out (int Letter, int Accent) parts))
+        {
+            Glyph a = Create(parts.Letter), b = Create(parts.Accent);
+            Glyph both = new() { Verbs = [.. a.Verbs, .. b.Verbs], Points = [.. a.Points, .. b.Points], Advance = advance };
+            both.Middles = new (int, int)[both.Points.Length];
+            both.Middles.AsSpan().Fill((-1, -1));
+            if (!both.IsEmpty) Measure(both);
+            return both;
+        }
         GlyphBuilder builder = new();
         if (Hinted && GlyphHinter.Supports(_font.Face))
         {
@@ -106,11 +132,17 @@ internal sealed class FontSize
         }
         bool overlap = false;
         List<bool[]>? flags = _font.Flags?.Contours(index, out overlap);
+        if (builder.Fixed && _font.Points?.Scale(index, _xScale, _yScale) is { } scaled)
+        {
+            Glyph exact = new() { Verbs = [.. scaled.Verbs], Points = [.. scaled.Points], Advance = advance, Overlap = overlap };
+            if (exact.IsEmpty) return exact;
+            FindMiddles(exact, flags);
+            Measure(exact);
+            return exact;
+        }
         Glyph glyph = builder.Finish(advance, overlap);
         if (glyph.IsEmpty) return glyph;
         FindMiddles(glyph, flags);
-        // Known gap: FreeType rounds the parts of a composite glyph (é) before it places them; here the sum is rounded, so
-        // unhinted accents can be 1/64 pixel off.
         if (builder.Fixed) Scale(glyph, glyph, scaleY: true);
         else if (Width != HeightPerEm)
         {
