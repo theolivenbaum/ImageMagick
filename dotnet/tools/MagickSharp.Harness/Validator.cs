@@ -56,6 +56,14 @@ public static class Validator
                     actual = ImageFile.ReadFile(file);
                     break;
                 }
+                case "raw":
+                {
+                    string[] tokens = RawTokens(c, EncodeWithOracle(c, oracle, directory), c.Input);
+                    oracle.Send(["run", TestImages.Materialize(RawPlaceholder), reference, .. tokens]);
+                    expected = MsfFile.Read(reference);
+                    actual = CommandLine.Apply(TestImages.Load(RawPlaceholder), tokens);
+                    break;
+                }
                 case "file":
                 {
                     string path = Path.Combine(Paths.Repository, c.Input);
@@ -78,11 +86,17 @@ public static class Validator
         }
     }
 
+    /// <summary>Reading with options goes through the command line, whose list starts with this image until it is deleted.</summary>
+    internal const string RawPlaceholder = "flat:1x1:rgb";
+
+    internal static string[] RawTokens(TestCase c, string file, string input)
+        => [.. c.RawOptions(true, input), $"{c.Arguments[0]}:{file}", "-delete", "0"];
+
     internal static string EncodeWithOracle(TestCase c, Oracle oracle, string directory, string? input = null)
     {
         string format = c.Arguments[0];
         string file = Path.Combine(directory, "reference." + format.ToLowerInvariant());
-        oracle.Send(["write", TestImages.Materialize(input ?? c.Input), $"{format}:{file}", .. c.Arguments[1..]]);
+        oracle.Send(["write", TestImages.Materialize(input ?? c.Input), $"{format}:{file}", .. c.Kind == "raw" ? c.RawOptions(false, input ?? c.Input) : c.Arguments[1..]]);
         return file;
     }
 
