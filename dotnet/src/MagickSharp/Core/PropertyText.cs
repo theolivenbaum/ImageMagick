@@ -115,7 +115,7 @@ public static class PropertyText
         }
         if (Values("option:", settings.Options, out string? v) || Values("artifact:", a.Artifacts, out v) || Values("property:", a.Properties, out v))
             return v;
-        if (ImageProperties.Get(image, name) is { } property) return property;
+        if (ImageProperties.Get(image, name, settings.Session) is { } property) return property;
         if (IsGlob(name)) return Matching(a.Properties, name);
         return Known(name, image, actual, settings, list) ?? a.Artifacts.GetValueOrDefault(name) ?? settings.Option(name);
 

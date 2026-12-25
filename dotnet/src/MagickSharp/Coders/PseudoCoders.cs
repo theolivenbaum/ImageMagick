@@ -241,6 +241,7 @@ internal sealed class PatternCoder : PseudoCoder
         byte[] file = Patterns.Find(specification) ?? throw new MagickException($"unrecognized pattern '{specification}'");
         Image pattern = ImageFile.Read(file)[0];
         if (settings.Size is null) return pattern;
+        if (settings.IsVerbose) ImageFile.Announce(pattern, specification, 1, settings);
         using (pattern)
         using (Image rgb = CoderSupport.ToRgbCompatible(pattern))
         {

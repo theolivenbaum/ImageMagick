@@ -13,12 +13,14 @@ public static class ImageProperties
     /// A property by name. Names such as "exif:Model", "iptc:2:120", "xmp:Lens", "icc:description" and "8bim:1999,2998:#1" come
     /// from the embedded profiles; a pattern such as "exif:*" only makes all of a family available as properties.
     /// </summary>
-    public static string? Get(Image image, string name)
+    public static string? Get(Image image, string name) => Get(image, name, null);
+
+    internal static string? Get(Image image, string name, Session? session)
     {
         Dictionary<string, string> properties = image.Attributes.Properties;
         bool pattern = name.Length > 2 && name.EndsWith(":*", StringComparison.Ordinal);
         if (!pattern && (properties.TryGetValue(name, out string? value) || !name.Contains(':'))) return value;
-        Coders.Metadata.MetadataSync.Load(image, name);
+        Coders.Metadata.MetadataSync.Load(image, name, session);
         return pattern ? null : properties.GetValueOrDefault(name);
     }
 

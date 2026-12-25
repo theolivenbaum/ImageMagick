@@ -275,3 +275,5 @@ cli | flags | photo:41x23:rgb | conjure -concurrent -monitor -quiet -regard-warn
 cli | as-image-error | photo:41x23:rgb | '{script:<msl><foo/></msl>}' {out}/b.miff | errors
 cli | as-image-malformed | photo:41x23:rgb | '{script:<msl>}' {out}/b.miff | errors
 cli | as-image-identify | photo:41x23:rgb | identify '{script:<msl/>}' | errors
+cli | write-no-directory | - | conjure {script:<image><read filename="rose:"/><write filename="{out}/none/x.miff"/><negate/></image>} | errors
+cli | write-no-directory-png | - | conjure {script:<image><read filename="rose:"/><write filename="{out}/none/x.png"/><negate/></image>} | errors

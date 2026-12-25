@@ -15,6 +15,7 @@ internal static partial class BuiltinCoders
         coders.Add(new SgiCoder());
         coders.Add(new TgaCoder());
         coders.Add(new RawCoder());
+        coders.Add(new Rgb565Coder());
     }
 }
 
@@ -1010,6 +1011,18 @@ internal sealed class TgaCoder : IImageCoder
     }
 }
 
+/// <summary>Headerless pixels of 16 bits, five, six and five for red, green and blue (coders/rgb.c). They can only be read.</summary>
+internal sealed class Rgb565Coder : IImageCoder
+{
+    private readonly RawCoder _raw = new();
+    public IReadOnlyList<string> Formats { get; } = ["RGB565"];
+    public bool CanWrite => false;
+    public bool Matches(ReadOnlySpan<byte> header) => false;
+    public List<Image> Read(ReadOnlyMemory<byte> data, string format, MagickSettings settings) => _raw.Read(data, "RGB565", settings);
+    public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings)
+        => throw new MagickException($"no encode delegate for this image format `{format}'");
+}
+
 /// <summary>
 /// Headerless samples (coders/gray.c, rgb.c, bgr.c, cmyk.c, ycbcr.c). Size and depth come from the settings; 16-bit samples are
 /// little-endian unless -endian says otherwise.
@@ -1023,7 +1036,7 @@ internal sealed class RawCoder : IImageCoder
     private static SampleLayout LayoutOf(string format) => format switch
     {
         "RGB" or "YCBCR" => SampleLayout.Rgb, "RGBA" or "RGBO" or "YCBCRA" => SampleLayout.Rgba, "BGR" => SampleLayout.Bgr, "BGRA" or "BGRO" => SampleLayout.Bgra,
-        "GRAY" => SampleLayout.Gray, "GRAYA" => SampleLayout.GrayAlpha, "CMYK" => SampleLayout.Cmyk, _ => SampleLayout.Cmyka,
+        "GRAY" or "RGB565" => SampleLayout.Gray, "GRAYA" => SampleLayout.GrayAlpha, "CMYK" => SampleLayout.Cmyk, _ => SampleLayout.Cmyka,
     };
 
     private static bool BigEndian(MagickSettings settings) => string.Equals(settings.Option("endian"), "MSB", StringComparison.OrdinalIgnoreCase);
@@ -1046,17 +1059,17 @@ internal sealed class RawCoder : IImageCoder
         if (width <= 0 || height <= 0) throw new MagickException("must specify image size");
         if (size.X > 0) data = data[Math.Min(size.X, data.Length)..];
         SampleLayout layout = LayoutOf(format);
-        bool floating = Floating(settings), big = BigEndian(settings);
-        int depth = CheckDepth(settings.Depth ?? 16, layout, floating), channels = SampleConversion.ChannelCount(layout);
+        bool packed = format == "RGB565", floating = !packed && Floating(settings), big = BigEndian(settings);
+        int depth = packed ? 16 : CheckDepth(settings.Depth ?? 16, layout, floating), channels = SampleConversion.ChannelCount(layout);
         long row = ((long)width * channels * depth + 7) / 8, frame = row * height;
-        if (frame > data.Length) throw CoderSupport.Truncated();
+        if (frame > data.Length) throw Short();
         Interlace interlace = settings.Interlace ?? Interlace.None;
         List<Image> images = [];
         try
         {
             for (; data.Length >= frame && frame > 0; data = data[(int)frame..])
             {
-                Image image = CoderSupport.NewImage(width, height, layout is SampleLayout.Gray or SampleLayout.GrayAlpha ? Colorspace.Gray
+                Image image = CoderSupport.NewImage(width, height, packed ? Colorspace.sRGB : layout is SampleLayout.Gray or SampleLayout.GrayAlpha ? Colorspace.Gray
                     : layout is SampleLayout.Cmyk or SampleLayout.Cmyka ? Colorspace.CMYK : format[0] == 'Y' ? Colorspace.YCbCr : Colorspace.sRGB,
                     layout is SampleLayout.GrayAlpha or SampleLayout.Rgba or SampleLayout.Bgra or SampleLayout.Cmyka, data.Length, 8);
                 images.Add(image);
@@ -1073,7 +1086,8 @@ internal sealed class RawCoder : IImageCoder
                     {
                         ReadOnlySpan<byte> s = pixels.Span.Slice((int)(y * row), (int)row);
                         Span<float> t = image.MutableRow(y);
-                        if (wide is not null)
+                        if (packed) Unpack565(s, t, big);
+                        else if (wide is not null)
                         {
                             Span<float> f = wide.AsSpan(0, width * channels);
                             if (!floating) SampleConversion.FromUInt32(s, f, big);
@@ -1098,13 +1112,27 @@ internal sealed class RawCoder : IImageCoder
                 if (images.Count >= 100_000) break;
             }
             // Less than a row is ignored; more is a broken frame.
-            if (data.Length >= row) throw CoderSupport.Truncated();
+            if (data.Length >= row) throw Short();
             return images;
         }
         catch
         {
             foreach (Image i in images) i.Dispose();
             throw;
+        }
+
+        // With the reason that the system gave for some earlier failure, as the original has it.
+        MagickException Short() => new($"unexpected end-of-file '{settings.Session.FileName}': Invalid argument");
+    }
+
+    /// <summary>ReadRGB565Image(): five, six and five bits for red, green and blue.</summary>
+    private static void Unpack565(ReadOnlySpan<byte> s, Span<float> t, bool big)
+    {
+        for (; s.Length >= 2 && t.Length >= 3; s = s[2..], t = t[3..])
+        {
+            int v = big ? BinaryPrimitives.ReadUInt16BigEndian(s) : BinaryPrimitives.ReadUInt16LittleEndian(s);
+            int r = v >> 11, g = v >> 5 & 63, b = v & 31;
+            (t[0], t[1], t[2]) = (r << 11 | r << 6 | r << 1 | r >> 4, g << 10 | g << 4 | g >> 2, b << 11 | b << 6 | b << 1 | b >> 4);
         }
     }
 

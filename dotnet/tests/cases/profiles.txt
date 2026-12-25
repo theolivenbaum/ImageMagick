@@ -53,3 +53,12 @@ cli | 8bim-none | photo:53x37:rgb | {in} -format '[%[8BIM:1999,2998:#1]]' info: 
 cli | 8bim-resized | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -resize 20x20! -format '[%[8BIM:1999,2998:#1]]' info: | errors
 cli | profiles-none | - | rose: -format '[%[profiles]]' info: | errors
 cli | 8bim-profile | - | rose: -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[profiles]] %x %y %U' info: | errors
+# A profile that is not well-formed: what comes before the mistake counts, and every program warns.
+cli | xmp-parse-closing | - | rose: -profile {repo}/dotnet/tests/data/xmp/bad-closing.xmp -format '%[profiles] %[tiff:Make] %[dc:title]\n' -write info: {out}/o.miff | errors
+cli | xmp-parse-open | - | rose: -profile {repo}/dotnet/tests/data/xmp/bad-open.xmp -write {out}/o.miff -delete 0 {out}/o.miff -format '%[tiff:Make] %[dc:title]\n' info: | errors
+cli | xmp-parse-text | - | rose: -profile {repo}/dotnet/tests/data/xmp/bad-text.xmp -write {out}/o.miff -delete 0 {out}/o.miff -format '%[tiff:Make] %[dc:title]\n' info: | errors
+cli | xmp-parse-trailing | - | rose: -profile {repo}/dotnet/tests/data/xmp/bad-trailing.xmp -write {out}/o.miff -delete 0 {out}/o.miff -format '%[tiff:Make] %[dc:title] <%[xmp:*]>\n' info: | errors
+cli | xmp-parse-write | - | rose: -profile {repo}/dotnet/tests/data/xmp/bad-open.xmp -write {out}/o.miff -delete 0 {out}/o.miff {out}/o.png | errors
+cli | xmp-parse-validate | - | rose: -profile {repo}/dotnet/tests/data/xmp/bad-open.xmp -write {out}/o.miff -delete 0 -define xmp:validate=true {out}/o.miff -format '[%[profiles]] %[tiff:Make]\n' info: | errors
+cli | xmp-parse-identify | - | identify {repo}/dotnet/tests/data/xmp/bad-closing.miff | errors
+cli | xmp-parse-verbose | - | {repo}/dotnet/tests/data/xmp/bad-closing.miff -negate {out}/o.miff | errors

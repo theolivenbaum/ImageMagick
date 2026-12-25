@@ -7,14 +7,17 @@ namespace MagickSharp.Coders.Metadata;
 internal static class MetadataSync
 {
     /// <summary>What GetImageProperty() derives from a profile when a property of this name is asked for.</summary>
-    internal static void Load(Image image, string property)
+    internal static void Load(Image image, string property, Session? session = null)
     {
         ImageAttributes a = image.Attributes;
         if (a.Profiles.Count == 0) return;
         if (Is("exif:")) ExifProfile.Load(a, property);
         else if (Is("icc:") || Is("icm:")) IccDescription.Load(a);
         else if (Is("iptc:")) PhotoshopResources.LoadIptc(a, property);
-        else if (Is("xmp:")) XmpProfile.Load(a);
+        else if (Is("xmp:"))
+        {
+            if (XmpProfile.Load(a) is { } problem) session?.Warn(problem);
+        }
         else if (Is("8bim:")) PhotoshopResources.Load(image, property);
 
         bool Is(string prefix) => property.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
@@ -27,7 +30,8 @@ internal static class MetadataSync
     internal static void AfterRead(Image image, MagickSettings settings)
     {
         ImageAttributes a = image.Attributes;
-        foreach (string property in (ReadOnlySpan<string>)["exif:*", "icc:*", "iptc:*", "xmp:*"]) Load(image, property);
+        foreach (string property in (ReadOnlySpan<string>)["exif:*", "icc:*", "iptc:*"]) Load(image, property);
+        if (!Compositor.IsTrue(settings.Option("xmp:validate"))) Load(image, "xmp:*", settings.Session);
         Dictionary<string, string> p = a.Properties;
         if (p.Count == 0) return;
         bool exif = settings.Option("exif:sync-image") is not { } e || !Compositor.IsFalse(e);

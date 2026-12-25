@@ -12,11 +12,20 @@ internal static partial class BuiltinOperators
         {
             if (context.Images.Count == 0) return;
             foreach ((string name, byte[] data) in ColorProfiles.Load(args[0], args.Settings))
+            {
+                if (name.Equals("xmp", StringComparison.OrdinalIgnoreCase))
+                {
+                    ImageAttributes probe = new();
+                    probe.Profiles["xmp"] = data;
+                    bool dropped = Compositor.IsTrue(context.Settings.Option("xmp:validate"));
+                    if (Coders.Metadata.XmpProfile.Load(probe) is { } problem && !dropped) context.Settings.Session.Warn(problem);
+                }
                 foreach (Image image in context.Images)
                 {
                     ColorProfiles.Apply(image, name, data);
                     if (name.Equals("xmp", StringComparison.OrdinalIgnoreCase)) Coders.Metadata.XmpProfile.Validate(image.Attributes, context.Settings, args[0][(args[0].IndexOf(':') + 1)..]);
                 }
+            }
             // The original keeps the file as a picture in the registry, which listings show.
             context.Settings.Session.Values["cache:" + args[0]] = args[0][(args[0].IndexOf(':') + 1)..];
         });

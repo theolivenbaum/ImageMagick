@@ -1,56 +1,63 @@
 using System.Globalization;
 using System.Text;
-using System.Xml;
 
 namespace MagickSharp.Coders.Metadata;
 
 /// <summary>The XMP profile: its simple elements as properties (property.c) and its update before writing (profile.c).</summary>
 internal static class XmpProfile
 {
-    private sealed class Node(string tag)
-    {
-        internal readonly string Tag = tag;
-        internal readonly StringBuilder Text = new();
-        internal readonly List<Node> Children = [];
-
-        /// <summary>The first child of each name, which is what walking the siblings of the original's tree gives.</summary>
-        internal IEnumerable<Node> Distinct => Children.DistinctBy(static c => c.Tag);
-        internal string? Content => Text.ToString() is { } t && t.AsSpan().Trim(" \t\n\v\f\r").Length > 0 ? t : null;
-    }
-
     /// <summary>GetXMPProperty(): all elements that hold plain text become properties, those of "exif:" as "xmp:".</summary>
-    internal static void Load(ImageAttributes a)
+    /// <returns>What is wrong with the profile, if anything. What comes before the mistake counts.</returns>
+    internal static string? Load(ImageAttributes a)
     {
-        if (!a.Profiles.TryGetValue("xmp", out byte[]? profile) || profile.Length < 17) return;
-        string text = ProfileReader.Text(profile);
-        int start = text.IndexOf("<x:xmpmeta", StringComparison.OrdinalIgnoreCase), rdf = text.IndexOf("<rdf:RDF", StringComparison.OrdinalIgnoreCase);
-        if (start < 0 || rdf >= 0 && rdf < start) start = rdf;
-        if (Parse(start < 0 ? text : text[start..]) is not { } root) return;
-        Node? top = root.Tag.Equals("rdf:RDF", StringComparison.OrdinalIgnoreCase) ? root : root.Children.Find(static c => c.Tag == "rdf:RDF");
-        if (top is null) return;
-        foreach (Node description in top.Children)
+        if (!a.Profiles.TryGetValue("xmp", out byte[]? profile) || profile.Length < 17) return null;
+        XmlTree tree = XmlTree.Parse(Packet(profile));
+        if (tree.Root is not { } root) return tree.Problem;
+        XmlTree.Node? top = root.Tag.Equals("rdf:RDF", StringComparison.OrdinalIgnoreCase) ? root : root.Child("rdf:RDF");
+        if (top is null) return tree.Problem;
+        foreach (XmlTree.Node description in top.Children)
         {
             if (description.Tag != "rdf:Description") continue;
-            foreach (Node node in description.Distinct)
+            foreach (XmlTree.Node node in Distinct(description))
             {
                 string name = node.Tag.Replace("exif:", "xmp:", StringComparison.Ordinal);
                 if (name.EndsWith(":*", StringComparison.Ordinal)) continue;
-                if (node.Children.Count == 0 && node.Content is { } own) a.Properties[name] = own;
-                foreach (Node child in node.Distinct) if (child.Content is { } content) a.Properties[name] = content;
+                if (node.Children.Count == 0 && Content(node) is { } own) a.Properties[name] = own;
+                foreach (XmlTree.Node child in Distinct(node)) if (Content(child) is { } content) a.Properties[name] = content;
             }
         }
+        return tree.Problem;
+
+        // The first child of each name, which is what walking the siblings of the original's tree gives.
+        static IEnumerable<XmlTree.Node> Distinct(XmlTree.Node node) => node.Children.DistinctBy(static c => c.Tag);
+        static string? Content(XmlTree.Node node) => node.Content is { } t && t.AsSpan().Trim(" \t\n\v\f\r").Length > 0 ? t : null;
+    }
+
+    /// <summary>The profile from its first element that is known, if there is one.</summary>
+    private static ReadOnlySpan<byte> Packet(ReadOnlySpan<byte> profile)
+    {
+        for (ReadOnlySpan<byte> rest = profile; rest.IndexOf((byte)'<') is >= 0 and int i; rest = rest[1..])
+        {
+            rest = rest[i..];
+            if (Starts(rest, "<x:xmpmeta"u8) || Starts(rest, "<rdf:RDF"u8)) return rest;
+        }
+        return profile;
+
+        static bool Starts(ReadOnlySpan<byte> s, ReadOnlySpan<byte> tag) => s.Length >= tag.Length && Ascii.EqualsIgnoreCase(s[..tag.Length], tag);
     }
 
     /// <summary>ValidateXMPProfile(): with "-define xmp:validate=true" a profile that is not well-formed is dropped with a warning.</summary>
-    internal static void Validate(ImageAttributes a, MagickSettings settings, string file)
+    /// <returns>Whether a profile was looked at and is kept.</returns>
+    internal static bool Validate(ImageAttributes a, MagickSettings settings, string file)
     {
-        if (!Operators.Compositor.IsTrue(settings.Option("xmp:validate")) || !a.Profiles.TryGetValue("xmp", out byte[]? profile)) return;
+        if (!Operators.Compositor.IsTrue(settings.Option("xmp:validate")) || !a.Profiles.TryGetValue("xmp", out byte[]? profile)) return false;
         ReadOnlySpan<byte> text = profile.AsSpan().TrimEnd((byte)0);
         WellFormed check = new();
         if (!text.Contains((byte)0)) MslParser.Parse(text, check, expandAttributes: false);
-        if (check.Seen && !check.Wrong) return;
+        if (check.Seen && !check.Wrong) return true;
         a.Profiles.Remove("xmp");
         settings.Session.Warn($"CorruptImageProfile `{file}' (XMP)");
+        return false;
     }
 
     /// <summary>Only looks whether the parser finds an error.</summary>
@@ -72,37 +79,6 @@ internal static class XmpProfile
     }
 
     private const int MaxDepth = 256;
-
-    private static Node? Parse(string text)
-    {
-        Stack<Node> open = [];
-        try
-        {
-            using XmlTextReader r = new(new StringReader(text)) { Namespaces = false, DtdProcessing = DtdProcessing.Ignore, XmlResolver = null };
-            while (r.Read())
-            {
-                switch (r.NodeType)
-                {
-                    case XmlNodeType.Element:
-                        Node node = new(r.Name);
-                        if (open.Count >= MaxDepth) return null;
-                        if (open.Count > 0) open.Peek().Children.Add(node);
-                        else if (r.IsEmptyElement) return node;
-                        if (!r.IsEmptyElement) open.Push(node);
-                        break;
-                    case XmlNodeType.Text or XmlNodeType.CDATA or XmlNodeType.SignificantWhitespace or XmlNodeType.Whitespace:
-                        if (open.Count > 0) open.Peek().Text.Append(r.Value);
-                        break;
-                    case XmlNodeType.EndElement:
-                        Node done = open.Pop();
-                        if (open.Count == 0) return done;
-                        break;
-                }
-            }
-        }
-        catch (XmlException) { }
-        return null;
-    }
 
     /// <summary>SyncXMPProfile(): resolution, its unit and the orientation as they are now.</summary>
     internal static byte[] Update(ImageAttributes a, byte[] profile)

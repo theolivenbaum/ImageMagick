@@ -48,7 +48,8 @@ internal static class Listings
         "delegate" => "\nPath: [built-in]\n\nDelegate                Command\n" + Rule,
         "configure" => $"\nPath: [built-in]\n\nName                  Value\n{Rule}NAME                  MagickSharp\nQUANTUM_DEPTH         16\nVERSION               {PropertyText.Version}\n",
         "log" or "module" => "",
-        "mime" or "locale" => throw new MagickException($"unable to open configure file `{(name.Equals("mime", StringComparison.OrdinalIgnoreCase) ? "mime.xml" : "locale.xml")}'"),
+        "mime" => "\nPath: [built-in]\n\n" + Resource("mime.txt"),
+        "locale" => "\nPath: [built-in]\n\n" + Resource("locale.txt"),
         _ => Section("lists.txt", name),
     };
 
@@ -57,6 +58,12 @@ internal static class Listings
         .Any(l => l.Length > 0 && l.Replace("-", "").Equals(value.Replace("-", "").Replace("_", ""), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>A part of a resource: what follows a line "== name" up to the next of these.</summary>
+    private static string Resource(string name)
+    {
+        using StreamReader reader = new(typeof(Listings).Assembly.GetManifestResourceStream(name)!);
+        return reader.ReadToEnd();
+    }
+
     private static string Section(string resource, string name)
     {
         using StreamReader reader = new(typeof(Listings).Assembly.GetManifestResourceStream(resource)!);

@@ -178,7 +178,7 @@ public static class ImageFile
             Finish(image, settings, spec, a.FileSize);
             if (!IsRegistry(format)) a.FileName = BuiltInCoder.NameOf(format, path);
             settings.ApplyToNew(image);
-            Metadata.XmpProfile.Validate(a, settings, path);
+            if (Metadata.XmpProfile.Validate(a, settings, path)) MetadataSync.Load(image, "xmp:*", settings.Session);
             foreach (string key in (ReadOnlySpan<string>)["caption", "comment", "label"])
                 if (settings.Option(key) is { } text) a.Properties[key] = PropertyText.Interpret(text, image, settings, images);
             if (extract is not null) Extract(image, extract);
@@ -195,15 +195,21 @@ public static class ImageFile
             if (coder is BuiltInCoder || format == "PATTERN" && a.FormatName != "PATTERN")
             {
                 // The original says it twice: also when it decodes the file within.
-                string name = format == "PATTERN" ? path : BuiltInCoder.NameOf(format, path).ToUpperInvariant();
-                (string source, string file) = (a.SourceName, a.FileName);
-                (a.SourceName, a.FileName) = ($"{a.FormatName}:{name}", name);
-                settings.Session.Log?.Invoke(Line(image, images.Count, settings));
-                (a.SourceName, a.FileName) = (source, file);
+                Announce(image, format == "PATTERN" ? path : BuiltInCoder.NameOf(format, path).ToUpperInvariant(), images.Count, settings);
             }
             settings.Session.Log?.Invoke(Line(image, images.Count, settings));
         }
         return images;
+    }
+
+    /// <summary>With -verbose, the line about a file that is part of the program.</summary>
+    internal static void Announce(Image image, string name, int count, MagickSettings settings)
+    {
+        ImageAttributes a = image.Attributes;
+        (string source, string file) = (a.SourceName, a.FileName);
+        (a.SourceName, a.FileName) = ($"{a.FormatName}:{name}", name);
+        settings.Session.Log?.Invoke(Line(image, count, settings));
+        (a.SourceName, a.FileName) = (source, file);
     }
 
     /// <summary>"[WxH+X+Y]" crops and "[WxH]" resizes.</summary>
@@ -423,6 +429,8 @@ public static class ImageFile
         if (!written.IsGray && new PathParts(name).Extension.ToUpperInvariant() is not ("" or "MIFF" or "TIF" or "TIFF" or "JPG" or "JPEG" or "PSD"))
             ColorspaceTransform.Convert(written, Colorspace.sRGB);
         written.Attributes.FileSize = size;
+        if (new PathParts(name).Extension.Equals("miff", StringComparison.OrdinalIgnoreCase))
+            written.Attributes.Depth = written.Attributes.Depth <= 8 ? 8 : written.Attributes.Depth <= 16 ? 16 : 32;
         settings.StandardOutput.Write(Encoding.UTF8.GetBytes(Line(written, total, settings)));
     }
 
@@ -471,7 +479,14 @@ public static class ImageFile
                 f.Write(w.WrittenSpan);
                 return format == "HISTOGRAM" ? all[first].Attributes.FileSize : w.WrittenSpan.Length;
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new MagickException(CannotOpen(name, e)); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // The original knows by itself that it cannot write directories, and gives the reason of an earlier failure.
+                string message = Directory.Exists(name) ? $"unable to open image '{name}': Invalid argument" : CannotOpen(name, e);
+                if (!format.StartsWith("PNG", StringComparison.Ordinal)) throw new MagickException(message);
+                settings.Session.Error(message);
+                throw new MagickException($"WriteBlob Failed `{name}'");
+            }
         }
         finally { foreach (Image i in images) i.Dispose(); }
     }

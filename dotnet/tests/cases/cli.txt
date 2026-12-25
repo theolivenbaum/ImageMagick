@@ -1216,3 +1216,25 @@ cli | jng-write-offset | - | -size 30x20 gradient:red-blue -repage 50x40+5+6 -de
 
 # The layout of a montage survives in MIFF files.
 cli | montage-miff | photo:40x31:rgb | montage -label '' {in} {in} -geometry +2+3 {out}/a.miff
+
+# Patterns with -verbose, the lines about the file within.
+cli | verbose-pattern | - | -verbose -size 40x30 pattern:bricks {out}/o.miff | errors
+cli | verbose-pattern-gif | - | -verbose -size 40x30 pattern:checkerboard {out}/o.miff | errors
+cli | verbose-pattern-gray | - | -verbose -size 40x30 pattern:GRAY50 {out}/o.miff | errors
+cli | verbose-pattern-plain | - | -verbose pattern:hexagons {out}/o.miff | errors
+# Raw files that end within an image, and one with a trailing part of a row.
+cli | raw-short | photo:24x18:rgb | -size 40x30 -depth 8 rgb:{repo}/dotnet/tests/data/xmp/bad-text.xmp {out}/o.miff | errors
+cli | raw-short-gray | photo:24x18:rgb | -size 5x4 -depth 8 gray:{repo}/dotnet/tests/data/xmp/bad-trailing.xmp {out}/o.miff | errors
+cli | raw-short-cmyk | photo:24x18:rgb | -size 3x4 -depth 8 cmyk:{repo}/dotnet/tests/data/xmp/bad-trailing.xmp {out}/o.miff | errors
+cli | raw-trailing | photo:24x18:rgb | -size 50x1 -depth 8 gray:{repo}/dotnet/tests/data/xmp/bad-trailing.xmp {out}/o.miff | errors
+cli | rgb565 | - | -size 5x4 rgb565:{repo}/dotnet/tests/data/xmp/bad-closing.xmp -depth 16 {out}/o.miff | errors
+cli | rgb565-msb | - | -size 5x8 -endian MSB rgb565:{repo}/dotnet/tests/data/xmp/bad-closing.xmp -format '%m %z %[endian] %#\n' info: | errors
+cli | rgb565-short | - | -size 5x7 rgb565:{repo}/dotnet/tests/data/xmp/bad-closing.xmp {out}/o.miff | errors
+cli | rgb565-write | - | rose: rgb565:{out}/a.raw | errors
+# Files that cannot be written.
+cli | write-no-directory | - | rose: {out}/none/x.miff | errors
+cli | write-no-directory-png | - | rose: {out}/none/x.png | errors
+cli | write-to-directory | - | rose: miff:{out} | errors
+cli | write-to-directory-png | - | rose: png:{out} | errors
+cli | convert-no-directory-png | - | convert rose: {out}/none/x.png | errors
+cli | mogrify-no-directory-png | - | mogrify -format png -path {out}/none rose: | errors

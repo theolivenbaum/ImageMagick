@@ -418,3 +418,7 @@ cli | convert-type-2 | - | convert -type bilevel rose: {out}/o.miff | errors
 cli | convert-type-3 | - | convert -type grayscale rose: rose: {out}/o.miff | errors
 cli | convert-type-4 | - | convert rose: -type grayscale rose: {out}/o.miff | errors
 cli | convert-type-5 | - | convert -type palette rose: {out}/o.miff | errors
+cli | magick-list-mime | - | -list mime | errors
+cli | magick-list-locale | - | -list locale | errors
+cli | convert-list-mime | - | convert -list Mime | errors
+cli | identify-list-locale | - | identify -list locale | errors
