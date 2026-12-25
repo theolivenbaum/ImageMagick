@@ -28,7 +28,7 @@ internal sealed class XRayRenderer : IDocumentRenderer
         {
             ReadOnlyMemory<byte> pdf = request.IsPostScript ? ToPdf(request) : request.Data;
             return request.Colors == DocumentColors.Cmyk
-                ? Render(request, pdf, new CmykPlanes(false, request.IsPostScript), new CmykPlanes(true, request.IsPostScript))
+                ? Render(request, pdf, new CmykPlanes(false), new CmykPlanes(true))
                 : Render(request, pdf, null, null);
         }
         catch (Exception e) when (e is not MagickException)

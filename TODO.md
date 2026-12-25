@@ -72,7 +72,6 @@ against the original and its benchmarks are within 2x.
 - [~] OpenEXR, XWD: read and write validated; to do: benchmarks on a quiet machine
 - [~] PDF, PS, EPS, EPT: writing ported, mostly byte-identical; reading in MagickSharp.Pdf through X-Ray. Page sizes and counts
   are exact, pixels cannot be (the original uses Ghostscript); to do: XPS, direct PDF to PS conversion, PS3 clip path
-- [ ] X-Ray.PS: take the version with x-ray-others PR 23 (shadings, CMYK), then tighten wizard, bench-eps and process-colors
 - [~] JPEG XL (port of libjxl 0.7.0): reading exact, writing with the original's choices up to effort 7; to do: the search of
   efforts 8 and 9, half size at quality 5 and below, patches; two files with odd upsampling differ, probably defects of libjxl
 - [~] HEIC, HEIF (own HEVC codec for still pictures, up to 12 bit, 4:0:0 to 4:4:4): validated; to do: sequences (need a

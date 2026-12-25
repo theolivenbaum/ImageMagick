@@ -69,14 +69,16 @@ file | tutorial | www/magick++/tutorial/Magick++_tutorial.pdf | -density 150 {fi
 file | shadings | dotnet/tests/data/documents/shadings.pdf | {file} -background white -alpha remove | tol=65535 rmse=13000
 
 # Colour: Ghostscript converts between RGB and CMYK with its ICC profiles, which we may not copy; we use the formulas of
-# ImageMagick. process-colors: X-Ray.PS turns setcmykcolor into RGB, so that the black part moves into the three inks.
+# ImageMagick. process-colors: its one RGB patch; the CMYK ones are equal.
 file | cmyk | dotnet/tests/data/documents/cmyk.pdf | {file} -background white -alpha remove | tol=65535 rmse=6200
 file | to-cmyk | dotnet/tests/data/documents/paths.pdf | -colorspace CMYK {file} | tol=65535 rmse=11000
 file | cmyk-to-srgb | dotnet/tests/data/documents/cmyk.pdf | -colorspace sRGB {file} -background white -alpha remove | tol=65535 rmse=4400
-file | process-colors | dotnet/tests/data/documents/process-colors.eps | {file} -background white -alpha remove | tol=65535 rmse=12000
+file | process-colors | dotnet/tests/data/documents/process-colors.eps | {file} -background white -alpha remove | tol=65535 rmse=11000
+# A shading with one function for each colour component
+file | shading-function-array | dotnet/tests/data/documents/shading-function-array.ps | {file} -background white -alpha remove | tol=300 rmse=200
 
-# The hat and the wand are plain: X-Ray.PS rejects a shading whose /Function is an array of functions.
-file | wizard | logo/logo.eps | {file} -background white -alpha remove | tol=65535 rmse=5500
+# The logo of the original; the difference is that of its edges.
+file | wizard | logo/logo.eps | {file} -background white -alpha remove | tol=65535 rmse=2600
 
 # The halftone screens differ: ours has the same frequency and angle, other cells.
 file | monochrome | dotnet/tests/data/documents/paths.pdf | -monochrome -density 200 {file} | tol=65535 rmse=22000
@@ -97,7 +99,7 @@ file | image-ps | dotnet/tests/data/documents/image.ps | {file} -background whit
 # Speed; the differences are those of text, shadings, wizard and pages-ps above.
 file | bench-pdf | www/magick++/tutorial/Magick++_tutorial.pdf | -density 150 {file}[0-7] -background white -alpha remove | tol=65535 rmse=7700 bench
 file | bench-pdf-vector | dotnet/tests/data/documents/shadings.pdf | -density 600 {file} | tol=65535 rmse=7500 bench
-file | bench-eps | logo/logo.eps | -density 200 {file} | tol=65535 rmse=5200 bench
+file | bench-eps | logo/logo.eps | -density 200 {file} | tol=65535 rmse=1600 bench
 file | bench-ps | dotnet/tests/data/documents/pages.ps | -density 150 {file} | tol=65535 rmse=2500 bench
 read | bench-image-pdf | photo:61x43:rgb | PDF | tol=0 bench
 read | bench-image-ps | photo:61x43:rgb | PS | tol=0 bench
