@@ -444,3 +444,23 @@ pict("ops.pict", 60, 40, struct.pack(">HH", 1, 10), rect(3, 4, 50, 30), struct.p
      struct.pack(">HH", 0x200, 0) + bytes(2), struct.pack(">HH", 0xD0, 4), bytes(4), pixels(0x9A, 21, 9, 16, 3, 143, (7, 8, 21, 9)))
 save("version1.pict", bytes(514), rect(0, 0, 50, 20), b"\x11\x01", b"\x01", struct.pack(">H", 10), rect(0, 0, 40, 20),
      *[pixels(0x98, 21, 9, 8, 1, seed, (seed % 20, 5, 21, 9), 7)[1:].rstrip(b"\0") + bytes(1) for seed in (144, 155)], b"\xff")
+
+
+def pes(name, colors, blocks):
+    """Stitches as (dx, dy); far ones take 12 bits."""
+    out = b"#PES0001" + struct.pack("<i", 20) + bytes(8) + bytes(48)
+    out = out[:12].ljust(12 + 20 + 36, b"\0") + bytes([len(colors) - 1]) + bytes(colors)
+    out += bytes(532 - len(colors) - 21)
+
+    def number(v):
+        return bytes([v & 0x7F]) if -64 <= v < 64 else bytes([0x80 | v >> 8 & 15, v & 255])
+
+    for i, block in enumerate(blocks):
+        if i:
+            out += b"\xfe\xb0\x01"
+        for dx, dy in block:
+            out += number(dx) + number(dy)
+    save(name, out, b"\xff\0")
+
+
+pes("stitches.pes", [1, 5, 70, 13], [[(10, 10), (30, 0), (0, 25), (-70, 3), (9, -40)], [], [(20, 90), (5, 5), (-5, 5), (-5, -5), (5, -5)], [(100, -60)] + [(3, 9), (3, -8)] * 9])

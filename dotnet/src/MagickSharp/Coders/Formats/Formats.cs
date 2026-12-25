@@ -46,6 +46,7 @@ namespace MagickSharp.Coders
             coders.Add(new MatCoder());
             coders.Add(new PictCoder());
             coders.Add(new JbigCoder());
+            coders.Add(new PesCoder());
         }
     }
 }

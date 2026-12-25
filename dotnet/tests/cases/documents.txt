@@ -79,3 +79,7 @@ file | pict-ops | dotnet/tests/data/readonly/ops.pict | PICT: | tol=0
 file | pict-version1 | dotnet/tests/data/readonly/version1.pict | PICT: | tol=0
 cli | pict-info | - | {repo}/dotnet/tests/data/readonly/direct.pict {repo}/dotnet/tests/data/readonly/ops.pict {repo}/dotnet/tests/data/readonly/version1.pict {repo}/PerlMagick/t/input.pict -format '%m %wx%h %z %[type] %[colorspace] %x %y %U %[channels]\n' info:
 cli | pict-metadata | - | {repo}/PerlMagick/t/input.pict -profile {repo}/config/sRGB.icm -set density 50 -write {out}/a.pict -compress JPEG {out}/b.pict -delete 0--1 {out}/a.pict {out}/b.pict -format '%m %x %y %U %[profiles] %C %[colorspace]\n' info:
+
+# Embroidery, drawn by the SVG reader
+file | pes | dotnet/tests/data/readonly/stitches.pes | PES: | tol=0
+cli | pes-info | - | -density 144 -background navy {repo}/dotnet/tests/data/readonly/stitches.pes -write {out}/a.miff -format '%m %wx%h %z %[type] %x' info: | tol=0
