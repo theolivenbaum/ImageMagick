@@ -1,0 +1,115 @@
+# The "stream" program: samples as plain numbers, in the order in which the decoders of the original deliver the rows.
+cli | all-rgb | photo:61x37:rgb | stream {in} {out}/o | errors bytes
+cli | char-rgb | photo:31x17:rgb | stream -map RGBAPOI -storage-type char {in} {out}/o | errors bytes
+cli | short-rgb | photo:31x17:rgb | stream -map RGBAPOI -storage-type short {in} {out}/o | errors bytes
+cli | long-rgb | photo:31x17:rgb | stream -map RGBAPOI -storage-type long {in} {out}/o | errors bytes
+cli | long-long-rgb | photo:31x17:rgb | stream -map RGBAPOI -storage-type long-long {in} {out}/o | errors bytes
+cli | quantum-rgb | photo:31x17:rgb | stream -map RGBAPOI -storage-type quantum {in} {out}/o | errors bytes
+cli | float-rgb | photo:31x17:rgb | stream -map RGBAPOI -storage-type float {in} {out}/o | errors bytes
+cli | double-rgb | photo:31x17:rgb | stream -map RGBAPOI -storage-type double {in} {out}/o | errors bytes
+cli | all-rgba | photo:61x37:rgba | stream {in} {out}/o | errors bytes
+cli | char-rgba | photo:31x17:rgba | stream -map RGBAPOI -storage-type char {in} {out}/o | errors bytes
+cli | short-rgba | photo:31x17:rgba | stream -map RGBAPOI -storage-type short {in} {out}/o | errors bytes
+cli | long-rgba | photo:31x17:rgba | stream -map RGBAPOI -storage-type long {in} {out}/o | errors bytes
+cli | long-long-rgba | photo:31x17:rgba | stream -map RGBAPOI -storage-type long-long {in} {out}/o | errors bytes
+cli | quantum-rgba | photo:31x17:rgba | stream -map RGBAPOI -storage-type quantum {in} {out}/o | errors bytes
+cli | float-rgba | photo:31x17:rgba | stream -map RGBAPOI -storage-type float {in} {out}/o | errors bytes
+cli | double-rgba | photo:31x17:rgba | stream -map RGBAPOI -storage-type double {in} {out}/o | errors bytes
+cli | all-gray | photo:61x37:gray | stream {in} {out}/o | errors bytes
+cli | char-gray | photo:31x17:gray | stream -map RGBAPOI -storage-type char {in} {out}/o | errors bytes
+cli | short-gray | photo:31x17:gray | stream -map RGBAPOI -storage-type short {in} {out}/o | errors bytes
+cli | long-gray | photo:31x17:gray | stream -map RGBAPOI -storage-type long {in} {out}/o | errors bytes
+cli | long-long-gray | photo:31x17:gray | stream -map RGBAPOI -storage-type long-long {in} {out}/o | errors bytes
+cli | quantum-gray | photo:31x17:gray | stream -map RGBAPOI -storage-type quantum {in} {out}/o | errors bytes
+cli | float-gray | photo:31x17:gray | stream -map RGBAPOI -storage-type float {in} {out}/o | errors bytes
+cli | double-gray | photo:31x17:gray | stream -map RGBAPOI -storage-type double {in} {out}/o | errors bytes
+cli | all-graya | photo:61x37:graya | stream {in} {out}/o | errors bytes
+cli | char-graya | photo:31x17:graya | stream -map RGBAPOI -storage-type char {in} {out}/o | errors bytes
+cli | short-graya | photo:31x17:graya | stream -map RGBAPOI -storage-type short {in} {out}/o | errors bytes
+cli | long-graya | photo:31x17:graya | stream -map RGBAPOI -storage-type long {in} {out}/o | errors bytes
+cli | long-long-graya | photo:31x17:graya | stream -map RGBAPOI -storage-type long-long {in} {out}/o | errors bytes
+cli | quantum-graya | photo:31x17:graya | stream -map RGBAPOI -storage-type quantum {in} {out}/o | errors bytes
+cli | float-graya | photo:31x17:graya | stream -map RGBAPOI -storage-type float {in} {out}/o | errors bytes
+cli | double-graya | photo:31x17:graya | stream -map RGBAPOI -storage-type double {in} {out}/o | errors bytes
+cli | all-cmyk | photo:61x37:cmyk | stream {in} {out}/o | errors bytes
+cli | char-cmyk | photo:31x17:cmyk | stream -map CMYKA -storage-type char {in} {out}/o | errors bytes
+cli | short-cmyk | photo:31x17:cmyk | stream -map CMYKA -storage-type short {in} {out}/o | errors bytes
+cli | long-cmyk | photo:31x17:cmyk | stream -map CMYKA -storage-type long {in} {out}/o | errors bytes
+cli | long-long-cmyk | photo:31x17:cmyk | stream -map CMYKA -storage-type long-long {in} {out}/o | errors bytes
+cli | quantum-cmyk | photo:31x17:cmyk | stream -map CMYKA -storage-type quantum {in} {out}/o | errors bytes
+cli | float-cmyk | photo:31x17:cmyk | stream -map CMYKA -storage-type float {in} {out}/o | errors bytes
+cli | double-cmyk | photo:31x17:cmyk | stream -map CMYKA -storage-type double {in} {out}/o | errors bytes
+cli | all-bilevel | photo:61x37:bilevel | stream {in} {out}/o | errors bytes
+cli | char-bilevel | photo:31x17:bilevel | stream -map RGBAPOI -storage-type char {in} {out}/o | errors bytes
+cli | short-bilevel | photo:31x17:bilevel | stream -map RGBAPOI -storage-type short {in} {out}/o | errors bytes
+cli | long-bilevel | photo:31x17:bilevel | stream -map RGBAPOI -storage-type long {in} {out}/o | errors bytes
+cli | long-long-bilevel | photo:31x17:bilevel | stream -map RGBAPOI -storage-type long-long {in} {out}/o | errors bytes
+cli | quantum-bilevel | photo:31x17:bilevel | stream -map RGBAPOI -storage-type quantum {in} {out}/o | errors bytes
+cli | float-bilevel | photo:31x17:bilevel | stream -map RGBAPOI -storage-type float {in} {out}/o | errors bytes
+cli | double-bilevel | photo:31x17:bilevel | stream -map RGBAPOI -storage-type double {in} {out}/o | errors bytes
+cli | map-bgr | photo:31x17:rgba | stream -map BGR {in} {out}/o | errors bytes
+cli | map-bgra | photo:31x17:rgba | stream -map BGRA {in} {out}/o | errors bytes
+cli | map-bgrp | photo:31x17:rgba | stream -map BGRP {in} {out}/o | errors bytes
+cli | map-i | photo:31x17:rgba | stream -map I {in} {out}/o | errors bytes
+cli | map-rgbp | photo:31x17:rgba | stream -map RGBP {in} {out}/o | errors bytes
+cli | map-rgbo | photo:31x17:rgba | stream -map rgbo {in} {out}/o | errors bytes
+cli | map-r | photo:31x17:rgba | stream -map R {in} {out}/o | errors bytes
+cli | map-oa | photo:31x17:rgba | stream -map OA {in} {out}/o | errors bytes
+cli | map-ppp | photo:31x17:rgba | stream -map PPP {in} {out}/o | errors bytes
+cli | map-rgx | photo:31x17:rgba | stream -map RGX {in} {out}/o | errors bytes
+cli | map-c | photo:31x17:rgba | stream -map C {in} {out}/o | errors bytes
+cli | map-empty | photo:31x17:rgba | stream -map '' {in} {out}/o | errors bytes
+cli | map-iiii | photo:31x17:rgba | stream -map IIII {in} {out}/o | errors bytes
+cli | map-plus | photo:61x37:rgb | stream +map {in} {out}/o | errors bytes
+cli | extract-inside | photo:61x37:rgb | stream -extract 20x10+3+4 {in} {out}/o | errors bytes
+cli | extract-negative | photo:61x37:rgb | stream -extract 20x10-3-4 {in} {out}/o | errors bytes
+cli | extract-right | photo:61x37:rgb | stream -extract 50x10+30+30 {in} {out}/o | errors bytes
+cli | extract-outside | photo:61x37:rgb | stream -extract 20x10+100+4 {in} {out}/o | errors bytes
+cli | extract-below | photo:61x37:rgb | stream -extract 20x10+0+100 {in} {out}/o | errors bytes
+cli | extract-no-offset | photo:61x37:rgb | stream -extract 20x10 {in} {out}/o | errors bytes
+cli | extract-width | photo:61x37:rgb | stream -extract 20 {in} {out}/o | errors bytes
+cli | extract-height | photo:61x37:rgb | stream -extract x20 {in} {out}/o | errors bytes
+cli | extract-zero | photo:61x37:rgb | stream -extract 0x9+1+1 {in} {out}/o | errors bytes
+cli | extract-name | photo:61x37:rgb | stream {in}[20x10+3+4] {out}/o | errors bytes
+cli | extract-raw | photo:61x37:rgb | stream -size 11x367 -depth 8 -extract 5x10+3+4 gray:{repo}/PerlMagick/t/input.gif {out}/o | errors bytes
+cli | raw | photo:61x37:rgb | stream -size 11x367 -depth 8 gray:{repo}/PerlMagick/t/input.gif {out}/o | errors bytes
+cli | late | photo:61x37:rgb | stream {in} -extract 5x5+1+1 -map R {out}/o | errors bytes
+cli | two | photo:61x37:rgb | stream {in} rose: {out}/o | errors bytes
+cli | two-settings | photo:61x37:rgb | stream -map R {in} -map BG -storage-type short rose: {out}/o | errors bytes
+cli | missing-second | photo:61x37:rgb | stream {in} {out}/none.png {out}/o | errors bytes
+cli | missing-first | photo:61x37:rgb | stream {out}/none.png {in} {out}/o | errors bytes
+cli | missing | photo:61x37:rgb | stream {out}/none.png {out}/o | errors bytes
+cli | standard | flat:9x9:rgb | stream -extract 3x3+1+1 {in} - | errors bytes
+cli | folder | photo:61x37:rgb | stream {in} {out}/none/o | errors bytes
+cli | prefix | photo:61x37:rgb | stream {in} {out}/o.png | errors bytes
+cli | minimum | photo:61x37:rgb | stream -storage-type float -define quantum:minimum=-1 -define quantum:maximum=1 {in} {out}/o | errors bytes
+cli | scale | photo:61x37:rgb | stream -storage-type double -define quantum:scale=255 {in} {out}/o | errors bytes
+cli | same-limits | photo:61x37:rgb | stream -storage-type double -define quantum:minimum=2 -define quantum:maximum=2 {in} {out}/o | errors bytes
+cli | intensity | photo:61x37:rgb | stream -map I -define foo=bar -colorspace Gray {in} {out}/o | errors bytes
+cli | verbose | photo:61x37:rgb | stream -verbose {in} {out}/o | errors bytes
+cli | parentheses | photo:61x37:rgb | stream ( {in} ) {out}/o | errors bytes
+cli | parenthesis | photo:61x37:rgb | stream ( {in} {out}/o | errors bytes
+cli | parenthesis-close | photo:61x37:rgb | stream {in} ) {out}/o | errors bytes
+cli | wrong-storage-type | photo:61x37:rgb | stream -storage-type foo {in} {out}/o | errors bytes
+cli | wrong-colorspace | photo:61x37:rgb | stream -colorspace foo {in} {out}/o | errors bytes
+cli | wrong-virtual-pixel | photo:61x37:rgb | stream -virtual-pixel foo {in} {out}/o | errors bytes
+cli | wrong-compress | photo:61x37:rgb | stream -compress foo {in} {out}/o | errors bytes
+cli | wrong-channel | photo:61x37:rgb | stream -channel foo {in} {out}/o | errors bytes
+cli | wrong-interlace | photo:61x37:rgb | stream -interlace foo {in} {out}/o | errors bytes
+cli | wrong-interpolate | photo:61x37:rgb | stream -interpolate foo {in} {out}/o | errors bytes
+cli | wrong-list | photo:61x37:rgb | stream -list foo {in} {out}/o | errors bytes
+cli | wrong-limit | photo:61x37:rgb | stream -limit foo {in} {out}/o | errors bytes
+cli | wrong-quantize | photo:61x37:rgb | stream -quantize foo {in} {out}/o | errors bytes
+cli | wrong-debug | photo:61x37:rgb | stream -debug foo {in} {out}/o | errors bytes
+cli | wrong-foo | photo:61x37:rgb | stream -foo foo {in} {out}/o | errors bytes
+cli | wrong-flip | photo:61x37:rgb | stream -flip foo {in} {out}/o | errors bytes
+cli | wrong-blur | photo:61x37:rgb | stream -blur foo {in} {out}/o | errors bytes
+cli | define-plus | photo:61x37:rgb | stream +define foo {in} {out}/o | errors bytes
+cli | many | photo:61x37:rgb | stream -quiet -monitor -taint -synchronize -seed 3 -limit memory 100MB -virtual-pixel tile -set a b -depth 8 -density 72 {in} {out}/o | errors bytes
+cli | file-miff | photo:61x37:rgb | stream {repo}/PerlMagick/t/input.miff {out}/o | errors bytes
+cli | file-gif | photo:61x37:rgb | stream {repo}/PerlMagick/t/input.gif {out}/o | errors bytes
+cli | file-jpg | photo:61x37:rgb | stream {repo}/PerlMagick/t/jpeg/input.jpg {out}/o | errors bytes
+cli | file-tga | photo:61x37:rgb | stream {repo}/PerlMagick/t/input.tga {out}/o | errors bytes
+cli | file-sgi | photo:61x37:rgb | stream {repo}/PerlMagick/t/input.sgi {out}/o | errors bytes
+cli | file-xpm | photo:61x37:rgb | stream {repo}/PerlMagick/t/input.xpm {out}/o | errors bytes
+cli | file-pcx | photo:61x37:rgb | stream {repo}/PerlMagick/t/input.pcx {out}/o | errors bytes

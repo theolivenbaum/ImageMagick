@@ -72,7 +72,8 @@ internal sealed class PaletteReader
 /// <summary>An image with a colormap of at most 256 entries, for writers that store indices.</summary>
 internal sealed class IndexedImage : IDisposable
 {
-    private const int Size = 1024;
+    /// <summary>Many more slots than colours: few chains, hence few mispredicted branches.</summary>
+    private const int Size = 4096;
     private readonly short[] _slots = new short[Size];
     private readonly S[] _keys;
 
@@ -117,82 +118,66 @@ internal sealed class IndexedImage : IDisposable
     private bool Fill(Image image)
     {
         int width = image.Width, failed = 0;
-        byte[] table = Zlib.Pool.Rent(TableSize);
-        Vector128<int> factors = FindFactors(table);
-        S[] keys = _keys;
-        RowParallel.ForRange(image.Height, image.Stride * 2L, (from, to) =>
+        RowParallel.ForRange(image.Height, image.Stride * 3L, (from, to) =>
         {
             S[] rented = ArrayPool<S>.Shared.Rent(width);
             ReadOnlySpan<S> pixels = rented.AsSpan(0, width);
-            ReadOnlySpan<byte> numbers = table.AsSpan(0, TableSize);
+            bool direct = image.ColorChannels == 3 && image.Channels == (image.HasAlpha ? 4 : 3);
             for (int y = from; y < to && Volatile.Read(ref failed) == 0; y++)
             {
                 Span<byte> t = Indices.AsSpan(y * width, width);
-                if (image.Channels == 3)
+                if (direct)
                 {
-                    ReadOnlySpan<float> row = image.Row(y)[..(width * 3)];
-                    for (int x = 0, next; x < width; x = next)
-                    {
-                        S pixel = (x < width - 1 ? Vector128.Create(row.Slice(x * 3, 4)).WithElement(3, Quantum.Opaque)
-                            : Vector128.Create(row[x * 3], row[x * 3 + 1], row[x * 3 + 2], Quantum.Opaque)) + S.Zero;
-                        int index = numbers[Hash(pixel, factors)];
-                        if (keys[index] != pixel && (index = Find(pixel, out _)) < 0) { Volatile.Write(ref failed, 1); break; }
-                        t[x] = (byte)index;
-                        next = x + 1;
-                        // Runs of one colour.
-                        for (; next < width - 7 && Vector512.EqualsAll(Vector512.Create(row.Slice(next * 3 - 3, 16)), Vector512.Create(row.Slice(next * 3, 16))); next += 5)
-                            Vector64.Create((byte)index).CopyTo(t[next..]);
-                    }
+                    if (!Fill(image.Row(y), t, image.HasAlpha && !image.Attributes.ColormapAlphaIsStale, image.Channels)) Volatile.Write(ref failed, 1);
                     continue;
                 }
                 Quantization.LoadKeys(image, y, rented);
                 for (int x = 0; x < pixels.Length && x < t.Length; x++)
                 {
-                    S pixel = pixels[x] + S.Zero;
-                    int index = numbers[Hash(pixel, factors)];
-                    if (keys[index] != pixel && (index = Find(pixel, out _)) < 0) { Volatile.Write(ref failed, 1); break; }
+                    int index = Find(pixels[x], out _);
+                    if (index < 0) { Volatile.Write(ref failed, 1); break; }
                     t[x] = (byte)index;
                 }
             }
             ArrayPool<S>.Shared.Return(rented);
         });
-        Zlib.Pool.Return(table);
         return failed == 0;
     }
 
-    private const int TableBits = 14, TableSize = 1 << TableBits;
-
-    private static int Hash(S key, Vector128<int> factors) => (int)((uint)Vector128.Sum(key.AsInt32() * factors) >> 32 - TableBits);
-
-    /// <summary>Looks for a hash without collisions, so that nearly every pixel needs one look into the table.</summary>
-    private Vector128<int> FindFactors(Span<byte> table)
+    /// <summary>One row of RGB or RGBA pixels.</summary>
+    private bool Fill(ReadOnlySpan<float> row, Span<byte> target, bool alpha, int step)
     {
-        table = table[..TableSize];
-        uint random = 1;
-        for (int attempt = 0; ; attempt++)
+        short[] slots = _slots;
+        S[] keys = _keys;
+        S keep = alpha ? S.AllBitsSet : Vector128.Create(-1, -1, -1, 0).AsSingle(), opaque = alpha ? S.Zero : Vector128.Create(0, 0, 0, Quantum.Opaque);
+        int x = 0;
+        for (; x < target.Length && row.Length >= 4; x++, row = row[step..])
         {
-            Vector128<int> factors = Vector128.Create(Next(), Next(), Next(), Next());
-            table.Clear();
-            bool collision = false;
-            for (int i = _keys.Length - 1; i >= 0; i--)
+            S key = (Vector128.Create(row) + S.Zero) & keep | opaque;
+            Vector128<ulong> v = key.AsUInt64();
+            int slot = (int)((v.ToScalar() * 0x9E3779B97F4A7C15 ^ v.GetElement(1) * 0xC2B2AE3D27D4EB4F) >> 52), entry = slots[slot] - 1;
+            // Mostly the first slot is right.
+            if ((uint)entry >= (uint)keys.Length || keys[entry] != key)
             {
-                // Entry 0 is also what an empty slot says.
-                ref byte slot = ref table[Hash(_keys[i] + S.Zero, factors)];
-                collision |= slot != 0 && _keys[slot] != _keys[i];
-                slot = (byte)i;
+                entry = Find(key, out _);
+                if (entry < 0) return false;
             }
-            if (!collision || attempt == 32) return factors;
+            target[x] = (byte)entry;
         }
-
-        int Next() => (int)((random = random * 1664525 + 1013904223) | 1);
+        if (x == target.Length) return true;
+        int last = Find(Vector128.Create(row[0], row[1], row[2], Quantum.Opaque), out _);
+        target[x] = (byte)last;
+        return last >= 0;
     }
 
     /// <summary>Position of a colour in the colormap, or -1 and the slot where it belongs.</summary>
     private int Find(S key, out int slot)
     {
         Vector128<ulong> v = (key + S.Zero).AsUInt64();     // + 0 turns -0 into 0
-        slot = (int)((v.ToScalar() * 0x9E3779B97F4A7C15 ^ v.GetElement(1) * 0xC2B2AE3D27D4EB4F) >> 54);
-        for (; _slots[slot] != 0; slot = (slot + 1) & (Size - 1)) if (_keys[_slots[slot] - 1] == key) return _slots[slot] - 1;
+        short[] slots = _slots;
+        S[] keys = _keys;
+        slot = (int)((v.ToScalar() * 0x9E3779B97F4A7C15 ^ v.GetElement(1) * 0xC2B2AE3D27D4EB4F) >> 52);
+        for (int entry; (entry = slots[slot] - 1) >= 0; slot = (slot + 1) & (Size - 1)) if (keys[entry] == key) return entry;
         return -1;
     }
 

@@ -10,7 +10,7 @@ internal sealed class XpmCoder : IImageCoder
     private const string Symbols = " .XoO+@#$%&*=-;:>,<1234567890qwertyuipasdfghjklzxcvbnmMNBVCZASDFGHJKLPIUYTREWQ!~^/()_`'][{}|";
     private static readonly string[] Targets = ["c ", "g ", "g4 ", "m ", "b ", "s "];
 
-    public IReadOnlyList<string> Formats { get; } = ["XPM", "PM"];
+    public IReadOnlyList<string> Formats { get; } = ["XPM", "PM", "PICON"];
     public bool CanWrite => true;
     public string Name(ReadOnlySpan<byte> header) => "XPM";
     public bool Matches(ReadOnlySpan<byte> header) => header.Length >= 9 && Ascii.EqualsIgnoreCase(header.Slice(1, 7), "* XPM *"u8);
@@ -129,8 +129,68 @@ internal sealed class XpmCoder : IImageCoder
         return at;
     }
 
+    /// <summary>WritePICONImage(): at most 48x48 pixels in a few colours of its own, or grays.</summary>
+    private static void WriteIcon(Image source, IBufferWriter<byte> output, MagickSettings settings)
+    {
+        using Image image = CoderSupport.ToRgbCompatible(source);
+        Rect size = new(0, 0, image.Width, image.Height);
+        Geometry.ParseMeta("48x48>", ref size);
+        using Image icon = FormatSupport.Resize(image, size.Width, size.Height);
+        bool gray = !"TrueColor".Equals(settings.Type, StringComparison.OrdinalIgnoreCase) && CoderSupport.IdentifyGray(image) != GrayKind.Color;
+        using (Image colors = Swatch(gray ? Grays : Colors)) Quantization.Remap(icon, colors, BuiltinOperators.GetQuantizeSettings(settings));
+        if (Quantization.HasColormap(icon)) Quantization.CompressColormap(icon);
+        else ImageTypes.SetType(icon, ImageType.Palette, settings);
+        bool transparent = icon.HasAlpha;
+        using IndexedImage indexed = IndexedImage.ForWriter(icon) ?? throw new MagickException("image type not supported");
+        int count = indexed.Count + (transparent ? 1 : 0);
+        output.Write($"/* XPM */\nstatic const char *{FormatSupport.BaseIdentifier(source)}[] = {{\n/* columns rows colors chars-per-pixel */\n\"{icon.Width} {icon.Height} {count} 1\",\n");
+        for (int i = 0; i < count; i++) output.Write($"\"{Symbols[i]} c {(i == indexed.Count ? "grey75" : XpmColors.NameOf(indexed.Colors[i]))}\",\n");
+        output.Write("/* pixels */\n");
+        for (int y = 0; y < icon.Height; y++)
+        {
+            Span<byte> t = output.GetSpan(icon.Width + 4);
+            int o = 0;
+            t[o++] = (byte)'"';
+            ReadOnlySpan<float> row = icon.Row(y);
+            for (int x = 0; x < icon.Width; x++)
+                t[o++] = (byte)Symbols[transparent && row[x * icon.Channels + icon.AlphaIndex] == 0f ? indexed.Count : indexed.Indices[y * icon.Width + x]];
+            t[o++] = (byte)'"';
+            if (y != icon.Height - 1) t[o++] = (byte)',';
+            t[o++] = (byte)'\n';
+            output.Advance(o);
+        }
+        output.Write("};\n");
+    }
+
+    private static ReadOnlySpan<uint> Colors =>
+    [
+        0x000000, 0x2f4f4f, 0x708090, 0x7e7e7e, 0xdcdcdc, 0xffffff, 0x000080, 0x0000ff, 0x1e90ff, 0x87ceeb,
+        0xe6e6fa, 0x00ffff, 0x800080, 0xb22222, 0x2e8b57, 0x32cd32, 0x00ff00, 0x98fb98, 0xff00ff, 0xff0000,
+        0xff6347, 0xffa500, 0xffd700, 0xffff00, 0xee82ee, 0xa0522d, 0xcd853f, 0xd2b48c, 0xf5deb3, 0xfffacd,
+    ];
+
+    private static ReadOnlySpan<uint> Grays =>
+    [
+        0x000000, 0x121212, 0x212121, 0x333333, 0x454545, 0x545454, 0x666666, 0x787878, 0x878787, 0x999999,
+        0xababab, 0xbababa, 0xcccccc, 0xdedede, 0xededed, 0xffffff,
+    ];
+
+    /// <summary>One pixel of each colour.</summary>
+    private static Image Swatch(ReadOnlySpan<uint> colors)
+    {
+        Image image = new(colors.Length, 1, Colorspace.sRGB, false);
+        Span<float> t = image.MutableRow(0);
+        for (int i = 0; i < colors.Length; i++) (t[3 * i], t[3 * i + 1], t[3 * i + 2]) = ((colors[i] >> 16) * 257f, (colors[i] >> 8 & 255) * 257f, (colors[i] & 255) * 257f);
+        return image;
+    }
+
     public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings)
     {
+        if (format == "PICON")
+        {
+            WriteIcon(images[0], output, settings);
+            return;
+        }
         Image image = CoderSupport.ToRgbCompatible(images[0]);
         if (ReferenceEquals(image, images[0])) image = image.Clone();
         try

@@ -11,6 +11,8 @@ public interface IImageCoder
     /// <summary>Upper-case format names handled ("PNG", "PNG24", ...). The first is the canonical one.</summary>
     IReadOnlyList<string> Formats { get; }
     bool CanWrite { get; }
+    /// <summary>Whether nothing that <see cref="Read"/> returns refers to the data, so that its buffer can be used again.</summary>
+    bool CopiesData => false;
     /// <summary>Whether the leading bytes identify this format.</summary>
     bool Matches(ReadOnlySpan<byte> header);
     /// <summary>Name of the format of data that <see cref="Matches"/>, where a coder has several.</summary>

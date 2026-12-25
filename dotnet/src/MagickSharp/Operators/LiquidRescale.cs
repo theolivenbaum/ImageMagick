@@ -15,7 +15,7 @@ public static class LiquidRescale
     /// <param name="rigidity">Cost of moving sideways.</param>
     public static void Apply(Image image, int width, int height, int maxShift = 1, double rigidity = 0)
     {
-        if (width <= 0 || height <= 0) throw new MagickException("negative or zero image size");
+        if (width <= 0 || height <= 0) throw new MagickException($"negative or zero image size `{image.Attributes.FileName}'");
         if (maxShift < 0) throw new MagickException("negative seam shift");
         if (width == image.Width && height == image.Height) return;
         if (width <= 2 || height <= 2)

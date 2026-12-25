@@ -11,6 +11,7 @@ namespace MagickSharp.Coders
             coders.Add(new DpxCoder());
             coders.Add(new CineonCoder());
             coders.Add(new DdsCoder());
+            coders.Add(new ExrCoder());
             coders.Add(new SunCoder());
             coders.Add(new XbmCoder());
             coders.Add(new XpmCoder());
@@ -47,6 +48,8 @@ namespace MagickSharp.Coders
             coders.Add(new PictCoder());
             coders.Add(new JbigCoder());
             coders.Add(new PesCoder());
+            coders.Add(new XwdCoder());
+            coders.Add(new MslCoder());
         }
     }
 }

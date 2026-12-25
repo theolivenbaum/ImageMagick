@@ -58,6 +58,12 @@ public class CoderRobustnessTests
         yield return Encode("bmp-565", "BMP", Rgb, "-define bmp:subtype=RGB565");
         yield return Encode("dib", "DIB", Rgb);
         yield return Encode("ico", "ICO", Rgba);
+        foreach (string name in (string[])["none", "rle", "zip", "piz", "pxr24", "b44a", "dwaa"]) yield return Encode("exr-" + name, "EXR", Rgba, "-compress " + name);
+        yield return Encode("exr-luma", "EXR", "photo:24x18:rgba", "-compress dwab -define exr:color-type=YCA");
+        yield return Encode("xwd", "XWD", Rgb);
+        foreach (string name in (string[])["bits-01", "planes-10", "z12", "mapped"]) yield return FromFile($"dotnet/tests/data/xwd/{name}.xwd", "XWD") with { Name = "xwd-" + name };
+        yield return FromFile("dotnet/tests/data/exr/tiles-random.exr", "EXR") with { Name = "exr-tiles" };
+        yield return FromFile("dotnet/tests/data/exr/odd-b44.exr", "EXR") with { Name = "exr-odd" };
         yield return Encode("ico-palette", "ICO", Flat, "-type Palette");
         yield return Encode("gif", "GIF", Flat);
         yield return Encode("gif-interlace", "GIF", Flat, "-interlace GIF");
@@ -122,6 +128,7 @@ public class CoderRobustnessTests
         yield return Encode("ipl", "IPL", Rgb);
         yield return Encode("fl32", "FL32", Rgba);
         yield return new("inline", "INLINE", "data:image/gif;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQBADs="u8.ToArray(), new());
+        yield return new("msl", "MSL", MslTests.Script, new());
         yield return Encode("viff", "VIFF", Rgba);
         yield return Encode("qoi", "QOI", Rgba);
         yield return Encode("farbfeld", "FARBFELD", Rgba);
@@ -153,6 +160,12 @@ public class CoderRobustnessTests
         yield return FromFile("PerlMagick/t/input.tga", "TGA");
         yield return FromFile("PerlMagick/t/input.pcx", "PCX");
         yield return FromFile("PerlMagick/t/input.sgi", "SGI");
+        yield return Encode("jxl", "JXL", Rgba, "-quality 100");
+        yield return Encode("jxl-lossy", "JXL", "photo:40x33:rgba", "-quality 80");
+        yield return Encode("jxl-gray", "JXL", GrayA, "-quality 100 -define jxl:effort=3");
+        yield return Encode("jxl-animation", "JXL", "photo:23x17:rgba+noise:23x17:rgba", "-delay 20 -quality 100");
+        foreach (string f in Directory.EnumerateFiles(Path.Combine(Paths.Repository, "dotnet/tests/data/jxl")).Order())
+            if (new FileInfo(f).Length < 9500) yield return FromFile("dotnet/tests/data/jxl/" + Path.GetFileName(f), "JXL");
     }
 
     public static TheoryData<string> Names() => [.. Seeds.Value.Keys];

@@ -293,7 +293,7 @@ public static class PropertyText
             case "page": return $"{a.Page.Width}x{a.Page.Height}";
             case "printsize.x": return Precise(Quantum.SafeReciprocal(a.ResolutionX) * image.Width);
             case "printsize.y": return Precise(Quantum.SafeReciprocal(a.ResolutionY) * image.Height);
-            case "profiles": return string.Join(',', a.Profiles.Keys.Order(LowerCase.Instance));
+            case "profiles": return a.Profiles.Count == 0 ? null : string.Join(',', a.Profiles.Keys.Order(LowerCase.Instance));
             case "quality": return Text(a.Quality);
             case "resolution.x": return CFormat.G(a.ResolutionX);
             case "resolution.y": return CFormat.G(a.ResolutionY);

@@ -11,69 +11,56 @@ internal sealed class InlineCoder : IPseudoCoder
     public bool CanWrite => true;
     public bool Matches(ReadOnlySpan<byte> header) => false;
 
+    /// <remarks>
+    /// The command line takes "data:" as the format, as it does with every prefix. So "data:image/png;base64,..." is a file of
+    /// the name "image/png;base64,...", and the URL has to be written "inline:data:image/png;base64,...".
+    /// </remarks>
     public List<Image> Read(string specification, string format, MagickSettings settings)
     {
-        if (format == "DATA") return Read(Encoding.Latin1.GetBytes("data:" + specification), format, settings);
-        if (specification.StartsWith("data:", StringComparison.OrdinalIgnoreCase)) return Read(Encoding.Latin1.GetBytes(specification), format, settings);
-        if (specification is "" or "-" || specification[0] == '|') throw new MagickException($"not authorized '{specification}'");
-        return Read(ImageFile.ReadBytes(specification), format, settings);
+        if (specification.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+            return Decode(Encoding.Latin1.GetBytes("data:" + specification[5..]), specification, settings);
+        if (specification is "" or "-" || specification[0] == '|' || specification.StartsWith("fd:", StringComparison.OrdinalIgnoreCase) || !File.Exists(specification))
+            throw new MagickException($"attempt to perform an operation not authorized by the security policy `{specification}'");
+        return Decode(ImageFile.ReadBytes(specification), specification, settings);
     }
 
     /// <summary>An image given as "data:image/TYPE;base64,...".</summary>
-    public static List<Image> Decode(string url, MagickSettings settings) => Decode(Encoding.Latin1.GetBytes(url), settings);
+    public static List<Image> Decode(string url, MagickSettings settings) => Decode(Encoding.Latin1.GetBytes(url), url, settings);
 
-    public List<Image> Read(ReadOnlyMemory<byte> data, string format, MagickSettings settings) => Decode(data.Span, settings);
+    public List<Image> Read(ReadOnlyMemory<byte> data, string format, MagickSettings settings) => Decode(data.Span, settings.Session.FileName ?? "", settings);
 
-    private static List<Image> Decode(ReadOnlySpan<byte> s, MagickSettings settings)
+    private static List<Image> Decode(ReadOnlySpan<byte> s, string file, MagickSettings settings)
     {
+        if (s.IndexOf((byte)0) is >= 0 and int zero) s = s[..zero];
         int comma = s.IndexOf((byte)',');
-        if (comma < 0) throw CoderSupport.Corrupt("no data in inline image");
-        ReadOnlySpan<byte> type = s[..comma], text = s[(comma + 1)..];
-        if (text.IndexOf((byte)0) is >= 0 and int zero) text = text[..zero];
-        if (text.IndexOf((byte)'=') is >= 0 and int end) text = text[..end];
-        byte[] decoded = Decode(text);
-        if (decoded.Length == 0) throw CoderSupport.Corrupt("no data in inline image");
-
+        byte[] decoded = comma < 0 ? [] : Decode(s[(comma + 1)..]);
+        if (decoded.Length == 0) throw new MagickException($"corrupt image `{file}'");
+        ReadOnlySpan<byte> type = s[..comma];
         if (type.IndexOf((byte)';') is >= 0 and int semicolon) type = type[..semicolon];
         int slash = type.IndexOf((byte)'/');
-        if (!type.StartsWith("data:"u8) || slash < 0 || slash + 1 >= type.Length) throw new MagickException("image type not supported");
-        string name = CoderSupport.Latin1(type[(slash + 1)..]);
+        string name = type.StartsWith("data:"u8) && slash > 0 ? CoderSupport.Latin1(type[(slash + 1)..]) : "";
         if (name.IndexOf('+') is >= 0 and int plus) name = name[..plus];
         if (name.StartsWith("x-", StringComparison.OrdinalIgnoreCase)) name = name[2..];
         // Only real files: no images made from specifications.
-        if (ImageFile.Find(name) is null or IPseudoCoder or MvgCoder) throw new MagickException($"image type not supported '{name}'");
-        // As for any file, the data say what they are; the name only helps with formats that have no signature.
-        return ImageFile.Read(decoded, ImageFile.Sniff(decoded) is null ? name : null, settings);
+        if (name.Length == 0 || ImageFile.Find(name) is null or IPseudoCoder or MvgCoder or MslCoder) throw new MagickException($"image type not supported `{file}'");
+        // The data have no name of their own, and must be of the type that the URL says.
+        string? outer = settings.Session.FileName;
+        settings.Session.FileName = "";
+        try { return ImageFile.Read(decoded, name, settings); }
+        finally { settings.Session.FileName = outer; }
     }
 
-    /// <summary>Base64Decode(): blanks are skipped, a character that is not base64 is an error, missing padding is not.</summary>
+    /// <summary>Base64Decode(): blanks are skipped; nothing is returned when padding is missing or anything else is wrong.</summary>
     private static byte[] Decode(ReadOnlySpan<byte> text)
     {
-        byte[] clean = ArrayPool<byte>.Shared.Rent(text.Length + 3), result = new byte[text.Length / 4 * 3 + 3];
+        byte[] clean = ArrayPool<byte>.Shared.Rent(text.Length);
         try
         {
             int n = 0;
-            foreach (byte b in text)
-            {
-                if (b is (byte)' ' or >= 9 and <= 13) continue;
-                clean[n++] = b;
-            }
-            // One left-over character holds no whole byte.
-            if ((n & 3) == 1)
-            {
-                if (!char.IsAsciiLetterOrDigit((char)clean[n - 1]) && clean[n - 1] is not ((byte)'+' or (byte)'/')) return [];
-                n--;
-            }
-            // The original does not mind stray bits after the last byte.
-            if ((n & 3) != 0)
-            {
-                Span<byte> last = clean.AsSpan(n - 1, 1);
-                int v = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"u8.IndexOf(last[0]);
-                if (v < 0) return [];
-                last[0] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"u8[v & ((n & 3) == 2 ? 0x30 : 0x3c)];
-                while ((n & 3) != 0) clean[n++] = (byte)'=';
-            }
-            return Base64.DecodeFromUtf8(clean.AsSpan(0, n), result, out _, out int written) == OperationStatus.Done ? result[..written] : [];
+            foreach (byte b in text) if (b is not ((byte)' ' or >= 9 and <= 13)) clean[n++] = b;
+            if ((n & 3) != 0) return [];
+            byte[] result = new byte[n / 4 * 3];
+            return Base64.DecodeFromUtf8(clean.AsSpan(0, n), result, out _, out int written) == OperationStatus.Done ? written == result.Length ? result : result[..written] : [];
         }
         finally { ArrayPool<byte>.Shared.Return(clean); }
     }

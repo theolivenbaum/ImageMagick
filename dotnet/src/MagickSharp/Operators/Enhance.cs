@@ -11,6 +11,8 @@ internal static partial class BuiltinOperators
     {
         table.Each("-auto-gamma", 0, static (image, _) => Enhancement.AutoGamma(image));
         table.Each("-auto-level", 0, static (image, _) => Enhancement.AutoLevel(image));
+        table.Each("-enhance", 0, static (image, _) => EnhanceFilter.Apply(image));
+        table.Each("-cycle", 1, static (image, args) => EnhanceFilter.CycleColormap(image, (long)OptionParser.Number(args[0]), args.Settings));
         table.Each("-gamma", 1, static (image, args) => Enhancement.Gamma(image, OptionParser.Number(args[0]), inverse: false));
         table.Each("+gamma", 1, static (image, args) => Enhancement.Gamma(image, OptionParser.Number(args[0]), inverse: true));
         table.Each("-level", 1, Level);

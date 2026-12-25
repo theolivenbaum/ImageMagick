@@ -24,9 +24,17 @@ public static class Montage
             }
             if (settings.Texture is { } file)
             {
-                List<Image> read = ImageFile.ReadFile(file, settings.Drawing);
-                texture = read[0];
-                for (int i = 1; i < read.Count; i++) read[i].Dispose();
+                try
+                {
+                    List<Image> read = ImageFile.ReadFile(file, settings.Drawing);
+                    texture = read[0];
+                    for (int i = 1; i < read.Count; i++) read[i].Dispose();
+                }
+                catch (Exception e) when (settings.Older && e is MagickException or IOException or UnauthorizedAccessException)
+                {
+                    // The program reports it and goes on without.
+                    settings.Drawing.Session.Error(e.Message);
+                }
             }
             Page page = new(tiles, settings, texture);
             for (int first = 0; first == 0 || first < tiles.Count; first += page.TilesPerPage) pages.Add(page.Build(first));
@@ -215,6 +223,7 @@ public static class Montage
             _settings.Drawing.ApplyTo(blank);
             Image page = Transform.NewBackground(blank, right, bottom, ref background);
             page.Attributes.Page = default;
+            if (_settings.Drawing.Depth is > 0 and int depth) page.Attributes.Depth = depth;
             double tileHeight = _extent.Height + (_extent.Y + _border) * 2 + (LabelLine * _lines + ShadowHeight);
             page.Attributes.Montage = $"{Advance(_extent.Width)}x{CFormat.G(tileHeight, 17)}{CFormat.Signed(_origin.X)}{CFormat.Signed(_origin.Y + _titleHeight)}";
             page.Attributes.MontageDirectory = string.Concat(_tiles.Skip(first).Take(TilesPerPage).Select(t => t.Attributes.FileName + "\u00ff"));
@@ -271,7 +280,9 @@ public static class Montage
             info.Text = label;
             int below = Framed ? top + height + _border + 4 : top + (_concatenate ? highest : _extent.Height) + _border + ShadowHeight;
             below += Framed ? Math.Max(_innerBevel, _outerBevel) : 0;
-            (int, int) area = ((Framed ? image.Width : width) - 2 * _border, (int)(LabelLine * CountLines(label) + 0.5));
+            // The size is written into a geometry string, where a negative width is taken for an offset and leaves the size of the page.
+            int across = (Framed ? image.Width : width) - 2 * _border;
+            (int, int)? area = across < 0 ? null : (across, (int)(LabelLine * CountLines(label) + 0.5));
             AnnotatePainter.Annotate(page, info, left + _border, below, area);
         }
 

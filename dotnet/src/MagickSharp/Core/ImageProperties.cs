@@ -125,6 +125,7 @@ public static class ImageProperties
                 if (c < update.Length - 1) continue;
                 for (int m = 0; m < meta.Length; m++) if (meta[m]) Add(image.MetaRow(m, y)[x], ref n);
             }
+
             hash.AppendData(bytes.AsSpan(0, n));
         }
         return Convert.ToHexStringLower(hash.GetHashAndReset());

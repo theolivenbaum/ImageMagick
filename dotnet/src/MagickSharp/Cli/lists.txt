@@ -1,0 +1,1982 @@
+== Align
+Center
+End
+Left
+Middle
+Right
+Start
+== Alpha
+Activate
+Associate
+Background
+Copy
+Deactivate
+Discrete
+Disassociate
+Extract
+Off
+OffIfOpaque
+On
+Opaque
+Remove
+Set
+Shape
+Transparent
+== AutoThreshold
+Kapur
+OTSU
+Triangle
+== Boolean
+False
+True
+0
+1
+== Cache
+Disk
+Distributed
+Map
+Memory
+Ping
+== Channel
+All
+Sync
+Default
+A
+Alpha
+Black
+B
+Blue
+C
+Chroma
+Cyan
+Gray
+G
+Green
+H
+Hue
+K
+L
+Lightness
+Luminance
+M
+Magenta
+Meta
+Meta0
+Meta1
+Meta2
+Meta3
+Meta4
+Meta5
+Meta6
+Meta7
+Meta8
+Meta9
+Meta10
+Meta11
+Meta12
+Meta13
+Meta14
+Meta15
+Meta16
+Meta17
+Meta18
+Meta19
+Meta20
+Meta21
+R
+ReadMask
+Red
+S
+Saturation
+WriteMask
+Y
+Yellow
+0
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+== Class
+DirectClass
+PseudoClass
+== CLI
+Setting
+  adjoin
+  affine
+  alpha
+  antialias
+  authenticate
+  background
+  bias
+  bilateral-blur
+  black-point-compensation
+  blue-primary
+  bordercolor
+  caption
+  channel
+  comment
+  compress
+  debug
+  define
+  delay
+  density
+  depth
+  direction
+  display
+  dispose
+  dither
+  encoding
+  endian
+  extract
+  family
+  fill
+  filter
+  font
+  format
+  fuzz
+  geometry
+  gravity
+  green-primary
+  interlace
+  intent
+  interpolate
+  label
+  limit
+  linewidth
+  log
+  loop
+  mattecolor
+  monitor
+  orient
+  page
+  pointsize
+  preview
+  quality
+  quiet
+  read-mask
+  red-primary
+  region
+  render
+  repage
+  sampling-factor
+  scene
+  seed
+  size
+  stretch
+  stroke
+  strokewidth
+  style
+  texture
+  tile
+  transparent-color
+  treedepth
+  type
+  undercolor
+  units
+  verbose
+  virtual-pixel
+  weight
+  write-mask
+Operator
+  annotate
+  black-threshold
+  blur
+  border
+  charcoal
+  chop
+  clip
+  clip-path
+  clip-mask
+  colors
+  colorize
+  colorspace
+  color-threshold
+  compose
+  contrast
+  convolve
+  crop
+  cycle
+  despeckle
+  draw
+  edge
+  emboss
+  enhance
+  equalize
+  evaluate
+  extent
+  flip
+  flop
+  floodfill
+  frame
+  gamma
+  gaussian-blur
+  grayscale
+  guided-filter
+  implode
+  integral
+  kmeans
+  lat
+  level
+  map
+  median
+  modulate
+  monochrome
+  negate
+  noise
+  normalize
+  opaque
+  ordered-dither
+  paint
+  posterize
+  raise
+  profile
+  radial-blur
+  raise
+  random-threshold
+  range-threshold
+  resample
+  reshape
+  resize
+  roll
+  rotate
+  sample
+  scale
+  sepia-tone
+  segment
+  shade
+  shadow
+  sharpen
+  shave
+  shear
+  sigmoidal-contrast
+  solarize
+  splice
+  spread
+  strip
+  swirl
+  threshold
+  transparent
+  thumbnail
+  tint
+  transform
+  trim
+  unsharp
+  version
+  wave
+  white-point
+  white-threshold
+Channel Operator
+  channel-fx
+  separate
+Sequence Operator
+  append
+  affinity
+  average
+  clut
+  coalesce
+  combine
+  compare
+  complex
+  composite
+  copy
+  crop
+  debug
+  deconstruct
+  delete
+  evaluate-sequence
+  fft
+  flatten
+  fx
+  hald-clut
+  ift
+  identify
+  insert
+  layers
+  limit
+  map
+  maximum
+  minimum
+  morph
+  mosaic
+  optimize
+  print
+  process
+  quiet
+  shuffle
+  swap
+  write
+Geometry
+  adaptive-resize
+  border
+  borderwidth
+  chop
+  crop
+  density
+  extent
+  extract
+  frame
+  geometry
+  iconGeometry
+  liquid-rescale
+  page
+  region
+  repage
+  reshape
+  resize
+  sample
+  scale
+  shave
+  splice
+  thumbnail
+  window
+Stack
+  clone
+  delete
+  insert
+  swap
+== ClipPath
+ObjectBoundingBox
+UserSpace
+UserSpaceOnUse
+== Colorspace
+Adobe98
+CAT02LMS
+CIELab
+CMY
+CMYK
+DisplayP3
+Gray
+HCL
+HCLp
+HSB
+HSI
+HSL
+HSV
+HWB
+Jzazbz
+Lab
+LCH
+LCHab
+LCHuv
+LinearGray
+LMS
+Log
+Luv
+OHTA
+Oklab
+Oklch
+ProPhoto
+Rec601YCbCr
+Rec709YCbCr
+RGB
+scRGB
+sRGB
+Transparent
+xyY
+XYZ
+YCbCr
+YDbDr
+YCC
+YIQ
+YPbPr
+YUV
+== Command
+-alpha
++background
+-background
++format
+-format
+-quiet
++quiet
+-regard-warnings
++regard-warnings
++repage
+-repage
++size
+-size
++virtual-pixel
+-virtual-pixel
+-blur
+-reshape
+-resize
+-adaptive-blur
+-adaptive-resize
+-adaptive-sharpen
+-adjoin
++adjoin
++mattecolor
+-mattecolor
+-annotate
+-antialias
++antialias
+-append
++append
++attenuate
+-attenuate
++authenticate
+-authenticate
+-auto-gamma
+-auto-level
+-auto-orient
+-auto-threshold
++backdrop
+-backdrop
+-bench
++bias
+-bias
+-bilateral-blur
+-black-point-compensation
++black-point-compensation
+-black-threshold
++blend
+-blend
++blue-primary
+-blue-primary
+-blue-shift
++blue-shift
+-border
++bordercolor
+-bordercolor
++borderwidth
+-borderwidth
+-brightness-contrast
++cache
+-cache
++caption
+-caption
+-cdl
++channel
+-channel
+-channel-fx
+-charcoal
+-chop
+-clahe
+-clamp
+-clip
++clip
++clip-mask
+-clip-mask
+-clip-path
++clip-path
++clone
+-clone
+-clut
+-coalesce
+-colorize
++colormap
+-colormap
+-color-matrix
+-colors
++colorspace
+-colorspace
+-color-threshold
+-combine
++combine
++comment
+-comment
+-compare
+-complex
++compose
+-compose
+-composite
++compress
+-compress
+-concurrent
+-connected-components
+-contrast-stretch
+-convolve
+-copy
+-crop
+-cycle
++debug
+-debug
+-decipher
+-define
++define
++delay
+-delay
++delete
+-delete
++density
+-density
++depth
+-depth
++descend
+-descend
++deskew
+-deskew
+-despeckle
++direction
+-direction
++displace
+-displace
+-display
++display
++dispose
+-dispose
++dissimilarity-threshold
+-dissimilarity-threshold
++dissolve
+-dissolve
+-distort
++distort
++dither
+-dither
+-draw
++duplicate
+-duplicate
+-duration
++duration
+-edge
+-emboss
+-encipher
++encoding
+-encoding
++endian
+-endian
+-enhance
+-equalize
+-evaluate
+-evaluate-sequence
+-exit
+-extent
++extract
+-extract
+-family
++features
+-features
+-fft
++fft
++fill
+-fill
++filter
+-filter
+-flatten
+-flip
+-floodfill
++floodfill
+-flop
++font
+-font
++foreground
+-foreground
+-frame
+-function
++fuzz
+-fuzz
++fx
+-fx
+-gamma
++gamma
+-gaussian-blur
++geometry
+-geometry
++gravity
+-gravity
+-grayscale
++green-primary
+-green-primary
+-guided-filter
+-hald-clut
++highlight-color
+-highlight-color
++iconGeometry
+-iconGeometry
+-iconic
++iconic
+-identify
+-ift
++ift
+-immutable
++immutable
+-implode
++insert
+-insert
++illuminant
+-illuminant
++integral
+-integral
++intensity
+-intensity
++intent
+-intent
++interlace
+-interlace
++interline-spacing
+-interline-spacing
++interpolate
+-interpolate
+-interpolative-resize
++interword-spacing
+-interword-spacing
++kerning
+-kerning
+-kmeans
+-kuwahara
++label
+-label
+-lat
+-layers
+-level
++level
+-level-colors
++level-colors
+-limit
+-linear-stretch
+-liquid-rescale
+-list
+-local-contrast
++log
+-log
++loop
+-loop
++lowlight-color
+-lowlight-color
+-magnify
++mask
+-mask
++metric
+-metric
++mode
+-modulate
+-moments
++moments
+-monitor
++monitor
++monochrome
+-monochrome
+-morph
+-morphology
+-mosaic
+-motion-blur
++name
+-name
++negate
+-negate
+-noise
++noise
+-noop
+-normalize
+-opaque
++opaque
+-ordered-dither
++orient
+-orient
++page
+-page
+-paint
++path
+-path
++pause
+-pause
+-perceptible
+-ping
++ping
++pointsize
+-pointsize
++polaroid
+-polaroid
+-poly
+-posterize
++precision
+-precision
+-preview
+-print
+-process
++profile
+-profile
++quality
+-quality
++quantize
+-quantize
+-raise
++raise
+-random-threshold
+-range-threshold
+-read
++read-mask
+-read-mask
++red-primary
+-red-primary
++region
+-region
++remap
+-remap
++remote
+-remote
+-render
++render
+-resample
+-respect-parenthesis
++respect-parenthesis
+-respect-parentheses
++respect-parentheses
+-reverse
+-roll
+-rotate
+-rotational-blur
+-sample
++sampling-factor
+-sampling-factor
+-scale
++scene
+-scene
++scenes
+-scenes
++screen
+-screen
+-script
++seed
+-seed
+-segment
+-selective-blur
+-separate
+-sepia-tone
++set
+-set
+-shade
+-shadow
++shared-memory
+-shared-memory
+-sharpen
+-shave
+-shear
+-shuffle
+-sigmoidal-contrast
++sigmoidal-contrast
++silent
+-silent
++similarity-threshold
+-similarity-threshold
+-sketch
+-smush
++smush
++snaps
+-snaps
+-solarize
+-sort-pixels
+-sparse-color
+-splice
+-spread
+-statistic
++stegano
+-stegano
+-stereo
+-stretch
+-strip
++stroke
+-stroke
+-strokewidth
++strokewidth
++style
+-style
+-subimage
+-subimage-search
++subimage-search
++swap
+-swap
+-swirl
+-synchronize
++synchronize
+-taint
++taint
++text-font
+-text-font
++texture
+-texture
++threshold
+-threshold
+-thumbnail
++tile
+-tile
++tile-offset
+-tile-offset
+-tint
++tint
++title
+-title
+-transparent
++transparent
++transparent-color
+-transparent-color
+-transpose
+-transverse
+-treedepth
+-trim
++type
+-type
++undercolor
+-undercolor
+-unique
++unique
+-unique-colors
++units
+-units
+-unsharp
++update
+-update
++use-pixmap
+-use-pixmap
+-verbose
++verbose
+-version
++view
+-view
+-vignette
++visual
+-visual
++watermark
+-watermark
+-wave
+-wavelet-denoise
+-weight
+-white-balance
++white-point
+-white-point
+-white-threshold
++window
+-window
++window-group
+-window-group
++word-break
+-word-break
+-write
++write
++write-mask
+-write-mask
+== Compliance
+CSS
+MVG
+No
+SVG
+X11
+XPM
+== Complex
+Add
+Conjugate
+Divide
+MagnitudePhase
+Multiply
+RealImaginary
+Subtract
+== Compose
+Atop
+Blend
+Blur
+Bumpmap
+ChangeMask
+Clear
+ColorBurn
+ColorDodge
+Colorize
+CopyAlpha
+CopyBlack
+CopyBlue
+Copy
+CopyCyan
+CopyGreen
+CopyMagenta
+CopyRed
+CopyYellow
+Darken
+DarkenIntensity
+Difference
+Displace
+Dissolve
+Distort
+DivideDst
+DivideSrc
+DstAtop
+Dst
+DstIn
+DstOut
+DstOver
+Exclusion
+Freeze
+HardLight
+HardMix
+Hue
+In
+Intensity
+Interpolate
+LightenIntensity
+Lighten
+LinearBurn
+LinearDodge
+LinearLight
+Luminize
+Mathematics
+MinusDst
+MinusSrc
+Modulate
+ModulusAdd
+ModulusSubtract
+Multiply
+Negate
+None
+Out
+Overlay
+Over
+PegtopLight
+PinLight
+Plus
+Reflect
+Replace
+RMSE
+Saturate
+Screen
+SaliencyBlend
+SeamlessBlend
+SoftBurn
+SoftDodge
+SoftLight
+SrcAtop
+SrcIn
+SrcOut
+SrcOver
+Src
+Stamp
+Stereo
+VividLight
+Xor
+== Compress
+B44A
+B44
+BZip
+DWAA
+DWAB
+DXT1
+DXT3
+DXT5
+BC7
+Fax
+Group4
+JBIG1
+JBIG2
+JPEG2000
+JPEG
+LERC
+LosslessJPEG
+Lossless
+LZMA
+LZW
+None
+Piz
+Pxr24
+RLE
+RunlengthEncoded
+WebP
+ZipS
+Zip
+Zstd
+== DataType
+Byte
+Long
+Short
+String
+== Debug
+All
+Accelerate
+Annotate
+Blob
+Cache
+Coder
+Command
+Configure
+Deprecate
+Draw
+Exception
+Locale
+Module
+None
+Pixel
+Policy
+Resource
+Trace
+Transform
+User
+Wand
+X11
+== Decoration
+LineThrough
+None
+Overline
+Underline
+== Direction
+right-to-left
+RTL
+left-to-right
+LTR
+top-to-bottom
+TTB
+== Dispose
+Undefined
+Background
+None
+Previous
+0
+1
+2
+3
+== Distort
+Affine
+RigidAffine
+AffineProjection
+ScaleRotateTranslate
+SRT
+Perspective
+PerspectiveProjection
+BilinearForward
+BilinearReverse
+Polynomial
+Arc
+Polar
+DePolar
+Barrel
+BarrelInverse
+Shepards
+Resize
+== Dither
+None
+FloydSteinberg
+Riemersma
+== Endian
+LSB
+MSB
+== Evaluate
+Abs
+Add
+AddModulus
+And
+Cos
+Cosine
+Divide
+Exp
+Exponential
+GaussianNoise
+ImpulseNoise
+InverseLog
+LaplacianNoise
+LeftShift
+Log
+Max
+Mean
+Median
+Min
+MultiplicativeNoise
+Multiply
+Or
+PoissonNoise
+Pow
+RightShift
+RMS
+RootMeanSquare
+Set
+Sin
+Sine
+Subtract
+Sum
+Threshold
+ThresholdBlack
+ThresholdWhite
+UniformNoise
+Xor
+== FillRule
+Evenodd
+NonZero
+== Filter
+Bartlett
+Blackman
+Bohman
+Box
+Catrom
+Cosine
+Cubic
+Gaussian
+Hamming
+Hann
+Hermite
+Jinc
+Kaiser
+Lagrange
+Lanczos
+Lanczos2
+Lanczos2Sharp
+LanczosRadius
+LanczosSharp
+MagicKernelSharp2013
+MagicKernelSharp2021
+Mitchell
+Parzen
+Point
+Quadratic
+Robidoux
+RobidouxSharp
+Sinc
+SincFast
+Spline
+CubicSpline
+Triangle
+Welch
+== Function
+Polynomial
+Sinusoid
+ArcSin
+ArcTan
+== Gradient
+Linear
+Radial
+== Gravity
+None
+Center
+East
+Forget
+NorthEast
+North
+NorthWest
+SouthEast
+South
+SouthWest
+West
+== Illuminant
+A
+B
+C
+D50
+D55
+D65
+D75
+E
+F2
+F7
+F11
+== Intensity
+Average
+Brightness
+Lightness
+Mean
+MS
+Rec601Luma
+Rec601Luminance
+Rec709Luma
+Rec709Luminance
+RMS
+== Intent
+Absolute
+Perceptual
+Relative
+Saturation
+== Interlace
+Line
+None
+Plane
+Partition
+GIF
+JPEG
+PNG
+== Interpolate
+Average
+Average4
+Average9
+Average16
+Background
+Bilinear
+Blend
+Catrom
+Integer
+Mesh
+Nearest
+Spline
+== Kernel
+Unity
+Gaussian
+DoG
+LoG
+Blur
+Comet
+Binomial
+Laplacian
+Sobel
+FreiChen
+Roberts
+Prewitt
+Compass
+Kirsch
+Diamond
+Square
+Rectangle
+Disk
+Octagon
+Plus
+Cross
+Ring
+Peaks
+Edges
+Corners
+Diagonals
+LineEnds
+LineJunctions
+Ridges
+ConvexHull
+ThinSe
+Skeleton
+Chebyshev
+Manhattan
+Octagonal
+Euclidean
+== Layers
+Coalesce
+CompareAny
+CompareClear
+CompareOverlay
+Dispose
+Optimize
+OptimizeFrame
+OptimizePlus
+OptimizeTransparency
+RemoveDups
+RemoveZero
+Composite
+Merge
+Flatten
+Mosaic
+TrimBounds
+== LineCap
+Butt
+Round
+Square
+== LineJoin
+Bevel
+Miter
+Round
+== List
+Align
+Alpha
+AutoThreshold
+Boolean
+Cache
+Channel
+Class
+CLI
+ClipPath
+Coder
+Color
+Colorspace
+Command
+Compliance
+Complex
+Compose
+Compress
+Configure
+DataType
+Debug
+Decoration
+Delegate
+Direction
+Dispose
+Distort
+Dither
+Endian
+Evaluate
+FillRule
+Filter
+Font
+Format
+Function
+Gradient
+Gravity
+Illuminant
+Intensity
+Intent
+Interlace
+Interpolate
+Kernel
+Layers
+LineCap
+LineJoin
+List
+Locale
+LogEvent
+Log
+Magic
+Method
+Metric
+Mime
+Mode
+Morphology
+Module
+Noise
+Orientation
+Pagesize
+PixelChannel
+PixelIntensity
+PixelMask
+PixelTrait
+Policy
+PolicyDomain
+PolicyRights
+Preview
+Primitive
+QuantumFormat
+Resource
+Shuffle
+SparseColor
+Statistic
+Storage
+Stretch
+Style
+Threshold
+Tool
+Type
+Units
+Validate
+VirtualPixel
+Weight
+WordBreak
+== LogEvent
+All
+Accelerate
+Annotate
+Blob
+Cache
+Coder
+Command
+Configure
+Deprecate
+Draw
+Exception
+Locale
+Module
+None
+Pixel
+Policy
+Resource
+Trace
+Transform
+User
+Wand
+X11
+== Magic
+Name      Offset Target
+-------------------------------------------------------------------------------
+8BIM           0 8BIM
+8BIMTEXT       0 8BIM#
+8BIMWTEXT      0 8\000B\000I\000M\000#
+ASE            4 \340\245
+AVCI           4 ftypavci
+AVIF           4 ftypavif
+AVIF           4 ftypavis
+BMP            0 BA
+BMP            0 BM
+BMP            0 CI
+BMP            0 CP
+BMP            0 IC
+BMP            0 PT
+CALS           9 rorient:
+CALS           8 rorient:
+CALS           0 srcdocid:
+CALS          21 version: MIL-STD-1840
+CGM            0 BEGMF
+CIN            0 \200*_\327
+CR2            0 MM\000*\000\020\000\000RC\002
+CR2            0 II*\000\020\000\000\014R\002
+CR3            4 ftypcrx 
+CRW            0 II\032\000\000\000HEAPCCDR
+DCM          128 DICM
+DCX            0 \261h\336:
+DDS            0 DDS 
+DIB            0 (\000
+DPX            0 SDPX
+DPX            0 XPDS
+EPT            0 \305\320\323\306
+EXR            0 v/1\001
+FARBFELD       0 farbfeld
+FAX            0 DFAX
+FIG            0 #FIG
+FITS           0 SIMPLE
+FITS           0 IT0
+FL32           0 FL32
+FTXT           0 id=ftxt
+GIF            0 GIF8
+HDR            0 #?RADIANCE
+HDR            0 #?RGBE
+HEIC           4 ftypheic
+HEIC           4 ftypheix
+HEIC           4 ftyphevc
+HEIC           4 ftypheim
+HEIC           4 ftypheis
+HEIC           4 ftyphevm
+HEIC           4 ftyphevs
+HEIC           4 ftypmif1
+HEIC           4 ftypmsf1
+HPGL           0 IN;
+ILBM           8 ILBM
+IPL            0 data
+IPTC           0 \034\002
+IPTCTEXT       0 2#0="&#0;&#2;"
+IPTCWTEXT      0 2\000#\0000\000=\000"\000&\000#\0000\000;\000&\000#\0002\000;\000"\000
+J2K            0 \377O\377Q
+JNG            0 \213JNG\015\012\032\012
+JP2            0 \000\000\000\014jP  \015\012\207\012
+JPC            0 \015\012\207\012
+JPEG           0 \377\330\377
+JXL            0 \000\000\000\014JXL \015\012\207\012
+JXL            0 \377\012
+MAT            0 MATLAB 5.0 MAT-file,
+MIFF           0 Id=ImageMagick
+MIFF           0 id=ImageMagick
+MNG            0 \212MNG\015\012\032\012
+MPC            0 id=MagickCache
+MRW            0 \000MRM
+ORF            0 IIRO\010\000\000\000
+PAM            0 P7
+PBM            0 P1
+PBM            0 P4
+PCD         2048 PCD_
+PCL            0 \033E\033
+PCX            0 \012\002
+PCX            0 \012\005
+PDB           60 vIMGView
+PDF            0 %PDF-
+PES            0 #PES
+PFA            0 %!PS-AdobeFont-1.0
+PFB            6 %!PS-AdobeFont-1.0
+PFM            0 PF
+PFM            0 Pf
+PGM            0 P2
+PGM            0 P5
+PGX            0 (G\020M&
+PGX            0 PG ML
+PGX            0 PG LM
+PHM            0 PH
+PHM            0 Ph
+PNG            0 \211PNG\015\012\032\012
+PPM            0 P3
+PPM            0 P6
+PS             0 \305\320\323\306
+PS             0 \004%!
+PS             0 %!
+PSB            0 8BPB
+PSD            0 8BPS
+PWP            0 SFW95
+QOI            0 qoif
+RAF            0 FUJIFILMCCD-RAW 
+RAW            0 MM\000*\000\000\000\022APPLEDNG
+RAW            0 IIU\000\010\000\000\000
+RLE            0 R\314
+RW2            0 IIU\000\030\000\000\000
+SCT            0 CT
+SF3            0 \201SF3\000\340\320\015\012\012\003
+SFW            0 SFW94
+SGI            0 \001\332
+SUN            0 Y\246j\225
+SVG            1 ?XML
+SVG            1 ?xml
+SVG            1 SVG
+SVG            1 svg
+TIFF           0 MM\000*
+TIFF           0 II*\000
+TIFF64         0 MM\000+\000\010\000\000
+TIFF64         0 II+\000\010\000\000\000
+TM2            0 TIM2
+TTF            0 \000\001\000\000\000
+TXT            0 # ImageMagick pixel enumeration:
+VICAR          0 PDS_VERSION_ID
+VICAR          0 LBLSIZE
+VICAR          0 NJPL1I
+VIDEO          0 \000\000\001\263
+VIFF           0 \253\001
+VIPS           0 \010\362\246\266
+VIPS           0 \266\246\362\010
+WBINFO         0 \343\020
+WEBP           8 WEBP
+WPG            0 \377WPC
+XBM            0 #define
+XCF            0 gimp xcf
+XPM            1 * XPM *
+== Method
+FillToBorder
+Floodfill
+Point
+Replace
+Reset
+== Metric
+AE
+DPC
+DSSIM
+Fuzz
+MAE
+MEPP
+MSE
+NCC
+PAE
+PDC
+PHASE
+PHASH
+PSNR
+RMSE
+SSIM
+== Mode
+Concatenate
+Frame
+Unframe
+== Morphology
+Correlate
+Convolve
+Dilate
+Erode
+Close
+Open
+DilateIntensity
+ErodeIntensity
+CloseIntensity
+OpenIntensity
+DilateI
+ErodeI
+CloseI
+OpenI
+Smooth
+EdgeOut
+EdgeIn
+Edge
+TopHat
+BottomHat
+Hmt
+HitNMiss
+HitAndMiss
+Thinning
+Thicken
+Distance
+IterativeDistance
+== Noise
+Gaussian
+Impulse
+Laplacian
+Multiplicative
+Poisson
+Random
+Uniform
+== Orientation
+TopLeft
+TopRight
+BottomRight
+BottomLeft
+LeftTop
+RightTop
+RightBottom
+LeftBottom
+== Pagesize
+
+Pagesize    Geometry 
+---------------------
+4x6         288x432
+5x7         360x504
+7x9         504x648
+8x10        576x720
+9x11        648x792
+9x12        648x864
+10x13       720x936
+10x14       720x1008
+11x17       792x1224
+4A0         4768x6741
+2A0         3370x4768
+a0          2384x3370
+a10         74x105
+a1          1684x2384
+a2          1191x1684
+a3          842x1191
+a4small     595x842
+a4          595x842
+a5          420x595
+a6          298x420
+a7          210x298
+a8          147x210
+a9          105x147
+archa       648x864
+archb       864x1296
+archC       1296x1728
+archd       1728x2592
+arche       2592x3456
+b0          2920x4127
+b10         91x127
+b1          2064x2920
+b2          1460x2064
+b3          1032x1460
+b4          729x1032
+b5          516x729
+b6          363x516
+b7          258x363
+b8          181x258
+b9          127x181
+c0          2599x3676
+c1          1837x2599
+c2          1298x1837
+c3          918x1296
+c4          649x918
+c5          459x649
+c6          323x459
+c7          230x323
+csheet      1224x1584
+dsheet      1584x2448
+esheet      2448x3168
+executive   540x720
+flsa        612x936
+flse        612x936
+folio       612x936
+halfletter  396x612
+isob0       2835x4008
+isob10      88x125
+isob1       2004x2835
+isob2       1417x2004
+isob3       1001x1417
+isob4       709x1001
+isob5       499x709
+isob6       354x499
+isob7       249x354
+isob8       176x249
+isob9       125x176
+jisb0       1030x1456
+jisb1       728x1030
+jisb2       515x728
+jisb3       364x515
+jisb4       257x364
+jisb5       182x257
+jisb6       128x182
+ledger      1224x792
+legal       612x1008
+lettersmall 612x792
+letter      612x792
+monarch     279x540
+quarto      610x780
+statement   396x612
+tabloid     792x1224
+== PixelChannel
+Undefined
+A
+Alpha
+B
+Bk
+Black
+Blue
+Cb
+Composite
+CompositeMask
+C
+Cr
+Cyan
+Gray
+G
+Green
+Index
+Intensity
+K
+M
+Magenta
+Meta
+Meta0
+Meta1
+Meta2
+Meta3
+Meta4
+Meta5
+Meta6
+Meta7
+Meta8
+Meta9
+Meta10
+Meta11
+Meta12
+Meta13
+Meta14
+Meta15
+Meta16
+Meta17
+Meta18
+Meta19
+Meta20
+Meta21
+Meta22
+Meta23
+Meta24
+Meta25
+Meta26
+Meta27
+Meta28
+Meta29
+Meta30
+Meta31
+Meta32
+Meta33
+Meta34
+Meta35
+Meta36
+Meta37
+Meta38
+Meta39
+Meta40
+Meta41
+Meta42
+Meta43
+Meta44
+Meta45
+Meta46
+Meta47
+Meta48
+Meta49
+Meta50
+Meta51
+Meta52
+Meta53
+Meta54
+O
+R
+ReadMask
+Red
+Sync
+WriteMask
+Y
+Yellow
+== PixelIntensity
+Average
+Brightness
+Lightness
+Mean
+MS
+Rec601Luma
+Rec601Luminance
+Rec709Luma
+Rec709Luminance
+RMS
+== PixelMask
+R
+Read
+W
+Write
+== PixelTrait
+Blend
+Copy
+Update
+== PolicyDomain
+Cache
+Coder
+Delegate
+Filter
+Module
+Path
+Resource
+System
+== PolicyRights
+All
+Execute
+None
+Read
+Write
+== Preview
+AddNoise
+Blur
+Brightness
+Charcoal
+Despeckle
+Dull
+EdgeDetect
+Gamma
+Grayscale
+Hue
+Implode
+JPEG
+OilPaint
+Quantize
+Raise
+ReduceNoise
+Roll
+Rotate
+Saturation
+Segment
+Shade
+Sharpen
+Shear
+Solarize
+Spiff
+Spread
+Swirl
+Threshold
+Wave
+== Primitive
+Alpha
+Arc
+Bezier
+Circle
+Color
+Ellipse
+Image
+Line
+Matte
+Path
+Point
+Polygon
+Polyline
+Rectangle
+RoundRectangle
+Text
+== QuantumFormat
+FloatingPoint
+Signed
+Unsigned
+== Shuffle
+Ascending
+Descending
+Random
+== SparseColor
+Barycentric
+Bilinear
+Inverse
+Shepards
+Voronoi
+Manhattan
+== Statistic
+Contrast
+Gradient
+Maximum
+Mean
+Median
+Minimum
+Mode
+NonPeak
+RootMeanSquare
+RMS
+StandardDeviation
+== Storage
+Char
+Double
+Float
+Long
+LongLong
+Quantum
+Short
+== Stretch
+Any
+Condensed
+Expanded
+ExtraCondensed
+ExtraExpanded
+Normal
+SemiCondensed
+SemiExpanded
+UltraCondensed
+UltraExpanded
+== Style
+Any
+Italic
+Normal
+Oblique
+== Tool
+animate
+compare
+composite
+conjure
+convert
+display
+identify
+import
+mogrify
+montage
+stream
+== Type
+Bilevel
+ColorSeparation
+ColorSeparationAlpha
+ColorSeparationMatte
+Grayscale
+GrayscaleAlpha
+GrayscaleMatte
+Optimize
+Palette
+PaletteBilevelAlpha
+PaletteBilevelMatte
+PaletteAlpha
+PaletteMatte
+TrueColorAlpha
+TrueColorMatte
+TrueColor
+== Units
+PixelsPerInch
+PixelsPerCentimeter
+1
+2
+3
+== Validate
+All
+Colorspace
+Compare
+Composite
+Convert
+FormatsDisk
+FormatsMap
+FormatsMemory
+Identify
+ImportExport
+Magick
+Montage
+Stream
+None
+== VirtualPixel
+Background
+Black
+CheckerTile
+Dither
+Edge
+Gray
+HorizontalTile
+HorizontalTileEdge
+Mirror
+None
+Random
+Tile
+Transparent
+VerticalTile
+VerticalTileEdge
+White
+== Weight
+Thin
+ExtraLight
+UltraLight
+Normal
+Regular
+Medium
+DemiBold
+SemiBold
+Bold
+ExtraBold
+UltraBold
+Heavy
+Black
+== WordBreak
+Normal
+BreakWord

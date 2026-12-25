@@ -201,7 +201,7 @@ public static class SampleConversion
     }
 
     /// <summary>IEEE single samples to quanta: value * <paramref name="scale"/> in double precision; NaN becomes 0.</summary>
-    public static void FromSingle(ReadOnlySpan<byte> source, Span<float> target, bool bigEndian, double scale = Quantum.Range)
+    public static void FromSingle(ReadOnlySpan<byte> source, Span<float> target, bool bigEndian = false, double scale = Quantum.Range)
     {
         target = target[..(source.Length / 4)];
         bool swap = bigEndian == BitConverter.IsLittleEndian;
@@ -221,8 +221,23 @@ public static class SampleConversion
     }
 
     /// <summary>Quanta to IEEE half samples (1.0 is QuantumRange).</summary>
-    public static void ToHalf(ReadOnlySpan<float> source, Span<byte> target, bool bigEndian)
+    public static void ToHalf(ReadOnlySpan<float> source, Span<byte> target, bool bigEndian = false)
     {
+        if (Vector512.IsHardwareAccelerated && BitConverter.IsLittleEndian)
+        {
+            Vector512<double> scale = Vector512.Create(Quantum.Scale);
+            while (source.Length >= 32 && target.Length >= 64)
+            {
+                Vector512<float> a = Vector512.Create(source), b = Vector512.Create(source[16..]);
+                Vector512<ushort> h = Vector512.Narrow(
+                    HalfBits(Vector512.Narrow(Vector512.WidenLower(a) * scale, Vector512.WidenUpper(a) * scale)),
+                    HalfBits(Vector512.Narrow(Vector512.WidenLower(b) * scale, Vector512.WidenUpper(b) * scale)));
+                if (bigEndian) h = h << 8 | h >>> 8;
+                h.AsByte().CopyTo(target);
+                source = source[32..];
+                target = target[64..];
+            }
+        }
         for (int i = 0; i < source.Length; i++)
         {
             Half h = (Half)(float)(Quantum.Scale * source[i]);
@@ -231,13 +246,47 @@ public static class SampleConversion
         }
     }
 
-    /// <summary>IEEE half samples to quanta; NaN becomes 0.</summary>
-    public static void FromHalf(ReadOnlySpan<byte> source, Span<float> target, bool bigEndian)
+    /// <summary>The bits of the nearest halves, ties to even.</summary>
+    private static Vector512<uint> HalfBits(Vector512<float> v)
     {
+        Vector512<uint> u = v.AsUInt32(), sign = u & Vector512.Create(0x80000000u), magnitude = u ^ sign;
+        // Values below the smallest normal half: adding 0.5 puts their bits into place, rounded.
+        Vector512<uint> small = (magnitude.AsSingle() + Vector512.Create(0.5f)).AsUInt32() - Vector512.Create(0x3f000000u);
+        Vector512<uint> normal = magnitude - Vector512.Create(112u << 23) + Vector512.Create(0xfffu) + (magnitude >>> 13 & Vector512<uint>.One) >>> 13;
+        Vector512<uint> special = Vector512.ConditionalSelect(Vector512.GreaterThan(magnitude, Vector512.Create(0x7f800000u)), Vector512.Create(0x7e00u), Vector512.Create(0x7c00u));
+        Vector512<uint> h = Vector512.ConditionalSelect(Vector512.LessThan(magnitude, Vector512.Create(113u << 23)), small, normal);
+        return Vector512.ConditionalSelect(Vector512.GreaterThanOrEqual(magnitude, Vector512.Create(143u << 23)), special, h) | sign >>> 16;
+    }
+
+    /// <summary>IEEE half samples to quanta; NaN becomes 0.</summary>
+    public static void FromHalf(ReadOnlySpan<byte> source, Span<float> target, bool bigEndian = false)
+    {
+        if (Vector512.IsHardwareAccelerated && BitConverter.IsLittleEndian)
+            while (target.Length >= 32 && source.Length >= 64)
+            {
+                Vector512<ushort> h = Vector512.Create(source).AsUInt16();
+                if (bigEndian) h = h << 8 | h >>> 8;
+                Value(Vector512.WidenLower(h)).CopyTo(target);
+                Value(Vector512.WidenUpper(h)).CopyTo(target[16..]);
+                source = source[64..];
+                target = target[32..];
+            }
         for (int i = 0; i < target.Length; i++)
         {
             Half h = bigEndian ? BinaryPrimitives.ReadHalfBigEndian(source[(2 * i)..]) : BinaryPrimitives.ReadHalfLittleEndian(source[(2 * i)..]);
-            target[i] = Quantum.FromDouble(Quantum.Range * (double)(float)h);
+            target[i] = Half.IsNaN(h) ? 0 : (float)h * Quantum.Range;
+        }
+
+        static Vector512<float> Value(Vector512<uint> h)
+        {
+            Vector512<uint> magnitude = (h & Vector512.Create(0x7fffu)) << 13, exponent = magnitude & Vector512.Create(0x7c00u << 13);
+            Vector512<uint> normal = magnitude + Vector512.Create(112u << 23), special = normal + Vector512.Create(112u << 23);
+            // Denormals: a normal number of the smallest exponent less its implied bit.
+            Vector512<float> small = (normal + Vector512.Create(1u << 23)).AsSingle() - Vector512.Create(113u << 23).AsSingle();
+            Vector512<uint> v = Vector512.ConditionalSelect(Vector512.Equals(exponent, Vector512<uint>.Zero), small.AsUInt32(), normal);
+            v = Vector512.ConditionalSelect(Vector512.Equals(exponent, Vector512.Create(0x7c00u << 13)), special, v);
+            Vector512<float> value = (v | (h & Vector512.Create(0x8000u)) << 16).AsSingle() * Quantum.Range;
+            return Vector512.ConditionalSelect(Vector512.Equals(value, value), value, Vector512<float>.Zero);
         }
     }
 

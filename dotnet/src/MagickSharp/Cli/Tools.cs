@@ -66,8 +66,15 @@ internal sealed class ToolLine(CommandLine line)
             else
             {
                 int count = Counts?.GetValueOrDefault(token[1..], -1) is >= 0 and int own ? own : CommandLine.CountArguments(token);
+                if (token[1..].ToLowerInvariant() is "help" or "version" || token.Equals("-list", StringComparison.OrdinalIgnoreCase))
+                {
+                    line.Answer(token, i < arguments.Length ? arguments[i] : token[1] is not ('l' or 'L') ? null
+                        : Target is not null ? Target : throw new MagickException($"missing required argument `{token}'"));
+                    continue;
+                }
                 if (count < 0 || Known is not null && !Known.Contains(token[1..])) throw new MagickException($"unrecognized option `{token}'");
                 if (count > arguments.Length - i) throw new MagickException($"missing required argument `{token}'");
+                OptionNames.Check(line.Name, token, count > 0 ? arguments[i] : null);
                 _pending = Images.Count > 0;
                 // An option for the tool itself is still skipped with as many arguments as it has in the "magick" program, so
                 // "-tile -size 9x7" and "-distort 3x4 -size 9x7" lose the size.
@@ -170,8 +177,6 @@ internal static class Tools
 {
     public static int Convert(CommandLine line, ReadOnlySpan<string> arguments)
     {
-        line.WriteMessage("WARNING: The convert command is deprecated in IMv7, use \"magick\" instead of \"convert\" or \"magick convert\"\n");
-        if (arguments.Length < 2) throw new MagickException("missing required argument ");
         ToolLine tool = new(line) { Advances = true, Target = arguments[^1] };
         line.Context.Settings.KeepsFileMode = true;
         tool.Process(arguments[..^1]);
@@ -188,7 +193,6 @@ internal static class Tools
     /// <summary>Changes files in place, or with -path or -format writes them elsewhere.</summary>
     public static int Mogrify(CommandLine line, ReadOnlySpan<string> arguments)
     {
-        if (arguments.Length == 0) throw new MagickException("missing required argument ");
         string? format = null, path = null;
         bool common = false;
         ToolLine? tool = null;
@@ -264,7 +268,6 @@ internal static class Tools
 
     public static int Composite(CommandLine line, ReadOnlySpan<string> arguments)
     {
-        if (arguments.Length < 3) throw new MagickException("missing required argument ");
         ComposeOperator compose = ComposeOperator.Over;
         string? values = null, geometry = null, watermark = null;
         Gravity gravity = Gravity.Undefined;
@@ -374,7 +377,6 @@ internal static class Tools
     /// <summary>Prints how much two images differ and writes an image that shows where. 0: similar, 1: dissimilar, 2: failed.</summary>
     public static int Compare(CommandLine line, ReadOnlySpan<string> arguments)
     {
-        if (arguments.Length < 2) throw new MagickException("missing required argument ");
         Metric metric = Metric.Undefined;
         double dissimilar = 1.0 / Math.PI, threshold = -1.0;
         bool search = false;
