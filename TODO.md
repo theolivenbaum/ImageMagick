@@ -18,8 +18,10 @@ against the original and its benchmarks are within 2x.
 | 4 threads | 0.18x | 12 | 1.69x (random-threshold) |
 | 1 thread | 0.27x | 43 | 1.81x (PICT, 256 colours, write) |
 
-- [ ] Largest allocations left: BZip writing (15-30 MB per image), seamless blend with 4 threads (22 MB)
-- [ ] Measure again on a quiet machine, with the formats added since: JPEG 2000, EXR, XWD, PDF, PostScript
+- [ ] Largest allocations left: lossless JPEG XL writing (40-50 MB per image), seamless blend with 4 threads (22 MB)
+- [ ] Measure again on a quiet machine, with the formats added since: JPEG 2000, JPEG XL, HEIC, EXR, XWD, PDF, PostScript
+- [ ] On one thread near or above the original's time under load, to be measured again: JPEG with a colour limit, lossy WebP
+  both ways, PICT with 256 colours, LZMA, lossless JPEG XL reading
 - [ ] XWD palette writing takes 2-3x the original's time (`IndexedImage.Fill`)
 - [ ] Start-up of the command line (about 125 ms, the original 18 ms): try ReadyToRun
 
@@ -56,13 +58,13 @@ against the original and its benchmarks are within 2x.
 - [x] fourier.c, vision.c (connected components), feature.c (texture, Hough lines, mean shift): validated
 
 ## Coders
-- [~] PNM family, PNG, MNG, JNG, BMP, GIF, QOI, farbfeld, TGA, PCX, SGI, MIFF, ICO, raw: read and write validated; to do:
-  MIFF LZMA, when PNG writes tIME
-- [~] JPEG: baseline, progressive and arithmetic, bit-exact reading, byte-identical writing; to do: 12-bit and lossless JPEG,
-  float DCT, `jpeg:dct-method` on read, MPO, JPS
-- [~] TIFF: strips, tiles, BigTIFF, 1-32 bit, None/LZW/Deflate/PackBits/JPEG/old-style JPEG/Zstd/LZMA/WebP/CCITT/JBIG, PTIF,
-  EXIF directories validated; to do: LERC, LogLuv, old-style JPEG in tiles or planes, Photoshop layers
-- [~] WebP: lossy, lossless, alpha and animation validated; to do: keyframe spacing of animations
+- [x] PNM family, PNG, MNG, JNG, BMP, GIF, QOI, farbfeld, TGA, PCX, SGI, MIFF with all compressions, ICO, raw: read and write
+  validated
+- [x] JPEG: baseline, progressive and arithmetic, all DCT methods, MPO, JPS: bit-exact reading, byte-identical writing. 12-bit
+  and lossless files are refused, as by the original's libjpeg-turbo
+- [x] TIFF: strips, tiles, BigTIFF, 1-32 bit, all compressions that the original reads, LERC, LogLuv, PixarLog, NeXT and
+  ThunderScan included, old-style JPEG in tiles and planes, PTIF, EXIF directories, Photoshop layers: validated
+- [x] WebP: lossy, lossless, alpha and animation, with the frames that libwebp chooses: validated
 - [x] Pseudo formats: xc, canvas, gradients, pattern, tile, plasma, label, caption, text, inline, `null:`, `mpr:`, `info:`
   and built-in images validated
 - [x] SVG (the original's internal renderer) and MVG: validated; external references are never allowed
@@ -74,5 +76,10 @@ against the original and its benchmarks are within 2x.
 - [~] PDF, PS, EPS, EPT: writing ported, mostly byte-identical; reading in MagickSharp.Pdf through X-Ray. Page sizes and counts
   are exact, pixels cannot be (the original uses Ghostscript); to do: XPS, direct PDF to PS conversion, PS3 clip path
 - [ ] X-Ray.PS: shadings with an array of functions are rejected, CMYK colours become RGB
-- [ ] JPEG XL, HEIC, AVIF
+- [~] JPEG XL (port of libjxl 0.7.0): reading exact, writing with the original's choices up to effort 7; to do: the search of
+  efforts 8 and 9, half size at quality 5 and below, patches; two files with odd upsampling differ, probably defects of libjxl
+- [~] HEIC, HEIF (own HEVC codec for still pictures, up to 12 bit, 4:0:0 to 4:4:4): validated; to do: sequences (need a
+  reference with libheif 1.18), files from phones, one level of difference in 12-bit lossless writing with matrix 2.
+  HEVC is covered by patents: `Coders/Hevc` can be removed on its own
+- [ ] AVIF
 - [~] Pixel model: meta channels in all operators, read from TIFF and PSD; to do: writers
