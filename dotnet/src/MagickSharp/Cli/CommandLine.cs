@@ -141,9 +141,19 @@ public sealed class CommandLine
             string[] values = [.. options.Skip(i).Take(count)];
             i += count;
             if (WorksWithoutImages.Contains(name) && OperatorTable.Default.TryGet(option, out OperatorTable.Entry entry))
+            {
+                Remember(option, values);
                 entry.Run(new() { Settings = _context.Settings }, new(option, values, _context.Settings));
+            }
             else if (name != "channel" && SettingParser.IsKnown(option)) SettingParser.Apply(_context.Settings, option, values);
         }
+    }
+
+    /// <summary>Operators that are settings for the files read later as well.</summary>
+    private void Remember(string option, string[] args)
+    {
+        if (option is "-monochrome") _context.Settings.IsMonochrome = true;
+        else if (option is "-colorspace") _context.Settings.InputColorspace = OptionParser.Enum<Colorspace>(args[0]);
     }
 
     private int Montage(ReadOnlySpan<string> arguments)
@@ -234,7 +244,9 @@ public sealed class CommandLine
             if (region.Length > 0) file = t[..^(region.Length + 2)];
             try
             {
-                images = ImageFile.ReadFile(file, Quietly());
+                MagickSettings reader = Quietly();
+                if (ping) (reader = reader.Clone()).IsPing = true;
+                images = ImageFile.ReadFile(file, reader);
                 foreach (Image image in images)
                 {
                     image.Attributes.SourceName = t;
@@ -410,6 +422,7 @@ public sealed class CommandLine
             {
                 if (!_older && Replaced.TryGetValue(option, out string? now)) _context.Settings.Session.Warn(Error($"option has been replaced '{option}', use \"{now}\"").Message);
                 string[] args = given ?? Take(tokens, ref i, entry.ArgumentCount, t);
+                Remember(t, args);
                 if (_errors is not null && _context.Images.Count == 0 && !WorksWithoutImages.Contains(t[1..])) throw Error($"no images found for operation `{t}'");
                 if (t is "-distort" or "+distort" or "-function" or "-sparse-color" && args.Any(static a => a.Contains('%')) || t is "-region" && args[0].Contains("%[")) RunInterpreted(entry, t, args);
                 else if (!_older) entry.Run(_context, new OperatorArguments(t, args, _context.Settings));

@@ -58,10 +58,10 @@ internal sealed partial class TiffCoder
         return pages;
     }
 
-    private static void WriteGroup4(Image image, IBufferWriter<byte> output)
+    internal static void WriteGroup4(Image image, IBufferWriter<byte> output, bool minIsWhite = false)
     {
         using Image gray = CoderSupport.ToBilevel(image);
-        TiffPlan plan = new() { Width = image.Width, Height = image.Height, Bits = 1, Samples = 1, Photometric = TiffPhotometric.MinIsBlack, Compression = TiffCompression.Group4, ChunkWidth = image.Width };
+        TiffPlan plan = new() { Width = image.Width, Height = image.Height, Bits = 1, Samples = 1, Photometric = minIsWhite ? TiffPhotometric.MinIsWhite : TiffPhotometric.MinIsBlack, Compression = TiffCompression.Group4, ChunkWidth = image.Width };
         plan.ChunkHeight = DefaultRows(plan);
         // WriteTIFFImage() uses one strip for Group 4.
         plan.ChunkHeight = image.Height;
