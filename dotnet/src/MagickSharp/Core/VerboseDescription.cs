@@ -44,16 +44,20 @@ internal static class VerboseDescription
         Line($"Endianness: {a.Endian}");
         int depth = ImageTypes.IdentifyDepth(image);
         Line(depth == a.Depth ? $"Depth: {depth}-bit" : $"Depth: {a.Depth}/{depth}-bit");
-        Line($"Channels: {image.Channels + (a.StorageClass == StorageClass.Pseudo ? 1 : 0)}.0");
+        Line($"Channels: {image.ChannelsWithMasks + (a.StorageClass == StorageClass.Pseudo ? 1 : 0)}.0");
 
         (string Name, int Channel)[] channels = Channels(image);
         PixelStatistics statistics = PixelStatistics.Measure(image);
         Line("Channel depth:");
         foreach ((string name, int c) in channels) b.Append($"    {name}: {statistics[c].Depth}-bit\n");
+        // Masks are listed, but not measured.
+        string[] masks = image.Masks is { } m ? [.. new[] { ("Read", m.Read), ("Write", m.Write), ("Composite", m.Composite) }.Where(static p => p.Item2 is not null).Select(static p => p.Item1 + " mask")] : [];
+        foreach (string name in masks) b.Append($"    {name}: 1-bit\n");
         double scale = SampleScale(a.Depth);
         Line("Channel statistics:");
         b.Append(CultureInfo.InvariantCulture, $"    Pixels: {(long)image.Width * image.Height}\n");
         foreach ((string name, int c) in channels) Statistics(name, statistics[c]);
+        foreach (string name in masks) Statistics(name, new());
         if (!image.IsGray)
         {
             Line("Image statistics:");
@@ -76,8 +80,9 @@ internal static class VerboseDescription
             foreach (int c in ChannelNumbers(image))
             {
                 b.Append($"    Channel {c}:\n");
+                // Masks have no moments.
                 for (int k = 0; k < ImageMoments.HashCount; k++)
-                    b.Append($"      PH{k + 1}: {string.Join(", ", Enumerable.Range(0, spaces.Count).Select(j => G(hash[c, j, k])))}\n");
+                    b.Append($"      PH{k + 1}: {string.Join(", ", Enumerable.Range(0, spaces.Count).Select(j => G(c < 5 ? hash[c, j, k] : -Math.Log10(double.Epsilon))))}\n");
             }
         }
         if (a.Artifacts.TryGetValue("identify:features", out string? distance))
@@ -239,16 +244,26 @@ internal static class VerboseDescription
     /// <summary>All channels, whatever the channel mask. "minimum" gives the smallest sample, any other statistic the largest.</summary>
     public static double Extreme(Image image, int channel, string statistic)
     {
-        (float low, float high) = ChannelMeasure.Range(image, 1 << (channel == 4 ? image.AlphaIndex : channel));
+        int index = channel == 4 ? image.AlphaIndex : channel;
+        (float low, float high) = (float.PositiveInfinity, float.NegativeInfinity);
+        if (image.Masks?.Read is not { } read) (low, high) = ChannelMeasure.Range(image, 1 << index);
+        else
+        {
+            ReadOnlySpan<float> pixels = image.Pixels;
+            for (int i = 0; i < read.Length; i++)
+                if (PixelMasks.IsReadable(read, i) && pixels[i * image.Channels + index] is var v) (low, high) = (Math.Min(low, v), Math.Max(high, v));
+        }
         return statistic.Equals("minimum", StringComparison.OrdinalIgnoreCase) ? low : high;
     }
 
-    public static IEnumerable<(int X, int Y)> Locations(Image image, int channel, double target, double tolerance, int limit)
+    public static IEnumerable<(int X, int Y)> Locations(Image image, int channel, double target, double tolerance, int limit, bool readable = true)
     {
+        float[]? read = readable ? image.Masks?.Read : null;
         int found = 0, index = channel == 4 ? image.AlphaIndex : channel;
         for (int y = 0; y < image.Height; y++)
             for (int x = 0; x < image.Width; x++)
             {
+                if (!PixelMasks.IsReadable(read, y * image.Width + x)) continue;
                 if (!(Math.Abs(image.Row(y)[x * image.Channels + index] - target) < tolerance)) continue;
                 if (limit != 0 && found++ >= limit) yield break;
                 yield return (x, y);
@@ -274,9 +289,14 @@ internal static class VerboseDescription
         return [.. result];
     }
 
-    /// <summary>Every channel of the image by number.</summary>
+    /// <summary>Every channel of the image by number; masks are 6, 7 and 9.</summary>
     internal static IEnumerable<int> ChannelNumbers(Image image)
-        => Enumerable.Range(0, image.Channels).Select(i => i == image.AlphaIndex ? 4 : i);
+    {
+        for (int i = 0; i < image.Channels; i++) yield return i == image.AlphaIndex ? 4 : i;
+        if (image.Masks?.Read is not null) yield return 6;
+        if (image.Masks?.Write is not null) yield return 7;
+        if (image.Masks?.Composite is not null) yield return 9;
+    }
 
     /// <summary>What a quantum is divided by to give a value in the image's own depth.</summary>
     internal static double SampleScale(int depth) => depth is > 0 and <= 16 ? 65535 / ((1 << depth) - 1) : 1;

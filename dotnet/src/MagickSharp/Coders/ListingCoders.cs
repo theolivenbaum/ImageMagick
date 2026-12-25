@@ -355,11 +355,12 @@ internal sealed class ImageListing(bool json, int precision)
     private void Locations(Image image, string name, int channel, string statistic, int limit, bool more)
     {
         // Colour channels that the image does not have are not looked at.
+        // yaml.c looks for the extremes under the read mask, but lists places outside it as well.
         double target = VerboseDescription.Extreme(image, channel, statistic);
         int n = 0;
         Open(6, name);
         Space(8)._b.Append(json ? "\"intensity\": " : "intensity: ").Append(G(Quantum.Scale * target)).Append(json ? "" : "\n");
-        foreach ((int x, int y) in VerboseDescription.Locations(image, channel, target, 0.5, limit))
+        foreach ((int x, int y) in VerboseDescription.Locations(image, channel, target, 0.5, limit, readable: json))
         {
             if (json) _b.Append($",\n        \"location{n}\": {{\n          \"x\": {x},\n          \"y\": {y}\n        }}");
             else _b.Append($"{(n > 0 ? "\n" : "")}        location{n}: \n          x: {x}\n          y: {y}\n        ");

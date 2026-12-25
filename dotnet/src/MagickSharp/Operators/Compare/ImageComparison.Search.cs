@@ -96,12 +96,15 @@ public static partial class ImageComparison
                 is not (VirtualPixelMethod.Undefined or VirtualPixelMethod.Edge or VirtualPixelMethod.Background
                 or VirtualPixelMethod.Black or VirtualPixelMethod.White or VirtualPixelMethod.Gray
                 or VirtualPixelMethod.Transparent or VirtualPixelMethod.Mask);
-            _channels = new ChannelPairs(image, template).Channels;
+            using ChannelPairs pairs = new(image, template);
+            _channels = pairs.Channels;
             double fuzz = FuzzyColor.Distance(image, template);
             _limit = (fuzz > 0.0 ? fuzz : Quantum.Epsilon) * (1.0 + Quantum.Epsilon);
             _paddedWidth = _width + _tw - 1;
             _paddedHeight = _height + _th - 1;
             if (metric is Metric.SSIM or Metric.DSSIM or Metric.PHASE or Metric.PHASH) return;
+            // What a read mask hides differs from place to place.
+            if (pairs.IsMasked) return;
             if ((long)_paddedWidth * _paddedHeight > int.MaxValue / 2) throw new MagickException("image too large to search");
             _planes = Prepare(image, _paddedWidth, _paddedHeight, false);
             _templates = Prepare(template, _tw, _th, true);
