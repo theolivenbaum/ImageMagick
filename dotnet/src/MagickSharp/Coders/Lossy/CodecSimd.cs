@@ -174,6 +174,36 @@ internal static class CodecSimd
         for (; i < n; i++) destination[i] = Quantum.ToByte(source[i]);
     }
 
+    /// <summary>ScaleQuantumToChar(QuantumRange - q), the form CMYK samples take in JPEG files.</summary>
+    internal static void QuantaToInvertedBytes(ReadOnlySpan<float> source, Span<byte> destination)
+    {
+        const int block = 256;
+        Span<float> t = stackalloc float[block];
+        while (!source.IsEmpty)
+        {
+            int n = Math.Min(source.Length, block);
+            System.Numerics.Tensors.TensorPrimitives.Subtract(Quantum.Range, source[..n], t);
+            QuantaToBytes(t[..n], destination);
+            source = source[n..];
+            destination = destination[n..];
+        }
+    }
+
+    /// <summary>Whether red, green and blue agree everywhere (IdentifyImageGray).</summary>
+    internal static bool IsGray(Image image)
+    {
+        if (image.ColorChannels == 1) return true;
+        if (image.ColorChannels != 3) return false;
+        int step = image.Channels;
+        for (int y = 0; y < image.Height; y++)
+        {
+            ReadOnlySpan<float> p = image.Row(y);
+            for (; p.Length >= step; p = p[step..])
+                if (!(Math.Abs((double)p[0] - p[1]) < Quantum.Epsilon && Math.Abs((double)p[1] - p[2]) < Quantum.Epsilon)) return false;
+        }
+        return true;
+    }
+
     // max(v, 0) with the operand order of maxps maps NaN to 0, as !(q > 0) does.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Vector512<int> ToByteRange(Vector512<float> v)
