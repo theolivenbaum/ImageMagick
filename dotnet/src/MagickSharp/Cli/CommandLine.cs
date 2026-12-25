@@ -519,12 +519,20 @@ public sealed class CommandLine
             case "-clone":
             {
                 List<Image> from = _stack.Count > 0 ? _stack.Peek() : l;
-                foreach (int k in SceneList(Take(tokens, ref i, 1, t)[0], from.Count)) l.Add(from[k].Clone());
+                string scenes = Take(tokens, ref i, 1, t)[0];
+                if (!PathParts.IsSceneList(scenes)) throw Error("invalid argument for option `-clone'");
+                int[] clones = Selected(from, scenes, _context.Settings);
+                if (clones.Length == 0)
+                {
+                    _context.Settings.Session.Error(Error("no such image `-clone'").Message);
+                    Report();
+                }
+                foreach (int k in clones) l.Add(from[k].Clone());
                 return true;
             }
             case "+delete": case "-delete":
             {
-                HashSet<int> drop = t[0] == '+' ? [l.Count - 1] : [.. SceneList(Take(tokens, ref i, 1, t)[0], l.Count)];
+                HashSet<int> drop = t[0] == '+' ? [l.Count - 1] : Dropped(Take(tokens, ref i, 1, t)[0], l.Count);
                 _context.ReplaceImages(l.Where((_, k) => !drop.Contains(k)).ToList());
                 return true;
             }
@@ -532,7 +540,7 @@ public sealed class CommandLine
             case "-duplicate":
             {
                 string[] p = Take(tokens, ref i, 1, t)[0].Split(',', 2);
-                int[] which = p.Length > 1 ? [.. SceneList(p[1], l.Count)] : [l.Count - 1];
+                int[] which = p.Length > 1 ? Selected(l, p[1], _context.Settings) : [l.Count - 1];
                 for (int n = OptionParser.Integer(p[0]); n > 0; n--) foreach (int k in which) l.Add(l[k].Clone());
                 return true;
             }
@@ -601,17 +609,26 @@ public sealed class CommandLine
         }
     }
 
-    /// <summary>Parses "0,2-4,-1".</summary>
-    internal static IEnumerable<int> SceneList(string text, int count)
+    /// <summary>CloneImages(): the images that "0,2-4,-1" names. A number without an image is an error, but the others count.</summary>
+    internal static int[] Selected(List<Image> images, string scenes, MagickSettings settings)
     {
-        foreach (string part in text.Split(',', StringSplitOptions.RemoveEmptyEntries))
+        int step = settings.Option("frames:step") is { } s ? Math.Max(Math.Abs(OptionParser.Integer(s)), 1) : 1;
+        return [.. PathParts.Scenes(scenes, images.Count, step, n => settings.Session.Error($"invalid image index {n} `{images[0].Attributes.FileName}'"))];
+    }
+
+    /// <summary>DeleteImages(): unlike in other lists, a range that runs backwards is empty and nothing is said of missing images.</summary>
+    private HashSet<int> Dropped(string scenes, int count)
+    {
+        if (!PathParts.IsSceneList(scenes)) throw Error("invalid argument for option `-delete'");
+        HashSet<int> drop = [];
+        foreach (string part in scenes.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             int dash = part.IndexOf('-', 1);
-            int a = int.Parse(dash < 0 ? part : part[..dash]), b = dash < 0 ? a : int.Parse(part[(dash + 1)..]);
-            if (a < 0) a += count;
-            if (b < 0) b += count;
-            if ((uint)a >= count || (uint)b >= count) throw new MagickException($"no such image '{text}'");
-            for (int k = a; ; k += a <= b ? 1 : -1) { yield return k; if (k == b) break; }
+            if (!long.TryParse(dash < 0 ? part : part.AsSpan(0, dash), out long first)) break;
+            long last = first;
+            if (dash >= 0 && !long.TryParse(part.AsSpan(dash + 1), out last)) break;
+            for (long k = Math.Max(first < 0 ? first + count : first, 0); k <= Math.Min(last < 0 ? last + count : last, count - 1); k++) drop.Add((int)k);
         }
+        return drop;
     }
 }

@@ -1216,3 +1216,21 @@ cli | jng-write-offset | - | -size 30x20 gradient:red-blue -repage 50x40+5+6 -de
 
 # The layout of a montage survives in MIFF files.
 cli | montage-miff | photo:40x31:rgb | montage -label '' {in} {in} -geometry +2+3 {out}/a.miff
+cli | scenes-0 | - | -size 1x1 xc:red xc:blue xc:lime -delete 1- -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-1 | - | -size 1x1 xc:red xc:blue xc:lime -delete 5 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-2 | - | -size 1x1 xc:red xc:blue xc:lime -delete 0-9 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-3 | - | -size 1x1 xc:red xc:blue xc:lime -delete 1-0 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-4 | - | -size 1x1 xc:red xc:blue xc:lime -delete x -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-5 | - | -size 1x1 xc:red xc:blue xc:lime -delete -9 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-6 | - | -size 1x1 xc:red xc:blue xc:lime -delete 0,,2 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-7 | - | -size 1x1 xc:red xc:blue xc:lime -clone 5 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-8 | - | -size 1x1 xc:red xc:blue xc:lime -clone 1,9 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-9 | - | -size 1x1 xc:red xc:blue xc:lime -clone 1- -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-10 | - | -size 1x1 xc:red xc:blue xc:lime -clone x -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-11 | - | -size 1x1 xc:red xc:blue xc:lime -clone 0-9 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-12 | - | -size 1x1 xc:red xc:blue xc:lime -clone 2-0 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-13 | - | -size 1x1 xc:red xc:blue xc:lime -clone -7 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-14 | - | -size 1x1 xc:red xc:blue xc:lime -duplicate 1,7 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-15 | - | -size 1x1 xc:red xc:blue xc:lime -duplicate 2,0- -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-16 | - | -size 1x1 xc:red xc:blue xc:lime -duplicate 2,1 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-17 | - | -size 1x1 xc:red xc:blue xc:lime -duplicate 1,x -print %n:%[pixel:u.p]\n null: | errors

@@ -55,18 +55,23 @@ internal readonly struct PathParts
     }
 
     /// <summary>The positions that a scene list selects from a list of <paramref name="count"/> images (CloneImages).</summary>
-    public static IEnumerable<int> Scenes(string text, int count, int step = 1)
+    /// <param name="missing">Is told the numbers that select nothing.</param>
+    public static IEnumerable<int> Scenes(string text, int count, int step = 1, Action<int>? missing = null)
     {
         foreach (string part in text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             int dash = part.IndexOf('-', 1);
             if (!int.TryParse(dash < 0 ? part : part.AsSpan(0, dash), out int first)) yield break;
-            int last = first;
+            int last = first, wanted = first;
+            bool found = false;
             if (dash >= 0 && !int.TryParse(part.AsSpan(dash + 1), out last)) yield break;
             first = Position(first);
             last = Position(last);
             for (int k = first; first <= last ? k <= last : k >= last; k += first <= last ? step : -step)
-                if ((uint)k < count) yield return k;
+            {
+                if ((uint)k < count) { found = true; yield return k; }
+                if (!found) missing?.Invoke(wanted);
+            }
         }
 
         int Position(int k) => k < 0 ? (int)Math.Max(k + (long)count, int.MinValue) : Math.Min(k, count);

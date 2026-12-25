@@ -116,7 +116,7 @@ public sealed class MontageCommand
             case "clone":
                 Fire(finish: true);
                 List<Image> from = _outer.TryPeek(out List<Image>? outer) ? outer : Images;
-                foreach (int k in CommandLine.SceneList(value ?? "-1", from.Count).ToList()) Images.Add(from[k].Clone());
+                foreach (int k in CommandLine.Selected(from, value ?? "-1", _line.Context.Settings)) Images.Add(from[k].Clone());
                 return;
         }
         _waiting.Add(option);
