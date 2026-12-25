@@ -42,6 +42,8 @@ namespace MagickSharp.Coders
             coders.Add(new JnxCoder());
             coders.Add(new TxtCoder());
             coders.Add(new PcdCoder());
+            coders.Add(new XcfCoder());
+            coders.Add(new MatCoder());
         }
     }
 }

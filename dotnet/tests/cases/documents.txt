@@ -1,0 +1,39 @@
+# GIMP documents (made by make-readonly.py), and further formats that need files.
+file | xcf-gray | dotnet/tests/data/readonly/gray.xcf | XCF: | tol=0
+cli | xcf-gray-flatten | - | {repo}/dotnet/tests/data/readonly/gray.xcf -format '%f %l %g %O %x %C %[type] %[colorspace]\n' -write info: -background skyblue -flatten {out}/a.miff
+file | xcf-large | dotnet/tests/data/readonly/large.xcf | XCF: | tol=0
+cli | xcf-large-flatten | - | {repo}/dotnet/tests/data/readonly/large.xcf -format '%f %l %g %O %x %C %[type] %[colorspace]\n' -write info: -background skyblue -flatten {out}/a.miff
+file | xcf-layers | dotnet/tests/data/readonly/layers.xcf | XCF: | tol=0
+cli | xcf-layers-flatten | - | {repo}/dotnet/tests/data/readonly/layers.xcf -format '%f %l %g %O %x %C %[type] %[colorspace]\n' -write info: -background skyblue -flatten {out}/a.miff
+file | xcf-no-layers | dotnet/tests/data/readonly/no-layers.xcf | XCF: | tol=0
+cli | xcf-no-layers-flatten | - | {repo}/dotnet/tests/data/readonly/no-layers.xcf -format '%f %l %g %O %x %C %[type] %[colorspace]\n' -write info: -background skyblue -flatten {out}/a.miff
+file | xcf-plain | dotnet/tests/data/readonly/plain.xcf | XCF: | tol=0
+cli | xcf-plain-flatten | - | {repo}/dotnet/tests/data/readonly/plain.xcf -format '%f %l %g %O %x %C %[type] %[colorspace]\n' -write info: -background skyblue -flatten {out}/a.miff
+file | xcf-input_gray_opacity | tests/input_gray_opacity.xcf | XCF: | tol=0
+file | xcf-input_rgb_opacity | tests/input_rgb_opacity.xcf | XCF: | tol=0
+cli | xcf-one | - | {repo}/dotnet/tests/data/readonly/layers.xcf[1] {out}/a.miff | tol=0
+
+# MATLAB (made by make-readonly.py)
+file | mat-cells-big | dotnet/tests/data/readonly/cells-big.mat | MAT: | tol=0
+file | mat-cells | dotnet/tests/data/readonly/cells.mat | MAT: | tol=0
+file | mat-complex-big | dotnet/tests/data/readonly/complex-big.mat | MAT: | tol=0
+file | mat-complex | dotnet/tests/data/readonly/complex.mat | MAT: | tol=0
+file | mat-compressed | dotnet/tests/data/readonly/compressed.mat | MAT: | tol=0
+file | mat-level4-complex | dotnet/tests/data/readonly/level4-complex.mat | MAT: | tol=0
+file | mat-level4 | dotnet/tests/data/readonly/level4.mat | MAT: | tol=0
+file | mat-logical | dotnet/tests/data/readonly/logical.mat | MAT: | tol=0
+file | mat-rgb | dotnet/tests/data/readonly/rgb.mat | MAT: | tol=0
+file | mat-input | PerlMagick/t/input.mat | MAT: | tol=0
+file | mat-input_gray_lsb_08bit | PerlMagick/t/input_gray_lsb_08bit.mat | MAT: | tol=0
+file | mat-input_gray_lsb_double | PerlMagick/t/input_gray_lsb_double.mat | MAT: | tol=0
+file | mat-input_gray_msb_08bit | PerlMagick/t/input_gray_msb_08bit.mat | MAT: | tol=0
+file | mat-input_rgb_lsb_08bit | PerlMagick/t/input_rgb_lsb_08bit.mat | MAT: | tol=0
+cli | mat-info | - | {repo}/dotnet/tests/data/readonly/logical.mat {repo}/dotnet/tests/data/readonly/cells.mat {repo}/dotnet/tests/data/readonly/complex.mat -format '%m %wx%h %z %[type] %[colorspace]\n' info:
+write | mat-write-rgb | photo:71x47:rgb | MAT | tol=0
+write | mat-write-rgba | photo:71x47:rgba | MAT | tol=0
+write | mat-write-gray | photo:71x47:gray | MAT | tol=0
+write | mat-write-graya | photo:71x47:graya | MAT | tol=0
+write | mat-write-cmyk | photo:71x47:cmyk | MAT | tol=0
+write | mat-write-bilevel | photo:71x47:bilevel | MAT | tol=0
+write | mat-write | photo:71x47:rgb | MAT | tol=0 bench
+read | mat-read | photo:71x47:rgb | MAT | tol=0 bench

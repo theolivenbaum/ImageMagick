@@ -1,6 +1,7 @@
 """Writes files in formats that the original reads but cannot write: MacPaint, PIX, TIM, SCR, RLA, RLE, CUT, IPL."""
 import os
 import struct
+import zlib
 
 FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "readonly")
 os.makedirs(FOLDER, exist_ok=True)
@@ -238,3 +239,136 @@ palm("chain.palm", 24, 9, 4, 0x2000, 255, 47, 2, b"", FIRST)
 
 save("canvas.six", b"\x1bPq\"1;1;40;20#1;1;120;50;80#2;2;10;60;90#1~~@@vv@@~~$#2??}}GG}}??-!14@#3!300~-???~\x1b\\")
 save("transparent.six", b"\x90;1q#0;2;0;0;0#5;1;300;20;100!9~$#7!20N\r\n--A B~\x9c")
+
+
+def xcf(name, version, gray, packing, w, h, layers, seed):
+    """layers: (width, height, bytes per pixel, opacity or None, mode, visible, x, y), the top one first."""
+    rnd, wide = Random(seed), version >= 11
+    offset = (lambda v: struct.pack(">Q", v)) if wide else (lambda v: struct.pack(">I", v))
+
+    def prop(kind, data=b""):
+        return struct.pack(">II", kind, len(data)) + data
+
+    def rle(plane):
+        out = b""
+        while plane:
+            n = 1
+            while n < len(plane) and plane[n] == plane[0]:
+                n += 1
+            if n > 127 or n > 3:
+                out += (bytes([n - 1]) if n < 128 else bytes([127]) + struct.pack(">H", n)) + plane[:1]
+            else:
+                n = 1
+                while n < len(plane) and n < 300 and plane[n] != plane[n - 1]:
+                    n += 1
+                out += (bytes([256 - n]) if n < 128 else bytes([128]) + struct.pack(">H", n)) + plane[:n]
+            plane = plane[n:]
+        return out
+
+    def tile(tw, th, n):
+        # Flat areas and gradients.
+        base, step = [rnd.below(256) for _ in range(n)], rnd.below(3)
+        planes = [bytes((base[c] + (x * 5 + y * 3) * step * (y % 9 > 4)) & 255 for y in range(th) for x in range(tw)) for c in range(n)]
+        return b"".join(map(rle, planes)) if packing == 1 else bytes(planes[c][i] for i in range(tw * th) for c in range(n))
+
+    head = b"gimp xcf " + (b"file" if version == 0 else b"v%03d" % version) + b"\0" + struct.pack(">3I", w, h, 1 if gray else 0)
+    if version >= 4:
+        head += struct.pack(">I", 150)
+    head += prop(17, bytes([packing])) + prop(19, struct.pack(">ff", 96, 120)) + prop(18, bytes(5)) + prop(2) + prop(21, bytes(9)) + prop(0)
+    size = 8 if wide else 4
+    at, table, body = len(head) + size * (len(layers) + 1), b"", b""
+    for i, (lw, lh, n, opacity, mode, visible, x, y) in enumerate(layers):
+        table += offset(at)
+        label = b"layer %d\0" % i
+        layer = struct.pack(">3I", lw, lh, 0) + struct.pack(">I", len(label)) + label
+        layer += prop(8, struct.pack(">I", visible)) + prop(15, struct.pack(">ii", x, y)) + prop(7, struct.pack(">I", mode)) + prop(77, b"unknown")
+        if opacity is not None:
+            layer += prop(33, struct.pack(">f", opacity)) if isinstance(opacity, float) else prop(6, struct.pack(">I", opacity))
+        layer += prop(0)
+        hierarchy = at + len(layer) + 2 * size
+        layer += offset(hierarchy) + offset(0)
+        level = hierarchy + 12 + 2 * size
+        layer += struct.pack(">3I", lw, lh, n) + offset(level) + offset(0)
+        tiles = [tile(min(64, lw - tx), min(64, lh - ty), n) for ty in range(0, lh, 64) for tx in range(0, lw, 64)]
+        pos, offsets = level + 8 + size * (len(tiles) + 1), b""
+        for t in tiles:
+            offsets += offset(pos)
+            pos += len(t)
+        layer += struct.pack(">2I", lw, lh) + offsets + offset(0) + b"".join(tiles)
+        body += layer
+        at += len(layer)
+    # The last tile may be read up to 24576 bytes further.
+    save(name, head, table + offset(0), body)
+
+
+xcf("layers.xcf", 0, False, 1, 90, 70, [(40, 30, 4, 200, 3, 1, 10, 20), (30, 60, 3, 0.5, 6, 1, -5, 7), (20, 20, 4, None, 0, 0, 3, 3),
+                                        (90, 70, 3, None, 0, 1, 0, 0)], 50)
+xcf("gray.xcf", 11, True, 1, 150, 9, [(50, 9, 2, 100, 0, 1, 0, 0), (150, 9, 1, None, 0, 1, 0, 0)], 51)
+xcf("plain.xcf", 4, False, 0, 20, 21, [(9, 9, 4, 0.25, 30, 1, 5, 4), (20, 21, 3, None, 28, 1, 0, 0)], 52)
+xcf("large.xcf", 3, False, 1, 200, 140, [(200, 140, 4, None, 0, 1, 0, 0)], 53)
+xcf("no-layers.xcf", 3, False, 1, 20, 14, [], 54)
+
+
+def matrix(order, cell, w, h, planes, seed, dims=None, flags=0, imaginary=None, name=b"M", compressed=False, frames=1):
+    """One level 5 element; imaginary is the cell type of that part."""
+    rnd = Random(seed)
+    code = {1: "b", 2: "B", 3: "h", 4: "H", 5: "i", 6: "I", 7: "f", 9: "d", 12: "q", 13: "Q"}
+
+    def samples(kind):
+        n, c = w * h * planes * frames, code[kind]
+        if c in "fd":
+            return struct.pack(f"{order}{n}{c}", *[(rnd.below(4001) - 1500) / 37 for _ in range(n)])
+        return noise(rnd, n * struct.calcsize("=" + c))
+
+    classes = {1: 8, 2: 9, 3: 10, 4: 11, 5: 12, 6: 13, 7: 7, 9: 6, 12: 14, 13: 15}
+    dims = dims or ([w, h] if planes == 1 and frames == 1 else [w, h, planes] + ([frames] if frames > 1 else []))
+    out = struct.pack(order + "4I", 6, 8, flags << 8 | classes[cell], 0)
+    out += struct.pack(f"{order}2I{len(dims)}I", 5, 4 * len(dims), *dims) + bytes(4 * (len(dims) % 2))
+    if len(name) <= 4:
+        out += struct.pack(order + "2H", 1, len(name)) + name.ljust(4, b"\0")
+    else:
+        out += struct.pack(order + "2H", 1, 0) + struct.pack(order + "I", len(name)) + name.ljust((len(name) + 7) // 8 * 8, b"\0")
+    data = samples(cell)
+    out += struct.pack(order + "2I", cell, len(data)) + data
+    if imaginary:
+        data = samples(imaginary)
+        out += struct.pack(order + "2I", imaginary, len(data)) + data
+    out += bytes(-len(out) % 8)
+    out = struct.pack(order + "2I", 14, len(out)) + out
+    if compressed:
+        out = zlib.compress(out)
+        out = struct.pack(order + "2I", 15, len(out)) + out
+    return out
+
+
+def mat(name, order, *elements):
+    save(name, b"MATLAB 5.0 MAT-file, made by make-readonly.py".ljust(124), struct.pack(order + "H", 0x100), b"MI" if order == ">" else b"IM",
+         *elements, bytes(8))
+
+
+mat("cells.mat", "<", *[matrix("<", c, 9, 5, 1, 60 + c) for c in (1, 2, 3, 4, 5, 6, 7, 9, 12, 13)])
+mat("cells-big.mat", ">", *[matrix(">", c, 7, 4, 1, 80 + c) for c in (3, 4, 6, 7, 9, 13)])
+mat("rgb.mat", "<", matrix("<", 2, 9, 33, 3, 100), matrix("<", 9, 5, 4, 3, 101), matrix("<", 3, 5, 4, 3, 102), matrix("<", 2, 9, 7, 3, 103, frames=3))
+mat("logical.mat", "<", matrix("<", 2, 9, 5, 1, 104, flags=2), matrix("<", 1, 9, 5, 3, 105, flags=2))
+# Both parts have the same type: with double and single the original reads the second with the row size of the first.
+mat("complex.mat", "<", matrix("<", 9, 9, 5, 1, 106, flags=8, imaginary=9), matrix("<", 7, 9, 5, 1, 107, flags=8, imaginary=7))
+mat("complex-big.mat", ">", matrix(">", 9, 9, 5, 1, 109, flags=8, imaginary=9))
+mat("compressed.mat", "<", matrix("<", 2, 33, 5, 1, 110, compressed=True), matrix("<", 9, 9, 5, 1, 111, compressed=True), matrix("<", 2, 9, 5, 3, 112))
+
+
+def mat4(name, *elements):
+    """(code, rows, columns, imaginary): the original takes the hundreds of the code for the type of the samples."""
+    rnd, out = Random(120), b""
+    for code, w, h, imaginary in elements:
+        order, kind = ">" if code >= 1000 else "<", code // 100 % 10
+        out += struct.pack("<I", code) + struct.pack(order + "4I", w, h, imaginary, 2) + b"M\0"
+        n = w * h * (1 + imaginary)
+        if kind < 2:
+            out += struct.pack(f"{order}{n}{'df'[kind]}", *[rnd.below(100000) - 30000 for _ in range(n)])
+        else:
+            out += noise(rnd, n * (2 if kind < 4 else 1))
+    save(name, out)
+
+
+mat4("level4.mat", (0, 9, 5, 0), (100, 9, 5, 0), (200, 9, 5, 0), (300, 9, 5, 0), (400, 9, 5, 0), (500, 9, 5, 0), (1000, 3, 5, 0), (1400, 3, 5, 0))
+mat4("level4-complex.mat", (0, 9, 5, 1), (100, 9, 5, 1))
