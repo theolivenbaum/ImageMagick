@@ -36,7 +36,7 @@ public sealed class Kernel
     public Kernel? Next { get; private set; }
 
     /// <summary>Convolve in double precision, for results that a later step is sensitive to.</summary>
-    internal bool Precise { get; init; }
+    internal bool Precise { get; set; }
 
     private Kernel(KernelType type) => Type = type;
 

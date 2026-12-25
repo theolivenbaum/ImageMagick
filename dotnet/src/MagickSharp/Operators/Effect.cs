@@ -131,8 +131,15 @@ public static class Effect
         return Math.Exp(-((double)u * u + (double)v * v) / (2.0 * s * s)) / (2.0 * Math.PI * s * s);
     }
 
-    public static void Blur(Image image, double radius, double sigma)
-        => Morphology.Apply(image, MorphologyMethod.Convolve, 1, Kernel.Blur(radius, sigma));
+    public static void Blur(Image image, double radius, double sigma) => Blur(image, radius, sigma, precise: false);
+
+    /// <summary>BlurImage(), optionally in double precision for results that go on to a histogram.</summary>
+    internal static void Blur(Image image, double radius, double sigma, bool precise)
+    {
+        Kernel kernel = Kernel.Blur(radius, sigma);
+        for (Kernel? k = kernel; k is not null; k = k.Next) k.Precise = precise;
+        Morphology.Apply(image, MorphologyMethod.Convolve, 1, kernel);
+    }
 
     public static void GaussianBlur(Image image, double radius, double sigma)
         => Morphology.Apply(image, MorphologyMethod.Convolve, 1,

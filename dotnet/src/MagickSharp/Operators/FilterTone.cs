@@ -35,7 +35,13 @@ internal static class FilterTone
         image.ReplacePixels(gray);
     }
 
-    /// <summary>TransformImageColorspace(image, sRGBColorspace), or SetImageStorageClass-style expansion of gray.</summary>
+    /// <summary>Expands gray images to sRGB and leaves others alone.</summary>
+    public static void ToRgbIfGray(Image image)
+    {
+        if (image.IsGray) ToRgb(image);
+    }
+
+    /// <summary>TransformImageColorspace(image, sRGBColorspace).</summary>
     public static void ToRgb(Image image)
     {
         if (image.Colorspace == Colorspace.sRGB) return;
@@ -242,7 +248,6 @@ internal static class FilterTone
     /// <summary>ContrastImage(): a sigmoid on HSB brightness. Ignores the channel mask, as the original does.</summary>
     public static void Contrast(Image image, bool sharpen)
     {
-        if (image.ColorChannels == 4) throw new NotSupportedException("contrast of a CMYK image");
         double sign = sharpen ? 1.0 : -1.0;
         int ch = image.Channels;
         bool gray = image.IsGray;

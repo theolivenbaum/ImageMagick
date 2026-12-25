@@ -1,0 +1,52 @@
+# Effects of MagickCore/visual-effects.c.
+op | blue-shift | photo:131x77:rgb | -blue-shift 1.5 | bench
+op | blue-shift-rgba | photo:61x47:rgba | -channel R -blue-shift 1.1
+op | blue-shift-gray | photo:61x47:gray | -blue-shift 1.3
+op | charcoal | photo:131x77:rgb | -charcoal 0x1 | bench
+op | charcoal-rgba | photo:61x47:rgba | -charcoal 2x1.5
+op | charcoal-gray | photo:61x47:gray | -charcoal 1
+op | charcoal-intensity | photo:61x47:rgb | -intensity Rec601Luminance -charcoal 1
+op | colorize | photo:131x77:rgb | -fill '#c04080' -colorize 40 | bench
+op | colorize-list | photo:61x47:rgba | -fill SteelBlue -colorize 40,20,70
+op | colorize-gray | photo:61x47:gray | -fill SteelBlue -colorize 40
+op | colorize-gray-gray | photo:61x47:gray | -fill gray40 -colorize 40
+op | colorize-graya | photo:61x47:graya | -fill gray40 -colorize 40,30
+op | colorize-cmyk | photo:61x47:cmyk | -fill red -colorize 10,20,30,40
+op | colorize-alpha | photo:61x47:rgb | -fill '#ff000080' -colorize 25
+op | colorize-channel | photo:61x47:rgb | -channel RB -fill lime -colorize 55
+op | tint | photo:131x77:rgb | -fill '#c04080' -tint 40 | bench
+op | tint-list | photo:61x47:rgba | -fill gold -tint 100,20,170,50
+op | tint-gray | photo:61x47:gray | -fill navy -tint 100
+op | tint-gray-gray | photo:61x47:graya | -fill gray70 -tint 100
+op | tint-cmyk | photo:61x47:cmyk | -fill red -tint 60
+op | sepia-tone | photo:131x77:rgb | -sepia-tone 80% | bench
+op | sepia-tone-rgba | photo:61x47:rgba | -sepia-tone 65%
+op | sepia-tone-gray | photo:61x47:gray | -sepia-tone 50000
+op | solarize | photo:131x77:rgb | -solarize 50% | bench
+op | solarize-gray | photo:61x47:graya | -solarize 30%
+op | solarize-channel | photo:61x47:rgba | -channel GB -solarize 20000
+op | shadow | photo:131x77:rgba | -shadow 60x4+5+5 | bench
+op | shadow-rgb | photo:61x47:rgb | -background navy -shadow 80x3
+op | shadow-gray | photo:61x47:graya | -background '#102030' -shadow 100x0+2-3
+op | swirl | photo:131x77:rgb | -swirl 90 | bench
+op | swirl-tall | photo:47x61:rgba | -swirl -200
+op | swirl-square | photo:48x48:gray | -swirl 720
+op | swirl-background | photo:60x47:rgb | -background none -swirl 30
+op | swirl-nearest | photo:62x47:cmyk | -interpolate Nearest -swirl 30
+op | implode | photo:131x77:rgb | -implode 0.5 | bench
+op | implode-negative | photo:47x61:rgba | -implode -1.5
+op | implode-square | photo:48x48:gray | -implode 1.2
+op | wave | photo:131x77:rgb | -wave 10x64 | bench
+op | wave-rgba | photo:61x47:rgba | -background '#ff800080' -wave 6.4x20
+op | wave-negative | photo:61x47:gray | -wave -5x33
+op | wave-default | photo:60x47:rgb | -wave 3
+op | wavelet-denoise | photo:131x77:rgb | -wavelet-denoise 5% | bench
+op | wavelet-denoise-soft | noise:61x47:rgba | -wavelet-denoise 8000x0.4
+op | wavelet-denoise-gray | noise:33x64:graya | -wavelet-denoise 12%
+op | noise-uniform | photo:131x77:rgb | -seed 42 +noise Uniform | bench
+op | noise-gaussian | photo:131x77:rgb | -seed 42 +noise Gaussian | bench
+op | noise-impulse | photo:61x47:rgba | -seed 1 +noise Impulse
+op | noise-laplacian | photo:61x47:gray | -seed 1 +noise Laplacian
+op | noise-multiplicative | photo:61x47:rgb | -seed 99 +noise Multiplicative
+op | noise-poisson | photo:61x47:rgb | -seed 3 -attenuate 0.5 +noise Poisson
+op | noise-random | photo:61x47:rgba | -seed 3 -channel RG +noise Random
