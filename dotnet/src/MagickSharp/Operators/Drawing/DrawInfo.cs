@@ -100,7 +100,6 @@ internal sealed class DrawInfo
     public PixelColor BorderColor = PixelColor.FromBytes(223, 223, 223);
     public double FillAlpha = Quantum.Range, StrokeAlpha = Quantum.Range;
     public Image? FillPattern, StrokePattern;
-    public (int X, int Y) FillPatternOffset;
     public double StrokeWidth = 1.0;
     public bool StrokeAntialias = true, TextAntialias = true;
     public FillRule FillRule = FillRule.EvenOdd;

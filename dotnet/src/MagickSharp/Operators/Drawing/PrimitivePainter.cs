@@ -52,7 +52,7 @@ internal static class PrimitivePainter
         Image image = surface.Image;
         if ((uint)x >= (uint)image.Width || (uint)y >= (uint)image.Height) return;
         PixelColor c = info.FillPattern is { } pattern
-            ? PolygonRasterizer.Pattern(pattern, info.FillPatternOffset, info.FillAlpha, x, y) : info.Fill;
+            ? PolygonRasterizer.Pattern(pattern, info.FillAlpha, x, y) : info.Fill;
         Span<float> pixel = image.MutableRow(y).Slice(x * image.Channels, image.Channels);
         Span<float> old = stackalloc float[image.Channels];
         pixel.CopyTo(old);
@@ -106,7 +106,6 @@ internal static class PrimitivePainter
         DrawInfo clone = WithoutStroke(info);
         clone.Fill = info.Stroke;
         clone.FillPattern = info.StrokePattern;
-        clone.FillPatternOffset = default;
         clone.FillRule = FillRule.NonZero;
         return clone;
     }

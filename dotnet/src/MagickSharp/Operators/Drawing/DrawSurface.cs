@@ -123,7 +123,7 @@ internal sealed class DrawSurface
     internal static double Over(double p, double alpha, double q, double beta)
     {
         double sa = Quantum.Scale * alpha, da = Quantum.Scale * beta;
-        return sa * p + da * q * (1.0 - sa);
+        return Math.FusedMultiplyAdd(sa, p, da * q * (1.0 - sa));
     }
 
     internal static double RoundToUnity(double v) => v > 0.0 ? v < 1.0 ? v : 1.0 : 0.0;
@@ -133,18 +133,18 @@ internal sealed class DrawSurface
     {
         int a = q.Length - 1;
         double sa = Quantum.Scale * alpha, da = Quantum.Scale * q[a];
-        double unity = sa + da - sa * da, gamma = Quantum.SafeReciprocal(unity);
+        double unity = Math.FusedMultiplyAdd(-sa, da, sa + da), gamma = Quantum.SafeReciprocal(unity);
         if (a == 3)
         {
             Vector256<double> d = Vector256.Create((double)q[0], q[1], q[2], 0.0);
-            d = gamma * (sa * p + da * d * (1.0 - sa));
+            d = gamma * Vector256.FusedMultiplyAdd(Vector256.Create(sa), p, da * d * (1.0 - sa));
             q[2] = Quantum.FromDouble(d.GetElement(2));
             q[1] = Quantum.FromDouble(d.GetElement(1));
             q[0] = Quantum.FromDouble(d.GetElement(0));
         }
         else
         {
-            for (int c = 0; c < a; c++) q[c] = Quantum.FromDouble(gamma * (sa * p.GetElement(c) + da * q[c] * (1.0 - sa)));
+            for (int c = 0; c < a; c++) q[c] = Quantum.FromDouble(gamma * Math.FusedMultiplyAdd(sa, p.GetElement(c), da * q[c] * (1.0 - sa)));
         }
         q[a] = (float)(Quantum.Range * RoundToUnity(unity));
     }

@@ -177,7 +177,6 @@ internal sealed class MvgInterpreter
             {
                 string t = r.Next();
                 if (c.ClipPath || Pattern(t, ref c.FillPattern)) break;
-                c.FillPatternOffset = c.FillPattern is null ? default : c.FillPatternOffset;
                 c.Fill = Color(t);
                 if (c.FillAlpha != Quantum.Range && (c.Compliance != Compliance.SVG || c.Fill.Alpha != 0))
                     c.Fill = c.Fill with { Alpha = c.FillAlpha };

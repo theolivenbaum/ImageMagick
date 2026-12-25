@@ -301,7 +301,7 @@ internal static class AnnotatePainter
                 }
                 else if (info.FillPattern is { } pattern)
                 {
-                    PixelColor f = PolygonRasterizer.Pattern(pattern, info.FillPatternOffset, info.FillAlpha, first + x, target);
+                    PixelColor f = PolygonRasterizer.Pattern(pattern, info.FillAlpha, first + x, target);
                     DrawSurface.CompositeOver(q, surface.Samples(f), opacity * f.Alpha);
                 }
                 else DrawSurface.CompositeOver(q, color, opacity * alpha);

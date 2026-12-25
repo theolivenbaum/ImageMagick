@@ -164,3 +164,22 @@ op | fuzz56 | photo:123x77:graya | -draw 'push pattern "p" 0,0 19,5 fill red lin
 op | fuzz57 | photo:64x65:graya | -draw 'push graphic-context stroke-width 2 stroke-linecap round rotate 10 translate 42.6,25.3 opacity 0.53 roundRectangle 12.93,10.19 28.23,42.44 9.7845,29.0 pop graphic-context push graphic-context stroke-linecap round fill-rule nonzero stroke-miterlimit 10 rotate 28.4 scale 0.93,0.60 skewX -6.7172 fill-opacity 0.14 roundRectangle 24.97,1.00 88.51,59.53 26,9.3801 pop graphic-context' | tol=0.1
 op | fuzz58 | photo:64x65:graya | -draw 'push graphic-context stroke-miterlimit 1 rotate -13 skewX 19.1 translate -1.0352,94.6234 polyline 78.7761,55 79.1,69.2570 pop graphic-context push graphic-context fill #0f08 fill-rule nonzero scale 1.62,0.67 rectangle 134,81.4 68,28.2 pop graphic-context' | tol=0.1
 op | fuzz59 | photo:33x17:gray | -draw 'push mask "m" fill white bezier -6,77 41,66.0938 59.9,46 pop mask push graphic-context mask url(#m) stroke-linecap square stroke-miterlimit 2 path "M 27,99.9 s -29 22.8557 32 8.0534 L -19,44" pop graphic-context' | tol=0.1
+
+# --- image files as tiles and in the image primitive ---
+# These need the PNM coder, -resize and -composite from other branches, so they are disabled here. They pass in a merge with
+# port/codecs, port/geometry and port/composite. Remove the "#~" when those are in. The oracle caches a tile file with its
+# first -tile-offset for as long as it runs, which is why the two offset cases use files of their own.
+#~op | tile | photo:123x77:rgb | -tile {repo}/PerlMagick/t/MasterImage_70x46.ppm -draw 'rectangle 5,6 100,60' | tol=0
+#~op | tile-offset | photo:123x77:rgb | -tile-offset +7-3 -tile {repo}/PerlMagick/t/input_p6.ppm -draw 'rectangle 5,6 100,60' | tol=0
+#~op | fill-image | photo:123x77:rgb | -fill {repo}/PerlMagick/t/MasterImage_70x46.ppm -draw 'circle 60,38 60,10' | tol=0
+#~op | tile-text | photo:123x77:rgb | -tile {repo}/PerlMagick/t/MasterImage_70x46.ppm -font {repo}/PerlMagick/t/Generic.ttf -pointsize 40 -annotate +5+50 'Tile' | tol=0
+#~op | image | photo:123x77:rgb | -draw 'image over 20,10 0,0 "{repo}/PerlMagick/t/MasterImage_70x46.ppm"' | tol=0
+#~op | image-gravity | photo:123x77:rgba | -draw 'gravity SouthEast image over 5,6 0,0 "{repo}/PerlMagick/t/MasterImage_70x46.ppm"' | tol=0
+#~op | image-rotate | photo:123x77:rgb | -draw 'rotate 20 scale 1.5,1.2 image over 30,-10 0,0 "{repo}/PerlMagick/t/MasterImage_70x46.ppm"' | tol=0
+#~op | image-resize | photo:123x77:rgb | -draw 'image over 20,10 40,50 "{repo}/PerlMagick/t/MasterImage_70x46.ppm"'
+#~op | image-multiply | photo:123x77:rgb | -draw 'image multiply 20,10 0,0 "{repo}/PerlMagick/t/MasterImage_70x46.ppm"' | tol=0
+#~op | offset-late | photo:123x77:rgb | -tile {repo}/PerlMagick/t/input_p5.pgm -tile-offset +7-3 -draw 'rectangle 5,6 100,60' | tol=0
+#~op | stroke-image | photo:123x77:rgba | -stroke {repo}/PerlMagick/t/MasterImage_70x46.ppm -strokewidth 9 -fill none -draw 'circle 60,38 60,10' | tol=0
+#~op | fill-after-tile | photo:123x77:rgb | -tile {repo}/PerlMagick/t/MasterImage_70x46.ppm -fill red -draw 'circle 60,38 60,10' | tol=0
+#~op | image-gray | photo:123x77:gray | -draw 'rotate -10 image over 20,30 0,0 "{repo}/PerlMagick/t/MasterImage_70x46.ppm"' | tol=0
+#~op | image-dst-over | photo:123x77:rgba | -draw 'image dst-over 20,10 0,0 "{repo}/PerlMagick/t/MasterImage_70x46.ppm"' | tol=0

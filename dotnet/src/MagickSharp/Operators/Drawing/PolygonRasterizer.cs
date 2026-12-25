@@ -217,7 +217,7 @@ internal sealed class PolygonRasterizer
                 {
                     if (job.Info.FillPattern is { } pattern)
                     {
-                        PixelColor f = Pattern(pattern, job.Info.FillPatternOffset, job.Info.FillAlpha, x - job.X1, row - job.Y1);
+                        PixelColor f = Pattern(pattern, job.Info.FillAlpha, x - job.X1, row - job.Y1);
                         DrawSurface.CompositeOver(q, surface.Samples(f), fillAlpha * f.Alpha);
                     }
                     else DrawSurface.CompositeOver(q, job.FillColor, fillAlpha * job.Info.Fill.Alpha);
@@ -226,7 +226,7 @@ internal sealed class PolygonRasterizer
                 {
                     if (job.Info.StrokePattern is { } pattern)
                     {
-                        PixelColor f = Pattern(pattern, default, job.Info.StrokeAlpha, x - job.X1, row - job.Y1);
+                        PixelColor f = Pattern(pattern, job.Info.StrokeAlpha, x - job.X1, row - job.Y1);
                         DrawSurface.CompositeOver(q, surface.Samples(f), strokeAlpha * f.Alpha);
                     }
                     else DrawSurface.CompositeOver(q, job.StrokeColor, strokeAlpha * job.Info.Stroke.Alpha);
@@ -416,9 +416,9 @@ internal sealed class PolygonRasterizer
     }
 
     /// <summary>GetFillColor() with a pattern: the tile sample, faded by the fill or stroke opacity.</summary>
-    internal static PixelColor Pattern(Image pattern, (int X, int Y) offset, double opacity, int x, int y)
+    internal static PixelColor Pattern(Image pattern, double opacity, int x, int y)
     {
-        PixelColor c = pattern.GetPixel(Modulo(x + offset.X, pattern.Width), Modulo(y + offset.Y, pattern.Height));
+        PixelColor c = pattern.GetPixel(Modulo(x, pattern.Width), Modulo(y, pattern.Height));
         return Math.Abs(opacity) >= Quantum.Epsilon ? c with { Alpha = c.Alpha * (Quantum.Scale * opacity) } : c;
 
         static int Modulo(int v, int n)
@@ -437,7 +437,7 @@ internal sealed class PolygonRasterizer
         {
             for (; run.Length >= channels; run = run[channels..], x++)
             {
-                PixelColor f = Pattern(pattern, job.Info.FillPatternOffset, job.Info.FillAlpha, x - job.X1, row - job.Y1);
+                PixelColor f = Pattern(pattern, job.Info.FillAlpha, x - job.X1, row - job.Y1);
                 DrawSurface.CompositeOver(run[..channels], job.Surface.Samples(f), f.Alpha);
             }
             return;

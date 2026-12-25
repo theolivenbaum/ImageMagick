@@ -47,17 +47,8 @@ internal static partial class BuiltinOperators
         info.InterwordSpacing = Number("interword-spacing", 0.0);
         if (s.Option("direction") is { } direction) info.Direction = OptionParser.Enum<TextDirection>(direction);
         if (s.Option("affine") is { } affine) info.Affine = ParseAffine(affine);
-        if (s.Option("stroke-pattern") is { } strokes) info.StrokePattern = ImagePainter.LoadPattern(strokes);
-        if ((s.Option("fill-pattern") ?? s.Option("tile")) is { } tile)
-        {
-            info.FillPattern = ImagePainter.LoadPattern(tile);
-            if (s.Option("tile-offset") is { } offset)
-            {
-                Rect r = default;
-                Geometry.ParseRect(offset, ref r);
-                info.FillPatternOffset = (r.X, r.Y);
-            }
-        }
+        info.StrokePattern = ImagePainter.LoadPattern(s, "stroke-pattern");
+        info.FillPattern = ImagePainter.LoadPattern(s, "fill-pattern");
         return info;
 
         double Number(string key, double fallback) => s.Option(key) is { } v ? OptionParser.Number(v) : fallback;

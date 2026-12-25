@@ -70,7 +70,7 @@ internal static class PixelPainter
             {
                 if (where is not null && !where[y * image.Width + x]) continue;
                 PixelColor c = info.FillPattern is { } pattern
-                    ? PolygonRasterizer.Pattern(pattern, info.FillPatternOffset, info.FillAlpha, x, y) : fill;
+                    ? PolygonRasterizer.Pattern(pattern, info.FillAlpha, x, y) : fill;
                 if (!alphaOnly)
                 {
                     row[i] = Quantum.FromDouble(c.Red);
