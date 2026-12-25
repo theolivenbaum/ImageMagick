@@ -7,7 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../MagickSharp/MagickSharp.csproj" />
-    <PackageReference Include="X-Ray.Pdf" Version="26.12.9936" />
-    <PackageReference Include="X-Ray.PS" Version="26.12.9936" />
+    <PackageReference Include="X-Ray.Pdf" Version="26.12.9937" />
+    <PackageReference Include="X-Ray.PS" Version="26.12.9937" />
   </ItemGroup>
 </Project>
