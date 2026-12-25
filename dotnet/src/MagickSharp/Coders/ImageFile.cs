@@ -14,9 +14,11 @@ public static class ImageFile
 
     /// <summary>Formats that hold one image, so that a list is written to several files.</summary>
     private static readonly FrozenSet<string> SingleImage = FrozenSet.ToFrozenSet(
-        ["BMP", "BMP2", "BMP3", "CUR", "DIB", "FARBFELD", "FF", "GIF87", "GROUP4", "ICB", "ICODIB", "ICON", "J2C", "J2K", "JNG", "JP2", "JPC", "JPE",
-            "JPEG", "JPG", "JPM", "JPS", "JPT", "MAP", "MONO", "MPR", "MPRI", "NULL", "PAL", "PCX", "PICON", "PJPEG", "PM", "PNG", "PNG00", "PNG24", "PNG32",
-            "PNG48", "PNG64", "PNG8", "QOI", "TGA", "VDA", "VST", "WBMP", "XBM", "XPM", "XWD", "YUV"], StringComparer.OrdinalIgnoreCase);
+        ["ART", "BIE", "BMP", "BMP2", "BMP3", "CIN", "CUR", "DIB", "DPX", "EPI", "EPS", "EPSF", "EPSI", "FARBFELD", "FF", "FL32",
+            "GIF87", "GROUP4", "HRZ", "ICB", "ICODIB", "ICON", "J2C", "J2K", "JBG", "JBIG", "JNG", "JP2", "JPC", "JPE", "JPEG",
+            "JPG", "JPM", "JPS", "JPT", "MAP", "MONO", "MPR", "MPRI", "NULL", "OTB", "PAL", "PCD", "PCDS", "PCT", "PCX", "PICON",
+            "PICT", "PJPEG", "PM", "PNG", "PNG00", "PNG24", "PNG32", "PNG48", "PNG64", "PNG8", "QOI", "RGF", "RLE", "SCR", "TGA",
+            "UYVY", "VDA", "VICAR", "VST", "WBMP", "XBM", "XPM", "XWD", "YUV"], StringComparer.OrdinalIgnoreCase);
 
     private static List<IImageCoder> Build()
     {

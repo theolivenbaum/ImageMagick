@@ -1,0 +1,56 @@
+# Radiance HDR, DPX and Cineon.
+read | hdr-rgb | photo:71x47:rgb | HDR | bench
+read | hdr-flat | flat:300x47:rgb | HDR
+read | hdr-gray | photo:71x47:gray | HDR
+read | hdr-narrow | photo:7x13:rgb | HDR
+read | hdr-cmyk | photo:33x13:cmyk | HDR
+read | hdr-noise | noise:200x13:rgba | HDR
+write | hdr-write-rgb | photo:71x47:rgb | HDR | bytes bench
+write | hdr-write-flat | flat:300x47:rgb | HDR | bytes
+write | hdr-write-gray | photo:71x47:gray | HDR | bytes
+write | hdr-write-narrow | photo:7x13:rgb | HDR | bytes
+write | hdr-write-noise | noise:200x13:rgba | HDR | bytes
+write | hdr-write-range | photo:71x47:rgb | HDR -evaluate multiply 37 -gamma 2 -set comment Hello | bytes
+
+read | dpx-rgb8 | photo:71x47:rgb | DPX -depth 8
+read | dpx-rgb10 | photo:71x47:rgb | DPX -depth 10 | bench
+read | dpx-rgb12 | photo:71x47:rgb | DPX -depth 12
+read | dpx-rgb16 | photo:71x47:rgb | DPX -depth 16 | bench
+read | dpx-rgb5 | photo:71x47:rgb | DPX -depth 5
+read | dpx-rgba10 | photo:71x47:rgba | DPX -depth 10
+read | dpx-rgba16 | photo:70x47:rgba | DPX -depth 16
+read | dpx-gray10 | photo:71x47:gray | DPX -depth 10
+read | dpx-gray12 | photo:73x47:gray | DPX -depth 12
+read | dpx-gray8 | photo:72x47:gray | DPX -depth 8
+read | dpx-bilevel | photo:71x47:bilevel | DPX -depth 1
+read | dpx-graya | photo:71x47:graya | DPX -depth 8
+read | dpx-ycc | photo:71x47:rgb | DPX -colorspace YCbCr -depth 10
+read | dpx-ycc8 | photo:70x47:rgb | DPX -colorspace Rec709YCbCr -depth 8
+read | dpx-log | photo:71x47:rgb | DPX -colorspace Log -depth 10
+read | dpx-32 | photo:71x47:rgb | DPX -depth 32
+write | dpx-write-rgb8 | photo:71x47:rgb | DPX -depth 8
+write | dpx-write-rgb10 | photo:71x47:rgb | DPX -depth 10 | bench
+write | dpx-write-rgb12 | photo:71x47:rgb | DPX -depth 12
+write | dpx-write-rgb16 | photo:71x47:rgb | DPX -depth 16 | bench
+write | dpx-write-rgb5 | photo:71x47:rgb | DPX -depth 5
+write | dpx-write-rgba10 | photo:71x47:rgba | DPX -depth 10
+write | dpx-write-gray10 | photo:71x47:gray | DPX -depth 10
+write | dpx-write-gray12 | photo:73x47:gray | DPX -depth 12
+write | dpx-write-bilevel | photo:71x47:bilevel | DPX -depth 1
+write | dpx-write-ycc | photo:71x47:rgb | DPX -colorspace YCbCr -depth 10
+write | dpx-write-log | photo:71x47:rgb | DPX -colorspace Log -depth 10
+write | dpx-write-gray-truecolor | photo:71x47:gray | DPX -depth 10 -type TrueColor
+
+read | cin-rgb10 | photo:71x47:rgb | CIN -depth 10 | bench
+read | cin-rgb8 | photo:71x47:rgb | CIN -depth 8
+read | cin-rgb12 | photo:71x47:rgb | CIN -depth 12
+read | cin-rgb16 | photo:71x47:rgb | CIN -depth 16
+read | cin-gray | photo:71x47:gray | CIN -depth 10
+write | cin-write-rgb10 | photo:71x47:rgb | CIN -depth 10 | bench
+write | cin-write-rgba16 | photo:71x47:rgba | CIN -depth 16
+write | cin-write-cmyk | photo:71x47:cmyk | CIN -depth 8
+
+cli | dpx-properties | - | {repo}/PerlMagick/t/input_p6.ppm -depth 10 -set dpx:file.creator Me -set dpx:file.project Long -set dpx:television.time.code 01:02:03:04 -set dpx:television.frame_rate 24 -set dpx:film.id AB -set dpx:orientation.border 1x2+3+4 -set dpx:orientation.aspect_ratio 1x1 -set dpx:orientation.device Cam -set dpx:user.id Someone -set dpx:film.slate Slate -set dpx:television.interlace 1 {out}/a.dpx
+cli | dpx-properties-read | - | {repo}/PerlMagick/t/input_p6.ppm -depth 10 -set dpx:file.creator Me -set dpx:file.project Long -set dpx:television.time.code 01:02:03:04 -set dpx:television.frame_rate 24 -set dpx:film.id AB -set dpx:orientation.border 1x2+3+4 -set dpx:orientation.aspect_ratio 1x1 -set dpx:orientation.device Cam -set dpx:user.id Someone -set dpx:film.slate Slate -set dpx:television.interlace 1 -write {out}/a.dpx +delete {out}/a.dpx -format '%m %z %[colorspace] %[type] %[orientation] <%[dpx:film*]> <%[dpx:tele*]> <%[dpx:ori*]> <%[dpx:image*]> <%[dpx:user*]> %[software] %[comment]\n' info:
+cli | cin-properties-read | - | {repo}/PerlMagick/t/input_p6.ppm -depth 10 -set dpx:film.id 7 -set dpx:film.format Fmt -set dpx:film.frame_rate 25 -set dpx:origination.device Cam -set dpx:origination.x_offset 12 -set dpx:image.label Label -write {out}/a.cin +delete {out}/a.cin -format '%m %z %[colorspace] %[type] %[orientation] <%[dpx:film.*]> <%[dpx:image*]> %[dpx:origination.device] %[dpx:origination.x_offset] %[dpx:file.version]\n' info:
+cli | hdr-properties | - | {repo}/PerlMagick/t/input_p6.ppm -set hdr:exposure 2.5 -set comment Hello -write {out}/a.hdr +delete {out}/a.hdr -format '%m %z %[colorspace] %[type] %[gamma] %[comment] <%[hdr:*]> %C\n' info:

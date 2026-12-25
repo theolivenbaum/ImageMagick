@@ -61,6 +61,11 @@ public class CoderRobustnessTests
         yield return Encode("psd-palette-alpha", "PSD", "flat:23x17:rgba", "-colors 8 -depth 8");
         yield return Encode("psb-cmyk", "PSB", "photo:23x17:cmyk", "-depth 16 -compress RLE");
         yield return Encode("psd-bilevel", "PSD", Bilevel, "-depth 1");
+        yield return Encode("hdr", "HDR", Rgb);
+        yield return Encode("hdr-narrow", "HDR", "photo:7x13:rgb");
+        yield return Encode("dpx-10", "DPX", Rgb, "-depth 10");
+        yield return Encode("dpx-gray", "DPX", Gray, "-depth 12");
+        yield return Encode("cin", "CIN", Rgb, "-depth 10");
         yield return Encode("qoi", "QOI", Rgba);
         yield return Encode("farbfeld", "FARBFELD", Rgba);
         yield return Encode("tga", "TGA", Rgba);
