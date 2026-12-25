@@ -110,13 +110,13 @@ public static partial class Transform
     private static void MirrorRows(Image image, bool flip)
     {
         Image result = image.CloneEmpty(image.Width, image.Height);
-        PackedPixel.Dispatch(image.Channels, new MirrorAction(image, result, flip));
+        PixelLayout.Dispatch(image.Channels, new MirrorAction(image, result, flip));
         image.ReplacePixels(result);
     }
 
-    private readonly struct MirrorAction(Image source, Image result, bool flip) : IPackedPixelAction
+    private readonly struct MirrorAction(Image source, Image result, bool flip) : IPixelLayoutAction
     {
-        public void Run<T>() where T : struct
+        public void Run<TLayout>() where TLayout : struct, IPixelLayout
         {
             Image s = source, d = result;
             bool upsideDown = flip;
@@ -124,9 +124,16 @@ public static partial class Transform
             {
                 for (int y = from; y < to; y++)
                 {
-                    ReadOnlySpan<T> p = s.Row(upsideDown ? s.Height - 1 - y : y).Pack<T>();
-                    Span<T> q = d.MutableRow(y).Pack<T>()[..p.Length];
-                    for (int x = 0, r = p.Length - 1; x < q.Length && (uint)r < (uint)p.Length; x++, r--) q[x] = p[r];
+                    ReadOnlySpan<float> p = s.Row(upsideDown ? s.Height - 1 - y : y);
+                    Span<float> q = d.MutableRow(y);
+                    int n = TLayout.Channels;
+                    while (p.Length >= n && q.Length >= n)
+                    {
+                        int rest = p.Length - n;
+                        TLayout.Copy(p[rest..], q);
+                        p = p[..rest];
+                        q = q[n..];
+                    }
                 }
             });
         }
@@ -187,13 +194,13 @@ public static partial class Transform
     /// the two images is always walked across its rows.
     /// </summary>
     private static void SwapAxes(Image source, Image result, bool flipColumns, bool flipRows)
-        => PackedPixel.Dispatch(source.Channels, new SwapAxesAction(source, result, flipColumns, flipRows));
+        => PixelLayout.Dispatch(source.Channels, new SwapAxesAction(source, result, flipColumns, flipRows));
 
-    private readonly struct SwapAxesAction(Image source, Image result, bool flipColumns, bool flipRows) : IPackedPixelAction
+    private readonly struct SwapAxesAction(Image source, Image result, bool flipColumns, bool flipRows) : IPixelLayoutAction
     {
         private const int TileRows = 16, TileColumns = 64;
 
-        public void Run<T>() where T : struct
+        public void Run<TLayout>() where TLayout : struct, IPixelLayout
         {
             Image s = source, d = result;
             bool reverseColumns = flipColumns, reverseRows = flipRows;
@@ -201,30 +208,33 @@ public static partial class Transform
             int bands = (d.Height + TileRows - 1) / TileRows;
             RowParallel.ForRange(bands, (long)d.Stride * TileRows, (from, to) =>
             {
-                int width = d.Width;
+                int width = d.Width, stride = d.Stride, n = TLayout.Channels;
                 for (int band = from; band < to; band++)
                 {
                     int top = band * TileRows, height = Math.Min(TileRows, d.Height - top);
                     int column = reverseColumns ? s.Width - top - height : top;
-                    Span<T> target = Rows<T>(d, top, height);
+                    Span<float> target = d.MutablePixels.Slice(top * stride, height * stride);
                     for (int left = 0; left < width; left += TileColumns)
                     {
                         int right = Math.Min(left + TileColumns, width);
                         for (int x = left; x < right; x++)
                         {
-                            ReadOnlySpan<T> p = s.Row(reverseRows ? s.Height - 1 - x : x).Pack<T>().Slice(column, height);
+                            ReadOnlySpan<float> p = s.Row(reverseRows ? s.Height - 1 - x : x).Slice(column * n, height * n);
+                            int o = x * n;
                             if (reverseColumns)
-                                for (int i = p.Length - 1, o = x; i >= 0; i--, o += width) target[o] = p[i];
+                                for (; p.Length >= n; o += stride)
+                                {
+                                    int rest = p.Length - n;
+                                    TLayout.Copy(p[rest..], target[o..]);
+                                    p = p[..rest];
+                                }
                             else
-                                for (int i = 0, o = x; i < p.Length; i++, o += width) target[o] = p[i];
+                                for (; p.Length >= n; o += stride, p = p[n..]) TLayout.Copy(p, target[o..]);
                         }
                     }
                 }
             });
         }
-
-        private static Span<T> Rows<T>(Image image, int top, int count) where T : struct
-            => image.MutablePixels.Slice(top * image.Stride, count * image.Stride).Pack<T>();
     }
 
     /// <summary>AutoOrientImage(): undoes the orientation recorded by the camera.</summary>
