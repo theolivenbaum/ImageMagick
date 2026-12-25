@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.ExceptionServices;
 
 namespace MagickSharp.Coders.Av1;
@@ -52,7 +53,8 @@ internal sealed class Av1FrameDecoder : IDisposable
     private readonly Av1Picture _coded;
     private Av1Picture? _enhanced, _wide, _restored;
     private readonly Av1StripeEdges? _edges;
-    private readonly Stack<Worker> _workers = new();
+    /// <summary>Working memory that does not depend on the picture is kept for the next one.</summary>
+    private static readonly ConcurrentBag<Worker> s_workers = [];
     private readonly Stack<Av1BlockList> _lists = new();
 
     // Tiles still missing per row, and the stages that are done per row. A stage starts its rows in order.
@@ -160,7 +162,7 @@ internal sealed class Av1FrameDecoder : IDisposable
                 if (_failure is null && Take(out Job job))
                 {
                     if (_active < _threads || _waiting) Wake();
-                    worker ??= _workers.TryPop(out Worker? w) ? w : new Worker();
+                    worker ??= s_workers.TryTake(out Worker? w) ? w : new Worker();
                     Monitor.Exit(_gate);
                     Exception? failure = null;
                     try { Execute(ref job, worker); }
@@ -184,7 +186,7 @@ internal sealed class Av1FrameDecoder : IDisposable
                 _active++;
                 _waiting = false;
             }
-            if (worker is not null) _workers.Push(worker);
+            if (worker is not null && s_workers.Count < RowParallel.MaxThreads) s_workers.Add(worker);
             _active--;
             if (_waiting) Monitor.Pulse(_gate);
         }

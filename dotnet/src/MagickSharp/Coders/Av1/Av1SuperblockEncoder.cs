@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Runtime.Intrinsics;
 
 namespace MagickSharp.Coders.Av1;
 
@@ -131,6 +132,9 @@ internal sealed partial class Av1SuperblockEncoder
         ReadOnlySpan<ushort> cost = _costs.Of.AsSpan(Av1Cdf.Partition + (level * 4 + context) * 16, 16);
 
         float whole = float.MaxValue;
+        // The fastest search looks at the source to rule out large blocks, and at the result to rule out small ones.
+        bool hasty = f.Effort == 0;
+        if (fits && hasty && level < 3 && IsVaried(x, y, n4 * 4)) fits = false;
         if (fits)
         {
             Whole(level, node, x, y);
@@ -157,6 +161,25 @@ internal sealed partial class Av1SuperblockEncoder
         left.CopyTo(0, _left, ly, n4);
         Commit(level, x, y);
         return whole;
+    }
+
+    /// <summary>Whether the means of 8x8 blocks differ by more than the quantiser hides.</summary>
+    private bool IsVaried(int x, int y, int n)
+    {
+        Av1Picture s = _f.Source;
+        int stride = s.Strides[0], least = int.MaxValue, most = 0;
+        ReadOnlySpan<ushort> pixels = s.Planes[0].AsSpan(_f.At(s, 0, x, y));
+        for (int i = 0; i < n; i += 8)
+            for (int k = 0; k < n; k += 8)
+            {
+                // Every other row will do.
+                Vector128<ushort> sum = Vector128.Create(pixels[(i * stride + k)..]) + Vector128.Create(pixels[((i + 2) * stride + k)..])
+                    + Vector128.Create(pixels[((i + 4) * stride + k)..]) + Vector128.Create(pixels[((i + 6) * stride + k)..]);
+                int total = (int)Vector128.Sum(Vector128.WidenLower(sum) + Vector128.WidenUpper(sum));
+                least = Math.Min(least, total);
+                most = Math.Max(most, total);
+            }
+        return most - least > 32 * 1.5f * _f.Ac / 8f;
     }
 
     private float _wholeCost;
@@ -523,8 +546,16 @@ internal sealed partial class Av1SuperblockEncoder
         int rate = 0;
         if (count != 0)
         {
-            coded = _quantizer.Quantize(_best, tx, l, 0.5f, out _);
-            coded = _quantizer.Optimize(_best, tx, l, kind, plane == 0 ? 0 : 1, coded, dcSign, out gain, out rate);
+            if (_f.Effort == 0)
+            {
+                coded = _quantizer.Quantize(_best, tx, l, 0.36f, out gain);
+                rate = coded == 0 ? 0 : _quantizer.Rate(tx, l, kind, plane == 0 ? 0 : 1, coded, dcSign, _best[0] < 0);
+            }
+            else
+            {
+                coded = _quantizer.Quantize(_best, tx, l, 0.5f, out _);
+                coded = _quantizer.Optimize(_best, tx, l, kind, plane == 0 ? 0 : 1, coded, dcSign, out gain, out rate);
+            }
             rate += skip[0] + (plane == 0 ? TypeCost(t, type, mode) : 0);
             if (coded != 0 && gain + rate * _lambda >= skip[1] * _lambda) coded = 0;
         }
