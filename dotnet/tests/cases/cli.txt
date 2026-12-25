@@ -856,3 +856,163 @@ cli | class-alpha-disassociate-2 | photo:20x12:rgb | {in} -colors 5 -alpha disas
 cli | header-sgi-gray-16 | photo:9x9:gray | {in} -depth 16 -write {out}/a.sgi -delete 0 {out}/a.sgi -crop 2x1+0+0 +repage {out}/b.miff
 cli | header-colors-1000 | photo:60x45:rgb | {in} -colors 1000 -write {out}/a.miff -delete 0 {out}/a.miff -format '%r %k %[type]\n' info:
 cli | header-colors-1000-float | photo:60x45:rgb | {in} -colors 1000 -define quantum:format=floating-point -write {out}/a.miff -delete 0 {out}/a.miff -format '%r %k %[type]\n' info:
+
+# identify -verbose, JSON: and YAML: descriptions
+#
+# moments and the hash of blurred images: single precision here, double there, hence digits=N
+cli | verbose-rgb | photo:37x23:rgb | {in} -verbose info:- | errors
+cli | json-rgb | photo:37x23:rgb | {in} json:- | errors
+cli | yaml-rgb | photo:37x23:rgb | {in} yaml:- | errors
+cli | verbose-features-rgb | photo:37x23:rgb | {in} -define identify:features=1 -define identify:convex-hull=true -verbose info:- | digits=5
+cli | locate-rgb | photo:37x23:rgb | {in} -define identify:locate=maximum -define identify:limit=3 info:- | errors
+cli | json-locate-rgb | photo:37x23:rgb | {in} -define identify:locate=minimum json:- | errors
+cli | yaml-locate-rgb | photo:37x23:rgb | {in} -define identify:locate=maximum -define identify:limit=2 yaml:- | errors
+cli | histogram-rgb | photo:37x23:rgb | {in} histogram:{out}/h.miff | errors
+cli | verbose-moments-rgb | photo:37x23:rgb | {in} -define identify:moments=true -verbose info:- | digits=3
+cli | json-moments-rgb | photo:37x23:rgb | {in} -define json:moments=true json:- | digits=3
+cli | yaml-moments-rgb | photo:37x23:rgb | {in} -define identify:moments=true yaml:- | digits=3
+cli | json-features-rgb | photo:37x23:rgb | {in} -define json:features=2 json:- | digits=5
+cli | yaml-features-rgb | photo:37x23:rgb | {in} -define identify:features=2 yaml:- | digits=5
+cli | verbose-write-rgb | photo:37x23:rgb | {in} -verbose {out}/a.miff | errors
+cli | identify-operator-rgb | photo:37x23:rgb | {in} -crop 9x7+2+1 -verbose -identify null: | errors
+cli | verbose-colors-rgb | photo:37x23:rgb | {in} -colors 5 -verbose info:- | errors
+cli | verbose-colors-error-rgb | photo:37x23:rgb | {in} -verbose -colors 5 info:- | errors
+cli | verbose-negate-palette-rgb | photo:37x23:rgb | {in} +dither -colors 7 -negate -verbose info:- | errors
+cli | verbose-rgba | photo:19x27:rgba | {in} -verbose info:- | errors
+cli | json-rgba | photo:19x27:rgba | {in} json:- | errors
+cli | yaml-rgba | photo:19x27:rgba | {in} yaml:- | errors
+cli | verbose-features-rgba | photo:19x27:rgba | {in} -define identify:features=1 -define identify:convex-hull=true -verbose info:- | digits=5
+cli | locate-rgba | photo:19x27:rgba | {in} -define identify:locate=maximum -define identify:limit=3 info:- | errors
+cli | json-locate-rgba | photo:19x27:rgba | {in} -define identify:locate=minimum json:- | errors
+cli | yaml-locate-rgba | photo:19x27:rgba | {in} -define identify:locate=maximum -define identify:limit=2 yaml:- | errors
+cli | histogram-rgba | photo:19x27:rgba | {in} histogram:{out}/h.miff | errors
+cli | verbose-moments-rgba | photo:19x27:rgba | {in} -define identify:moments=true -verbose info:- | digits=3
+cli | json-moments-rgba | photo:19x27:rgba | {in} -define json:moments=true json:- | digits=3
+cli | yaml-moments-rgba | photo:19x27:rgba | {in} -define identify:moments=true yaml:- | digits=3
+cli | json-features-rgba | photo:19x27:rgba | {in} -define json:features=2 json:- | digits=5
+cli | yaml-features-rgba | photo:19x27:rgba | {in} -define identify:features=2 yaml:- | digits=5
+cli | verbose-write-rgba | photo:19x27:rgba | {in} -verbose {out}/a.miff | errors
+cli | identify-operator-rgba | photo:19x27:rgba | {in} -crop 9x7+2+1 -verbose -identify null: | errors
+cli | verbose-colors-rgba | photo:19x27:rgba | {in} -colors 5 -verbose info:- | errors
+cli | verbose-colors-error-rgba | photo:19x27:rgba | {in} -verbose -colors 5 info:- | errors
+cli | verbose-negate-palette-rgba | photo:19x27:rgba | {in} +dither -colors 7 -negate -verbose info:- | errors
+cli | verbose-gray | photo:21x13:gray | {in} -verbose info:- | errors
+cli | json-gray | photo:21x13:gray | {in} json:- | errors
+cli | yaml-gray | photo:21x13:gray | {in} yaml:- | errors
+cli | verbose-features-gray | photo:21x13:gray | {in} -define identify:features=1 -define identify:convex-hull=true -verbose info:- | digits=5
+cli | locate-gray | photo:21x13:gray | {in} -define identify:locate=maximum -define identify:limit=3 info:- | errors
+cli | json-locate-gray | photo:21x13:gray | {in} -define identify:locate=minimum json:- | errors
+cli | yaml-locate-gray | photo:21x13:gray | {in} -define identify:locate=maximum -define identify:limit=2 yaml:- | errors
+cli | histogram-gray | photo:21x13:gray | {in} histogram:{out}/h.miff | errors
+cli | verbose-write-gray | photo:21x13:gray | {in} -verbose {out}/a.miff | errors
+cli | identify-operator-gray | photo:21x13:gray | {in} -crop 9x7+2+1 -verbose -identify null: | errors
+cli | verbose-colors-gray | photo:21x13:gray | {in} -colors 5 -verbose info:- | errors
+cli | verbose-colors-error-gray | photo:21x13:gray | {in} -verbose -colors 5 info:- | errors
+cli | verbose-negate-palette-gray | photo:21x13:gray | {in} +dither -colors 7 -negate -verbose info:- | errors
+cli | verbose-graya | noise:17x9:graya | {in} -verbose info:- | errors
+cli | json-graya | noise:17x9:graya | {in} json:- | errors
+cli | yaml-graya | noise:17x9:graya | {in} yaml:- | errors
+cli | verbose-features-graya | noise:17x9:graya | {in} -define identify:features=1 -define identify:convex-hull=true -verbose info:- | digits=5
+cli | locate-graya | noise:17x9:graya | {in} -define identify:locate=maximum -define identify:limit=3 info:- | errors
+cli | json-locate-graya | noise:17x9:graya | {in} -define identify:locate=minimum json:- | errors
+cli | yaml-locate-graya | noise:17x9:graya | {in} -define identify:locate=maximum -define identify:limit=2 yaml:- | errors
+cli | histogram-graya | noise:17x9:graya | {in} histogram:{out}/h.miff | errors
+cli | verbose-write-graya | noise:17x9:graya | {in} -verbose {out}/a.miff | errors
+cli | identify-operator-graya | noise:17x9:graya | {in} -crop 9x7+2+1 -verbose -identify null: | errors
+cli | verbose-colors-graya | noise:17x9:graya | {in} -colors 5 -verbose info:- | errors
+cli | verbose-colors-error-graya | noise:17x9:graya | {in} -verbose -colors 5 info:- | errors
+cli | verbose-negate-palette-graya | noise:17x9:graya | {in} +dither -colors 7 -negate -verbose info:- | errors
+cli | verbose-cmyk | photo:23x11:cmyk | {in} -verbose info:- | errors
+cli | json-cmyk | photo:23x11:cmyk | {in} json:- | errors
+cli | yaml-cmyk | photo:23x11:cmyk | {in} yaml:- | errors
+cli | verbose-features-cmyk | photo:23x11:cmyk | {in} -define identify:features=1 -define identify:convex-hull=true -verbose info:- | digits=5
+cli | locate-cmyk | photo:23x11:cmyk | {in} -define identify:locate=maximum -define identify:limit=3 info:- | errors
+cli | json-locate-cmyk | photo:23x11:cmyk | {in} -define identify:locate=minimum json:- | errors
+cli | yaml-locate-cmyk | photo:23x11:cmyk | {in} -define identify:locate=maximum -define identify:limit=2 yaml:- | errors
+cli | histogram-cmyk | photo:23x11:cmyk | {in} histogram:{out}/h.miff | errors
+cli | verbose-moments-cmyk | photo:23x11:cmyk | {in} -define identify:moments=true -verbose info:- | digits=3
+cli | json-moments-cmyk | photo:23x11:cmyk | {in} -define json:moments=true json:- | digits=3
+cli | yaml-moments-cmyk | photo:23x11:cmyk | {in} -define identify:moments=true yaml:- | digits=3
+cli | json-features-cmyk | photo:23x11:cmyk | {in} -define json:features=2 json:- | digits=5
+cli | yaml-features-cmyk | photo:23x11:cmyk | {in} -define identify:features=2 yaml:- | digits=5
+cli | verbose-write-cmyk | photo:23x11:cmyk | {in} -verbose {out}/a.miff | errors
+cli | identify-operator-cmyk | photo:23x11:cmyk | {in} -crop 9x7+2+1 -verbose -identify null: | errors
+cli | verbose-colors-cmyk | photo:23x11:cmyk | {in} -colors 5 -verbose info:- | errors
+cli | verbose-colors-error-cmyk | photo:23x11:cmyk | {in} -verbose -colors 5 info:- | errors
+cli | verbose-negate-palette-cmyk | photo:23x11:cmyk | {in} +dither -colors 7 -negate -verbose info:- | errors
+cli | verbose-bilevel | noise:15x9:bilevel | {in} -verbose info:- | errors
+cli | json-bilevel | noise:15x9:bilevel | {in} json:- | errors
+cli | yaml-bilevel | noise:15x9:bilevel | {in} yaml:- | errors
+cli | verbose-features-bilevel | noise:15x9:bilevel | {in} -define identify:features=1 -define identify:convex-hull=true -verbose info:- | digits=5
+cli | locate-bilevel | noise:15x9:bilevel | {in} -define identify:locate=maximum -define identify:limit=3 info:- | errors
+cli | json-locate-bilevel | noise:15x9:bilevel | {in} -define identify:locate=minimum json:- | errors
+cli | yaml-locate-bilevel | noise:15x9:bilevel | {in} -define identify:locate=maximum -define identify:limit=2 yaml:- | errors
+cli | histogram-bilevel | noise:15x9:bilevel | {in} histogram:{out}/h.miff | errors
+cli | verbose-write-bilevel | noise:15x9:bilevel | {in} -verbose {out}/a.miff | errors
+cli | identify-operator-bilevel | noise:15x9:bilevel | {in} -crop 9x7+2+1 -verbose -identify null: | errors
+cli | verbose-colors-bilevel | noise:15x9:bilevel | {in} -colors 5 -verbose info:- | errors
+cli | verbose-colors-error-bilevel | noise:15x9:bilevel | {in} -verbose -colors 5 info:- | errors
+cli | verbose-negate-palette-bilevel | noise:15x9:bilevel | {in} +dither -colors 7 -negate -verbose info:- | errors
+cli | verbose-flat | flat:16x9:rgb | {in} -verbose info:- | errors
+cli | json-flat | flat:16x9:rgb | {in} json:- | errors
+cli | yaml-flat | flat:16x9:rgb | {in} yaml:- | errors
+cli | verbose-features-flat | flat:16x9:rgb | {in} -define identify:features=1 -define identify:convex-hull=true -verbose info:- | digits=5
+cli | locate-flat | flat:16x9:rgb | {in} -define identify:locate=maximum -define identify:limit=3 info:- | errors
+cli | json-locate-flat | flat:16x9:rgb | {in} -define identify:locate=minimum json:- | errors
+cli | yaml-locate-flat | flat:16x9:rgb | {in} -define identify:locate=maximum -define identify:limit=2 yaml:- | errors
+cli | histogram-flat | flat:16x9:rgb | {in} histogram:{out}/h.miff | errors
+cli | verbose-write-flat | flat:16x9:rgb | {in} -verbose {out}/a.miff | errors
+cli | identify-operator-flat | flat:16x9:rgb | {in} -crop 9x7+2+1 -verbose -identify null: | errors
+cli | verbose-colors-flat | flat:16x9:rgb | {in} -colors 5 -verbose info:- | errors
+cli | verbose-colors-error-flat | flat:16x9:rgb | {in} -verbose -colors 5 info:- | errors
+cli | verbose-negate-palette-flat | flat:16x9:rgb | {in} +dither -colors 7 -negate -verbose info:- | errors
+cli | verbose-space-HSL | photo:13x11:rgb | {in} -colorspace HSL -verbose info:- | digits=5
+cli | json-space-HSL | photo:13x11:rgb | {in} -colorspace HSL json:- | digits=5
+cli | verbose-space-Lab | photo:13x11:rgb | {in} -colorspace Lab -verbose info:- | digits=5
+cli | json-space-Lab | photo:13x11:rgb | {in} -colorspace Lab json:- | digits=5
+cli | verbose-space-LinearGray | photo:13x11:rgb | {in} -colorspace LinearGray -verbose info:- | digits=5
+cli | json-space-LinearGray | photo:13x11:rgb | {in} -colorspace LinearGray json:- | digits=5
+cli | verbose-space-RGB | photo:13x11:rgb | {in} -colorspace RGB -verbose info:- | digits=5
+cli | json-space-RGB | photo:13x11:rgb | {in} -colorspace RGB json:- | digits=5
+cli | verbose-space-xyY | photo:13x11:rgb | {in} -colorspace xyY -verbose info:- | digits=5
+cli | json-space-xyY | photo:13x11:rgb | {in} -colorspace xyY json:- | digits=5
+cli | palette-level | photo:13x11:rgb | {in} +dither -colors 6 -level 10%,80% -verbose info:- | digits=5
+cli | palette-level-colors | photo:13x11:rgb | {in} +dither -colors 6 -level-colors red,blue -verbose info:- | digits=5
+cli | palette-normalize | photo:13x11:rgb | {in} +dither -colors 6 -normalize -verbose info:- | digits=5
+cli | palette-modulate | photo:13x11:rgb | {in} +dither -colors 6 -modulate 80,50,70 -verbose info:- | digits=5
+cli | palette-solarize | photo:13x11:rgb | {in} +dither -colors 6 -solarize 40% -verbose info:- | digits=5
+cli | palette-sigmoidal-contrast | photo:13x11:rgb | {in} +dither -colors 6 -sigmoidal-contrast 5x40% -verbose info:- | digits=5
+cli | palette-contrast-stretch | photo:13x11:rgb | {in} +dither -colors 6 -contrast-stretch 5% -verbose info:- | digits=5
+cli | palette-equalize | photo:13x11:rgb | {in} +dither -colors 6 -equalize -verbose info:- | digits=5
+cli | palette-auto-gamma | photo:13x11:rgb | {in} +dither -colors 6 -auto-gamma -verbose info:- | digits=5
+cli | palette-auto-level | photo:13x11:rgb | {in} +dither -colors 6 -auto-level -verbose info:- | digits=5
+cli | palette-plus-level | photo:13x11:rgb | {in} +dither -colors 6 +level 10%,80% -verbose info:- | digits=5
+cli | palette-clamp | photo:13x11:rgb | {in} +dither -colors 6 -clamp -verbose info:- | digits=5
+cli | verbose-settings | photo:13x11:rgb | {in} -density 72x96 -units PixelsPerInch -page 40x30+3+4 -set comment two_words -set foo:bar baz -delay 5x50 -loop 3 -dispose previous -quality 77 -orient LeftTop -verbose info:- | errors
+cli | json-settings | photo:13x11:rgb | {in} -density 72x96 -units PixelsPerInch -page 40x30+3+4 -set comment "a\b'c -set foo:bar - -delay 5x50 -loop 3 -dispose previous -quality 77 -orient LeftTop -define a:b=c -set option:x y -set registry:k v json:- | errors
+cli | yaml-settings | photo:13x11:rgb | {in} -density 72x96 -units PixelsPerInch -page 40x30+3+4 -set comment "a\b'c -set foo:bar - -delay 5x50 -loop 3 -dispose previous -quality 77 -orient LeftTop -define a:b=c -set option:x y -set registry:k v yaml:- | errors
+cli | json-list | photo:13x11:rgb+photo:9x7:gray+photo:5x8:rgba | {in} json:- | errors
+cli | yaml-list | photo:13x11:rgb+photo:9x7:gray+photo:5x8:rgba | {in} yaml:- | errors
+cli | verbose-list | photo:13x11:rgb+photo:9x7:gray+photo:5x8:rgba | {in} -verbose info:- | errors
+cli | json-version-0.9 | photo:13x11:rgb | {in} -define json:version=0.9 json:- | errors
+cli | verbose-precision | photo:13x11:rgb | {in} -precision 12 -verbose info:- | digits=9
+cli | verbose-unique | photo:13x11:rgb | {in} -verbose -unique info:- | errors
+cli | moments-operator | photo:13x11:rgb | {in} -moments info:- | errors
+cli | identify-plus | photo:13x11:rgb | {in} +identify info:- | errors
+cli | plus-negate-text | photo:13x11:rgb | {in} +flip info:- | errors
+cli | histogram-size | photo:13x11:rgb | {in} -density 90x50 histogram:{out}/h.miff | errors
+cli | histogram-unique | flat:16x9:rgb | {in} -define histogram:unique-colors=true histogram:{out}/h.miff | errors
+cli | histogram-comment | flat:16x9:rgb | {in} -write histogram:{out}/h.miff +delete {out}/h.miff -format %c info:- | errors
+cli | histogram-verbose | flat:16x9:rgb | {in} -verbose histogram:{out}/h.miff | errors
+cli | convex-hull-0 | flat:40x30:rgb | {in} -background white -rotate 0 -fuzz 5% -format %[convex-hull]%[convex-hull:extreme-points]%[minimum-bounding-box] info:- | errors
+cli | convex-hull-30 | photo:40x30:rgb | {in} -background white -rotate 30 -format %[convex-hull]%[convex-hull:extreme-points]%[minimum-bounding-box] info:-
+cli | convex-hull-90 | flat:40x30:rgb | {in} -background white -rotate 90 -fuzz 5% -format %[convex-hull]%[convex-hull:extreme-points]%[minimum-bounding-box] info:- | errors
+cli | convex-hull-123 | photo:40x30:rgb | {in} -background white -rotate 123 -format %[convex-hull]%[convex-hull:extreme-points]%[minimum-bounding-box] info:-
+cli | identify-verbose | photo:13x11:rgb | identify -verbose {in} | errors
+cli | identify-moments | photo:13x11:rgb | identify -moments {in} | errors
+cli | identify-verbose-moments | photo:13x11:rgb | identify -verbose -moments {in} | digits=3
+cli | identify-verbose-unique | photo:13x11:rgb | identify -verbose -unique {in} | errors
+cli | identify-crop | photo:13x11:rgb | identify -crop 5x4+1+1 {in} | errors
+cli | identify-negate | photo:13x11:rgb | identify -negate -format %[pixel:p{1,1}]\n {in} | errors
+cli | identify-missing-first | photo:13x11:rgb | identify {out}/none.miff {in} {out}/nothing.miff | errors
+cli | identify-missing-last | photo:13x11:rgb | identify {in} {out}/none.miff | errors

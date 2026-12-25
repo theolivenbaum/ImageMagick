@@ -174,7 +174,6 @@ op | plasma-tiny | photo:1x1:rgb | -delete 0 -seed 7 -size 2x2 plasma:tomato
 op | plasma-alpha | photo:1x1:rgb | -delete 0 -seed 7 -size 40x300 plasma:red-none
 op | plasma-gray | photo:1x1:rgb | -delete 0 -seed 7 -size 256x256 plasma:gray20-gray80
 op | plasma-fractal | photo:1x1:rgb | -delete 0 -seed 7 -size 73x40 plasma:fractal
-
 # Every interpolation method.
 op | swirl-Average | photo:61x47:gray | -interpolate Average -virtual-pixel edge -swirl 40
 op | implode-Average | photo:61x47:cmyk | -interpolate Average -virtual-pixel edge -implode -1.3

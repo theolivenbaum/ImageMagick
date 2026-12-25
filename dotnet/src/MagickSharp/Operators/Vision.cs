@@ -34,9 +34,21 @@ internal static partial class BuiltinOperators
         // The numbers appear in the verbose output of -identify; see ImageFeatures.
         table.Each("-features", 1, static (image, a) =>
         {
-            image.Attributes.Artifacts["identify:features"] = a[0];
-            image.Attributes.Artifacts["verbose"] = "true";
+            image.Attributes.SetArtifact("identify:features", a[0]);
+            image.Attributes.SetArtifact("verbose", "true");
         });
+        table.Each("-moments", 0, static (image, _) =>
+        {
+            image.Attributes.SetArtifact("identify:moments", "true");
+            image.Attributes.SetArtifact("verbose", "true");
+        });
+        table.Each("+moments", 0, static (image, _) => image.Attributes.Artifacts.Remove("identify:moments"));
+        table.Each("-unique", 0, static (image, _) =>
+        {
+            image.Attributes.SetArtifact("identify:unique-colors", "true");
+            image.Attributes.SetArtifact("verbose", "true");
+        });
+        table.Each("+unique", 0, static (image, _) => image.Attributes.Artifacts.Remove("identify:unique-colors"));
         table.Each("+features", 0, static (image, a) => image.Attributes.Artifacts.Remove("identify:features"));
     }
 

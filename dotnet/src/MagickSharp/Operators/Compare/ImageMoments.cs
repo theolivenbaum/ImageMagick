@@ -1,17 +1,19 @@
 namespace MagickSharp.Operators;
 
-/// <summary>GetImageMoments() and GetImagePerceptualHash() (MagickCore/statistic.c), as far as the PHASH metric needs them.</summary>
+/// <summary>GetImageMoments() and GetImagePerceptualHash() (MagickCore/statistic.c).</summary>
 internal static class ImageMoments
 {
     /// <summary>Hash values per channel and colorspace: the logarithms of the image's invariant moments.</summary>
     public const int HashCount = 7;
 
     /// <summary>Hashes indexed by channel number (red, green, blue, black, alpha), colorspace, invariant.</summary>
-    public static double[,,] PerceptualHash(Image image)
+    public static double[,,] PerceptualHash(Image image) => PerceptualHash(image, out _);
+
+    public static double[,,] PerceptualHash(Image image, out List<Colorspace> spaces)
     {
         string[] names = (image.Attributes.Artifacts.GetValueOrDefault("phash:colorspaces") ?? "xyY,HSB")
             .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        List<Colorspace> spaces = [];
+        spaces = [];
         foreach (string name in names.Take(6))
         {
             if (!OptionParser.TryEnum(name, out Colorspace space)) break;
@@ -34,58 +36,125 @@ internal static class ImageMoments
     /// <summary>Hu's invariants by channel number.</summary>
     private static double[][] Invariants(Image image)
     {
-        double[][] result = [new double[HashCount], new double[HashCount], new double[HashCount], new double[HashCount], new double[HashCount]];
+        ChannelMoments?[] moments = Measure(image, out _);
+        return Array.ConvertAll(moments, static m => m is null ? new double[HashCount] : m.Invariants);
+    }
+
+    /// <summary>Moments by channel number (red, green, blue, black, alpha), null for channels that are not selected.</summary>
+    public static ChannelMoments?[] Measure(Image image, out ChannelMoments composite)
+    {
+        ChannelMoments?[] result = new ChannelMoments?[5];
+        Sums[] sums = new Sums[image.Channels];
         bool[] update = new bool[image.Channels];
         image.GetUpdateFlags(update);
-        for (int c = 0; c < image.Channels; c++) if (update[c]) result[c == image.AlphaIndex ? 4 : c] = Invariants(image, c);
+        Parallel.For(0, image.Channels, c => { if (update[c]) sums[c] = new(image, c); });
+        double used = update.Count(static u => u);
+        Sums all = default;
+        for (int c = 0; c < image.Channels; c++)
+        {
+            if (!update[c]) continue;
+            result[c == image.AlphaIndex ? 4 : c] = new(sums[c]);
+            all.Add(sums[c]);
+        }
+        all.Divide(used);
+        composite = new(all);
         return result;
     }
 
-    private static double[] Invariants(Image image, int channel)
+    /// <summary>Raw sums of a channel, the higher ones about its centroid.</summary>
+    internal struct Sums
     {
-        int width = image.Width, height = image.Height, ch = image.Channels;
-        double m00 = 0, m10 = 0, m01 = 0;
-        for (int y = 0; y < height; y++)
+        public double M00, M10, M01, X, Y, M11, M20, M02, M21, M12, M30, M03;
+
+        public void Add(in Sums s)
         {
-            ReadOnlySpan<float> row = image.Row(y);
-            double s0 = 0, s1 = 0;
-            for (int x = 0, i = channel; x < width; x++, i += ch)
-            {
-                double p = Quantum.Scale * row[i];
-                s0 += p;
-                s1 += x * p;
-            }
-            m00 += s0;
-            m10 += s1;
-            m01 += y * s0;
+            M00 += s.M00; M10 += s.M10; M01 += s.M01;
+            M11 += s.M11; M20 += s.M20; M02 += s.M02;
+            M21 += s.M21; M12 += s.M12; M30 += s.M30; M03 += s.M03;
         }
-        double cx = m10 * Quantum.SafeReciprocal(m00), cy = m01 * Quantum.SafeReciprocal(m00);
-        double m11 = 0, m20 = 0, m02 = 0, m21 = 0, m12 = 0, m30 = 0, m03 = 0;
-        for (int y = 0; y < height; y++)
+
+        public void Divide(double n)
         {
-            ReadOnlySpan<float> row = image.Row(y);
-            double s0 = 0, s1 = 0, s2 = 0, s3 = 0, v = y - cy;
-            for (int x = 0, i = channel; x < width; x++, i += ch)
-            {
-                double u = x - cx, p = Quantum.Scale * row[i];
-                s0 += p;
-                s1 += p *= u;
-                s2 += p *= u;
-                s3 += p * u;
-            }
-            m11 += v * s1;
-            m20 += s2;
-            m02 += v * v * s0;
-            m21 += v * s2;
-            m12 += v * v * s1;
-            m30 += s3;
-            m03 += v * v * v * s0;
+            // The centroid comes from the undivided sums, which only matters when they are close to 0.
+            (X, Y) = (M10 * Quantum.SafeReciprocal(M00), M01 * Quantum.SafeReciprocal(M00));
+            M00 /= n; M10 /= n; M01 /= n;
+            M11 /= n; M20 /= n; M02 /= n;
+            M21 /= n; M12 /= n; M30 /= n; M03 /= n;
         }
+
+        public Sums(Image image, int channel)
+        {
+            int width = image.Width, height = image.Height, ch = image.Channels;
+            for (int y = 0; y < height; y++)
+            {
+                ReadOnlySpan<float> row = image.Row(y);
+                double s0 = 0, s1 = 0;
+                for (int x = 0, i = channel; x < width; x++, i += ch)
+                {
+                    double p = Quantum.Scale * row[i];
+                    s0 += p;
+                    s1 += x * p;
+                }
+                M00 += s0;
+                M10 += s1;
+                M01 += y * s0;
+            }
+            (X, Y) = (M10 * Quantum.SafeReciprocal(M00), M01 * Quantum.SafeReciprocal(M00));
+            for (int y = 0; y < height; y++)
+            {
+                ReadOnlySpan<float> row = image.Row(y);
+                double s0 = 0, s1 = 0, s2 = 0, s3 = 0, v = y - Y;
+                for (int x = 0, i = channel; x < width; x++, i += ch)
+                {
+                    double u = x - X, p = Quantum.Scale * row[i];
+                    s0 += p;
+                    s1 += p *= u;
+                    s2 += p *= u;
+                    s3 += p * u;
+                }
+                M11 += v * s1;
+                M20 += s2;
+                M02 += v * v * s0;
+                M21 += v * s2;
+                M12 += v * v * s1;
+                M30 += s3;
+                M03 += v * v * v * s0;
+            }
+        }
+    }
+}
+
+/// <summary>Position, shape and Hu's invariants of a channel (ChannelMoments).</summary>
+internal sealed class ChannelMoments
+{
+    public double CentroidX { get; }
+    public double CentroidY { get; }
+    public double MajorAxis { get; }
+    public double MinorAxis { get; }
+    /// <summary>In degrees.</summary>
+    public double Angle { get; }
+    public double Eccentricity { get; }
+    public double Intensity { get; }
+    /// <summary>Hu's seven invariants and the eighth by Flusser.</summary>
+    public double[] Invariants { get; }
+
+    public ChannelMoments(in ImageMoments.Sums s)
+    {
+        double m00 = s.M00, m11 = s.M11, m20 = s.M20, m02 = s.M02, m21 = s.M21, m12 = s.M12, m30 = s.M30, m03 = s.M03, difference = m20 - m02;
+        double root = Math.Sqrt(4.0 * m11 * m11 + difference * difference), scale = 2.0 * Quantum.SafeReciprocal(m00);
+        (CentroidX, CentroidY) = (s.X, s.Y);
+        MajorAxis = Math.Sqrt(scale * (m20 + m02 + root));
+        MinorAxis = Math.Sqrt(scale * (m20 + m02 - root));
+        Angle = 180.0 * (1.0 / 2.0 * Math.Atan(2.0 * m11 * Quantum.SafeReciprocal(difference))) / Math.PI;
+        if (difference < 0.0) Angle += 90.0;
+        else if (m11 < 0.0) Angle += 180.0;
+        Eccentricity = Math.Sqrt(1.0 - MinorAxis * MinorAxis * Quantum.SafeReciprocal(MajorAxis * MajorAxis));
+        Intensity = m00 * Quantum.SafeReciprocal(Math.PI * MajorAxis * MinorAxis + Quantum.Epsilon);
         double second = Quantum.SafeReciprocal(Math.Pow(m00, 2.0)), third = Quantum.SafeReciprocal(Math.Pow(m00, 2.5));
         m11 *= second; m20 *= second; m02 *= second;
         m21 *= third; m12 *= third; m30 *= third; m03 *= third;
         double a = m30 + m12, b = m21 + m03, d = m20 - m02, e = m30 - 3.0 * m12, f = 3.0 * m21 - m03;
-        return
+        Invariants =
         [
             m20 + m02,
             d * d + 4.0 * m11 * m11,
@@ -94,6 +163,7 @@ internal static class ImageMoments
             e * a * (a * a - 3.0 * b * b) + f * b * (3.0 * a * a - b * b),
             d * (a * a - b * b) + 4.0 * m11 * a * b,
             f * a * (a * a - 3.0 * b * b) - e * b * (3.0 * a * a - b * b),
+            m11 * (a * a - b * b) - d * a * b,
         ];
     }
 }

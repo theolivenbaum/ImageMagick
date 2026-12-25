@@ -131,6 +131,8 @@ public static class HistogramOperations
             if (low == high) bits &= ~(1 << c);
         }
         ArrayPool<uint>.Shared.Return(histogram);
+        image.Attributes.Properties["histogram:contrast-stretch"] =
+            $"{CFormat.G(100.0 * Quantum.Scale * Level(black))}x{CFormat.G(100.0 * Quantum.Scale * Level(white))}%";
         if (bits == 0) return;
         RowParallel.ForRange(image.Height, image.Stride, (from, to) =>
         {
@@ -158,6 +160,9 @@ public static class HistogramOperations
                 tail[..row.Length].CopyTo(row);
             }
         });
+
+        double Level(float[] v) => image.ColorChannels == 1 ? v[0]
+            : ColorMath.Intensity(image.Attributes.Intensity, image.Colorspace, v[0], v[1], v[2]);
     }
 
     private static void Interleave(float[] values, Span<F> lanes)

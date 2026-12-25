@@ -13,6 +13,13 @@ internal sealed class Session
     /// <summary>Set by the command-line programs, which report messages and errors that let work go on.</summary>
     public bool CollectsErrors { get; init; }
 
+    /// <summary>Where -verbose reports the images that are read.</summary>
+    public Action<string>? Log { get; init; }
+
+    private readonly long _start = System.Diagnostics.Stopwatch.GetTimestamp();
+
+    internal TimeSpan Elapsed => System.Diagnostics.Stopwatch.GetElapsedTime(_start);
+
     /// <summary>Whether an error was reported since the last <see cref="Drain"/>.</summary>
     public bool HasError { get; private set; }
 
@@ -25,6 +32,10 @@ internal sealed class Session
     /// <summary>Image lists stored by mpr:NAME.</summary>
     public Dictionary<string, List<Image>> Images { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>The registry as the original lists it.</summary>
+    public IEnumerable<KeyValuePair<string, string>> Entries()
+        => Values.Concat(Images.Keys.Select(static k => KeyValuePair.Create(k, k))).OrderBy(static p => p.Key, StringComparer.Ordinal);
+
     /// <summary>SetMagickPrecision(): 0 changes nothing, a negative number restores the default.</summary>
     public void SetPrecision(int digits)
     {
@@ -35,6 +46,14 @@ internal sealed class Session
             if (Values.TryGetValue("precision", out string? text) && int.TryParse(text, out int own) && own > 0) Precision = own;
         }
     }
+
+    [ThreadStatic] private static Session? s_current;
+
+    /// <summary>Makes this the session that <see cref="Notify"/> reports to on this thread.</summary>
+    internal void Enter() => s_current = this;
+
+    /// <summary>A warning from code that knows nothing about the command that runs it; without a program it is dropped.</summary>
+    internal static void Notify(string message) => s_current?.Warn(message);
 
     public void Warn(string message)
     {

@@ -13,6 +13,7 @@ internal static class Cropper
         if ((long)box.X - page.X >= page.Width || (long)box.Y - page.Y >= page.Height
             || (long)page.X - box.X > image.Width || (long)page.Y - box.Y > image.Height)
         {
+            Session.Notify($"geometry does not contain image (\"{geometry.Width}x{geometry.Height}{CFormat.Signed(geometry.X)}{CFormat.Signed(geometry.Y)}\") `{image.Attributes.FileName}'");
             // Nothing in common: one transparent pixel parked outside the canvas.
             Image shell = Canvas.Create(image, 1, 1, image.Attributes.Background with { Alpha = 0, HasAlpha = true });
             shell.Attributes.Page = box with { X = -1, Y = -1 };

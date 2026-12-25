@@ -49,6 +49,7 @@ public sealed class MagickSettings
 
     /// <summary>Significant digits of computed numbers in text (-precision).</summary>
     internal int Precision => Session.Precision;
+    internal bool IsVerbose => Option("verbose") == "true";
     /// <summary>State shared by all clones of the settings.</summary>
     internal Session Session { get; init; } = new();
     /// <summary>File being written, for the %o escape.</summary>

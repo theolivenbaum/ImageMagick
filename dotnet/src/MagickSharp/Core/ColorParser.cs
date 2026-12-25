@@ -13,7 +13,7 @@ public static class ColorParser
         Dictionary<string, PixelColor> d = new(StringComparer.OrdinalIgnoreCase);
         foreach (var (name, r, g, b, opaque, _) in ColorNames.All)
         {
-            PixelColor color = PixelColor.FromBytes(r, g, b, opaque ? (byte)255 : (byte)0);
+            PixelColor color = PixelColor.FromBytes(r, g, b, opaque ? (byte)255 : (byte)0) with { Depth = 8 };
             // The first of a name counts, and grays by name live in the gray colorspace.
             if (name.StartsWith("gray", StringComparison.OrdinalIgnoreCase) || name.StartsWith("grey", StringComparison.OrdinalIgnoreCase))
                 color = color with { Colorspace = Colorspace.Gray };
@@ -64,7 +64,7 @@ public static class ColorParser
             ulong x = ulong.Parse(h.Slice(i * digits, digits), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture);
             v[i] = (float)(Quantum.Range * (x * Quantum.SafeReciprocal(max)));
         }
-        color = new(v[0], v[1], v[2], v[3], HasAlpha: channels == 4);
+        color = new(v[0], v[1], v[2], v[3], HasAlpha: channels == 4) { Depth = 4 * digits };
         return true;
     }
 
@@ -129,7 +129,8 @@ public static class ColorParser
         bool alpha = name.Length > 1 && name[^1] == 'a';
         if (alpha) name = name[..^1];
         if (!OptionParser.TryEnum(name, out Colorspace space)) return false;
-        if (!icc && space == Colorspace.RGB) space = Colorspace.sRGB;
+        int depth = 16;
+        if (!icc && space == Colorspace.RGB) (space, depth) = (Colorspace.sRGB, 8);
         Span<double> v = stackalloc double[5];
         v.Clear();
         Given given = ReadComponents(s.AsSpan(rest), v);
@@ -175,7 +176,7 @@ public static class ColorParser
             (red, green, blue) = FromHue(space, Turn(v[0]), v[1] * (1.0 / 255.0), v[2] * (1.0 / 255.0));
             space = Colorspace.sRGB;
         }
-        color = new(red, green, blue, opacity, black, space, alpha);
+        color = new(red, green, blue, opacity, black, space, alpha) { Depth = depth };
         return true;
 
         static double Clamp(double x) => Quantum.FromDouble(x);

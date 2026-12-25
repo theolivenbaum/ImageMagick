@@ -214,7 +214,6 @@ op | guided-channel-alpha | photo:123x77:rgba | -channel A -guided-filter 5x0.1
 op | guided-guide | file:PerlMagick/t/input.miff | -define guided-filter:guide={repo}/PerlMagick/t/input.miff -guided-filter 5x0.1
 op | guided-guide-channel | file:PerlMagick/t/input.miff | -define guided-filter:guide={repo}/PerlMagick/t/input.miff -define guided-filter:mode=channel -guided-filter 5x0.1
 op | guided-linear | photo:123x77:rgb | -colorspace RGB -define guided-filter:mode=gray -guided-filter 4x0.02
-
 # Every interpolation method, for the operators that move pixels.
 op | spread-Average | photo:53x47:rgb | -interpolate Average -seed 3 -spread 3
 op | kuwahara-Average | photo:61x47:rgba | -interpolate Average -kuwahara 1.5x1

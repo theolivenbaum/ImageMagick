@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -114,7 +115,7 @@ public static partial class Validator
         }
         string actual = Normalize(Encoding.UTF8.GetString(output.ToArray()), ours);
         expected = Normalize(expected, theirs);
-        if (actual != expected) return new(c, false, $"printed {JsonSerializer.Serialize(actual)}, expected {JsonSerializer.Serialize(expected)} {errors.Result.Trim()}");
+        if (!(c.Flags.ContainsKey("digits") ? AgreeTo((int)c.Flag("digits", 6), actual, expected) : actual == expected)) return new(c, false, $"{Mismatch(actual, expected)} {errors.Result.Trim()}");
 
         string[] Names(string folder) => [.. Directory.EnumerateFiles(folder).Select(f => Path.GetFileName(f)).Order()];
         string[] names = Names(ours);
@@ -136,13 +137,45 @@ public static partial class Validator
             .Select(static l => l.LastIndexOf(" @ ", StringComparison.Ordinal) is >= 0 and int at ? l[..at] + "." : l));
 
         // Processing times and file dates differ from run to run.
-        static string Normalize(string text, string folder) => Dates().Replace(Timing().Replace(text.Replace(folder, "{out}"), "TIME"), "");
+        static string Normalize(string text, string folder) => Dates().Replace(Timing().Replace(Version().Replace(text.Replace(folder, "{out}"), "VERSION"), "TIME"), "");
     }
+
+    /// <summary>Two different texts, from the line on where they part.</summary>
+    private static string Mismatch(string actual, string expected)
+    {
+        int same = actual.AsSpan().CommonPrefixLength(expected), start = same == 0 ? 0 : actual.LastIndexOf('\n', same - 1) + 1;
+        return $"at line {actual.AsSpan(0, start).Count('\n') + 1} printed {Rest(actual)}, expected {Rest(expected)}";
+
+        string Rest(string text) => JsonSerializer.Serialize(text.Length - start > 400 ? text[start..(start + 400)] + "..." : text[start..]);
+    }
+
+    /// <summary>Whether two texts are the same but for numbers that differ after some digits.</summary>
+    private static bool AgreeTo(int digits, string a, string b)
+    {
+        (a, b) = (Signature().Replace(a, ""), Signature().Replace(b, ""));
+        if (Number().Replace(a, "#") != Number().Replace(b, "#")) return false;
+        double tolerance = Math.Pow(10, 1 - digits);
+        foreach ((Match x, Match y) in Number().Matches(a).Zip(Number().Matches(b)))
+        {
+            double p = double.Parse(x.ValueSpan, CultureInfo.InvariantCulture), q = double.Parse(y.ValueSpan, CultureInfo.InvariantCulture);
+            if (Math.Abs(p - q) > tolerance * Math.Max(Math.Abs(p), Math.Abs(q))) return false;
+        }
+        return true;
+    }
+
+    [GeneratedRegex(@"[-+]?\d+(\.\d+)?(e[-+]?\d+)?")]
+    private static partial Regex Number();
+
+    [GeneratedRegex(@"^\s*""?signature""?: .*\n", RegexOptions.Multiline)]
+    private static partial Regex Signature();
+
+    [GeneratedRegex(@"(ImageMagick 7\.|MagickSharp Q16)[^""\n]*")]
+    private static partial Regex Version();
 
     [GeneratedRegex(@"\d+\.\d+u \d+:\d+\.\d+")]
     private static partial Regex Timing();
 
-    [GeneratedRegex(@"^(date:\w+|png:tIME)=.*\n", RegexOptions.Multiline)]
+    [GeneratedRegex(@"^\s*""?(date:\w+|png:tIME|Pixels per second|pixelsPerSecond|User time|userTime|Elapsed time|elapsedTime)""?(=|: ).*\n", RegexOptions.Multiline)]
     private static partial Regex Dates();
 
     internal static string EncodeWithOracle(TestCase c, Oracle oracle, string directory, string? input = null)
