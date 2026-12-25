@@ -207,6 +207,23 @@ public class CoderRobustnessTests
         }
     }
 
+    /// <summary>Damaged sizes of old-style JPEG data, of which the first once took 256 MB: a few bytes too much, or not, by what the pool held.</summary>
+    [Theory]
+    [InlineData("jif-scan", 1258, 8, 105, 242, 51, 15)]
+    [InlineData("tiles-narrow-411", 130, 255, 1550, 4)]
+    [InlineData("jif-422", 1348, 4, 1234, 0)]
+    [InlineData("tiles-jif-422", 1456, 2)]
+    public void OldJpegSizesAreBounded(string name, params int[] damage)
+    {
+        byte[] data = File.ReadAllBytes(Path.Combine(Paths.Repository, $"dotnet/tests/data/ojpeg/{name}.tif"));
+        for (int i = 0; i < damage.Length; i += 2) data[damage[i]] = (byte)damage[i + 1];
+        long allocated = GC.GetTotalAllocatedBytes();
+        try { foreach (Image i in ImageFile.Find("TIFF")!.Read(data, "TIFF", new())) i.Dispose(); }
+        catch (MagickException) { }
+        allocated = GC.GetTotalAllocatedBytes() - allocated;
+        Assert.True(PoolCheck.Enabled || allocated < 100 << 20, $"allocated {allocated >> 20} MB");
+    }
+
     /// <summary>Recomputes the CRC of every chunk, so that damage gets past that check.</summary>
     private static void RepairChecksums(byte[] png)
     {

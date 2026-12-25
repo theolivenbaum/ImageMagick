@@ -92,7 +92,7 @@ namespace MagickSharp.Coders.Lossy
                 // The first frame is extended to the canvas; later ones keep their place in the page geometry.
                 using Image part = image;
                 // A few bytes may announce any canvas; one with 4000 pixels to the byte is still believed.
-                if ((long)canvasWidth * canvasHeight > (8L << 20) + 4096L * length) throw CoderSupport.Corrupt("canvas size");
+                if ((long)canvasWidth * canvasHeight > (4L << 20) + 4096L * length) throw CoderSupport.Corrupt("canvas size");
                 image = new Image(canvasWidth, canvasHeight, Colorspace.sRGB, true);
                 for (int y = 0; y < part.Height; y++) part.Row(y).CopyTo(image.MutableRow(y + f.Y)[(f.X * image.Channels)..]);
                 image.Attributes.Depth = 8;

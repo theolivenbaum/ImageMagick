@@ -50,7 +50,7 @@ internal sealed class TiffDecoder
         int channels = (space == Colorspace.Gray ? 1 : space == Colorspace.CMYK ? 4 : 3) + (alpha ? 1 : 0) + meta;
         // Fax takes a bit for each row at least.
         bool plausible = t.Compression is TiffCompression.Group3 or TiffCompression.Group4 ? t.Width <= 1 << 17 && t.Height <= 8L * file.Length
-            : (double)t.Width * t.Height * channels <= (t.Compression == TiffCompression.OldJpeg ? 8192.0 : 32768.0) * file.Length + (1 << 25);
+            : (double)t.Width * t.Height * channels <= (t.Compression == TiffCompression.OldJpeg ? TiffOldJpeg.MaxSamples(file.Length) : 32768.0 * file.Length + (1 << 25));
         if (!plausible) throw CoderSupport.Truncated();
         if (t.Compression == TiffCompression.WebP && Math.Max(t.ChunkWidth, t.ChunkHeight) > 16383) throw new MagickException("strip or tile too large for WebP");
         Image image = CoderSupport.NewImage(t.Width, t.Height, space, alpha, file.Length, double.PositiveInfinity);
