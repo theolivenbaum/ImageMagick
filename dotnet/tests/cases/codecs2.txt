@@ -18,3 +18,19 @@ write | jpeg-write-dct-float-q100 | noise:131x67:rgb | JPEG -quality 100 -define
 write | jpeg-write-dct-float-gray | noise:75x91:gray | JPEG -quality 30 -define jpeg:dct-method=float | tol=0 size=1.0
 write | jpeg-write-dct-ifast-q95 | photo:123x77:rgb | JPEG -quality 95 -define jpeg:dct-method=ifast | tol=0 size=1.0
 write | jpeg-write-dct-islow-q50 | photo:123x77:rgb | JPEG -quality 50 -define jpeg:dct-method=islow | tol=0 size=1.0
+file | mpo-three | dotnet/tests/data/jpeg/three.mpo |  | tol=0
+file | mpo-no-index | dotnet/tests/data/jpeg/no-index.mpo |  | tol=0
+file | mpo-exif-second | dotnet/tests/data/jpeg/exif-second.mpo |  | tol=0
+file | mpo-other-second | dotnet/tests/data/jpeg/other-second.mpo |  | tol=0
+cli | mpo-as-jpeg | - | JPEG:{repo}/dotnet/tests/data/jpeg/three.mpo {out}/o.png | tol=0
+file | mpo-as-mpo | dotnet/tests/data/jpeg/three.mpo | MPO: | tol=0
+cli | mpo-as-jps | - | JPS:{repo}/dotnet/tests/data/jpeg/three.mpo {out}/o.png | tol=0
+cli | mpo-verbose | - | {repo}/dotnet/tests/data/jpeg/three.mpo[0,2] -verbose info: | digits=5
+cli | mpo-list | - | {repo}/dotnet/tests/data/jpeg/three.mpo info: |
+cli | mpo-to-jpeg | - | {repo}/dotnet/tests/data/jpeg/three.mpo {out}/o.jpg | tol=0
+cli | mpo-to-mpo | - | {repo}/dotnet/tests/data/jpeg/three.mpo {out}/o.mpo | errors
+cli | mpo-scene | - | {repo}/dotnet/tests/data/jpeg/three.mpo[1] {out}/o.png | tol=0
+cli | jps-write | photo:75x91:rgb | {in} {out}/o.jps | bytes
+cli | jpeg-12-bit | - | {repo}/dotnet/tests/data/jpeg/12-bit.jpg {out}/o.png | errors
+cli | jpeg-lossless | - | {repo}/dotnet/tests/data/jpeg/lossless.jpg {out}/o.png | errors
+file | jpeg-g3fax | dotnet/tests/data/jpeg/g3fax.jpg |  | tol=0

@@ -39,13 +39,13 @@ internal sealed partial class JpegDecoder
             _mcusPerRow = DivideUp(ImageWidth, _maxH * 8);
             _blocksInMcu = 0;
             foreach (JpegComponent c in _scan) _blocksInMcu += c.H * c.V;
-            if (_blocksInMcu > 10) throw new MagickException("sampling factors too large for interleaved scan");
+            if (_blocksInMcu > 10) throw new MagickException("Sampling factors too large for interleaved scan");
         }
         foreach (JpegComponent c in _scan)
         {
             if (c.Quant is not null) continue;
             if (c.QuantIndex > 3 || _quant[c.QuantIndex] is not { } q)
-                throw new MagickException($"quantization table 0x{c.QuantIndex:x2} was not defined");
+                throw new MagickException($"Quantization table 0x{c.QuantIndex:x2} was not defined");
             c.Quant = q;
             c.Dequant = DctMethod == JpegDctMethod.Fast ? JpegAanIdct.BuildFastTable(q) : JpegIdct.BuildTable(q);
             if (DctMethod == JpegDctMethod.Float) c.FloatDequant = JpegAanIdct.BuildFloatTable(q);
@@ -76,7 +76,7 @@ internal sealed partial class JpegDecoder
     {
         bool bad = _ss == 0 ? _se != 0 : _ss > _se || _se > 63 || _scan.Count != 1;
         if (bad || _ah != 0 && _al != _ah - 1 || _al > 13)
-            throw new MagickException($"invalid progressive parameters Ss={_ss} Se={_se} Ah={_ah} Al={_al}");
+            throw new MagickException($"Invalid progressive parameters Ss={_ss} Se={_se} Ah={_ah} Al={_al}");
         foreach (JpegComponent component in _scan)
         {
             int c = component.Index;

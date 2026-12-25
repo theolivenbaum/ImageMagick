@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Collections.Frozen;
 using System.Globalization;
 using System.Text;
+using MagickSharp.Coders.Lossy;
 using MagickSharp.Coders.Metadata;
 using MagickSharp.Operators;
 
@@ -51,7 +52,8 @@ public static class ImageFile
             ImageAttributes a = images[i].Attributes;
             if (a.Format.Length == 0) a.Format = format;
             MetadataSync.AfterRead(images[i], settings);
-            Finish(images[i], settings, "", i == images.Count - 1 ? data.Length : 0);
+            // The original opens a multi-picture file once for every picture.
+            Finish(images[i], settings, "", i == images.Count - 1 || coder is MpoCoder ? data.Length : 0);
         }
         return images;
     }
@@ -130,7 +132,7 @@ public static class ImageFile
         {
             byte[] data = path == "-" ? ReadStandardInput() : ReadBytes(path);
             size = data.Length;
-            if (format is null && Sniff(data) is null && Extension(path) is { } e && Find(e) is not null) format = e;
+            if (format is null && Extension(path) is { } e && Find(e) is { } named && (Sniff(data) is not { } sniffed || named is MpoCoder && sniffed is JpegCoder)) format = e;
             MagickSettings reader = settings;
             if (scenes is not null && PathParts.Scenes(scenes, int.MaxValue).DefaultIfEmpty(0).Min() is >= 0 and int scene) (reader = settings.Clone()).FirstScene = scene;
             try { images = Read(data, format, reader); }
