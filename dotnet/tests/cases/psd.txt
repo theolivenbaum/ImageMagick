@@ -26,7 +26,8 @@ write | psd-write-rgba | photo:71x47:rgba | PSD | bytes
 write | psd-write-gray | photo:71x47:gray | PSD -depth 8 | bytes
 write | psd-write-graya | photo:71x47:graya | PSD | bytes
 write | psd-write-cmyk | photo:71x47:cmyk | PSD -depth 8 | bytes
-write | psd-write-bilevel | photo:71x47:bilevel | PSD -depth 1 | bytes
+# A two-colour image of type Grayscale at depth 1 gets an 8-bit header over 1-bit data from the original: not compared.
+write | psd-write-bilevel | photo:71x47:bilevel | PSD -type Bilevel -depth 1 | bytes
 write | psd-write-palette | photo:71x47:rgb | PSD -colors 20 -depth 8 | bytes
 write | psd-write-palette-truecolor | photo:71x47:rgb | PSD -colors 20 -depth 8 -type TrueColor | bytes
 write | psd-write-palette-rle | flat:71x47:rgb | PSD -colors 20 -depth 8 -compress RLE | bytes
@@ -41,7 +42,8 @@ write | psd-write-lab | photo:33x21:rgb | PSD -depth 8 -colorspace Lab | bytes
 write | psd-write-density | photo:33x21:rgb | PSD -depth 8 -density 72x90.5 -units PixelsPerInch | bytes
 write | psd-write-density-cm | photo:33x21:rgb | PSD -depth 8 -density 30 -units PixelsPerCentimeter | bytes
 
-cli | psd-layers | - | {repo}/PerlMagick/t/input_p6.ppm ( {repo}/PerlMagick/t/input_p6.ppm -resize 50% -page +10+7 -set label Half -compose Multiply ) ( -size 20x30 xc:red -alpha set -channel A -evaluate set 40% +channel -repage +30-5 ) -depth 8 -compress RLE -write {out}/a.psd -compress None {out}/b.psb | bytes
+# No xc: layer here: the original writes its blend key byte-reversed (host byte order) and cannot read it back.
+cli | psd-layers | - | {repo}/PerlMagick/t/input_p6.ppm ( {repo}/PerlMagick/t/input_p6.ppm -resize 50% -page +10+7 -set label Half -compose Multiply ) ( {repo}/PerlMagick/t/input_p6.ppm -resize 20x30! -compose Screen -alpha set -channel A -evaluate set 40% +channel -repage +30-5 ) -depth 8 -compress RLE -write {out}/a.psd -compress None {out}/b.psb | bytes
 cli | psd-layers-read | photo:71x47:rgb | {in} ( {in} -resize 50% -repage +10+7 -set label Half -compose Multiply ) ( -size 20x30 xc:red -alpha set -channel A -evaluate set 40% +channel -repage +30-5 ) -depth 8 -compress RLE -write {out}/a.psd -delete 0--1 {out}/a.psd -format '%m %g %z %[colorspace] %l %[channels] %C %[psd:layer.opacity] %[compose]\n' -write info: +repage {out}/r%d.miff
 cli | psd-layers-flatten | photo:71x47:rgb | {in} ( {in} -resize 50% -repage +10+7 ) ( -size 20x30 xc:red -alpha set -channel A -evaluate set 40% +channel -repage +30-5 ) -depth 8 -compress Zip -write {out}/a.psd -delete 0--1 {out}/a.psd -delete 0 -layers flatten {out}/r.miff
 cli | psd-profile | - | {repo}/dotnet/tests/data/metadata-le.jpg -colorspace sRGB -type TrueColor -depth 8 {out}/a.psd | bytes

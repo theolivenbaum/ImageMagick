@@ -56,6 +56,11 @@ public class CoderRobustnessTests
         yield return Encode("gif", "GIF", Flat);
         yield return Encode("gif-interlace", "GIF", Flat, "-interlace GIF");
         yield return Encode("gif-animation", "GIF", "flat:23x17:rgb+flat:9x7:rgba+flat:23x17:gray");
+        yield return Encode("psd-rgba", "PSD", Rgba, "-depth 8 -compress RLE");
+        yield return Encode("psd-zip", "PSD", "photo:23x17:rgba+flat:9x7:rgba", "-compress Zip");
+        yield return Encode("psd-palette-alpha", "PSD", "flat:23x17:rgba", "-colors 8 -depth 8");
+        yield return Encode("psb-cmyk", "PSB", "photo:23x17:cmyk", "-depth 16 -compress RLE");
+        yield return Encode("psd-bilevel", "PSD", Bilevel, "-depth 1");
         yield return Encode("qoi", "QOI", Rgba);
         yield return Encode("farbfeld", "FARBFELD", Rgba);
         yield return Encode("tga", "TGA", Rgba);

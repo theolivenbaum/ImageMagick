@@ -11,6 +11,10 @@ namespace MagickSharp.Coders.Formats;
 internal sealed class PsdEncoder(MagickSettings settings, bool large)
 {
     private bool _large = large;
+    /// <summary>Bits per sample of the whole document.</summary>
+    private int _bits;
+    /// <summary>Some layer has colours: a gray composite must not make the document gray.</summary>
+    private bool _color;
 
     private static readonly string[] SelectedInfo =
     [
@@ -42,15 +46,17 @@ internal sealed class PsdEncoder(MagickSettings settings, bool large)
 
     private void Write(List<Image> list, Image image, IBufferWriter<byte> output)
     {
+        if (list.Count > 1) Conform(list);
         ImageAttributes a = image.Attributes;
         bool icc = a.Profiles.ContainsKey("icc");
         int channels = image.Colorspace == Colorspace.CMYK ? 4 : 3;
         // The original writes gray images with an ICC profile with a wrong number of channels; it cannot read them itself.
-        if (ImageTypes.IsGray(a.Type) || !icc && ImageTypes.TrySetGray(image)) channels = 1;
+        if (ImageTypes.IsGray(a.Type) || !icc && !_color && ImageTypes.TrySetGray(image)) channels = 1;
         else if (settings.Type?.ToLowerInvariant() is not ("truecolor" or "truecoloralpha" or "truecolormatte") && Indexed(image)) channels = 1;
         else if (ImageTypes.IsIndexed(image)) ImageTypes.SetDirect(image);
         if (image.HasAlpha) channels++;
-        bool gray = ImageTypes.IsGray(a.Type), bilevel = a.Type == ImageType.Bilevel && a.Depth == 1;
+        bool gray = ImageTypes.IsGray(a.Type), bilevel = a.Type == ImageType.Bilevel && list.TrueForAll(static i => i.Attributes.Depth == 1);
+        _bits = bilevel ? 1 : ImageTypes.IsIndexed(image) && !gray || list.TrueForAll(static i => i.Attributes.Depth <= 8) ? 8 : 16;
 
         output.Write("8BPS"u8);
         output.WriteU16BE(_large ? 2 : 1);
@@ -61,13 +67,12 @@ internal sealed class PsdEncoder(MagickSettings settings, bool large)
         IndexedImage? indexes = null;
         if (gray)
         {
-            output.WriteU16BE(bilevel ? 1 : a.Depth > 8 ? 16 : 8);
+            output.WriteU16BE(_bits);
             output.WriteU16BE((int)(bilevel ? PsdMode.Bitmap : PsdMode.Grayscale));
         }
         else
         {
-            bool pseudo = ImageTypes.IsIndexed(image);
-            output.WriteU16BE(!pseudo && a.Depth > 8 ? 16 : 8);
+            output.WriteU16BE(_bits);
             if (image.Colorspace != Colorspace.CMYK)
             {
                 ColorspaceTransform.Convert(image, Colorspace.sRGB);
@@ -84,6 +89,34 @@ internal sealed class PsdEncoder(MagickSettings settings, bool large)
         WriteResources(output, a);
         WriteLayers(list, image, bilevel, output);
         WriteChannels(image, bilevel, output);
+    }
+
+    /// <summary>
+    /// The header has one mode and depth for all layers. The original writes layers of another type or depth as they are,
+    /// and nobody can read the result.
+    /// </summary>
+    private void Conform(List<Image> list)
+    {
+        PixelColor[]? map = Indexed(list[0]) ? list[0].Attributes.Colormap : null;
+        if (map is null || !list.TrueForAll(i => Indexed(i) && i.Attributes.Colormap.AsSpan().SequenceEqual(map)))
+            foreach (Image i in list) if (ImageTypes.IsIndexed(i)) ImageTypes.SetDirect(i);
+        if (list.TrueForAll(static i => ImageTypes.IdentifyGray(i) != ImageType.Undefined))
+        {
+            bool bilevel = list.TrueForAll(ImageTypes.IdentifyMonochrome);
+            foreach (Image i in list)
+            {
+                ImageTypes.TrySetGray(i);
+                i.Attributes.Type = bilevel ? ImageType.Bilevel : ImageType.Grayscale;
+            }
+            return;
+        }
+        _color = true;
+        Colorspace space = list[0].Colorspace == Colorspace.CMYK ? Colorspace.CMYK : Colorspace.sRGB;
+        foreach (Image i in list)
+        {
+            if (ImageTypes.IsGray(i.Attributes.Type)) i.Attributes.Type = ImageType.Undefined;
+            ColorspaceTransform.Convert(i, space);
+        }
     }
 
     private static bool Indexed(Image image) => ImageTypes.IsIndexed(image) && image.Attributes.Colormap is { Length: <= 256 };
@@ -276,7 +309,7 @@ internal sealed class PsdEncoder(MagickSettings settings, bool large)
         }
     }
 
-    /// <summary>All channels of an image. The depth of a layer is its own, even where the header says something else.</summary>
+    /// <summary>All channels of an image.</summary>
     private List<Plane> EncodeChannels(Image image, bool bilevel, PsdCompression compression)
     {
         ImageAttributes a = image.Attributes;
@@ -289,11 +322,10 @@ internal sealed class PsdEncoder(MagickSettings settings, bool large)
             if (gray && source.ColorChannels != 1) ColorspaceTransform.Convert(source, Colorspace.Gray);
             if (!gray) indexes = IndexedImage.ForWriter(source);
             if (source.Colorspace == Colorspace.CMYK) PsdCoder.Negate(source);
-            int bits = a.Depth > 8 ? 16 : a.Depth == 1 && gray ? 1 : 8;
             int colors = gray || indexes is not null ? 1 : source.Colorspace == Colorspace.CMYK ? 4 : 3;
             for (int c = 0; c < colors; c++)
-                planes.Add(EncodeChannel(source, source.IsGray ? 0 : c, bits, bilevel, compression, c == 0 ? indexes : null));
-            if (source.HasAlpha) planes.Add(EncodeChannel(source, source.AlphaIndex, bits, bilevel, compression, null));
+                planes.Add(EncodeChannel(source, source.IsGray ? 0 : c, _bits, bilevel, compression, c == 0 ? indexes : null));
+            if (source.HasAlpha) planes.Add(EncodeChannel(source, source.AlphaIndex, _bits, bilevel, compression, null));
             return planes;
         }
         finally
