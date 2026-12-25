@@ -54,7 +54,7 @@ public sealed record TestCase(string Area, string Kind, string Name, string Inpu
                     int eq = flag.IndexOf('=');
                     flags[eq < 0 ? flag : flag[..eq]] = eq < 0 ? "" : flag[(eq + 1)..];
                 }
-            cases.Add(new(area, f[0].Trim(), f[1].Trim(), f[2].Trim(), Tokenize(f[3]), flags));
+            cases.Add(new(area, f[0].Trim(), f[1].Trim(), f[2].Trim(), Tokenize(f[3].Replace("{repo}", Paths.Repository)), flags));
         }
         return cases;
     }
