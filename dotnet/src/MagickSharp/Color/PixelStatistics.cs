@@ -68,6 +68,8 @@ public sealed class PixelStatistics
             composite.Entropy += s.Entropy;
         }
         (composite.Minima, composite.Maxima) = (minima, maxima);
+        // A gray image has no channel left under a mask without red.
+        if (used == 0) return new(all, composite);
         composite.Area /= used;
         composite.Mean /= used;
         composite.Median /= used;

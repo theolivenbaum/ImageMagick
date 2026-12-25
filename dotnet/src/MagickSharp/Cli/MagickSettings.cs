@@ -86,7 +86,6 @@ public sealed class MagickSettings
     public void ApplyTo(Image image)
     {
         ImageAttributes a = image.Attributes;
-        a.ChannelMask = ChannelMask;
         a.Background = Background ?? a.Background;
         a.BorderColor = BorderColor ?? a.BorderColor;
         a.MatteColor = MatteColor ?? a.MatteColor;

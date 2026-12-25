@@ -1186,3 +1186,137 @@ cli | script-missing-name | photo:24x18:rgb | {in} -script | errors
 cli | bench | photo:24x18:rgb | {in} -bench 2 -negate {out}/o.miff
 cli | bench-one | photo:24x18:rgb | {in} -bench 1 -negate {out}/o.miff | errors
 cli | bench-convert | photo:24x18:rgb | convert {in} -negate -bench 2 {out}/o.miff
+
+# -channel belongs to the images that are there, and -separate resets it. (Files here hold 16-bit floats: steps of 4 to 32.)
+cli | separate-A-normalize | photo:24x18:rgba | {in} -channel A -separate -normalize -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-evaluate-set | photo:24x18:rgba | {in} -channel A -separate -evaluate set 3% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-evaluate-multiply | photo:24x18:rgba | {in} -channel A -separate -evaluate multiply 0.5 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-threshold | photo:24x18:rgba | {in} -channel A -separate -threshold 50% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-auto-level | photo:24x18:rgba | {in} -channel A -separate -auto-level -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-equalize | photo:24x18:rgba | {in} -channel A -separate -equalize -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-level | photo:24x18:rgba | {in} -channel A -separate -level 10%,60% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-morphology | photo:24x18:rgba | {in} -channel A -separate -morphology dilate disk -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-negate | photo:24x18:rgba | {in} -channel A -separate -negate -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-fx | photo:24x18:rgba | {in} -channel A -separate -fx .5 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-colorize | photo:24x18:rgba | {in} -channel A -separate -colorize 40 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-gamma | photo:24x18:rgba | {in} -channel A -separate -gamma 2 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-statistic | photo:24x18:rgba | {in} -channel A -separate -statistic median 3 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-monochrome | photo:24x18:rgba | {in} -channel A -separate -monochrome -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-colors | photo:24x18:rgba | {in} -channel A -separate -colors 3 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-posterize | photo:24x18:rgba | {in} -channel A -separate -posterize 3 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-solarize | photo:24x18:rgba | {in} -channel A -separate -solarize 20% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-function-polynomial | photo:24x18:rgba | {in} -channel A -separate -function polynomial 1,.2 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-opaque | photo:24x18:rgba | {in} -channel A -separate -opaque red -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-clamp | photo:24x18:rgba | {in} -channel A -separate -clamp -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-despeckle | photo:24x18:rgba | {in} -channel A -separate -despeckle -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-lat | photo:24x18:rgba | {in} -channel A -separate -lat 3x3 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-white-threshold | photo:24x18:rgba | {in} -channel A -separate -white-threshold 30% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-black-threshold | photo:24x18:rgba | {in} -channel A -separate -black-threshold 30% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-ordered-dither | photo:24x18:rgba | {in} -channel A -separate -ordered-dither o2x2 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-implode | photo:24x18:rgba | {in} -channel A -separate -implode .3 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-swirl | photo:24x18:rgba | {in} -channel A -separate -swirl 20 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-shade | photo:24x18:rgba | {in} -channel A -separate -shade 20x20 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-integral | photo:24x18:rgba | {in} -channel A -separate -integral -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-auto-gamma | photo:24x18:rgba | {in} -channel A -separate -auto-gamma -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-linear-stretch | photo:24x18:rgba | {in} -channel A -separate -linear-stretch 2% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-auto-threshold | photo:24x18:rgba | {in} -channel A -separate -auto-threshold otsu -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-sepia-tone | photo:24x18:rgba | {in} -channel A -separate -sepia-tone 70% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-border | photo:24x18:rgba | {in} -channel A -separate -border 3 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-separate | photo:24x18:rgba | {in} -channel A -separate -separate -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-combine | photo:24x18:rgba | {in} -channel A -separate -combine -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-colorspace | photo:24x18:rgba | {in} -channel A -separate -colorspace HSL -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-A-alpha-set | photo:24x18:rgba | {in} -channel A -separate -alpha set -channel A -evaluate set 40% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-normalize | photo:24x18:rgba | {in} -channel G -separate -normalize -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-evaluate-set | photo:24x18:rgba | {in} -channel G -separate -evaluate set 3% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-evaluate-multiply | photo:24x18:rgba | {in} -channel G -separate -evaluate multiply 0.5 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-threshold | photo:24x18:rgba | {in} -channel G -separate -threshold 50% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-auto-level | photo:24x18:rgba | {in} -channel G -separate -auto-level -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-equalize | photo:24x18:rgba | {in} -channel G -separate -equalize -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-level | photo:24x18:rgba | {in} -channel G -separate -level 10%,60% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-morphology | photo:24x18:rgba | {in} -channel G -separate -morphology dilate disk -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-negate | photo:24x18:rgba | {in} -channel G -separate -negate -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-fx | photo:24x18:rgba | {in} -channel G -separate -fx .5 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-colorize | photo:24x18:rgba | {in} -channel G -separate -colorize 40 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-gamma | photo:24x18:rgba | {in} -channel G -separate -gamma 2 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-statistic | photo:24x18:rgba | {in} -channel G -separate -statistic median 3 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-monochrome | photo:24x18:rgba | {in} -channel G -separate -monochrome -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-colors | photo:24x18:rgba | {in} -channel G -separate -colors 3 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-posterize | photo:24x18:rgba | {in} -channel G -separate -posterize 3 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-solarize | photo:24x18:rgba | {in} -channel G -separate -solarize 20% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-function-polynomial | photo:24x18:rgba | {in} -channel G -separate -function polynomial 1,.2 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-opaque | photo:24x18:rgba | {in} -channel G -separate -opaque red -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-clamp | photo:24x18:rgba | {in} -channel G -separate -clamp -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-despeckle | photo:24x18:rgba | {in} -channel G -separate -despeckle -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-lat | photo:24x18:rgba | {in} -channel G -separate -lat 3x3 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-white-threshold | photo:24x18:rgba | {in} -channel G -separate -white-threshold 30% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-black-threshold | photo:24x18:rgba | {in} -channel G -separate -black-threshold 30% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-ordered-dither | photo:24x18:rgba | {in} -channel G -separate -ordered-dither o2x2 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-implode | photo:24x18:rgba | {in} -channel G -separate -implode .3 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-swirl | photo:24x18:rgba | {in} -channel G -separate -swirl 20 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-shade | photo:24x18:rgba | {in} -channel G -separate -shade 20x20 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-integral | photo:24x18:rgba | {in} -channel G -separate -integral -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-auto-gamma | photo:24x18:rgba | {in} -channel G -separate -auto-gamma -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-linear-stretch | photo:24x18:rgba | {in} -channel G -separate -linear-stretch 2% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-auto-threshold | photo:24x18:rgba | {in} -channel G -separate -auto-threshold otsu -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-sepia-tone | photo:24x18:rgba | {in} -channel G -separate -sepia-tone 70% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-border | photo:24x18:rgba | {in} -channel G -separate -border 3 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-separate | photo:24x18:rgba | {in} -channel G -separate -separate -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-combine | photo:24x18:rgba | {in} -channel G -separate -combine -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-colorspace | photo:24x18:rgba | {in} -channel G -separate -colorspace HSL -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-G-alpha-set | photo:24x18:rgba | {in} -channel G -separate -alpha set -channel A -evaluate set 40% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-normalize | photo:24x18:rgba | {in} -channel B -separate -normalize -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-evaluate-set | photo:24x18:rgba | {in} -channel B -separate -evaluate set 3% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-evaluate-multiply | photo:24x18:rgba | {in} -channel B -separate -evaluate multiply 0.5 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-threshold | photo:24x18:rgba | {in} -channel B -separate -threshold 50% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-auto-level | photo:24x18:rgba | {in} -channel B -separate -auto-level -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-equalize | photo:24x18:rgba | {in} -channel B -separate -equalize -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-level | photo:24x18:rgba | {in} -channel B -separate -level 10%,60% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-morphology | photo:24x18:rgba | {in} -channel B -separate -morphology dilate disk -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-negate | photo:24x18:rgba | {in} -channel B -separate -negate -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-fx | photo:24x18:rgba | {in} -channel B -separate -fx .5 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-colorize | photo:24x18:rgba | {in} -channel B -separate -colorize 40 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-gamma | photo:24x18:rgba | {in} -channel B -separate -gamma 2 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-statistic | photo:24x18:rgba | {in} -channel B -separate -statistic median 3 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-monochrome | photo:24x18:rgba | {in} -channel B -separate -monochrome -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-colors | photo:24x18:rgba | {in} -channel B -separate -colors 3 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-posterize | photo:24x18:rgba | {in} -channel B -separate -posterize 3 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-solarize | photo:24x18:rgba | {in} -channel B -separate -solarize 20% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-function-polynomial | photo:24x18:rgba | {in} -channel B -separate -function polynomial 1,.2 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-opaque | photo:24x18:rgba | {in} -channel B -separate -opaque red -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-clamp | photo:24x18:rgba | {in} -channel B -separate -clamp -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-despeckle | photo:24x18:rgba | {in} -channel B -separate -despeckle -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-lat | photo:24x18:rgba | {in} -channel B -separate -lat 3x3 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-white-threshold | photo:24x18:rgba | {in} -channel B -separate -white-threshold 30% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-black-threshold | photo:24x18:rgba | {in} -channel B -separate -black-threshold 30% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-ordered-dither | photo:24x18:rgba | {in} -channel B -separate -ordered-dither o2x2 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-implode | photo:24x18:rgba | {in} -channel B -separate -implode .3 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-swirl | photo:24x18:rgba | {in} -channel B -separate -swirl 20 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-shade | photo:24x18:rgba | {in} -channel B -separate -shade 20x20 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-integral | photo:24x18:rgba | {in} -channel B -separate -integral -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-auto-gamma | photo:24x18:rgba | {in} -channel B -separate -auto-gamma -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-linear-stretch | photo:24x18:rgba | {in} -channel B -separate -linear-stretch 2% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-auto-threshold | photo:24x18:rgba | {in} -channel B -separate -auto-threshold otsu -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-sepia-tone | photo:24x18:rgba | {in} -channel B -separate -sepia-tone 70% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-border | photo:24x18:rgba | {in} -channel B -separate -border 3 -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-separate | photo:24x18:rgba | {in} -channel B -separate -separate -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-combine | photo:24x18:rgba | {in} -channel B -separate -combine -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-colorspace | photo:24x18:rgba | {in} -channel B -separate -colorspace HSL -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | separate-B-alpha-set | photo:24x18:rgba | {in} -channel B -separate -alpha set -channel A -evaluate set 40% -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | mask-owner-1 | photo:24x18:rgb | {in} -channel G rose: -negate -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | mask-owner-2 | photo:24x18:rgb | {in} -channel G '(' rose: -negate ')' -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | mask-owner-3 | photo:24x18:rgb | {in} -channel G -separate rose: -negate -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | mask-owner-4 | photo:24x18:rgb | {in} -channel G -colorspace gray -negate -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | mask-owner-5 | photo:24x18:rgb | {in} -channel G +clone -negate -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | mask-owner-6 | photo:24x18:rgb | {in} -channel G rose: -append -negate -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | mask-owner-7 | photo:24x18:rgb | {in} -channel R -separate +channel -negate -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | mask-owner-8 | photo:24x18:rgb | {in} -channel G -separate -channel G -negate -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | mask-owner-9 | photo:24x18:rgb | {in} -channel G -separate -channel R -negate -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | mask-owner-10 | photo:24x18:rgb | {in} rose: -channel G -write mpr:x -delete 0--1 mpr:x -negate -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | mask-owner-11 | photo:24x18:rgb | {in} rose: -channel G -combine -negate -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | mask-owner-12 | photo:24x18:rgb | {in} rose: -channel B -fx u*v -negate -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | mask-owner-13 | photo:24x18:rgb | {in} rose: -channel B -morph 1 -negate -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | mask-owner-14 | photo:24x18:rgb | {in} rose: -channel B -flatten -negate -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | mask-owner-15 | photo:24x18:rgb | {in} -channel G -crop 10x10 -negate -format '%[max] %[min] %[mean] %[standard-deviation] %z\n' -write info: +channel {out}/o.miff | digits=5 tol=4
+cli | mask-before-images | photo:24x18:rgb | -channel G {in} -negate {out}/o.miff | errors
+op | auto-gamma-black | flat:24x18:rgb | -evaluate set 0 -auto-gamma
+op | auto-gamma-black-gray | flat:24x18:gray | -evaluate set 0 -auto-gamma

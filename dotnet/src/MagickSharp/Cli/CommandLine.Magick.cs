@@ -166,6 +166,7 @@ public sealed partial class CommandLine
     {
         MagickSettings settings = _context.Settings;
         Session session = settings.Session;
+        if (name == "channel" && _errors is not null && _context.Images.Count == 0) throw Error($"no images found for operation `{option}'");
         switch (name)
         {
             case "background" or "bordercolor" or "mattecolor" or "transparent-color" or "undercolor" or "box":
@@ -205,7 +206,11 @@ public sealed partial class CommandLine
                 break;
         }
         if (!SettingParser.IsKnown(option)) return;
-        try { SettingParser.Apply(settings, option, args); }
+        try
+        {
+            SettingParser.Apply(settings, option, args);
+            if (name == "channel") SelectChannels();
+        }
         catch (MagickException e) when (e.Message.EndsWith('\'') && e.Message.Contains($"'{option}'", StringComparison.Ordinal)) { throw Error(e.Message); }
     }
 

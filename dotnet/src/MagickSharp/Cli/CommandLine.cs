@@ -35,7 +35,11 @@ public sealed partial class CommandLine
     {
         CommandLine c = new();
         c._context.Images = [.. images];
-        if (settings is not null) c._context.Settings = settings;
+        if (settings is not null)
+        {
+            c._context.Settings = settings;
+            if (settings.ChannelMask != ChannelMask.Default) c.SelectChannels();
+        }
         c.Run(tokens);
         c.Synchronize();
         return c._context.Images;
@@ -481,7 +485,17 @@ public sealed partial class CommandLine
     {
         if (SettingParser.CountArguments(option) > rest.Length && SettingParser.IsKnown(option)) throw Missing(option);
         int count = SettingParser.Apply(_context.Settings, option, rest);
+        if (option.Equals("-channel", StringComparison.OrdinalIgnoreCase) || option.Equals("+channel", StringComparison.OrdinalIgnoreCase)) SelectChannels();
         return count >= 0 ? count : throw new UsageException(Error($"unrecognized option `{option}'").Message);
+    }
+
+    /// <summary>
+    /// SetPixelChannelMask() for the images present. The mask belongs to them: those read later have none, and an operator that
+    /// makes an image of another kind, such as -separate, resets it.
+    /// </summary>
+    private void SelectChannels()
+    {
+        foreach (Image image in _context.Images) image.Attributes.ChannelMask = _context.Settings.ChannelMask;
     }
 
     private UsageException Missing(string option) => new(Error($"MissingArgument `{option}'").Message);

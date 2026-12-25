@@ -38,7 +38,7 @@ internal static partial class BuiltinOperators
     private static void CompositeCommand(PipelineContext context, MagickSettings settings)
     {
         List<Image> images = context.Images;
-        if (images.Count < 2) throw new MagickException("image sequence required '-composite'");
+        if (images.Count < 2) throw new MagickException("image sequence is required `-composite'");
         ComposeOperator compose = ComposeOperators.Parse(settings.Compose);
         bool clip = ComposeOperators.ClipsToSelf(compose);
         if (settings.Option("compose:clip-to-self") is { } text) clip = Compositor.IsTrue(text);

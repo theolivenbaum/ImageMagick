@@ -344,7 +344,8 @@ public static class Enhancement
 
     /// <summary>gamma_pow(): negative values are passed through.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static V GammaPow(V value, double power) => Select(Vector512.LessThan(value, V.Zero), value, Pow(value, power));
+    private static V GammaPow(V value, double power)
+        => Select(Vector512.LessThan(value, V.Zero), value, power == 0.0 ? Vector512.Create(1.0) : Pow(value, power)); // pow(0, 0) is 1
 
     private readonly struct Sigmoid(double slope, double offset, double low, double scale) : IDoubleOperation
     {
