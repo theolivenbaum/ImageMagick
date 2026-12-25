@@ -57,7 +57,7 @@ public static class ImageFile
     {
         ImageAttributes a = image.Attributes;
         a.SourceName = source;
-        a.FileSize = size;
+        a.FileSize = a.IsDetached ? 0 : size;
         (a.SourceWidth, a.SourceHeight) = (image.Width, image.Height);
         Rect page = a.Page;
         // -page is for images that say nothing about their canvas; an unset canvas is the image itself.
@@ -127,7 +127,9 @@ public static class ImageFile
             byte[] data = path == "-" ? ReadStandardInput() : ReadBytes(path);
             size = data.Length;
             if (format is null && Sniff(data) is null && Extension(path) is { } e && Find(e) is not null) format = e;
-            images = Read(data, format, settings);
+            try { images = Read(data, format, settings); }
+            // Coders do not know the name of the file, but some messages of the original contain it.
+            catch (MagickException error) when (error.Message.EndsWith(" `'", StringComparison.Ordinal)) { throw new MagickException($"{error.Message[..^1]}{path}'"); }
         }
         if (scenes is not null && images.Count != 1)
         {
@@ -147,7 +149,7 @@ public static class ImageFile
             foreach (string key in (ReadOnlySpan<string>)["caption", "comment", "label"])
                 if (settings.Option(key) is { } text) a.Properties[key] = PropertyText.Interpret(text, image, settings, images);
             if (extract is not null) Extract(image, extract);
-            SetDates(a, size > 0 && path != "-" ? path : null);
+            SetDates(a, size > 0 && path != "-" && !a.IsDetached ? path : null);
             Rect tile = default;
             if (settings.Size is { } canvas) PageGeometry.Apply(canvas, ref tile);
             a.TileGeometry = new(0, 0, tile.Width, tile.Height);

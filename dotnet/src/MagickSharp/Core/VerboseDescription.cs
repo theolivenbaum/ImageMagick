@@ -115,10 +115,10 @@ internal static class VerboseDescription
         if (q.RedX != 0 || q.GreenX != 0 || q.BlueX != 0 || q.WhiteX != 0)
         {
             Line("Chromaticity:");
-            Point("red primary", q.RedX, q.RedY);
-            Point("green primary", q.GreenX, q.GreenY);
-            Point("blue primary", q.BlueX, q.BlueY);
-            Point("white point", q.WhiteX, q.WhiteY);
+            Point("red primary", q.RedX, q.RedY, 0.03);
+            Point("green primary", q.GreenX, q.GreenY, 0.1);
+            Point("blue primary", q.BlueX, q.BlueY, 0.79);
+            Point("white point", q.WhiteX, q.WhiteY, 0.3583);
         }
         if (a.TileGeometry is { Width: > 0, Height: > 0 } tile) Line($"Tile geometry: {tile.Width}x{tile.Height}{CFormat.Signed(tile.X)}{CFormat.Signed(tile.Y)}");
         Line($"Matte color: {ColorName(a.MatteColor)}");
@@ -195,10 +195,9 @@ internal static class VerboseDescription
 
         string ColorName(PixelColor c) => ColorText.Name(c, c.Depth == 0 ? 16 : c.Depth, precision);
 
-        void Point(string name, double x, double y)
+        void Point(string name, double x, double y, double z)
         {
-            // The third coordinate is not kept here; the usual primaries have the sum 1.
-            b.Append($"    {name}: ({CFormat.G(x)},{CFormat.G(y)},{CFormat.G(Math.Round(1.0 - x - y, 6))})\n");
+            b.Append($"    {name}: ({CFormat.G(x)},{CFormat.G(y)},{CFormat.G(q.IsWithoutZ ? 0 : z)})\n");
         }
 
         void Statistics(string name, ChannelStatistics s)
