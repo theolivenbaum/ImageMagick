@@ -106,6 +106,7 @@ public static partial class Validator
 
         ProcessStartInfo info = new(Paths.MagickExecutable) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
         info.Environment["MAGICK_THREAD_LIMIT"] = "1";
+        Paths.LimitDisk(info);
         foreach (string a in Arguments(theirs)) info.ArgumentList.Add(a);
         using Process process = Process.Start(info)!;
         Task<string> errors = process.StandardError.ReadToEndAsync();
@@ -116,6 +117,7 @@ public static partial class Validator
         StringWriter problems = new();
         int exit = CommandLine.Main(Arguments(ours), output, problems);
         if (exit != 0 && process.ExitCode == 0) return new(c, false, $"failed: {problems.ToString().Trim()}");
+        if (exit == 0 && process.ExitCode != 0) return new(c, false, $"succeeded, but the original failed: {errors.Result.Trim()}");
         string actual = Normalize(Encoding.UTF8.GetString(output.ToArray()), ours);
         expected = Normalize(expected, theirs);
         if (actual != expected) return new(c, false, $"printed {JsonSerializer.Serialize(actual)}, expected {JsonSerializer.Serialize(expected)} {errors.Result.Trim()}");
