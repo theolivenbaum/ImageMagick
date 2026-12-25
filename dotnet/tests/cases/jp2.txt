@@ -1,0 +1,25 @@
+# JPEG 2000 (coders/jp2.c with OpenJPEG 2.5.0). Decoder and encoder are integer or single precision ports: everything is exact.
+# kind | name | input | arguments | flags
+read | jp2-rgb | photo:123x77:rgb | JP2 | tol=0 bench
+read | jp2-j2k | photo:123x77:rgb | J2K | tol=0
+read | jp2-j2c | photo:123x77:rgb | J2C | tol=0
+read | jp2-jpc | photo:123x77:rgb | JPC | tol=0
+read | jp2-jpm | photo:123x77:rgb | JPM | tol=0
+read | jp2-gray | photo:75x91:gray | JP2 | tol=0 bench
+read | jp2-graya | photo:75x91:graya | JP2 | tol=0
+read | jp2-rgba | photo:75x91:rgba | JP2 | tol=0 bench
+read | jp2-cmyk | photo:75x91:cmyk | JP2 | tol=0
+read | jp2-bilevel | photo:75x91:bilevel | JP2 | tol=0
+read | jp2-noise | noise:131x67:rgb | JP2 | tol=0 bench
+read | jp2-flat | flat:200x120:rgb | JP2 | tol=0
+read | jp2-1x1 | photo:1x1:rgb | JP2 | tol=0
+read | jp2-2x3 | photo:2x3:rgb | JP2 | tol=0
+read | jp2-1x17 | photo:1x17:rgb | JP2 | tol=0
+read | jp2-17x1 | photo:17x1:rgb | JP2 | tol=0
+read | jp2-depth8 | photo:123x77:rgb | JP2 -depth 8 | tol=0 bench
+read | jp2-depth1 | photo:123x77:gray | JP2 -depth 1 | tol=0
+read | jp2-depth5 | photo:123x77:rgb | JP2 -depth 5 | tol=0
+read | jp2-depth12 | photo:123x77:rgb | JP2 -depth 12 | tol=0
+read | jp2-large | photo:1201x803:rgb | JP2 -depth 8 | tol=0
+read | jp2-quality | photo:301x203:rgb | JP2 -depth 8 -quality 40 | tol=0 bench
+read | jp2-rate | photo:301x203:rgb | JP2 -depth 8 -define jp2:rate=20 | tol=0 bench
