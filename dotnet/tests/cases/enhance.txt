@@ -174,7 +174,8 @@ op | seq-mixed | photo:41x23:gray+noise:41x23:rgba+flat:41x23:rgb | -evaluate-se
 op | seq-mixed-graya | photo:41x23:graya+noise:41x23:rgba | -evaluate-sequence add
 op | seq-mixed-median | photo:41x23:gray+noise:41x23:rgba+flat:41x23:rgb | -evaluate-sequence median
 op | seq-mixed-cmyk | photo:41x23:cmyk+noise:41x23:rgba+flat:41x23:rgb | -evaluate-sequence max
-op | seq-chan | photo:41x23:rgb+noise:41x23:rgb | -channel G -evaluate-sequence mean
+# The original leaves the channels that -channel excludes uninitialised, so only the selected one is compared.
+op | seq-chan | photo:41x23:rgb+noise:41x23:rgb | -channel G -evaluate-sequence mean -separate
 op | poly | photo:123x77:rgb+noise:123x77:rgb | -poly 0.4,1,0.6,2.2 | bench
 op | poly-rgba | photo:41x23:rgba+noise:41x23:rgba+flat:41x23:rgba | -poly 0.4,1,0.6,0.5
 op | poly-mixed | photo:41x23:graya+noise:41x23:rgba | -poly 0.4,1,0.6,0.5
