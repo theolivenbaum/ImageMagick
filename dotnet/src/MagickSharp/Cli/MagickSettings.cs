@@ -81,5 +81,12 @@ public sealed class MagickSettings
             a.ResolutionY = (f & GeometryFlags.Sigma) != 0 ? g.Sigma : g.Rho;
         }
         foreach ((string k, string v) in Options) a.Artifacts[k] = v;
+        // SetPixelCacheVirtualMethod(): the image must be able to hold the colours found outside it.
+        if (VirtualPixel == VirtualPixelMethod.Transparent) image.AddAlpha();
+        else if (VirtualPixel == VirtualPixelMethod.Background)
+        {
+            if (a.Background.Alpha < Quantum.Opaque) image.AddAlpha();
+            if (!a.Background.IsGray && image.IsGray) ColorspaceTransform.Convert(image, Colorspace.sRGB);
+        }
     }
 }
