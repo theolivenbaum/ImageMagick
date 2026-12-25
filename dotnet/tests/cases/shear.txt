@@ -1,0 +1,69 @@
+# kind | name | input | arguments | flags
+# Rotation by any angle.
+op | rotate5 | photo:123x77:rgb | -background white -rotate 5 | bench
+op | rotate-5 | photo:123x77:rgba | -background white -rotate -5
+op | rotate30 | photo:123x77:gray | -background white -rotate 30 | bench
+op | rotate45 | photo:123x77:cmyk | -background white -rotate 45
+op | rotate45.5 | photo:123x77:graya | -background white -rotate 45.5
+op | rotate60 | photo:123x77:rgb | -background white -rotate 60
+op | rotate-100 | photo:123x77:rgba | -background white -rotate -100
+op | rotate135 | photo:123x77:gray | -background white -rotate 135
+op | rotate200 | photo:123x77:cmyk | -background white -rotate 200
+op | rotate359 | photo:123x77:graya | -background white -rotate 359
+op | rotate0.1 | photo:123x77:rgb | -background white -rotate 0.1
+op | rotate89.9 | photo:123x77:rgba | -background white -rotate 89.9
+op | rotate725.5 | photo:123x77:gray | -background white -rotate 725.5
+op | rotate-1000.25 | photo:123x77:cmyk | -background white -rotate -1000.25
+op | rotate-none | photo:123x77:rgb | -background none -rotate 20 | bench
+op | rotate-half-clear | photo:123x77:rgba | -background rgba(255,0,0,0.5) -rotate 20
+op | rotate-gray-red | photo:123x77:gray | -background red -rotate 20
+op | rotate-gray | photo:122x77:gray | -background gray30 -rotate -20 | bench
+op | rotate-page | photo:123x77:rgb | -background blue -repage 200x200+10+20 -rotate 20
+op | rotate-wide | photo:123x77:rgb | -rotate 20>
+op | rotate-tall | photo:123x77:rgb | -rotate 20<
+op | rotate-filter | photo:123x77:rgb | -filter Lanczos -rotate 20
+op | rotate-point | photo:123x77:rgb | -filter Point -interpolate Nearest -rotate 20
+op | rotate-outside | photo:123x77:rgb | -background white -virtual-pixel tile -rotate 20
+op | rotate-then-distort | photo:121x77:rgb | -background white -rotate 20 -distort SRT 10
+op | rotate-pixel | noise:1x1:rgb | -rotate 30
+op | rotate-line | noise:1x40:rgba | -rotate 30
+# Shearing.
+op | shear10x20 | photo:123x77:rgb | -background white -shear 10x20 | bench
+op | shear10 | photo:123x77:rgba | -background white -shear 10 | bench
+op | shear-10x20 | photo:123x77:gray | -background white -shear -10x20
+op | shear10x-20 | photo:123x77:cmyk | -background white -shear 10x-20
+op | shear-30x-40 | photo:123x77:graya | -background white -shear -30x-40
+op | shear0x25 | photo:123x77:rgb | -background white -shear 0x25
+op | shear25x0 | photo:123x77:rgba | -background white -shear 25x0
+op | shear70x10 | photo:123x77:gray | -background white -shear 70x10
+op | shear10x70 | photo:123x77:cmyk | -background white -shear 10x70
+op | shear0.1x0.2 | photo:123x77:graya | -background white -shear 0.1x0.2
+op | shear190x100 | photo:123x77:rgb | -background white -shear 190x100
+op | shear45x45 | photo:123x77:rgba | -background white -shear 45x45
+op | shear-rgb | photo:123x77:rgb | -background white -shear 0x15 | bench
+op | shear-none | photo:123x77:rgb | -background none -shear 20x10
+op | shear-none-alpha | photo:123x77:rgba | -background none -shear 20x10
+op | shear-half | photo:123x77:rgba | -background rgba(255,0,0,0.5) -shear 20x10
+op | shear-gray-red | photo:123x77:gray | -background red -shear 20x10
+op | shear-graya-red | photo:123x77:graya | -background red -shear 20x10
+op | shear-cmyk-red | photo:123x77:cmyk | -background red -shear 20x10
+op | shear-page | photo:123x77:rgb | -background blue -repage 200x200+10+20 -shear 20x10
+op | shear-noop | photo:123x77:rgb | -repage 200x200+10+20 -shear 0x0
+op | shear-pixel | noise:1x1:rgb | -shear 30x10
+op | shear-line | noise:40x1:rgba | -background none -shear 30x50
+# Deskewing; bars are a column of noise, stretched and sheared.
+op | deskew3 | photo:123x77:rgb | -background white -deskew 40% | bench
+op | deskew-4 | photo:123x77:gray | -background white -deskew 40%
+op | deskew7 | photo:123x77:rgba | -background white -deskew 40%
+op | deskew2 | photo:123x77:cmyk | -background white -deskew 40%
+op | deskew-2 | photo:123x77:graya | -background white -deskew 40%
+op | deskew-lines | noise:1x15:rgb | -sample 200x150! -background white -shear 0x4 -deskew 50%
+op | deskew-lines-up | noise:1x21:gray | -sample 200x150! -background white -shear 0x-9 -deskew 50%
+op | deskew-tall | noise:1x31:rgba | -sample 90x250! -background white -shear 0x2 -deskew 50%
+op | deskew-plus | photo:123x77:rgb | -background white +deskew
+op | deskew-value | photo:123x77:rgb | -background white -deskew 20000
+op | deskew-crop | photo:123x77:rgb | -background white -shear 0x5 -define deskew:auto-crop=true -deskew 40%
+op | deskew-crop1 | photo:123x77:rgba | -background red -shear 0x5 -define deskew:auto-crop=1 -deskew 40%
+op | deskew-crop-gray | photo:123x77:gray | -background white -bordercolor white -shear 0x5 -define deskew:auto-crop=1 -deskew 40%
+op | deskew-crop-flat | noise:1x1:rgb | -sample 50x40! -background white -define deskew:auto-crop=1 -deskew 40%
+op | deskew-page | photo:123x77:rgb | -background white -repage 200x200+10+20 -deskew 40%

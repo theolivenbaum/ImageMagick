@@ -76,7 +76,7 @@ public static class Magnify
             "xbr2x" => (Xbr2X, 2, 5),
             _ => (Scale2X, 2, 3),
         };
-        if (image.Colorspace is not (Colorspace.sRGB or Colorspace.RGB or Colorspace.scRGB or Colorspace.Transparent
+        if (image.Colorspace is not (Colorspace.sRGB or Colorspace.RGB or Colorspace.scRGB or Colorspace.Adobe98 or Colorspace.ProPhoto or Colorspace.DisplayP3 or Colorspace.Transparent
             or Colorspace.Gray or Colorspace.LinearGray))
             ColorspaceTransform.Convert(image, Colorspace.sRGB);
         Image result = Transform.NewCanvas(image, image.Width * factor, image.Height * factor);

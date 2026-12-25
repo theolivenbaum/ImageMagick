@@ -347,4 +347,15 @@ public static partial class Transform
         });
         image.ReplacePixels(color);
     }
+
+    /// <summary>
+    /// SetPixelCacheVirtualMethod(): also lets the image hold the colours found outside it.
+    /// </summary>
+    internal static void UseVirtualPixel(Image image, VirtualPixelMethod method)
+    {
+        image.Attributes.VirtualPixel = method;
+        PixelColor background = image.Attributes.Background;
+        if (method == VirtualPixelMethod.Transparent || method == VirtualPixelMethod.Background && background.HasAlpha) image.AddAlpha();
+        if (method == VirtualPixelMethod.Background && !background.IsGray) GrayToColor(image);
+    }
 }
