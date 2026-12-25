@@ -141,7 +141,8 @@ public class CoderRobustnessTests
         catch (Exception e) { Assert.Fail($"{seed.Name}, {what}: {e}"); }
         allocated = GC.GetTotalAllocatedBytes() - allocated;
         Assert.True(Stopwatch.GetElapsedTime(time).TotalSeconds < 10, $"{seed.Name}, {what}: took {Stopwatch.GetElapsedTime(time)}");
-        Assert.True(allocated < 256L << 20, $"{seed.Name}, {what}: allocated {allocated >> 20} MB for {data.Length} bytes");
+        // In JBIG a stripe of blank lines takes two bytes: there, small files can well be large images.
+        Assert.True(allocated < (seed.Format is "JBIG" or "JBG" or "BIE" ? 1024L : 256L) << 20, $"{seed.Name}, {what}: allocated {allocated >> 20} MB for {data.Length} bytes");
     }
 
     [Theory, MemberData(nameof(Names))]
