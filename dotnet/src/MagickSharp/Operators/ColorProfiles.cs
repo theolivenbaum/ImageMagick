@@ -12,7 +12,11 @@ internal static partial class BuiltinOperators
         {
             if (context.Images.Count == 0) return;
             foreach ((string name, byte[] data) in ColorProfiles.Load(args[0], args.Settings))
-                foreach (Image image in context.Images) ColorProfiles.Apply(image, name, data);
+                foreach (Image image in context.Images)
+                {
+                    ColorProfiles.Apply(image, name, data);
+                    if (name.Equals("xmp", StringComparison.OrdinalIgnoreCase)) Coders.Metadata.XmpProfile.Validate(image.Attributes, context.Settings, args[0][(args[0].IndexOf(':') + 1)..]);
+                }
             // The original keeps the file as a picture in the registry, which listings show.
             context.Settings.Session.Values["cache:" + args[0]] = args[0][(args[0].IndexOf(':') + 1)..];
         });
@@ -33,7 +37,7 @@ public static class ColorProfiles
         name = name.ToLowerInvariant();
         if (name is not ("icc" or "icm"))
         {
-            if (data.Length > 0) a.Profiles[name] = data;
+            if (data.Length > 0) Coders.Metadata.ProfileReader.Set(a, name, data);
             return;
         }
         byte[]? present = a.Profiles.GetValueOrDefault("icc");

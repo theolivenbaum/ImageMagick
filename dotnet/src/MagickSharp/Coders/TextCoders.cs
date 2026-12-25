@@ -32,7 +32,7 @@ internal abstract class TextImageCoder : PseudoCoder
     /// <summary>GetMultilineTypeMetrics() and AdjustTypeMetricBounds(): the widest line, with room for glyphs that stick out.</summary>
     protected static TextMetrics Measure(DrawInfo info, bool adjust = true)
     {
-        if (string.IsNullOrEmpty(info.Text)) throw new MagickException("label expected");
+        if (string.IsNullOrEmpty(info.Text)) throw new MagickException("label expected `'");
         string[] lines = AnnotatePainter.SplitLines(info.Text);
         TextMetrics widest = default;
         for (int i = 0; i < lines.Length; i++)

@@ -72,7 +72,8 @@ internal sealed class PaletteReader
 /// <summary>An image with a colormap of at most 256 entries, for writers that store indices.</summary>
 internal sealed class IndexedImage : IDisposable
 {
-    private const int Size = 1024;
+    /// <summary>Many more slots than colours: few chains, hence few mispredicted branches.</summary>
+    private const int Size = 4096;
     private readonly short[] _slots = new short[Size];
     private readonly S[] _keys;
 
@@ -124,6 +125,7 @@ internal sealed class IndexedImage : IDisposable
         {
             S[] rented = ArrayPool<S>.Shared.Rent(width);
             ReadOnlySpan<S> pixels = rented.AsSpan(0, width);
+            bool rgba = image.ColorChannels == 3 && image.HasAlpha && image.Channels == 4, alpha = !image.Attributes.ColormapAlphaIsStale;
             ReadOnlySpan<byte> numbers = table.AsSpan(0, TableSize);
             for (int y = from; y < to && Volatile.Read(ref failed) == 0; y++)
             {
@@ -143,6 +145,11 @@ internal sealed class IndexedImage : IDisposable
                         for (; next < width - 7 && Vector512.EqualsAll(Vector512.Create(row.Slice(next * 3 - 3, 16)), Vector512.Create(row.Slice(next * 3, 16))); next += 5)
                             Vector64.Create((byte)index).CopyTo(t[next..]);
                     }
+                    continue;
+                }
+                if (rgba)
+                {
+                    if (!Fill(image.Row(y), t, alpha)) Volatile.Write(ref failed, 1);
                     continue;
                 }
                 Quantization.LoadKeys(image, y, rented);
@@ -187,12 +194,37 @@ internal sealed class IndexedImage : IDisposable
         int Next() => (int)((random = random * 1664525 + 1013904223) | 1);
     }
 
+    /// <summary>One row of RGBA pixels.</summary>
+    private bool Fill(ReadOnlySpan<float> row, Span<byte> target, bool alpha)
+    {
+        short[] slots = _slots;
+        S[] keys = _keys;
+        S keep = alpha ? S.AllBitsSet : Vector128.Create(-1, -1, -1, 0).AsSingle(), opaque = alpha ? S.Zero : Vector128.Create(0, 0, 0, Quantum.Opaque);
+        int x = 0;
+        for (; x < target.Length && row.Length >= 4; x++, row = row[4..])
+        {
+            S key = (Vector128.Create(row) + S.Zero) & keep | opaque;
+            Vector128<ulong> v = key.AsUInt64();
+            int slot = (int)((v.ToScalar() * 0x9E3779B97F4A7C15 ^ v.GetElement(1) * 0xC2B2AE3D27D4EB4F) >> 52), entry = slots[slot] - 1;
+            // Mostly the first slot is right.
+            if ((uint)entry >= (uint)keys.Length || keys[entry] != key)
+            {
+                entry = Find(key, out _);
+                if (entry < 0) return false;
+            }
+            target[x] = (byte)entry;
+        }
+        return true;
+    }
+
     /// <summary>Position of a colour in the colormap, or -1 and the slot where it belongs.</summary>
     private int Find(S key, out int slot)
     {
         Vector128<ulong> v = (key + S.Zero).AsUInt64();     // + 0 turns -0 into 0
-        slot = (int)((v.ToScalar() * 0x9E3779B97F4A7C15 ^ v.GetElement(1) * 0xC2B2AE3D27D4EB4F) >> 54);
-        for (; _slots[slot] != 0; slot = (slot + 1) & (Size - 1)) if (_keys[_slots[slot] - 1] == key) return _slots[slot] - 1;
+        short[] slots = _slots;
+        S[] keys = _keys;
+        slot = (int)((v.ToScalar() * 0x9E3779B97F4A7C15 ^ v.GetElement(1) * 0xC2B2AE3D27D4EB4F) >> 52);
+        for (int entry; (entry = slots[slot] - 1) >= 0; slot = (slot + 1) & (Size - 1)) if (keys[entry] == key) return entry;
         return -1;
     }
 

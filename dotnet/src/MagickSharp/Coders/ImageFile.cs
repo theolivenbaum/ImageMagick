@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Diagnostics.CodeAnalysis;
 using System.Collections.Frozen;
 using System.Globalization;
 using System.Text;
@@ -16,7 +17,7 @@ public static class ImageFile
     /// <summary>Formats that hold one image, so that a list is written to several files.</summary>
     private static readonly FrozenSet<string> SingleImage = FrozenSet.ToFrozenSet(
         ["AI", "ART", "BIE", "BMP", "BMP2", "BMP3", "CIN", "CUR", "DIB", "DPX", "EPDF", "EPI", "EPS", "EPS2", "EPSF", "EPSI", "EPT", "EPT2", "EPT3",
-            "FARBFELD", "FF", "FL32",
+            "EXR", "FARBFELD", "FF", "FL32",
             "GIF87", "GROUP4", "HRZ", "ICB", "ICODIB", "ICON", "J2C", "J2K", "JBG", "JBIG", "JNG", "JP2", "JPC", "JPE", "JPEG",
             "JPG", "JPM", "JPS", "JPT", "MAP", "MONO", "MPR", "MPRI", "NULL", "OTB", "PAL", "PCD", "PCDS", "PCT", "PCX", "PICON",
             "PICT", "PJPEG", "PM", "PNG", "PNG00", "PNG24", "PNG32", "PNG48", "PNG64", "PNG8", "QOI", "RGF", "RLA", "RLE", "SCR", "TGA",
@@ -30,6 +31,13 @@ public static class ImageFile
     }
 
     public static IEnumerable<string> SupportedFormats => Coders.SelectMany(c => c.Formats);
+
+    private static readonly FrozenSet<string> WriteOnly = FrozenSet.ToFrozenSet(
+        ["ASHLAR", "BRF", "CIP", "EPS2", "EPS3", "HISTOGRAM", "HTM", "HTML", "INFO", "ISOBRL", "ISOBRL6", "JSON", "KERNEL", "MATTE", "PS2",
+            "PS3", "SHTML", "SPARSE-COLOR", "THUMBNAIL", "UBRL", "UBRL6", "UIL", "YAML"], StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Whether a format can be read, can be written, and holds several images.</summary>
+    internal static (bool Reads, bool Writes, bool Several) Abilities(string format) => (!WriteOnly.Contains(format), Writes(format), !SingleImage.Contains(format));
 
     public static IImageCoder? Find(string format)
         => Coders.Find(c => c.Formats.Contains(format, StringComparer.OrdinalIgnoreCase));
@@ -132,9 +140,14 @@ public static class ImageFile
         }
         else
         {
-            byte[] data = path == "-" ? ReadStandardInput() : ReadBytes(path);
+            // The original drops a prefix that is no format when the name ends in one: it looks for "a.gif" with "foo:a.gif".
+            if (format is null && LooksPrefixed(path, out int colon) && !File.Exists(path) && Extension(path[(colon + 1)..]) is { } real && Find(real) is not null
+                && !IsRemote(path[..colon])) path = path[(colon + 1)..];
+            byte[]? rented = null;
+            ReadOnlyMemory<byte> data = (coder ?? (Extension(path) is { } x ? Find(x) : null)) is { CopiesData: true } && TryRent(path, out rented, out int length) ? rented.AsMemory(0, length)
+                : path == "-" ? ReadStandardInput() : ReadBytes(path, format ?? Extension(path) ?? "", settings.Session);
             size = data.Length;
-            if (format is null && Extension(path) is { } e && Find(e) is { } named && Sniff(data) is var sniffed
+            if (format is null && Extension(path) is { } e && Find(e) is { } named && Sniff(data.Span) is var sniffed
                 && (sniffed is null || named is MpoCoder && sniffed is JpegCoder || sniffed == named && named.TrustsExtension(e.ToUpperInvariant()))) format = e;
             MagickSettings reader = settings;
             if (scenes is not null && PathParts.SceneRange(scenes) is { } range)
@@ -144,9 +157,14 @@ public static class ImageFile
                 reader.SceneCount = range.Count;
             }
             if (extract is not null && settings.Option("extract") != extract) (reader = reader.Clone()).Options["extract"] = extract;
-            try { images = Read(data, format, reader); }
             // Coders do not know the name of the file, but some messages of the original contain it.
-            catch (MagickException error) when (error.Message.EndsWith(" `'", StringComparison.Ordinal)) { throw new MagickException($"{error.Message[..^1]}{path}'"); }
+            string? outer = settings.Session.FileName;
+            settings.Session.FileName = path;
+            try { images = Read(data, format, reader); }
+            catch (MagickException error) when (error.Message.EndsWith(Session.NoName, StringComparison.Ordinal)) { throw new MagickException($"{error.Message[..^1]}{path}'"); }
+            finally { settings.Session.FileName = outer; }
+            // After an error it is left to the collector: something may still work on it.
+            if (rented is not null && (format is null ? Sniff(rented.AsSpan(0, (int)size)) : Find(format)) is { CopiesData: true }) ArrayPool<byte>.Shared.Return(rented);
         }
         if (scenes is not null && images.Count != 1)
         {
@@ -163,6 +181,7 @@ public static class ImageFile
             Finish(image, settings, spec, a.FileSize);
             if (!IsRegistry(format)) a.FileName = BuiltInCoder.NameOf(format, path);
             settings.ApplyToNew(image);
+            Metadata.XmpProfile.Validate(a, settings, path);
             foreach (string key in (ReadOnlySpan<string>)["caption", "comment", "label"])
                 if (settings.Option(key) is { } text) a.Properties[key] = PropertyText.Interpret(text, image, settings, images);
             if (extract is not null) Extract(image, extract);
@@ -175,7 +194,17 @@ public static class ImageFile
             else if (info is { HasEndian: false }) a.Endian = "Undefined";
             else if (info is { IsRaw: true }) a.Endian = "LSB";
             image.IsTainted = false;
-            if (settings.IsVerbose) settings.Session.Log?.Invoke(Line(image, images.Count, settings));
+            if (!settings.IsVerbose) continue;
+            if (coder is BuiltInCoder || format == "PATTERN" && a.FormatName != "PATTERN")
+            {
+                // The original says it twice: also when it decodes the file within.
+                string name = format == "PATTERN" ? path : BuiltInCoder.NameOf(format, path).ToUpperInvariant();
+                (string source, string file) = (a.SourceName, a.FileName);
+                (a.SourceName, a.FileName) = ($"{a.FormatName}:{name}", name);
+                settings.Session.Log?.Invoke(Line(image, images.Count, settings));
+                (a.SourceName, a.FileName) = (source, file);
+            }
+            settings.Session.Log?.Invoke(Line(image, images.Count, settings));
         }
         return images;
     }
@@ -218,19 +247,55 @@ public static class ImageFile
         static string Format(DateTime t) => t.ToString("yyyy-MM-ddTHH:mm:ss+00:00", CultureInfo.InvariantCulture);
     }
 
-    internal static byte[] ReadBytes(string path)
+    /// <param name="path">The file.</param>
+    /// <param name="format">What the name of the file says about its format; null if that does not matter.</param>
+    /// <param name="session">Takes a first message where the original has two.</param>
+    internal static byte[] ReadBytes(string path, string? format = null, Session? session = null)
     {
         try { return File.ReadAllBytes(path); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            // What looks like a format that nobody reads.
-            if (path.IndexOf(':') is > 1 and int colon && !path.AsSpan(0, colon).ContainsAnyExcept(PrefixCharacters))
+            // Without a format there is no coder that would open the file.
+            bool folder = Directory.Exists(path);
+            if (format is not null && !File.Exists(path) && Find(format) is null && FormatInfo.Find(format) is null)
+                throw new MagickException($"no decode delegate for this image format `{path}'");
+            // A folder can be opened, but holds nothing to read.
+            if (format is not null && folder) return [];
+            if (format == "MSL" && session is { CollectsErrors: true })
+            {
+                session.Error(CannotOpen(path, e));
+                throw new MagickException(CannotOpen(path, e).Replace("open image", "open file", StringComparison.Ordinal));
+            }
+            // Nothing is loaded from the network.
+            if (LooksPrefixed(path, out int colon) && IsRemote(path[..colon]))
                 throw new MagickException($"no decode delegate for this image format `{path}'");
             throw new MagickException(CannotOpen(path, e));
         }
     }
 
-    private static string CannotOpen(string path, Exception e) => $"unable to open image '{path}': " + e switch
+    /// <summary>Reads a file into a buffer of the pool. Whatever is wrong with the file is left to <see cref="ReadBytes"/>.</summary>
+    private static bool TryRent(string path, [NotNullWhen(true)] out byte[]? data, out int length)
+    {
+        (data, length) = (null, 0);
+        if (path == "-") return false;
+        try
+        {
+            using FileStream file = new(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 0);
+            if (!file.CanSeek || file.Length is <= 0 or > int.MaxValue / 2) return false;
+            length = (int)file.Length;
+            data = ArrayPool<byte>.Shared.Rent(length);
+            file.ReadExactly(data, 0, length);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            if (data is not null) ArrayPool<byte>.Shared.Return(data);
+            data = null;
+            return false;
+        }
+    }
+
+    internal static string CannotOpen(string path, Exception e) => $"unable to open image '{path}': " + e switch
     {
         FileNotFoundException or DirectoryNotFoundException => "No such file or directory",
         UnauthorizedAccessException => Directory.Exists(path) ? "Is a directory" : "Permission denied",
@@ -253,20 +318,49 @@ public static class ImageFile
         coder.Write(images, output, format.ToUpperInvariant(), settings ?? new());
     }
 
+    /// <summary>WriteImage() with the first image of a list: formats of one image leave out the others.</summary>
+    internal static void WriteList(IReadOnlyList<Image> images, string spec, MagickSettings settings)
+    {
+        (string? prefix, string path) = SplitPrefix(spec);
+        string format = prefix ?? (Extension(path) is { } e && Writes(e) ? e : images[0].Attributes.FormatName);
+        bool all = !SingleImage.Contains(format) && settings.Option("adjoin") != "false";
+        if (!all && images.Count > 1 && !path.Contains('%'))
+        {
+            PathParts parts = new(path);
+            spec = $"{(prefix is null ? "" : prefix + ":")}{parts.Root}-{images[0].Attributes.Scene}{(parts.Extension.Length > 0 ? "." + parts.Extension : "")}";
+        }
+        long size = Write(all ? images : [images[0]], spec, settings);
+        if (prefix?.ToUpperInvariant() is not ("INFO" or "NULL")) images[0].Attributes.FileSize = size;
+    }
+
+    /// <summary>Whether a list goes into one file of this name; <paramref name="image"/> says the format if the name does not.</summary>
+    internal static bool Adjoins(Image image, string spec)
+    {
+        (string? prefix, string path) = SplitPrefix(spec);
+        return !path.Contains('%') && !SingleImage.Contains(prefix ?? (Extension(path) is { } e && Writes(e) ? e : image.Attributes.FormatName));
+    }
+
     /// <summary>
     /// Writes to "path", "FORMAT:path", "-", "info:", "null:" or "mpr:NAME". A list goes to several files when the format
     /// holds one image, after +adjoin, or when the name has a scene number ("out-%03d.png").
     /// </summary>
-    public static void WriteFile(IReadOnlyList<Image> images, string spec, MagickSettings? settings = null)
+    public static void WriteFile(IReadOnlyList<Image> images, string spec, MagickSettings? settings = null) => Write(images, spec, settings);
+
+    /// <returns>The size of the last file.</returns>
+    private static long Write(IReadOnlyList<Image> images, string spec, MagickSettings? settings)
     {
         settings ??= new();
         (string? prefix, string path) = SplitPrefix(spec);
         if (images.Count == 0) throw new MagickException($"no images for write '{spec}'");
         string format = prefix ?? (Extension(path) is { } e && Writes(e) ? e.ToUpperInvariant() : images[0].Attributes.FormatName);
-        if (!Writes(format))
+        // A format that can only be read is replaced by that of the image, and the file is named as it was asked for.
+        string? asked = !Writes(format) ? format : prefix is null && Extension(path) is { } ending && FormatInfo.Find(ending.ToUpperInvariant()) is not null && !Writes(ending) ? ending.ToUpperInvariant() : null;
+        if (asked is not null)
         {
-            settings.Session.Warn($"no encode delegate for this image format `{format}'");
-            throw new MagickException($"no encode delegate for this image format `{format}'");
+            settings.Session.Warn($"no encode delegate for this image format `{asked}'");
+            format = images[0].Attributes.FormatName;
+            if (!Writes(format)) throw new MagickException($"no encode delegate for this image format `{asked}'");
+            path = spec;
         }
         bool stored = IsRegistry(format);
 
@@ -281,7 +375,7 @@ public static class ImageFile
         {
             if (settings.IsVerbose)
                 for (int i = 0; i < images.Count; i++) LogWritten(images[i], images.Count, path, images[i].Attributes.FileSize, settings, scenes[i]);
-            return;
+            return 0;
         }
 
         // The registry always takes the whole list.
@@ -289,6 +383,7 @@ public static class ImageFile
         if (adjoin && !stored && images.Count > 1 && PropertyText.FileName(path, scenes[0]) is { } first && first != path && !first.Contains('%')) adjoin = false;
 
         settings = settings.Clone();
+        long size = 0;
         for (int i = 0; i < images.Count; i++)
         {
             string name = path;
@@ -302,7 +397,7 @@ public static class ImageFile
                 }
             }
             settings.OutputName = name;
-            long size = WriteOne(images, adjoin ? 0 : i, adjoin ? images.Count : 1, scenes, name, spec, format, settings);
+            size = WriteOne(images, adjoin ? 0 : i, adjoin ? images.Count : 1, scenes, name, spec, format, settings);
             if (settings.IsVerbose && format != "INFO") 
             {
                 // The original describes PNG files by the name before numbering, and does not know the size
@@ -310,8 +405,9 @@ public static class ImageFile
                 bool png = format.StartsWith("PNG", StringComparison.Ordinal), bmp = format.StartsWith("BMP", StringComparison.Ordinal);
                 LogWritten(images[i], images.Count, adjoin || png ? path : name, images.Count > 1 && (adjoin ? Streams.Contains(format) : bmp && i < images.Count - 1) ? images[i].Attributes.FileSize : size, settings, scenes[i]);
             }
-            if (adjoin) return;
+            if (adjoin) break;
         }
+        return size;
     }
 
     /// <summary>Formats whose coders do not notice the size of what they wrote when there are several images.</summary>
@@ -416,16 +512,23 @@ public static class ImageFile
 
     private static bool Writes(string format) => format.ToUpperInvariant() is "INFO" or "NULL" or "MPR" or "MPRI" || Find(format) is { CanWrite: true };
 
-    /// <summary>The extension that may select a format; MVG needs its prefix.</summary>
-    private static string? Extension(string path) => new PathParts(path).Extension is { Length: > 0 } e && !e.Equals("mvg", StringComparison.OrdinalIgnoreCase) ? e : null;
+    /// <summary>The extension that may select a format; MVG and MSL need their prefix.</summary>
+    private static string? Extension(string path) => new PathParts(path).Extension is { Length: > 0 } e && e.ToUpperInvariant() is not ("MVG" or "MSL") ? e : null;
 
     private static (string? Prefix, string Path) SplitPrefix(string spec)
     {
-        int colon = spec.IndexOf(':');
-        // A single letter before ':' is a drive, not a format.
-        if (colon <= 1 || spec.AsSpan(0, colon).ContainsAnyExcept(PrefixCharacters)) return (null, spec);
+        if (!LooksPrefixed(spec, out int colon)) return (null, spec);
         string prefix = spec[..colon].ToUpperInvariant();
         return prefix is "INFO" or "MPR" or "MPRI" || Find(prefix) is not null ? (prefix, spec[(colon + 1)..]) : (null, spec);
+    }
+
+    private static bool IsRemote(string prefix) => prefix.ToUpperInvariant() is "HTTP" or "HTTPS" or "FTP" or "FILE";
+
+    private static bool LooksPrefixed(string spec, out int colon)
+    {
+        colon = spec.IndexOf(':');
+        // A single letter before ':' is a drive, not a format.
+        return colon > 1 && !spec.AsSpan(0, colon).ContainsAnyExcept(PrefixCharacters);
     }
 
     private static readonly SearchValues<char> PrefixCharacters =

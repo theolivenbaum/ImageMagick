@@ -1,49 +1,43 @@
 namespace MagickSharp.Operators;
 
 /// <summary>A dither pattern: a sample turns on where its level reaches the map's entry, out of <c>Divisor</c>.</summary>
-internal sealed record ThresholdMap(string Name, string? Alias, int Width, int Height, int Divisor, int[] Levels)
+internal sealed record ThresholdMap(string Description, string Name, string? Alias, int Width, int Height, int Divisor, int[] Levels)
 {
     public static ThresholdMap Find(string name) => Array.Find(All, m =>
         name.Equals(m.Name, StringComparison.OrdinalIgnoreCase) || name.Equals(m.Alias, StringComparison.OrdinalIgnoreCase))
         ?? throw new MagickException($"-ordered-dither: unknown threshold map '{name}'");
 
     /// <summary>The maps of ImageMagick's config/thresholds.xml.</summary>
-    private static readonly ThresholdMap[] All =
+    internal static readonly ThresholdMap[] All =
     [
-        // Threshold 1x1 (non-dither)
-        new("threshold", "1x1", 1, 1, 2,
+        new("Threshold 1x1 (non-dither)", "threshold", "1x1", 1, 1, 2,
         [
             1,
         ]),
-        // Checkerboard 2x1 (dither)
-        new("checks", "2x1", 2, 2, 3,
+        new("Checkerboard 2x1 (dither)", "checks", "2x1", 2, 2, 3,
         [
             1, 2,
             2, 1,
         ]),
-        // Ordered 2x2 (dispersed)
-        new("o2x2", "2x2", 2, 2, 5,
+        new("Ordered 2x2 (dispersed)", "o2x2", "2x2", 2, 2, 5,
         [
             1, 3,
             4, 2,
         ]),
-        // Ordered 3x3 (dispersed)
-        new("o3x3", "3x3", 3, 3, 10,
+        new("Ordered 3x3 (dispersed)", "o3x3", "3x3", 3, 3, 10,
         [
             3, 7, 4,
             6, 1, 9,
             2, 8, 5,
         ]),
-        // Ordered 4x4 (dispersed)
-        new("o4x4", "4x4", 4, 4, 17,
+        new("Ordered 4x4 (dispersed)", "o4x4", "4x4", 4, 4, 17,
         [
             1, 9, 3, 11,
             13, 5, 15, 7,
             4, 12, 2, 10,
             16, 8, 14, 6,
         ]),
-        // Ordered 8x8 (dispersed)
-        new("o8x8", "8x8", 8, 8, 65,
+        new("Ordered 8x8 (dispersed)", "o8x8", "8x8", 8, 8, 65,
         [
             1, 49, 13, 61, 4, 52, 16, 64,
             33, 17, 45, 29, 36, 20, 48, 32,
@@ -54,16 +48,14 @@ internal sealed record ThresholdMap(string Name, string? Alias, int Width, int H
             11, 59, 7, 55, 10, 58, 6, 54,
             43, 27, 39, 23, 42, 26, 38, 22,
         ]),
-        // Halftone 4x4 (angled)
-        new("h4x4a", "4x1", 4, 4, 9,
+        new("Halftone 4x4 (angled)", "h4x4a", "4x1", 4, 4, 9,
         [
             4, 2, 7, 5,
             3, 1, 8, 6,
             7, 5, 4, 2,
             8, 6, 3, 1,
         ]),
-        // Halftone 6x6 (angled)
-        new("h6x6a", "6x1", 6, 6, 19,
+        new("Halftone 6x6 (angled)", "h6x6a", "6x1", 6, 6, 19,
         [
             14, 13, 10, 8, 2, 3,
             16, 18, 12, 7, 1, 4,
@@ -72,8 +64,7 @@ internal sealed record ThresholdMap(string Name, string? Alias, int Width, int H
             7, 1, 4, 16, 18, 12,
             9, 6, 5, 15, 17, 11,
         ]),
-        // Halftone 8x8 (angled)
-        new("h8x8a", "8x1", 8, 8, 33,
+        new("Halftone 8x8 (angled)", "h8x8a", "8x1", 8, 8, 33,
         [
             13, 7, 8, 14, 17, 21, 22, 18,
             6, 1, 3, 9, 28, 31, 29, 23,
@@ -84,16 +75,14 @@ internal sealed record ThresholdMap(string Name, string? Alias, int Width, int H
             27, 32, 30, 24, 5, 2, 4, 10,
             20, 26, 25, 19, 16, 12, 11, 15,
         ]),
-        // Halftone 4x4 (orthogonal)
-        new("h4x4o", null, 4, 4, 17,
+        new("Halftone 4x4 (orthogonal)", "h4x4o", null, 4, 4, 17,
         [
             7, 13, 11, 4,
             12, 16, 14, 8,
             10, 15, 6, 2,
             5, 9, 3, 1,
         ]),
-        // Halftone 6x6 (orthogonal)
-        new("h6x6o", null, 6, 6, 37,
+        new("Halftone 6x6 (orthogonal)", "h6x6o", null, 6, 6, 37,
         [
             7, 17, 27, 14, 9, 4,
             21, 29, 33, 31, 18, 11,
@@ -102,8 +91,7 @@ internal sealed record ThresholdMap(string Name, string? Alias, int Width, int H
             8, 15, 26, 16, 6, 2,
             5, 13, 23, 12, 3, 1,
         ]),
-        // Halftone 8x8 (orthogonal)
-        new("h8x8o", null, 8, 8, 65,
+        new("Halftone 8x8 (orthogonal)", "h8x8o", null, 8, 8, 65,
         [
             7, 21, 33, 43, 36, 19, 9, 4,
             16, 27, 51, 55, 49, 29, 14, 11,
@@ -114,8 +102,7 @@ internal sealed record ThresholdMap(string Name, string? Alias, int Width, int H
             8, 18, 34, 42, 32, 20, 6, 2,
             5, 13, 25, 39, 24, 12, 3, 1,
         ]),
-        // Halftone 16x16 (orthogonal)
-        new("h16x16o", null, 16, 16, 257,
+        new("Halftone 16x16 (orthogonal)", "h16x16o", null, 16, 16, 257,
         [
             4, 12, 24, 44, 72, 100, 136, 152, 150, 134, 98, 70, 42, 23, 11, 3,
             7, 16, 32, 52, 76, 104, 144, 160, 158, 142, 102, 74, 50, 31, 15, 6,
@@ -134,8 +121,7 @@ internal sealed record ThresholdMap(string Name, string? Alias, int Width, int H
             8, 13, 29, 51, 75, 103, 143, 159, 157, 141, 101, 73, 49, 30, 14, 5,
             1, 9, 21, 43, 71, 99, 135, 151, 149, 133, 97, 69, 41, 22, 10, 2,
         ]),
-        // Circles 5x5 (black)
-        new("c5x5b", "c5x5", 5, 5, 26,
+        new("Circles 5x5 (black)", "c5x5b", "c5x5", 5, 5, 26,
         [
             1, 21, 16, 15, 4,
             5, 17, 20, 19, 14,
@@ -143,8 +129,7 @@ internal sealed record ThresholdMap(string Name, string? Alias, int Width, int H
             7, 18, 22, 23, 11,
             2, 8, 9, 10, 3,
         ]),
-        // Circles 5x5 (white)
-        new("c5x5w", null, 5, 5, 26,
+        new("Circles 5x5 (white)", "c5x5w", null, 5, 5, 26,
         [
             25, 21, 10, 11, 22,
             20, 9, 6, 7, 12,
@@ -152,8 +137,7 @@ internal sealed record ThresholdMap(string Name, string? Alias, int Width, int H
             18, 8, 4, 3, 14,
             24, 17, 16, 15, 23,
         ]),
-        // Circles 6x6 (black)
-        new("c6x6b", "c6x6", 6, 6, 37,
+        new("Circles 6x6 (black)", "c6x6b", "c6x6", 6, 6, 37,
         [
             1, 5, 14, 13, 12, 4,
             6, 22, 28, 27, 21, 11,
@@ -162,8 +146,7 @@ internal sealed record ThresholdMap(string Name, string? Alias, int Width, int H
             7, 23, 31, 32, 24, 10,
             2, 8, 17, 18, 9, 3,
         ]),
-        // Circles 6x6 (white)
-        new("c6x6w", null, 6, 6, 37,
+        new("Circles 6x6 (white)", "c6x6w", null, 6, 6, 37,
         [
             36, 32, 23, 24, 25, 33,
             31, 15, 9, 10, 16, 26,
@@ -172,8 +155,7 @@ internal sealed record ThresholdMap(string Name, string? Alias, int Width, int H
             30, 14, 6, 5, 13, 27,
             35, 29, 20, 19, 28, 34,
         ]),
-        // Circles 7x7 (black)
-        new("c7x7b", "c7x7", 7, 7, 50,
+        new("Circles 7x7 (black)", "c7x7b", "c7x7", 7, 7, 50,
         [
             3, 9, 18, 28, 17, 8, 2,
             10, 24, 33, 39, 32, 23, 7,
@@ -183,8 +165,7 @@ internal sealed record ThresholdMap(string Name, string? Alias, int Width, int H
             11, 21, 36, 37, 28, 22, 6,
             4, 12, 13, 26, 14, 5, 1,
         ]),
-        // Circles 7x7 (white)
-        new("c7x7w", null, 7, 7, 50,
+        new("Circles 7x7 (white)", "c7x7w", null, 7, 7, 50,
         [
             47, 41, 32, 22, 33, 42, 48,
             40, 26, 17, 11, 18, 27, 43,

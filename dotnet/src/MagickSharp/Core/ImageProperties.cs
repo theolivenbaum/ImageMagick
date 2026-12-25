@@ -109,18 +109,25 @@ public static class ImageProperties
         using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
         bool[] update = new bool[image.Channels];
         image.GetUpdateFlags(update);
-        byte[] bytes = new byte[image.Stride * 4];
+        byte[] bytes = new byte[(image.Stride + image.Width * image.MetaChannels) * 4];
         float[]? read = image.Masks?.Read;
         for (int y = 0; y < image.Height; y++)
         {
             ReadOnlySpan<float> row = image.Row(y);
-            int n = 0;
+            int n = 0, meta = image.MetaChannels;
             for (int i = 0; i < row.Length; i++)
             {
-                if (!update[i % update.Length] || !PixelMasks.IsReadable(read, y * image.Width + i / update.Length)) continue;
-                System.Buffers.Binary.BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan(n), (float)(Quantum.Scale * row[i]));
+                if (!PixelMasks.IsReadable(read, y * image.Width + i / update.Length)) continue;
+                if (update[i % update.Length]) Add(row[i]);
+                if (meta > 0 && (i + 1) % update.Length == 0) for (int m = 0; m < meta; m++) Add(image.MetaRow(m, y)[i / update.Length]);
+            }
+
+            void Add(float v)
+            {
+                System.Buffers.Binary.BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan(n), (float)(Quantum.Scale * v));
                 n += 4;
             }
+
             hash.AppendData(bytes.AsSpan(0, n));
         }
         return Convert.ToHexStringLower(hash.GetHashAndReset());

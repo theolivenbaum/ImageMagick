@@ -1,0 +1,71 @@
+# X window dumps (coders/xwd.c). The files come from tests/data/make-xwd.py.
+cli | bad-entries | - | {repo}/dotnet/tests/data/xwd/bad-entries.xwd -format '%m %w %h %k %[type] %#\n' info: | errors
+cli | bad-offset | - | {repo}/dotnet/tests/data/xwd/bad-offset.xwd -format '%m %w %h %k %[type] %#\n' info: | errors
+cli | bad-pad-row | - | {repo}/dotnet/tests/data/xwd/bad-pad-row.xwd -format '%m %w %h %k %[type] %#\n' info: | errors
+cli | bad-row | - | {repo}/dotnet/tests/data/xwd/bad-row.xwd -format '%m %w %h %k %[type] %#\n' info: | errors
+cli | bad-version | - | {repo}/dotnet/tests/data/xwd/bad-version.xwd -format '%m %w %h %k %[type] %#\n' info: | errors
+file | bitmap-bpp | dotnet/tests/data/xwd/bitmap-bpp.xwd |  | tol=0
+file | bits-00 | dotnet/tests/data/xwd/bits-00.xwd |  | tol=0
+file | bits-01 | dotnet/tests/data/xwd/bits-01.xwd |  | tol=0
+file | bits-10 | dotnet/tests/data/xwd/bits-10.xwd |  | tol=0
+file | bits-11 | dotnet/tests/data/xwd/bits-11.xwd |  | tol=0
+file | bits16-00 | dotnet/tests/data/xwd/bits16-00.xwd |  | tol=0
+file | bits16-01 | dotnet/tests/data/xwd/bits16-01.xwd |  | tol=0
+file | bits16-10 | dotnet/tests/data/xwd/bits16-10.xwd |  | tol=0
+file | bits16-11 | dotnet/tests/data/xwd/bits16-11.xwd |  | tol=0
+cli | cut-colors | - | {repo}/dotnet/tests/data/xwd/cut-colors.xwd -format '%m %w %h %k %[type] %#\n' info: | errors
+cli | cut-header | - | {repo}/dotnet/tests/data/xwd/cut-header.xwd -format '%m %w %h %k %[type] %#\n' info: | errors
+cli | cut-pixels | - | {repo}/dotnet/tests/data/xwd/cut-pixels.xwd -format '%m %w %h %k %[type] %#\n' info: | errors
+cli | cut | - | {repo}/dotnet/tests/data/xwd/cut.xwd -format '%m %w %h %k %[type] %#\n' info: | errors
+file | gray-direct | dotnet/tests/data/xwd/gray-direct.xwd |  | tol=0
+cli | mapped-few | - | {repo}/dotnet/tests/data/xwd/mapped-few.xwd -format '%m %w %h %k %[type] %#\n' info: | errors
+file | mapped-flags | dotnet/tests/data/xwd/mapped-flags.xwd |  | tol=0
+file | mapped | dotnet/tests/data/xwd/mapped.xwd |  | tol=0
+file | no-comment | dotnet/tests/data/xwd/no-comment.xwd |  | tol=0
+file | no-mask | dotnet/tests/data/xwd/no-mask.xwd |  | tol=0
+file | planes-00 | dotnet/tests/data/xwd/planes-00.xwd |  | tol=0
+file | planes-01 | dotnet/tests/data/xwd/planes-01.xwd |  | tol=0
+file | planes-10 | dotnet/tests/data/xwd/planes-10.xwd |  | tol=0
+file | planes-11 | dotnet/tests/data/xwd/planes-11.xwd |  | tol=0
+file | planes24 | dotnet/tests/data/xwd/planes24.xwd |  | tol=0
+file | wide-row | dotnet/tests/data/xwd/wide-row.xwd |  | tol=0
+cli | z12 | - | {repo}/dotnet/tests/data/xwd/z12.xwd -format '%m %w %h %k %[type] %#\n' info: | errors
+file | z16-0 | dotnet/tests/data/xwd/z16-0.xwd |  | tol=0
+file | z16-1 | dotnet/tests/data/xwd/z16-1.xwd |  | tol=0
+file | z16-15 | dotnet/tests/data/xwd/z16-15.xwd |  | tol=0
+file | z24-0 | dotnet/tests/data/xwd/z24-0.xwd |  | tol=0
+file | z24-1 | dotnet/tests/data/xwd/z24-1.xwd |  | tol=0
+file | z32-0 | dotnet/tests/data/xwd/z32-0.xwd |  | tol=0
+file | z32-1 | dotnet/tests/data/xwd/z32-1.xwd |  | tol=0
+file | z32-10 | dotnet/tests/data/xwd/z32-10.xwd |  | tol=0
+file | z32-bgr | dotnet/tests/data/xwd/z32-bgr.xwd |  | tol=0
+file | z32-gap | dotnet/tests/data/xwd/z32-gap.xwd |  | tol=0
+file | z4-0 | dotnet/tests/data/xwd/z4-0.xwd |  | tol=0
+file | z4-1 | dotnet/tests/data/xwd/z4-1.xwd |  | tol=0
+cli | z5 | - | {repo}/dotnet/tests/data/xwd/z5.xwd -format '%m %w %h %k %[type] %#\n' info: | errors
+file | z8-depth | dotnet/tests/data/xwd/z8-depth.xwd |  | tol=0
+cli | z8-few | - | {repo}/dotnet/tests/data/xwd/z8-few.xwd -format '%m %w %h %k %[type] %#\n' info: | errors
+file | z8 | dotnet/tests/data/xwd/z8.xwd |  | tol=0
+cli | z9 | - | {repo}/dotnet/tests/data/xwd/z9.xwd -format '%m %w %h %k %[type] %#\n' info: | errors
+file | zero-row | dotnet/tests/data/xwd/zero-row.xwd |  | tol=0
+cli | properties | - | {repo}/dotnet/tests/data/xwd/mapped.xwd {repo}/dotnet/tests/data/xwd/z8.xwd {repo}/dotnet/tests/data/xwd/bits-00.xwd -format '%m %w %h %k %[type] %C %z %r %[comment]|' info:
+cli | identify | - | identify {repo}/dotnet/tests/data/xwd/mapped.xwd {repo}/dotnet/tests/data/xwd/z8.xwd {repo}/dotnet/tests/data/xwd/bits-00.xwd {repo}/dotnet/tests/data/xwd/no-mask.xwd
+
+write | rgb | photo:131x97:rgb | XWD | bytes bench
+write | rgba | photo:71x47:rgba | XWD | bytes
+write | gray | photo:71x47:gray | XWD | bytes
+write | graya | photo:71x47:graya | XWD | bytes
+write | cmyk | photo:71x47:cmyk | XWD | bytes
+write | bilevel | photo:71x47:bilevel | XWD | bytes
+write | palette | photo:131x97:rgb | XWD -colors 200 | bytes bench
+write | palette-alpha | photo:71x47:rgba | XWD -colors 20 | bytes
+write | palette-large | noise:71x47:rgb | XWD -colors 1000 | bytes
+write | gray-palette | photo:71x47:gray | XWD -type Palette | bytes
+write | lab | photo:71x47:rgb | XWD -colorspace Lab | bytes
+write | linear | photo:71x47:rgb | XWD -colorspace RGB | bytes
+write | comment | photo:72x47:rgb | XWD -set comment héllo | bytes
+write | hdr | photo:72x47:rgb | XWD -evaluate multiply 1.7 | bytes
+write | tiny | photo:1x1:rgb | XWD | bytes
+write | mono | photo:71x47:rgb | XWD -monochrome | bytes
+read | rgb | photo:131x97:rgb | XWD | bench
+read | palette | photo:131x97:rgb | XWD -colors 200 | bench

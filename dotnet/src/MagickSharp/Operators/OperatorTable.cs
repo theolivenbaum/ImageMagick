@@ -37,7 +37,7 @@ public sealed class OperatorTable
     [
         "adaptive-blur", "adaptive-sharpen", "append", "auto-threshold", "bilateral-blur", "black-threshold", "blue-shift",
         "blur", "border", "brightness-contrast", "channel-fx", "charcoal", "coalesce", "color-matrix", "recolor",
-        "colorize", "convolve", "despeckle", "draw", "annotate", "edge", "emboss", "evaluate", "evaluate-sequence",
+        "colorize", "convolve", "despeckle", "draw", "annotate", "edge", "emboss", "enhance", "evaluate", "evaluate-sequence",
         "extent", "flatten", "floodfill", "frame", "function", "fx", "gamma", "gaussian-blur", "grayscale", "guided-filter",
         "implode", "kuwahara", "lat", "layers", "local-contrast", "median", "mode", "morphology", "mosaic", "motion-blur",
         "noise", "opaque", "ordered-dither", "paint", "raise", "random-threshold", "range-threshold", "rotational-blur",
@@ -85,6 +85,18 @@ public sealed class OperatorTable
     public void List(string signedName, int argumentCount, Action<PipelineContext, OperatorArguments> run)
     {
         if (signedName[0] is not ('-' or '+')) throw new ArgumentException("name must include its sign", nameof(signedName));
+        _entries.Add(signedName, new(argumentCount, Wrap(signedName, run)));
+    }
+
+    /// <summary>Runs something with the preparations and the cleaning up that belong to an operator.</summary>
+    internal static void RunAs(string signedName, PipelineContext context, Action<Image> run)
+        => Wrap(signedName, (c, _) =>
+        {
+            foreach (Image image in c.Images) run(image);
+        })(context, new OperatorArguments(signedName, [], context.Settings));
+
+    private static Action<PipelineContext, OperatorArguments> Wrap(string signedName, Action<PipelineContext, OperatorArguments> run)
+    {
         run = MetaPlanes.Wrap(signedName[1..], run);
         if (MakesNew.Contains(signedName[1..]))
         {
@@ -120,12 +132,12 @@ public sealed class OperatorTable
                 inner(context, args);
             };
         }
-        _entries.Add(signedName, new(argumentCount, (context, args) =>
+        return (context, args) =>
         {
             if (context.Images.Exists(static i => i.Attributes.VirtualPixel == VirtualPixelMethod.Random)) RowParallel.InOrder(() => run(context, args));
             else run(context, args);
             foreach (Image image in context.Images) image.Synchronize();
-        }));
+        };
     }
 
     internal bool TryGet(string signedName, out Entry entry) => _entries.TryGetValue(signedName, out entry);
