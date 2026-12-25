@@ -1,6 +1,8 @@
 using MagickSharp;
 using MagickSharp.Coders;
+using MagickSharp.Pdf;
 
+PdfSupport.Register();
 if (args.Length == 0 || args[0] is "-help" or "--help")
 {
     Console.WriteLine("Usage: magick-sharp [settings] input... [operators] output");
