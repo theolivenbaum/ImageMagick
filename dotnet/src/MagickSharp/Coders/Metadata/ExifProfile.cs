@@ -182,6 +182,7 @@ internal static class ExifProfile
         int directory = d.I32(4), first = directory, exif = -1;
         if (directory < 0 || directory >= data.Length) return;
         ImageAttributes a = image.Attributes;
+        Chromaticity c = a.Chromaticity;
         Span<(int Directory, int Entry)> stack = stackalloc (int, int)[MaxDirectoryStack];
         Span<double> values = stackalloc double[6];
         HashSet<int> seen = [];
@@ -222,11 +223,11 @@ internal static class ExifProfile
                         Put32(data, p + 4, 1, big);
                         break;
                     case 0x13e when main && format == 5 && components == 2:
-                        Chromaticities(a)[6..].CopyTo(values);
+                        (values[0], values[1]) = (c.WhiteX, c.WhiteY);
                         if (values[1] > 0) Rationals(data, big, values[..2], p);
                         break;
                     case 0x13f when main && format == 5 && components == 6:
-                        Chromaticities(a)[..6].CopyTo(values);
+                        ((ReadOnlySpan<double>)[c.RedX, c.RedY, c.GreenX, c.GreenY, c.BlueX, c.BlueY]).CopyTo(values);
                         if (values[1] > 0 && values[3] > 0 && values[5] > 0) Rationals(data, big, values, p);
                         break;
                     case 0xa500 when directory == exif && format == 5 && components == 1 && a.Gamma >= 1e-12:
@@ -253,8 +254,6 @@ internal static class ExifProfile
             }
         } while (level > 0);
     }
-
-    private static ReadOnlySpan<double> Chromaticities(ImageAttributes a) => a.Chromaticities ?? ImageAttributes.SrgbChromaticities;
 
     /// <summary>CastDoubleToSsizeT()</summary>
     internal static long ToInt64(double v) => double.IsNaN(v) ? 0 : v >= long.MaxValue ? long.MaxValue : v <= long.MinValue ? long.MinValue : (long)v;

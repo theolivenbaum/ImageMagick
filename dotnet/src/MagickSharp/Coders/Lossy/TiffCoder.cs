@@ -121,13 +121,13 @@ namespace MagickSharp.Coders.Lossy
                 3 => ResolutionUnits.PixelsPerCentimeter,
                 _ => a.Units,
             };
-            if (d.Real(TiffTag.WhitePoint, 0) != 0 || d.Real(TiffTag.PrimaryChromaticities, 0) != 0)
-            {
-                double[] c = [.. ImageAttributes.SrgbChromaticities];
-                if (d.Count(TiffTag.WhitePoint) >= 2) for (int i = 0; i < 2; i++) c[6 + i] = d.Real(TiffTag.WhitePoint, 0, i);
-                if (d.Count(TiffTag.PrimaryChromaticities) >= 6) for (int i = 0; i < 6; i++) c[i] = d.Real(TiffTag.PrimaryChromaticities, 0, i);
-                a.Chromaticities = c;
-            }
+            Chromaticity c = a.Chromaticity;
+            if (d.Count(TiffTag.WhitePoint) >= 2 && d.Real(TiffTag.WhitePoint, 0) != 0)
+                c = c with { WhiteX = d.Real(TiffTag.WhitePoint, 0), WhiteY = d.Real(TiffTag.WhitePoint, 0, 1) };
+            if (d.Count(TiffTag.PrimaryChromaticities) >= 6 && d.Real(TiffTag.PrimaryChromaticities, 0) != 0)
+                c = c with { RedX = Primary(0), RedY = Primary(1), GreenX = Primary(2), GreenY = Primary(3), BlueX = Primary(4), BlueY = Primary(5) };
+            a.Chromaticity = c;
+            double Primary(int i) => d.Real(TiffTag.PrimaryChromaticities, 0, i);
             if (d.Has(TiffTag.XPosition) && d.Has(TiffTag.YPosition))
             {
                 a.Page = a.Page with

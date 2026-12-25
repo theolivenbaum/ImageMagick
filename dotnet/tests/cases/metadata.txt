@@ -85,3 +85,7 @@ cli | tiff-directories-write-le | - | {repo}/dotnet/tests/data/exif-le.tif {out}
 cli | tiff-directories-be | - | {repo}/dotnet/tests/data/exif-be.tif -format '%[exif:*]%[tiff:*] %[orientation] %x %y %U' info:
 cli | tiff-directories-off-be | - | -define tiff:exif-properties=false {repo}/dotnet/tests/data/exif-be.tif -format '%[exif:*]%[tiff:*]' info:
 cli | tiff-directories-write-be | - | {repo}/dotnet/tests/data/exif-be.tif {out}/o.tif
+cli | tiff-primaries | photo:20x10:rgb | {in} -set red-primary 0.7,0.25 -set white-point 0.31,0.33 {out}/o.tif
+cli | tiff-gray-primaries | photo:20x10:gray | {in} {out}/o.tif
+cli | tiff-cmyk-primaries | photo:20x10:cmyk | {in} {out}/o.tif
+cli | tiff-linear-primaries | photo:20x10:rgb | {in} -colorspace RGB {out}/o.tif

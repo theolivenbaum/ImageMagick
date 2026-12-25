@@ -48,12 +48,12 @@ internal static class MetadataSync
         {
             if (Rationals(p.GetValueOrDefault("exif:WhitePoint"), xy[..2]) && IsValid(xy[..2]))
             {
-                Set(6, xy[..2]);
+                a.Chromaticity = a.Chromaticity with { WhiteX = xy[0], WhiteY = xy[1] };
                 p.Remove("exif:WhitePoint");
             }
             if (Rationals(p.GetValueOrDefault("exif:PrimaryChromaticities"), xy) && IsValid(xy))
             {
-                Set(0, xy);
+                a.Chromaticity = a.Chromaticity with { RedX = xy[0], RedY = xy[1], GreenX = xy[2], GreenY = xy[3], BlueX = xy[4], BlueY = xy[5] };
                 p.Remove("exif:PrimaryChromaticities");
             }
         }
@@ -62,13 +62,6 @@ internal static class MetadataSync
         {
             a.Gamma = 1 / xy[0];
             p.Remove("exif:Gamma");
-        }
-
-        void Set(int start, ReadOnlySpan<double> values)
-        {
-            double[] all = a.Chromaticities is { } c ? [.. c] : [.. ImageAttributes.SrgbChromaticities];
-            values.CopyTo(all.AsSpan(start));
-            a.Chromaticities = all;
         }
 
         static bool IsValid(ReadOnlySpan<double> xy)

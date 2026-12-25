@@ -252,12 +252,11 @@ internal sealed partial class TiffCoder
             w.Rational(TiffTag.XPosition, Math.Max(a.Page.X, 0) / a.ResolutionX);
             w.Rational(TiffTag.YPosition, Math.Max(a.Page.Y, 0) / a.ResolutionY);
         }
-        // SetImageColorspace() forgets them for gray and linear images.
-        if (image.Colorspace is not (Colorspace.Gray or Colorspace.LinearGray or Colorspace.RGB or Colorspace.scRGB))
+        if (a.Chromaticity.WhiteX != 0)
         {
-            ReadOnlySpan<double> c = a.Chromaticities ?? ImageAttributes.SrgbChromaticities;
-            w.Rational(TiffTag.PrimaryChromaticities, c[..6]);
-            w.Rational(TiffTag.WhitePoint, c[6..]);
+            Chromaticity c = a.Chromaticity;
+            w.Rational(TiffTag.PrimaryChromaticities, [c.RedX, c.RedY, c.GreenX, c.GreenY, c.BlueX, c.BlueY]);
+            w.Rational(TiffTag.WhitePoint, [c.WhiteX, c.WhiteY]);
         }
         foreach ((TiffTag tag, string name) in ProfileTags)
         {
