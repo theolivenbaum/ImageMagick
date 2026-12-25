@@ -181,3 +181,36 @@ op | space-off-291-shade 30x30 | photo:61x47:rgba | -alpha off -shade 30x30
 op | space-offon-292-shade 30x30 | photo:61x47:rgba | -alpha off -shade 30x30 -alpha on
 op | space-off-319-despeckle | photo:61x47:rgba | -alpha off -despeckle
 op | space-offon-320-despeckle | photo:61x47:rgba | -alpha off -despeckle -alpha on
+
+# ---- local contrast
+op | local-contrast | photo:123x77:rgb | -local-contrast 10x12.5 | bench
+op | local-contrast-large | photo:517x389:rgba | -local-contrast 40x60
+op | local-contrast-gray | photo:123x77:gray | -local-contrast 100x30
+op | local-contrast-cmyk | photo:123x77:cmyk | -local-contrast 50x100
+op | local-contrast-wide | photo:9x120:rgb | -local-contrast 100x50
+op | local-contrast-huge | photo:23x20:graya | -local-contrast 2000x50
+op | local-contrast-zero | photo:61x47:rgb | -local-contrast 0x50
+op | local-contrast-default | photo:123x77:rgb | -local-contrast 0
+op | local-contrast-negative | noise:123x77:rgb | -local-contrast 30x-50
+op | local-contrast-channel | photo:123x77:rgba | -channel GA -local-contrast 40x40
+op | local-contrast-tile | photo:123x77:rgb | -virtual-pixel tile -local-contrast 80x40
+op | local-contrast-column | photo:1x99:rgb | -local-contrast 50x40
+
+# ---- guided filter
+op | guided | photo:123x77:rgb | -guided-filter 4 | bench
+op | guided-alpha | photo:123x77:rgba | -guided-filter 5x0.1 | bench
+op | guided-gray | photo:123x77:gray | -guided-filter 3x0.001
+op | guided-graya | noise:61x47:graya | -guided-filter 200x0.2
+op | guided-cmyk | photo:123x77:cmyk | -guided-filter 2x0.05
+op | guided-sub | photo:123x77:rgb | -guided-filter 8x0.02x4 | bench
+op | guided-sub-offset | photo:123x77:rgba | -guided-filter 8x0.02+3
+op | guided-sub-huge | photo:41x30:rgb | -guided-filter 8x0.02x100
+op | guided-mode-gray | photo:123x77:rgb | -define guided-filter:mode=gray -guided-filter 4x0.02 | bench
+op | guided-mode-color | photo:123x77:rgb | -define guided-filter:mode=color -guided-filter 4x0.02 | bench
+# tol: one sample is divided by a filtered alpha close to 0 and reaches 1048829, where running-sum rounding shows (5e-6 of it).
+op | guided-mode-color-alpha | photo:517x389:rgba | -define guided-filter:mode=color -guided-filter 9x0.001x2 | tol=8
+op | guided-channel | photo:123x77:rgba | -channel R -guided-filter 5x0.1
+op | guided-channel-alpha | photo:123x77:rgba | -channel A -guided-filter 5x0.1
+op | guided-guide | file:PerlMagick/t/input.miff | -define guided-filter:guide={repo}/PerlMagick/t/input.miff -guided-filter 5x0.1
+op | guided-guide-channel | file:PerlMagick/t/input.miff | -define guided-filter:guide={repo}/PerlMagick/t/input.miff -define guided-filter:mode=channel -guided-filter 5x0.1
+op | guided-linear | photo:123x77:rgb | -colorspace RGB -define guided-filter:mode=gray -guided-filter 4x0.02

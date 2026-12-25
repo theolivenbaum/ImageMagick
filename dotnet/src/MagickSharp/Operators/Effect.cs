@@ -50,6 +50,25 @@ internal static partial class BuiltinOperators
             WeightedBlur.Selective(image, g.Rho, g.Sigma,
                 (f & GeometryFlags.Percent) != 0 ? Quantum.Range * g.Xi / 100.0 : g.Xi);
         });
+        table.Each("-local-contrast", 1, static (image, a) =>
+        {
+            GeometryFlags f = Geometry.Parse(a[0], out GeometryInfo g);
+            LocalContrast.Apply(image, (f & GeometryFlags.Rho) == 0 ? 10.0 : g.Rho, (f & GeometryFlags.Sigma) == 0 ? 12.5 : g.Sigma);
+        });
+        table.Each("-guided-filter", 1, static (image, a) =>
+        {
+            GeometryFlags f = RequireFlags(a[0], GeometryFlags.Rho, out GeometryInfo g);
+            if ((f & GeometryFlags.Sigma) == 0) g.Sigma = 0.01;
+            if ((f & GeometryFlags.Xi) == 0)
+            {
+                // radius x epsilon x subsampling: the geometry parser stops at the second x.
+                int first = a[0].AsSpan().IndexOfAny('x', 'X'), second = first < 0 ? -1 : a[0].AsSpan(first + 1).IndexOfAny('x', 'X');
+                g.Xi = second < 0 ? 1.0 : OptionParser.Number(a[0][(first + second + 2)..]);
+            }
+            int subsampling = (int)(Math.Clamp(double.IsNaN(g.Xi) ? 1.0 : g.Xi, 1.0, Math.Max(image.Width, image.Height)) + 0.5);
+            using Image? guide = a.Settings.Option("guided-filter:guide") is { } file ? Coders.ImageFile.ReadFile(file, a.Settings)[0] : null;
+            GuidedFilter.Apply(image, guide, g.Rho, g.Sigma, subsampling);
+        });
         table.Each("-bilateral-blur", 1, static (image, a) =>
         {
             GeometryFlags f = RequireFlags(a[0], GeometryFlags.Rho | GeometryFlags.Sigma, out GeometryInfo g);
