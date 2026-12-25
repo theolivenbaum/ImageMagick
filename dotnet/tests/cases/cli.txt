@@ -571,3 +571,130 @@ cli | plus-dither-gif | - | {repo}/PerlMagick/t/input.gif -dither Riemersma -for
 cli | plus-dither-bmp | - | {repo}/PerlMagick/t/input.bmp -dither Riemersma -format '%C %[interlace] %D %T %U %Q %[orientation] %[dither] %[type] %x|' -write info: +dither info:
 cli | braces | photo:9x9:rgb | {in} '{' -define b=3 -define a=1 -format '%[a] %[b] ' -write info: '}' -format '%[a] %w' info:
 cli | parenthesis-settings | photo:9x9:rgb | {in} '(' -define a=1 ')' -respect-parenthesis '(' -define b=2 ')' -format '%[a] %[b]' info:
+
+# ---- messages and exit codes
+cli | error-missing-first | - | {out}/missing.png xc:red {out}/o.png | errors
+cli | error-missing-second | - | xc:red {out}/missing.png -format '%w\n' info: | errors
+cli | error-missing-numbered | - | '{out}/miss%d.png[0-2]' {out}/o.png | errors
+cli | error-missing-parenthesis | - | xc:red ( {out}/missing.png ) null: | errors
+cli | error-unknown-format | - | nope:x {out}/o.png | errors
+cli | error-unknown-output | - | xc:red nope:x | errors
+cli | error-missing-mpr | - | mpr:x {out}/o.png | errors
+cli | error-unrecognized | - | xc:red -nope 3 {out}/o.png | errors
+cli | error-argument | - | xc:red -resize {out}/o.png | errors
+cli | error-argument-set | - | xc:red -set delay {out}/o.png | errors
+cli | error-setting-only | - | -size 1x1 | errors
+cli | error-open-parenthesis | - | xc:red ( xc:blue {out}/o.png | errors
+cli | error-close-parenthesis | - | xc:red ) {out}/o.png | errors
+cli | error-close-brace | - | xc:red } {out}/o.png | errors
+cli | error-open-brace | - | xc:red { {out}/o.png | errors
+cli | error-no-images | - | -blur 1 xc:red {out}/o.png | errors
+cli | error-no-images-list | - | -append {out}/o.png | errors
+cli | error-output-option | - | xc:red -format | errors
+cli | error-color | - | xc:notacolor {out}/o.png | errors
+cli | error-fx | - | xc:red -format 'a%[fx:1/0]b\n' info:
+cli | error-braces | - | xc:red -format '%[fx:w+' info: | errors
+cli | error-identify | - | identify {out}/missing.png | errors
+cli | error-identify-option | - | identify -blur 1 {out}/missing.png | errors
+cli | error-identify-one | photo:20x10:rgb | identify -format '%w\n' {out}/missing.png {in} | errors
+cli | warn-read-only | photo:20x10:rgb | {in} -set width 5 -format '%w\n' info: | errors
+cli | warn-read-only-letter | photo:20x10:rgb | {in} -set w 5 -format '%w\n' info: | errors
+cli | warn-read-only-glob | - | xc:red -set 'date:*' 5 null: | errors
+cli | warn-set-unknown | - | xc:red -set '%[foo]' 5 null: | errors
+cli | warn-set-no-image | - | -set a 5 xc:red -format '%[a]\n' info: | errors
+cli | warn-set-background | - | xc:red -set background nocolor {out}/o.png | errors
+cli | warn-set-colorspace | - | xc:red -set colorspace foo -format '%[colorspace]\n' info: | errors
+cli | warn-quiet | - | xc:red -quiet -set width 5 {out}/o.png | errors
+cli | warn-quiet-late | - | xc:red -set width 5 -quiet {out}/o.png | errors
+cli | warn-regard | - | -regard-warnings xc:red -set width 5 {out}/o.png | errors
+cli | warn-unknown | - | xc:red -format '%v|%R|%w%%|%[nope]|%[]|%[option:x]|%[label]|%c|%l\n' info: | errors
+cli | warn-no-image | - | -print '%w|%[mean]|%n\n' xc:red null: | errors
+cli | registry | - | xc:red -set registry:a b -format '%[a]|%[registry:a]\n' info: | errors
+cli | registry-remove | - | xc:red -set registry:a b +set registry:a {out}/o.png | errors
+cli | registry-precision | photo:20x10:rgb | {in} -set registry:precision 3 +precision -format '%[mean]\n' info: | errors
+
+# ---- precision belongs to the process
+cli | precision-braces | photo:20x10:rgb | {in} { -precision 12 } -format '%[mean]\n' info:
+cli | precision-parentheses | photo:20x10:rgb | -respect-parentheses ( {in} -precision 12 ) -format '%[mean]\n' info:
+cli | precision-zero | photo:20x10:rgb | {in} -precision 9 -precision 0 -format '%[mean]\n' info:
+cli | precision-plus | photo:20x10:rgb | {in} -precision 9 +precision -format '%[mean]\n' info:
+
+# ---- fx escapes
+cli | fx-number | photo:20x10:rgb+photo:30x9:rgba | {in} -format '%[fx:w*h] %[fx:mean] %[fx:u[1].w] %[fx:t]\n' info:
+cli | fx-precision | photo:20x10:rgb | {in} -precision 15 -format '%[fx:pi]\n' info:
+cli | fx-pixel | photo:20x10:rgb | {in} -format '%[pixel:p{3,4}] %[pixel:mean] %[hex:p{3,4}] %[hex:u]\n' info:
+cli | fx-pixel-alpha | photo:20x10:rgba | {in} -format '%[pixel:p{3,4}] %[hex:p{3,4}]\n' info:
+cli | fx-pixel-gray | photo:20x10:gray | {in} -format '%[pixel:p{3,4}] %[hex:p{3,4}]\n' info:
+cli | fx-pixel-graya | photo:20x10:graya | {in} -format '%[pixel:p{3,4}] %[hex:p{3,4}]\n' info:
+cli | fx-pixel-cmyk | photo:20x10:cmyk | {in} -format '%[pixel:p{3,4}] %[hex:p{3,4}]\n' info:
+cli | fx-pixel-8 | photo:20x10:rgb | {in} -depth 8 -format '%[pixel:p{3,4}] %[hex:p{3,4}]\n' info:
+cli | fx-pixel-32 | photo:20x10:rgb | {in} -depth 32 -format '%[pixel:p{3,4}] %[hex:p{3,4}]\n' info:
+cli | fx-pixel-64 | photo:20x10:rgb | {in} -depth 64 -format '%[hex:p{3,4}]\n' info:
+cli | fx-pixel-hsl | photo:20x10:rgb | {in} -colorspace HSL -format '%[pixel:p{3,4}]\n' info:
+cli | fx-pixel-lab | photo:20x10:rgb | {in} -colorspace Lab -format '%[pixel:p{3,4}]\n' info:
+cli | fx-pixel-lch | photo:20x10:rgb | {in} -colorspace LCH -format '%[pixel:p{3,4}]\n' info:
+cli | fx-pixel-oklch | photo:20x10:rgb | {in} -colorspace Oklch -format '%[pixel:p{3,4}]\n' info:
+cli | fx-pixel-xyz | photo:20x10:rgb | {in} -colorspace XYZ -format '%[pixel:p{3,4}]\n' info:
+cli | fx-pixel-linear | photo:20x10:rgb | {in} -colorspace RGB -format '%[pixel:p{3,4}]\n' info:
+cli | fx-pixel-ycbcr | photo:20x10:rgb | {in} -colorspace YCbCr -format '%[pixel:p{3,4}]\n' info:
+cli | fx-compliance | - | xc:red -define pixel:compliance=svg -format '%[pixel:u]\n' info:
+cli | fx-compliance-x11 | - | xc:#a0522d -define pixel:compliance=x11 -format '%[pixel:u]\n' info:
+cli | fx-compliance-xpm | - | xc:lime -define pixel:compliance=xpm -format '%[pixel:u]\n' info:
+cli | fx-compliance-none | photo:20x10:rgb | {in} -define pixel:compliance=x11 -format '%[pixel:u]\n' info:
+cli | fx-compliance-alias | - | xc:aqua -define pixel:compliance=svg -format '%[pixel:u]\n' info:
+cli | fx-compliance-alias-2 | - | xc:cyan xc:fuchsia xc:grey -define pixel:compliance=svg -format '%[pixel:u]\n' info:
+cli | fx-set | photo:20x10:rgb | {in} -set option:size '%[fx:w*2]x%[fx:h/2]' -format '%[size]\n' info:
+
+# ---- every way to name a colour
+cli | color-1-gray | - | -size 3x2 'xc:gray' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-2-grey50 | - | -size 3x2 'xc:grey50' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-3-gray | - | -size 3x2 'xc:gray(50%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-4-gray | - | -size 3x2 'xc:gray(10,0.5)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-5-graya | - | -size 3x2 'xc:graya(10,0.5)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-6-gray | - | -size 3x2 'xc:gray(10%/50%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-7-hsl | - | -size 3x2 'xc:hsl(10,20,30)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-8-hsl | - | -size 3x2 'xc:hsl(200,50%,40%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-9-hsla | - | -size 3x2 'xc:hsla(200,50%,40%,0.3)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-10-hsl | - | -size 3x2 'xc:hsl(-40,80%,60%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-11-hsb | - | -size 3x2 'xc:hsb(100,40%,70%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-12-hsv | - | -size 3x2 'xc:hsv(280deg,40%,70%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-13-hwb | - | -size 3x2 'xc:hwb(280,10%,30%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-14-hcl | - | -size 3x2 'xc:hcl(130,20%,50%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-15-rgb | - | -size 3x2 'xc:rgb(10%,20%,30%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-16-rgba | - | -size 3x2 'xc:rgba(10,20,30,0.4)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-17-rgb | - | -size 3x2 'xc:rgb(10 20 30 / 0.4)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-18-rgb | - | -size 3x2 'xc:rgb(10 20 30 / 40%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-19-srgb | - | -size 3x2 'xc:srgb(1.5,2.25,300)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-20-rgb | - | -size 3x2 'xc:rgb(1,2)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-21-cmyk | - | -size 3x2 'xc:cmyk(10,20,30,40)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-22-cmyka | - | -size 3x2 'xc:cmyka(10%,20%,30%,40%,0.5)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-23-lab | - | -size 3x2 'xc:lab(50%,10,-20)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-24-laba | - | -size 3x2 'xc:laba(50,10,-20,0.5)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-25-lch | - | -size 3x2 'xc:lch(50,30,200)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-26-xyz | - | -size 3x2 'xc:xyz(10%,20%,30%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-27-oklch | - | -size 3x2 'xc:oklch(0.5,0.2,200)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-28-oklab | - | -size 3x2 'xc:oklab(50%,10,20)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-29-color | - | -size 3x2 'xc:color(srgb 0.1 0.2 0.3)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-30-color | - | -size 3x2 'xc:color(rgb 0.1 0.2 0.3)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-31-icc-color | - | -size 3x2 'xc:icc-color(cmyk,0.1,0.2,0.3,0.4)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-32-device-gray | - | -size 3x2 'xc:device-gray(0.3)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-33-device-rgb | - | -size 3x2 'xc:device-rgb(0.1,0.2,0.3)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-34-device-rgb | - | -size 3x2 'xc:device-rgb(10%,20%,30%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-35-device-cmyk | - | -size 3x2 'xc:device-cmyk(0.1,0.2,0.3,0.4)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-36-ycbcr | - | -size 3x2 'xc:ycbcr(100,110,120)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-37-luv | - | -size 3x2 'xc:luv(20,30,40)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-38-lineargray | - | -size 3x2 'xc:lineargray(100)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-39-hex-123 | - | -size 3x2 'xc:#123' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-40-hex-1234 | - | -size 3x2 'xc:#1234' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-41-hex-123456789 | - | -size 3x2 'xc:#123456789' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-42-hex-11112222333344 | - | -size 3x2 'xc:#11112222333344' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-43-hex-1111222233334444 | - | -size 3x2 'xc:#1111222233334444' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-44-hex-111111112222222233333333 | - | -size 3x2 'xc:#111111112222222233333333' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-45-hex-aBcDeF80 | - | -size 3x2 'xc:#aBcDeF80' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-46-none | - | -size 3x2 'xc:none' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-47-transparent | - | -size 3x2 'xc:transparent' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-48-light-blue | - | -size 3x2 'xc:light blue' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-49-DARKSLATEGRAY3 | - | -size 3x2 'xc:DARKSLATEGRAY3' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-50-cmy | - | -size 3x2 'xc:cmy(1,2,3)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-51-rgb | - | -size 3x2 'xc:rgb(red)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-52-hsi | - | -size 3x2 'xc:hsi(10,20%,30%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors

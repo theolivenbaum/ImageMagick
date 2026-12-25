@@ -55,21 +55,33 @@ public static class PropertyText
                 else if (next == '[')
                 {
                     string? name = Bracketed(rest[2..], out int length)
-                        ?? throw new MagickException($"unbalanced braces `%[{rest[2..Math.Min(rest.Length, 64)]}'");
+                        ?? throw new MagickException($"unbalanced braces \"%[{(rest.Length < 66 ? rest[2..] : $"{rest[2..63]}...")}\"");
                     p += length + 2;
-                    if (name.Length > 0) r.Append(Lookup(name, image ?? (standIn ??= new Image(1, 1)), image, settings, list));
+                    // The original calls whatever has no value unknown.
+                    string? value = name.Length == 0 ? null : Lookup(name, image ?? (standIn ??= Blank()), image, settings, list);
+                    if (value is null) settings.Session.Warn($"unknown image property \"%[{(name.Length < 64 ? name : name[..61] + "...")}]\"");
+                    r.Append(value);
                 }
                 // "50%w" is a percentage, not an escape.
                 else if (p > 0 && char.IsAsciiDigit(t[p - 1])) r.Append('%');
                 else
                 {
-                    r.Append(Letter(next, image, settings, list));
+                    string? value = Letter(next, image, settings, list);
+                    if (value is null) settings.Session.Warn($"unknown image property \"%{next}\"");
+                    r.Append(value);
                     p++;
                 }
             }
         }
         finally { standIn?.Dispose(); }
         return r.ToString();
+    }
+
+    private static Image Blank()
+    {
+        Image image = new(1, 1);
+        image.MutableRow(0).Fill(Quantum.Range);
+        return image;
     }
 
     /// <summary>The text up to the matching bracket. <paramref name="length"/> is its length in the source.</summary>
@@ -89,8 +101,16 @@ public static class PropertyText
     {
         ImageAttributes a = image.Attributes;
         foreach (string prefix in (ReadOnlySpan<string>)["fx:", "hex:", "pixel:"])
-            if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                throw new MagickException($"`%[{prefix}...]' needs the -fx interpreter, which is not ported yet");
+        {
+            if (!name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+            // An expression that fails leaves nothing, and the text goes on.
+            try { return Expression(prefix, name[prefix.Length..], image, settings, list); }
+            catch (MagickException e)
+            {
+                settings.Session.Error(e.Message);
+                return "";
+            }
+        }
         if (Values("option:", settings.Options, out string? v) || Values("artifact:", a.Artifacts, out v) || Values("property:", a.Properties, out v))
             return v;
         if (ImageProperties.Get(image, name) is { } property) return property;
@@ -113,6 +133,26 @@ public static class PropertyText
                 .OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).Select(p => $"{p.Key}={p.Value}\n"));
     }
 
+    /// <summary>%[fx:...] gives a number, %[pixel:...] a colour and %[hex:...] its hexadecimal digits.</summary>
+    private static string Expression(string prefix, string text, Image image, MagickSettings settings, IReadOnlyList<Image> list)
+    {
+        int index = IndexIn(list, image);
+        FxExpression fx = new(index < 0 ? [image] : list, Math.Max(index, 0), text, settings, (i, escape) => Interpret(escape, i, settings, list));
+        if (prefix == "fx:") return CFormat.G(fx.Evaluate(FxExpression.CompositeChannel), settings.Precision);
+        double Value(int channel) => Quantum.Range * fx.Evaluate(channel);
+        double red = Value(0), green = Value(1), blue = Value(2), black = image.Colorspace == Colorspace.CMYK ? Value(3) : 0;
+        PixelColor color = new(red, green, blue, Value(4), black, image.Colorspace, image.HasAlpha);
+        int depth = image.Attributes.Depth;
+        if (prefix == "hex:") return ColorText.Hex(color, depth)[1..];
+        return image.Attributes.Artifacts.GetValueOrDefault("pixel:compliance")?.ToLowerInvariant() switch
+        {
+            null => ColorText.Tuple(color, depth, settings.Precision),
+            "x11" or "css" => ColorText.Name(color, depth, settings.Precision, ColorNames.X11),
+            "xpm" => ColorText.Name(color, depth, settings.Precision, ColorNames.Xpm),
+            _ => ColorText.Name(color, depth, settings.Precision),
+        };
+    }
+
     private static string Text(int v) => v.ToString(CultureInfo.InvariantCulture);
     private static string G17(double v) => CFormat.G(v, 17);
     private static string Rectangle(Rect r) => $"{r.Width}x{r.Height}{CFormat.Signed(r.X)}{CFormat.Signed(r.Y)}";
@@ -127,13 +167,17 @@ public static class PropertyText
             case 'u': return "";
             case 'S': return "2147483647";
         }
-        if (image is null) return null;
+        if (image is null)
+        {
+            if ("bcdefghiklmpqrstwxyzABCDGHMNOPQTUWXY@#".Contains(letter)) settings.Session.Warn($"no image to apply a property \"%{letter}\"");
+            return null;
+        }
         ImageAttributes a = image.Attributes;
         PathParts Source() => new(a.SourceName);
         switch (letter)
         {
             case 'b': return CFormat.Size(a.FileSize, binary: false, settings.Precision);
-            case 'c': return ImageProperties.Get(image, "comment");
+            case 'c': return ImageProperties.Get(image, "comment") ?? "";
             case 'd': return Source().Folder;
             case 'e': return Source().Extension;
             case 'f': return Source().Name;
@@ -141,7 +185,7 @@ public static class PropertyText
             case 'h': return Text(image.Height);
             case 'i': return a.FileName;
             case 'k': return Text(CountColors(image));
-            case 'l': return ImageProperties.Get(image, "label");
+            case 'l': return ImageProperties.Get(image, "label") ?? "";
             case 'm': return a.FormatName;
             case 'p': return Text(Math.Max(IndexIn(list, image), 0));
             case 'q': return "16";
