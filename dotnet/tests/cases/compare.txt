@@ -140,6 +140,19 @@ op | subimage-virtual-mirror | photo:31x23:rgb+flat:10x11:rgb | -virtual-pixel m
 op | subimage-no-virtual | photo:31x23:rgb+flat:10x11:rgb | -define compare:virtual-pixels=false -subimage
 op | subimage-blocks | photo:301x203:rgb+photo:9x8:rgb | -subimage
 op | subimage-large-template | photo:301x203:rgba+photo:97x61:rgba | -metric MSE -subimage
-op | subimage-large-gray | photo:211x203:gray+photo:131x77:gray | -metric NCC -subimage
+op | subimage-large-gray | photo:211x203:gray+photo:131x77:gray | -metric RMSE -subimage
+
+# -subimage ends in the first row with a correlation of at least 0. Kind cli runs the original on one thread: with more it stops
+# anywhere; and only the rows searched, because the others are uninitialised memory there.
+cli | subimage-ncc-stop | photo:61x43:rgb+photo:17x11:rgb | {in} -metric NCC -subimage -crop 61x1+0+0 +repage -depth 8 pgm:-
+cli | subimage-dpc-stop | photo:61x43:rgb+photo:17x11:rgb | {in} -metric DPC -subimage -crop 61x1+0+0 +repage -depth 8 pgm:-
+cli | subimage-psnr-stop | photo:61x43:rgba+flat:17x11:rgba | {in} -metric PSNR -subimage -crop 61x1+0+0 +repage -depth 8 pgm:-
+cli | subimage-ssim-stop | photo:61x43:rgb+flat:17x11:rgb | {in} -metric SSIM -subimage -crop 61x1+0+0 +repage -depth 8 pgm:-
+cli | subimage-phase-stop | photo:31x23:rgb+flat:14x12:rgb | {in} -metric PHASE -subimage -crop 31x1+0+0 +repage -depth 8 pgm:-
 op | subimage-bench-mae | photo:61x43:rgb+photo:17x11:rgb | -metric MAE -subimage | bench=160x100
 op | subimage-bench-rgba | photo:61x43:rgba+photo:17x11:rgba | -metric MSE -subimage | bench=160x100
+cli | subimage-ncc-place | photo:61x43:rgb+photo:17x11:rgb | {in} -metric ncc -subimage -format '%[subimage:similarity] %[subimage:offset]' info:
+cli | subimage-dpc-place | photo:61x43:gray+noise:17x11:gray | {in} -metric dpc -subimage -format '%[subimage:similarity] %[subimage:offset]' info:
+cli | subimage-psnr-place | photo:61x43:rgba+flat:17x11:rgba | {in} -metric psnr -subimage -format '%[subimage:similarity] %[subimage:offset]' info:
+cli | subimage-ssim-place | photo:61x43:rgb+flat:17x11:rgb | {in} -metric ssim -subimage -format '%[subimage:similarity] %[subimage:offset]' info:
+cli | subimage-phase-place | photo:31x23:rgb+flat:14x12:rgb | {in} -metric phase -subimage -format '%[subimage:similarity] %[subimage:offset]' info:

@@ -13,11 +13,16 @@ public static partial class ImageComparison
     /// <param name="similarity">
     /// The metric there: the distortion, 0 for a perfect match, except that DPC, NCC, PHASE, PSNR and SSIM give a similarity.
     /// </param>
+    /// <param name="threshold">
+    /// The search ends after the first row with a place this similar, or with less distortion than this; -1 to search all.
+    /// The original tests this in several rows at a time, so with more than one thread it finds one place or another.
+    /// </param>
     /// <returns>
     /// A gray image, lighter where the template fits better and -infinity where it was not tried; null when the template is
-    /// larger than the image.
+    /// larger than the image. Rows after the end of the search are black; in the original they are uninitialised memory.
     /// </returns>
-    public static Image? Search(Image image, Image template, Metric metric, out Rect offset, out double similarity)
+    public static Image? Search(Image image, Image template, Metric metric, out Rect offset, out double similarity,
+        double threshold = SearchEverything)
     {
         offset = new(0, 0, template.Width, template.Height);
         similarity = 0.0;
@@ -26,7 +31,8 @@ public static partial class ImageComparison
         double[] map = ArrayPool<double>.Shared.Rent(image.Width * image.Height);
         try
         {
-            (offset.X, offset.Y, similarity) = search.Run(map);
+            int rows = search.Run(map, threshold);
+            (offset.X, offset.Y, similarity) = search.Best(map, rows);
             if (Math.Abs(similarity) < Quantum.Epsilon) similarity = 0.0;
             Image result = image.CloneEmpty(image.Width, image.Height, Colorspace.Gray, hasAlpha: false);
             bool higher = SubimageSearch.HigherIsBetter(metric);
@@ -34,6 +40,11 @@ public static partial class ImageComparison
             {
                 ReadOnlySpan<double> s = map.AsSpan(y * image.Width, image.Width);
                 Span<float> d = result.MutableRow(y);
+                if (y >= rows)
+                {
+                    d.Clear();
+                    return;
+                }
                 for (int x = 0; x < d.Length && x < s.Length; x++)
                     d[x] = (float)(Quantum.Range * (higher ? s[x] : 1.0 - s[x]));
             });
@@ -47,6 +58,9 @@ public static partial class ImageComparison
 
         static string Text(double v) => v.ToString("G6", System.Globalization.CultureInfo.InvariantCulture).ToLowerInvariant();
     }
+
+    /// <summary>The default of -similarity-threshold.</summary>
+    public const double SearchEverything = -1.0;
 
     /// <summary>
     /// The original measures every position on its own. Here the squared-error and correlation metrics come from one
@@ -63,7 +77,7 @@ public static partial class ImageComparison
         private readonly double[][] _planes = [], _templates = [];
         private readonly double[] _templateMeans = [];
         private readonly double _limit, _minimumOverlap;
-        private readonly bool _edgesNeedCrops;
+        private readonly bool _edgesNeedCrops, _approximate;
 
         public static bool HigherIsBetter(Metric metric)
             => metric is Metric.DPC or Metric.NCC or Metric.PSNR or Metric.PHASE or Metric.SSIM;
@@ -91,6 +105,7 @@ public static partial class ImageComparison
             if ((long)_paddedWidth * _paddedHeight > int.MaxValue / 2) throw new MagickException("image too large to search");
             _planes = Prepare(image, _paddedWidth, _paddedHeight, false);
             _templates = Prepare(template, _tw, _th, true);
+            _approximate = metric is Metric.MSE or Metric.RMSE or Metric.Undefined or Metric.PSNR or Metric.NCC or Metric.DPC;
             double[] means = Means(template);
             _templateMeans = Array.ConvertAll(_channels, c => template.IsGray && !c.IsAlpha && c.A > 0 ? 0.0 : means[c.B]);
         }
@@ -127,18 +142,28 @@ public static partial class ImageComparison
             return planes;
         }
 
-        /// <summary>Fills the map with the metric for every position and finds the best.</summary>
-        public (int X, int Y, double Value) Run(double[] map)
+        /// <summary>Fills the map with the metric for every position, up to the row where the search ends. Returns the number of rows.</summary>
+        public int Run(double[] map, double threshold)
         {
             // How far the template may stick out. At other places the metric counts as the worst possible.
             double needed = _minimumOverlap * _tw * _th, worst = HigherIsBetter(_metric) ? -double.MaxValue : double.MaxValue;
             bool Allowed(int x, int y) => (double)Math.Min(_tw, _width - x) * Math.Min(_th, _height - y) >= needed;
-            bool approximate = _planes.Length > 0
-                && _metric is Metric.MSE or Metric.RMSE or Metric.Undefined or Metric.PSNR or Metric.NCC or Metric.DPC;
-            if (approximate) Convolve(map);
+            if (_approximate) Convolve(map);
             int insideX = _width - _tw, insideY = _height - _th;
-            long cost = _planes.Length == 0 ? 200 : 1;
-            RowParallel.ForRange(_height, approximate ? _width : cost * _width * _tw * _th * Math.Max(_channels.Length, 1), (from, to) =>
+            long cost = _approximate ? _width : (_planes.Length == 0 ? 200L : 1) * _width * _tw * _th * Math.Max(_channels.Length, 1);
+            // No distortion is below zero.
+            bool canStop = threshold != SearchEverything && (HigherIsBetter(_metric) || threshold > 0.0);
+            int step = canStop && !_approximate ? RowParallel.MaxThreads : _height;
+            for (int top = 0; top < _height; top += step)
+            {
+                int rows = Math.Min(step, _height - top);
+                RowParallel.ForRange(rows, cost, (from, to) => Rows(top + from, top + to));
+                for (int y = top; canStop && y < top + rows; y++)
+                    if (IsEnough(map, y, threshold)) return y + 1;
+            }
+            return _height;
+
+            void Rows(int from, int to)
             {
                 double[] errors = ArrayPool<double>.Shared.Rent(2 * _tw);
                 for (int y = from; y < to; y++)
@@ -148,19 +173,34 @@ public static partial class ImageComparison
                     {
                         if (!Allowed(x, y)) { row[x] = worst; continue; }
                         if (_planes.Length == 0 && _channels.Length > 0 || _edgesNeedCrops && (x > insideX || y > insideY)) row[x] = MeasureCrop(x, y);
-                        else if (!approximate) row[x] = MeasureExactly(x, y, errors);
+                        else if (!_approximate) row[x] = MeasureExactly(x, y, errors);
                         if (double.IsNaN(row[x])) row[x] = worst;
                     }
                 }
                 ArrayPool<double>.Shared.Return(errors);
-            });
-            return Best(map, approximate);
+            }
         }
 
-        private (int, int, double) Best(double[] map, bool approximate)
+        private bool IsEnough(double[] map, int y, double threshold)
         {
             bool higher = HigherIsBetter(_metric);
-            ReadOnlySpan<double> all = map.AsSpan(0, _width * _height);
+            ReadOnlySpan<double> row = map.AsSpan(y * _width, _width);
+            if (!_approximate) return higher ? TensorPrimitives.Max(row) >= threshold : TensorPrimitives.Min(row) < threshold;
+            double[]? errors = null;
+            for (int x = 0; x < row.Length; x++)
+            {
+                double v = row[x];
+                if (Math.Abs(v - threshold) <= 1e-6 && !_edgesNeedCrops) v = MeasureExactly(x, y, errors ??= new double[2 * _tw]);
+                if (higher ? v >= threshold : v < threshold) return true;
+            }
+            return false;
+        }
+
+        /// <summary>The best place in the first <paramref name="rows"/> rows of the map.</summary>
+        public (int X, int Y, double Value) Best(double[] map, int rows)
+        {
+            bool higher = HigherIsBetter(_metric), approximate = _approximate;
+            ReadOnlySpan<double> all = map.AsSpan(0, _width * rows);
             double best = higher ? TensorPrimitives.Max(all) : TensorPrimitives.Min(all);
             // The initial place is the origin, which others have to beat.
             int first = all.IndexOf(best);

@@ -156,6 +156,35 @@ public partial class ImageComparisonTests
         finally { File.Delete(output); }
     }
 
+    /// <summary>The place where -similarity-threshold ends the search, against the original on one thread.</summary>
+    [Theory]
+    [InlineData(Metric.NCC, 0.2)]
+    [InlineData(Metric.NCC, 0.6)]
+    [InlineData(Metric.DPC, 0.95)]
+    [InlineData(Metric.PSNR, 0.15)]
+    [InlineData(Metric.SSIM, 0.3)]
+    [InlineData(Metric.PHASE, 0.01)]
+    [InlineData(Metric.RMSE, 0.25)]
+    [InlineData(Metric.MSE, 0.05)]
+    [InlineData(Metric.MAE, 0.2)]
+    [InlineData(Metric.PAE, 0.6)]
+    [InlineData(Metric.PDC, 0.99)]
+    [InlineData(Metric.DSSIM, 0.3)]
+    [InlineData(Metric.NCC, 2.0)]
+    [InlineData(Metric.MAE, 0.0)]
+    public void SearchStopsEarly(Metric metric, double threshold)
+    {
+        const string first = "photo:41x33:rgb", second = "near:14x12:rgb";
+        using Image a = Load(first), b = Load(second);
+        using Image map = ImageComparison.Search(a, b, metric, out Rect offset, out double similarity, threshold)!;
+        string report = Run(["compare", "-precision", "15", "-subimage-search", "-similarity-threshold", threshold.ToString(CultureInfo.InvariantCulture),
+            "-metric", metric.ToString(), .. Arguments(first, a), .. Arguments(second, b), "null:"]);
+        Match found = Regex.Match(report, @"@ (\S+),(\S+) \[(\S+)\]");
+        Assert.True(found.Success, report);
+        AssertClose(Parse(found.Groups[3].Value), similarity, metric);
+        Assert.Equal((Parse(found.Groups[1].Value), Parse(found.Groups[2].Value)), ((double)offset.X, (double)offset.Y));
+    }
+
     private static void AssertClose(double expected, double actual, Metric metric)
     {
         // Single-precision edge images limit PHASE. The hashes of PHASH are logarithms of tiny differences of moments, which
@@ -205,7 +234,10 @@ public partial class ImageComparisonTests
 
     private static string Run(string[] arguments)
     {
-        using Process process = Process.Start(new ProcessStartInfo(Magick, arguments) { RedirectStandardError = true, RedirectStandardOutput = true })!;
+        ProcessStartInfo info = new(Magick, arguments) { RedirectStandardError = true, RedirectStandardOutput = true };
+        info.Environment["MAGICK_THREAD_LIMIT"] = "1";
+        Paths.LimitDisk(info);
+        using Process process = Process.Start(info)!;
         Task<string> error = process.StandardError.ReadToEndAsync();
         string output = process.StandardOutput.ReadToEnd();
         process.WaitForExit();
