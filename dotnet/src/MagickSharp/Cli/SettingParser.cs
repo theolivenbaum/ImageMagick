@@ -17,6 +17,19 @@ internal static class SettingParser
     private static readonly HashSet<string> Flags = new(StringComparer.OrdinalIgnoreCase)
         { "antialias", "adjoin", "taint", "verbose", "quiet", "regard-warnings", "respect-parenthesis", "noop", "synchronize" };
 
+    /// <summary>
+    /// -fill and -stroke take a colour or else an image to tile, which leaves the colour as it was. The plus form means
+    /// "none". Image names are stored as "fill-pattern" and "stroke-pattern".
+    /// </summary>
+    private static PixelColor? Paint(MagickSettings s, string name, string value, PixelColor? current)
+    {
+        s.Options.Remove(name + "-pattern");
+        if (ColorParser.TryParse(value, out PixelColor color)) return color;
+        if (!File.Exists(value)) throw new MagickException($"unrecognized color `{value}'");
+        s.Options[name + "-pattern"] = value;
+        return current;
+    }
+
     /// <summary>Returns the number of arguments consumed, or -1 when the option is unknown.</summary>
     internal static int Apply(MagickSettings s, string option, ReadOnlySpan<string> rest)
     {
@@ -35,8 +48,8 @@ internal static class SettingParser
             case "bordercolor": s.BorderColor = plus ? null : ColorParser.Parse(v); break;
             case "mattecolor" or "alpha-color": s.MatteColor = plus ? null : ColorParser.Parse(v); break;
             case "transparent-color": s.TransparentColor = plus ? null : ColorParser.Parse(v); break;
-            case "fill": s.Fill = plus ? null : ColorParser.Parse(v); break;
-            case "stroke": s.Stroke = plus ? null : ColorParser.Parse(v); break;
+            case "fill": s.Fill = Paint(s, name, plus ? "none" : v, s.Fill); break;
+            case "stroke": s.Stroke = Paint(s, name, plus ? "none" : v, s.Stroke); break;
             case "channel": s.ChannelMask = plus ? ChannelMask.Default : OptionParser.Channels(v); break;
             case "fuzz": s.Fuzz = plus ? 0 : OptionParser.NumberOrPercent(v, Quantum.Range + 1.0); break;
             case "filter": s.Filter = plus ? null : OptionParser.Enum<FilterType>(v); break;
