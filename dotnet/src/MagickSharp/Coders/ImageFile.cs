@@ -144,15 +144,17 @@ public static class ImageFile
             if (format is null && LooksPrefixed(path, out int colon) && !File.Exists(path) && Extension(path[(colon + 1)..]) is { } real && Find(real) is not null
                 && !IsRemote(path[..colon])) path = path[(colon + 1)..];
             byte[]? rented = null;
-            ReadOnlyMemory<byte> data = (coder ?? (Extension(path) is { } x ? Find(x) : null)) is { CopiesData: true } && TryRent(path, out rented, out int length) ? rented.AsMemory(0, length)
+            MagickSettings reader = settings;
+            string[]? partitions = RawPartitions.Names(format ?? Extension(path)?.ToUpperInvariant(), path, settings);
+            ReadOnlyMemory<byte> data = partitions is not null ? RawPartitions.Read(partitions, (format ?? Extension(path))!.ToUpperInvariant(), settings, out reader)
+                : (coder ?? (Extension(path) is { } x ? Find(x) : null)) is { CopiesData: true } && TryRent(path, out rented, out int length) ? rented.AsMemory(0, length)
                 : path == "-" ? ReadStandardInput() : ReadBytes(path, format ?? Extension(path) ?? "", settings.Session);
             size = data.Length;
             if (format is null && Extension(path) is { } e && Find(e) is { } named && Sniff(data.Span) is var sniffed
                 && (sniffed is null || named is MpoCoder && sniffed is JpegCoder || sniffed == named && named.TrustsExtension(e.ToUpperInvariant()))) format = e;
-            MagickSettings reader = settings;
             if (scenes is not null && PathParts.SceneRange(scenes) is { } range)
             {
-                reader = settings.Clone();
+                reader = reader.Clone();
                 reader.FirstScene = range.First;
                 reader.SceneCount = range.Count;
             }
@@ -458,6 +460,7 @@ public static class ImageFile
                 images = [];
                 return 0;
             }
+            if (RawPartitions.Names(format, name, settings) is { } partitions) return RawPartitions.Write(partitions, images, format, settings);
             using PooledBufferWriter w = new();
             if (format == "INFO")
             {

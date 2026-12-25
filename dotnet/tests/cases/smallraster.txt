@@ -71,3 +71,13 @@ raw | map-read | photo:71x47:rgb | MAP -colors 16 -- -size {size}+16 -depth 8
 cli | small-sizes | - | -size 70x46 -depth 8 yuv:{repo}/PerlMagick/t/input_70x46.yuv uyvy:{repo}/PerlMagick/t/input_70x46.uyvy {out}/r%d.miff
 cli | small-info | - | wbmp:{repo}/PerlMagick/t/input.wbmp avs:{repo}/PerlMagick/t/input.avs mtv:{repo}/PerlMagick/t/input.mtv -size 70x46 -depth 8 yuv:{repo}/PerlMagick/t/input_70x46.yuv uyvy:{repo}/PerlMagick/t/input_70x46.uyvy -format '%m %wx%h %z %[type] %[colorspace] %[channels] %r\n' info:
 cli | small-adjoin | - | {repo}/PerlMagick/t/input_p6.ppm {repo}/PerlMagick/t/input_p5.pgm -write aai:{out}/a.aai -write avs:{out}/a.avs -write mtv:{out}/a.mtv -write sun:{out}/a.sun -write otb:{out}/a.otb hrz:{out}/a.hrz | bytes
+
+# -interlace partition: one file per channel.
+cli | partition-rgb | photo:71x47:rgb | {in} ( +clone -flip ) -depth 8 -interlace partition -write {out}/a.rgb -delete 0--1 -size 71x47+3 {out}/a.rgb -format %n:%m:%#\n info: | tol=0 bytes
+cli | partition-bgra | photo:71x47:rgba | {in} ( +clone -flip ) -depth 16 -interlace partition -write {out}/a.bgra -delete 0--1 -size 71x47+3 {out}/a.bgra -format %n:%m:%#\n info: | tol=0 bytes
+cli | partition-rgbo | photo:71x47:rgba | {in} ( +clone -flip ) -depth 8 -interlace partition -write {out}/a.rgbo -delete 0--1 -size 71x47+3 {out}/a.rgbo -format %n:%m:%#\n info: | tol=0 bytes
+cli | partition-graya | photo:71x47:graya | {in} ( +clone -flip ) -depth 8 -interlace partition -write {out}/a.graya -delete 0--1 -size 71x47+3 {out}/a.graya -format %n:%m:%#\n info: | tol=0 bytes
+cli | partition-cmyka | photo:71x47:cmyk | {in} ( +clone -flip ) -depth 16 -interlace partition -write {out}/a.cmyka -delete 0--1 -size 71x47+3 {out}/a.cmyka -format %n:%m:%#\n info: | tol=0 bytes
+cli | partition-ycbcr | photo:71x47:rgb | {in} ( +clone -flip ) -depth 8 -interlace partition -write {out}/a.ycbcr -delete 0--1 -size 71x47+3 {out}/a.ycbcr -format %n:%m:%#\n info: | tol=0 bytes
+cli | partition-short | photo:71x47:rgb | {in} -depth 8 -interlace partition -write {out}/a.rgb -delete 0 -size 71x60 {out}/a.rgb info: | bytes errors
+cli | partition-missing | - | -size 71x48 -depth 8 -interlace partition {out}/a.rgb info: | errors
