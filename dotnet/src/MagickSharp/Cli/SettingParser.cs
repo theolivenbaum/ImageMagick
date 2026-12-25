@@ -27,7 +27,8 @@ internal static class SettingParser
     };
 
     private static readonly HashSet<string> Flags = new(StringComparer.OrdinalIgnoreCase)
-        { "antialias", "adjoin", "taint", "verbose", "quiet", "regard-warnings", "respect-parenthesis", "respect-parentheses", "noop", "synchronize", "ping" };
+        { "antialias", "adjoin", "taint", "verbose", "quiet", "regard-warnings", "respect-parenthesis", "respect-parentheses", "noop", "synchronize", "ping",
+          "black-point-compensation" };
 
     /// <summary>
     /// -fill and -stroke take a colour or else an image to tile, which leaves the colour as it was. The plus form means
