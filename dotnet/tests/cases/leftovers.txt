@@ -29,3 +29,12 @@ cli | unique-page-offset | flat:33x21:rgba | {in} -repage 50x40+3+7 -unique-colo
 # One rounding too many in -normalize decided 33 pixels.
 op | monochrome-large | photo:900x700:rgb | -monochrome | tol=0
 op | normalize-exact | photo:301x203:rgba | -normalize | tol=0
+
+# The grid version of the 4x4 interpolations: all layouts, clipped weights at the edges, extreme ratios.
+op | grid-catrom-cmyka | photo:67x59:cmyka | -interpolate Catrom -interpolative-resize 150x31!
+op | grid-spline-cmyk | noise:67x59:cmyk | -virtual-pixel tile -interpolate Spline -interpolative-resize 31x150!
+op | grid-spline-graya | photo:67x59:graya | -virtual-pixel transparent -interpolate Spline -interpolative-resize 141x99!
+op | grid-catrom-gray | photo:67x59:gray | -virtual-pixel checker-tile -interpolate Catrom -interpolative-resize 141x99!
+op | grid-catrom-channel | noise:67x59:rgba | -channel RA -interpolate Catrom -interpolative-resize 141x99!
+op | grid-catrom-one | photo:67x59:rgba | -interpolate Catrom -interpolative-resize 1x1!
+op | grid-spline-from-one | photo:1x2:rgba | -virtual-pixel white -interpolate Spline -interpolative-resize 9x7!
