@@ -47,7 +47,7 @@ internal static partial class BuiltinOperators
             context.ReplaceImages(images.Take(images.Count - 1).ToList());
         });
         table.Each("-evaluate", 2, static (image, args) => Evaluation.Evaluate(image, OptionParser.Enum<EvaluateOperator>(args[0]),
-            OptionParser.NumberOrPercent(args[1], Quantum.Range + 1.0)));
+            OptionParser.NumberOrPercent(args[1], Quantum.Range + 1.0), args.Settings));
         table.Each("-function", 2, static (image, args)
             => Evaluation.Function(image, OptionParser.Enum<ImageFunction>(args[0]), OptionParser.Numbers(args[1])));
         table.List("-evaluate-sequence", 1, static (context, args) =>

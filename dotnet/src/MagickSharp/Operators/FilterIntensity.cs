@@ -21,7 +21,7 @@ internal static class FilterIntensity
         {
             for (int x = 0; x < target.Length && row.Length >= 3; x++)
             {
-                target[x] = 0.212656 * row[0] + 0.715158 * row[1] + 0.072186 * row[2];
+                target[x] = Luma(row[0], row[1], row[2]);
                 row = row[Math.Min(channels, row.Length)..];
             }
             return;
@@ -54,7 +54,11 @@ internal static class FilterIntensity
                 break;
         }
         return method is PixelIntensity.Rec601Luma or PixelIntensity.Rec601Luminance
-            ? 0.298839 * r + 0.586811 * g + 0.114350 * b
-            : 0.212656 * r + 0.715158 * g + 0.072186 * b;
+            ? Math.FusedMultiplyAdd(0.114350, b, Math.FusedMultiplyAdd(0.298839, r, 0.586811 * g))
+            : Luma(r, g, b);
     }
+
+    /// <summary>Rec. 709 luma, fused the way GCC contracts the original: thresholds and bit planes see the last digit.</summary>
+    private static double Luma(double r, double g, double b)
+        => Math.FusedMultiplyAdd(0.072186, b, Math.FusedMultiplyAdd(0.212656, r, 0.715158 * g));
 }

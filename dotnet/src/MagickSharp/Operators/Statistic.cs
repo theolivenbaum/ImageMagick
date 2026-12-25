@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Collections.Concurrent;
 using System.Numerics;
 using System.Runtime.Intrinsics;
 
@@ -196,7 +197,7 @@ public static class Statistic
         int plane = padded, rowLength = plane * ch;
         ushort[] ring = ArrayPool<ushort>.Shared.Rent(checked(rowLength * height));
         float[] line = ArrayPool<float>.Shared.Rent(rowLength);
-        RankWindow window = new();
+        if (!Windows.TryTake(out RankWindow? window)) window = new();
         int next = from - height / 2;
         for (int y = from; y < to; y++)
         {
@@ -240,7 +241,11 @@ public static class Statistic
         }
         ArrayPool<float>.Shared.Return(line);
         ArrayPool<ushort>.Shared.Return(ring);
+        // Every sample added was removed again, so it is empty.
+        Windows.Add(window);
     }
+
+    private static readonly ConcurrentBag<RankWindow> Windows = [];
 
     private static int Modulo(int a, int n)
     {

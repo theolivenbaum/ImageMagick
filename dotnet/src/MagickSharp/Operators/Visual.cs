@@ -34,6 +34,27 @@ internal static partial class BuiltinOperators
             GeometryInfo g = RadiusSigma(a[0], out _);
             Warp.Wave(image, g.Rho, g.Sigma);
         });
+        table.Each("-vignette", 1, static (image, a) =>
+        {
+            GeometryInfo g = RadiusSigma(a[0], out GeometryFlags f);
+            bool percent = (f & GeometryFlags.Percent) != 0;
+            double x = (f & GeometryFlags.Xi) == 0 ? 0.1 * image.Width : percent ? g.Xi * image.Width / 100.0 : g.Xi;
+            double y = (f & GeometryFlags.Psi) == 0 ? 0.1 * image.Height : percent ? g.Psi * image.Height / 100.0 : g.Psi;
+            TwoImageEffects.Vignette(image, g.Rho, g.Sigma, (int)Math.Ceiling(x - 0.5), (int)Math.Ceiling(y - 0.5));
+        });
+        table.List("-morph", 1, static (context, a) =>
+        {
+            if (Geometry.Parse(a[0], out _) == 0) throw new MagickException($"invalid argument for option -morph '{a[0]}'");
+            if (context.Images.Count == 0) return;
+            context.ReplaceImages(TwoImageEffects.Morph(context.Images, (int)Math.Clamp(OptionParser.Number(a[0]), 0.0, 1e6)));
+        });
+        table.Each("-random-threshold", 1, static (image, a) =>
+        {
+            GeometryFlags f = RequireFlags(a[0], GeometryFlags.Rho | GeometryFlags.Sigma, out GeometryInfo g);
+            if ((f & GeometryFlags.Sigma) == 0) g.Sigma = g.Rho;
+            double scale = (f & GeometryFlags.Percent) != 0 ? 0.01 * Quantum.Range : 1.0;
+            Visual.RandomThreshold(image, scale * g.Rho, scale * g.Sigma, a.Settings);
+        });
         table.Each("-wavelet-denoise", 1, static (image, a) =>
         {
             GeometryFlags f = RequireFlags(a[0], GeometryFlags.Rho, out GeometryInfo g);
@@ -333,7 +354,7 @@ public static class Visual
     /// AddNoiseImage(). With -seed the samples use one generator in order, which is what the original does on one thread (on
     /// several, each of its threads repeats the same sequence).
     /// </summary>
-    internal static void AddNoise(Image image, NoiseType type, double attenuate, MagickSettings settings)
+    internal static void AddNoise(Image image, NoiseType type, double attenuate, MagickSettings settings, bool clamp = false)
     {
         bool[] update = new bool[image.Channels];
         image.GetUpdateFlags(update);
@@ -375,8 +396,43 @@ public static class Visual
             Span<float> row = image.MutableRow(y);
             for (int i = 0, c = 0; i < row.Length; i++)
             {
-                if (update[c]) row[i] = Quantum.FromDouble(Noise(source, row[i], type, attenuate));
+                if (update[c])
+                {
+                    double v = Noise(source, row[i], type, attenuate);
+                    row[i] = clamp ? Quantum.ClampPixel(v) : Quantum.FromDouble(v);
+                }
                 if (++c == update.Length) c = 0;
+            }
+        }
+    }
+
+    /// <summary>
+    /// RandomThresholdImage(): compares each sample with a random level, or with the nearest limit when it lies outside
+    /// them. Seeded results equal the original's on one thread.
+    /// </summary>
+    internal static void RandomThreshold(Image image, double low, double high, MagickSettings settings)
+    {
+        bool[] update = new bool[image.Channels];
+        image.GetUpdateFlags(update);
+        if (settings.Option("seed") is null)
+            RowParallel.ForRange(image.Height, image.Stride * 2L, (from, to) => Rows(FilterRandom.FromSettings(settings), from, to));
+        else Rows(FilterRandom.FromSettings(settings), 0, image.Height);
+
+        void Rows(FilterRandom random, int from, int to)
+        {
+            for (int y = from; y < to; y++)
+            {
+                Span<float> row = image.MutableRow(y);
+                for (int i = 0, c = 0; i < row.Length; i++)
+                {
+                    if (update[c])
+                    {
+                        double v = row[i];
+                        double threshold = v < low ? low : v > high ? high : Quantum.Range * random.Next();
+                        row[i] = v <= threshold ? 0f : Quantum.Range;
+                    }
+                    if (++c == update.Length) c = 0;
+                }
             }
         }
     }
