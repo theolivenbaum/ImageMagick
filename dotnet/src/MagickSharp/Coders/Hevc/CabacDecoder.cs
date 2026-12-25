@@ -22,6 +22,16 @@ internal struct CabacDecoder
         _range = 510;
         _spare = -9;
         Refill();
+        CheckOffset();
+    }
+
+    /// <summary>
+    /// The offset has to be below the range, as 9.3.2.5 demands. Decoding keeps it so; without it Bypass(n) would give
+    /// more than n bits.
+    /// </summary>
+    private readonly void CheckOffset()
+    {
+        if (_value >= (ulong)_range << _spare) throw CoderSupport.Corrupt("arithmetic code");
     }
 
     /// <summary>Position of the first byte after what was decoded, once a terminating bin was 1 (9.3.2.5).</summary>
@@ -117,7 +127,11 @@ internal struct CabacDecoder
     }
 
     /// <summary>9.3.4.3.6.</summary>
-    public void AlignBypass() => _range = 256;
+    public void AlignBypass()
+    {
+        _range = 256;
+        CheckOffset();
+    }
 
     /// <summary>coeff_abs_level_remaining (9.3.3.11).</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

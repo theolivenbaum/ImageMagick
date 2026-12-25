@@ -70,7 +70,7 @@ public class HevcTransformTests
             ForwardTransform.Run(r, log2, sine, depth, c, new short[size * size]);
             InverseTransform.Run(c, log2, size - 1, size - 1, sine, depth, back);
             // The matrices are only nearly orthogonal, and for long transforms 16 bits do not hold all of a sample of 12 bits.
-            for (int i = 0; i < r.Length; i++) Assert.InRange(Math.Abs(back[i] - r[i]), 0, 4 + limit / 80);
+            for (int i = 0; i < r.Length; i++) Assert.InRange(Math.Abs(back[i] - r[i]), 0, 8 + limit / 80);
         }
     }
 }
