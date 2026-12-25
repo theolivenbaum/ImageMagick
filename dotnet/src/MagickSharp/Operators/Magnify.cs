@@ -1,0 +1,319 @@
+using System.Buffers;
+using System.Runtime.CompilerServices;
+
+namespace MagickSharp.Operators;
+
+/// <summary>MagnifyImage(): pixel-art scalers that enlarge without inventing intermediate colours along edges.</summary>
+public static class Magnify
+{
+    private delegate void Scaler(in Neighborhood n);
+
+    /// <summary>The square of pixels around the current one, numbered row by row, and the enlarged pixel to write.</summary>
+    private readonly ref struct Neighborhood(Image image, ReadOnlySpan<float> pixels, Span<float> result)
+    {
+        private readonly ReadOnlySpan<float> _pixels = pixels;
+        private readonly Span<float> _result = result;
+        private readonly int _channels = image.Channels;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private ReadOnlySpan<float> Pixel(int i) => _pixels.Slice(i * _channels, _channels);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Same(int a, int b)
+        {
+            ReadOnlySpan<float> p = Pixel(a), q = Pixel(b);
+            for (int c = 0; c < p.Length && c < q.Length; c++) if (p[c] != q[c]) return false;
+            return true;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void Copy(int from, int to)
+        {
+            ReadOnlySpan<float> p = Pixel(from);
+            Span<float> q = _result.Slice(to * _channels, _channels);
+            for (int c = 0; c < p.Length && c < q.Length; c++) q[c] = p[c];
+        }
+
+        public void Fill(int count, int from)
+        {
+            for (int i = 0; i < count; i++) Copy(from, i);
+        }
+
+        /// <summary>Writes the mean of some pixels, repeats counting as weight.</summary>
+        public void Mix(int to, params ReadOnlySpan<int> from)
+        {
+            for (int c = 0; c < _channels; c++)
+            {
+                double sum = 0;
+                foreach (int i in from) sum += _pixels[i * _channels + c];
+                _result[to * _channels + c] = (float)(sum / from.Length);
+            }
+        }
+
+        public float Intensity(int i)
+        {
+            ReadOnlySpan<float> p = Pixel(i);
+            if (image.Channels == 1) return p[0];
+            double r = p[0], g = image.IsGray ? r : p[1], b = image.IsGray ? r : p[2];
+            if (image.Colorspace is Colorspace.RGB or Colorspace.LinearGray)
+                (r, g, b) = (PixelGamma.Encode(r), PixelGamma.Encode(g), PixelGamma.Encode(b));
+            return (float)(0.212656 * r + 0.715158 * g + 0.072186 * b);
+        }
+    }
+
+    /// <param name="method">eagle2x, eagle3x, eagle3xb, epbx2x, fish2x, hq2x, scale2x, scale3x or xbr2x.</param>
+    public static void Apply(Image image, string method = "scale2x")
+    {
+        (Scaler scaler, int factor, int size) = method.ToLowerInvariant() switch
+        {
+            "eagle2x" => ((Scaler)Eagle2X, 2, 3),
+            "eagle3x" => (Eagle3X, 3, 3),
+            "eagle3xb" => (Eagle3XB, 3, 3),
+            "epbx2x" => (Epbx2X, 2, 3),
+            "fish2x" => (Fish2X, 2, 3),
+            "hq2x" => (Hq2X, 2, 3),
+            "scale3x" => (Scale3X, 3, 3),
+            "xbr2x" => (Xbr2X, 2, 5),
+            _ => (Scale2X, 2, 3),
+        };
+        if (image.Colorspace is not (Colorspace.sRGB or Colorspace.RGB or Colorspace.scRGB or Colorspace.Transparent
+            or Colorspace.Gray or Colorspace.LinearGray))
+            ColorspaceTransform.Convert(image, Colorspace.sRGB);
+        Image result = Transform.NewCanvas(image, image.Width * factor, image.Height * factor);
+        int ch = image.Channels, border = size / 2, padded = (image.Width + 2 * border) * ch;
+        // Slices by result row: each image row owns `factor` of them.
+        RowParallel.ForRange(image.Height, (long)result.Stride * factor * 4, (from, to) =>
+        {
+            float[] rows = ArrayPool<float>.Shared.Rent(padded * size);
+            try
+            {
+                Span<float> block = stackalloc float[25 * 5], enlarged = stackalloc float[9 * 5];
+                for (int y = from; y < to; y++)
+                {
+                    for (int j = 0; j < size; j++)
+                        VirtualPixels.CopyRow(image, -border, y - border + j, image.Width + 2 * border, rows.AsSpan(j * padded, padded));
+                    for (int x = 0; x < image.Width; x++)
+                    {
+                        for (int j = 0; j < size; j++)
+                            rows.AsSpan(j * padded + x * ch, size * ch).CopyTo(block[(j * size * ch)..]);
+                        scaler(new Neighborhood(image, block, enlarged));
+                        for (int j = 0; j < factor; j++)
+                            enlarged.Slice(j * factor * ch, factor * ch).CopyTo(result.MutableRow(y * factor + j)[(x * factor * ch)..]);
+                    }
+                }
+            }
+            finally { ArrayPool<float>.Shared.Return(rows); }
+        });
+        Transform.Adopt(image, result);
+        image.Attributes.StorageClass = StorageClass.Direct;
+        image.Attributes.Colormap = null;
+    }
+
+    private static void Scale2X(in Neighborhood n)
+    {
+        if (n.Same(1, 7) || n.Same(3, 5))
+        {
+            n.Fill(4, 4);
+            return;
+        }
+        n.Copy(n.Same(1, 3) ? 3 : 4, 0);
+        n.Copy(n.Same(1, 5) ? 5 : 4, 1);
+        n.Copy(n.Same(3, 7) ? 3 : 4, 2);
+        n.Copy(n.Same(5, 7) ? 5 : 4, 3);
+    }
+
+    private static void Scale3X(in Neighborhood n)
+    {
+        n.Fill(9, 4);
+        if (n.Same(1, 7) || n.Same(3, 5)) return;
+        bool upLeft = n.Same(3, 1), upRight = n.Same(5, 1), downLeft = n.Same(3, 7), downRight = n.Same(5, 7);
+        if (upLeft) n.Copy(3, 0);
+        if (upLeft && !n.Same(4, 2) || upRight && !n.Same(4, 0)) n.Copy(1, 1);
+        if (upRight) n.Copy(5, 2);
+        if (upLeft && !n.Same(4, 6) || downLeft && !n.Same(4, 0)) n.Copy(3, 3);
+        if (upRight && !n.Same(4, 8) || downRight && !n.Same(4, 2)) n.Copy(5, 5);
+        if (downLeft) n.Copy(3, 6);
+        if (downLeft && !n.Same(4, 8) || downRight && !n.Same(4, 6)) n.Copy(7, 7);
+        if (downRight) n.Copy(5, 8);
+    }
+
+    private static void Eagle2X(in Neighborhood n)
+    {
+        n.Fill(4, 4);
+        if (n.Same(0, 1) && n.Same(1, 3)) n.Copy(0, 0);
+        if (n.Same(1, 2) && n.Same(2, 5)) n.Copy(2, 1);
+        if (n.Same(3, 6) && n.Same(6, 7)) n.Copy(6, 2);
+        if (n.Same(5, 8) && n.Same(8, 7)) n.Copy(8, 3);
+    }
+
+    private static void Eagle3X(in Neighborhood n) => Eagle3(n, edges: true);
+
+    private static void Eagle3XB(in Neighborhood n) => Eagle3(n, edges: false);
+
+    private static void Eagle3(in Neighborhood n, bool edges)
+    {
+        bool topLeft = n.Same(0, 1) && n.Same(0, 3), topRight = n.Same(1, 2) && n.Same(2, 5);
+        bool bottomLeft = n.Same(3, 6) && n.Same(6, 7), bottomRight = n.Same(5, 7) && n.Same(7, 8);
+        n.Fill(9, 4);
+        if (topLeft) n.Copy(0, 0);
+        if (topRight) n.Copy(1, 2);
+        if (bottomLeft) n.Copy(3, 6);
+        if (bottomRight) n.Copy(5, 8);
+        if (!edges) return;
+        if (topLeft && topRight) n.Mix(1, 0, 2);
+        if (topLeft && bottomLeft) n.Mix(3, 0, 6);
+        if (topRight && bottomRight) n.Mix(5, 2, 8);
+        if (bottomLeft && bottomRight) n.Mix(7, 6, 8);
+    }
+
+    private static void Epbx2X(in Neighborhood n)
+    {
+        n.Fill(4, 4);
+        if (n.Same(3, 5) || n.Same(1, 7)) return;
+        if (!(n.Same(4, 3) || n.Same(4, 7) || n.Same(4, 5) || n.Same(4, 1)
+            || (!n.Same(0, 8) || n.Same(4, 6) || n.Same(3, 2)) && (!n.Same(6, 2) || n.Same(4, 0) || n.Same(4, 8))))
+            return;
+        if (Edge(n, 1, 3, 4, 0, 8, 2, 6)) n.Mix(0, 1, 3);
+        if (Edge(n, 5, 1, 4, 2, 6, 8, 0)) n.Mix(1, 5, 1);
+        if (Edge(n, 3, 7, 4, 6, 2, 0, 8)) n.Mix(2, 3, 7);
+        if (Edge(n, 7, 5, 4, 8, 0, 6, 2)) n.Mix(3, 7, 5);
+
+        static bool Edge(in Neighborhood n, int a, int b, int c, int d, int e, int f, int g)
+            => n.Same(a, b) && (n.Same(c, d) || n.Same(c, e) || n.Same(a, f) || n.Same(b, g));
+    }
+
+    private static void Fish2X(in Neighborhood n)
+    {
+        float i0 = n.Intensity(0), i1 = n.Intensity(1), i3 = n.Intensity(3);
+        n.Copy(0, 0);
+        n.Copy(i0 > i1 ? 0 : 1, 1);
+        n.Copy(i0 > i3 ? 0 : 3, 2);
+        bool ae = n.Same(0, 4), bd = n.Same(1, 3), ab = n.Same(0, 1), de = n.Same(3, 4), ad = n.Same(0, 3), be = n.Same(1, 4);
+        if (ae && bd && ab) n.Copy(0, 3);
+        else if (ad && de && !ab) Corner(n, 1, 0, 4, 3);
+        else if (be && de && !ab) Corner(n, 0, 1, 3, 4);
+        else if (ad && ab && !be) Corner(n, 4, 3, 1, 0);
+        else if (ab && be && !ad) Corner(n, 3, 0, 4, 1);
+        else if (ae && (!bd || i1 > i0)) n.Mix(3, 0, 4);
+        else if (bd && (!ae || i0 > i1)) n.Mix(3, 1, 3);
+        else if (ab) Line(n, 0, 1, 3, 4);
+        else if (de) Line(n, 3, 4, 0, 1);
+        else if (ad) Line(n, 0, 3, 1, 4);
+        else if (be) Line(n, 1, 4, 0, 3);
+        else n.Mix(3, 0, 1, 3, 4);
+
+        static void Corner(in Neighborhood n, int a, int b, int c, int d)
+        {
+            if (n.Intensity(b) > n.Intensity(a)) n.Mix(3, b, c, d);
+            else n.Mix(3, a, b, c);
+        }
+
+        static void Line(in Neighborhood n, int a, int b, int c, int d)
+        {
+            if (n.Intensity(c) > n.Intensity(a)) n.Mix(3, c, d);
+            else n.Mix(3, a, b);
+        }
+    }
+
+    private static void Xbr2X(in Neighborhood n)
+    {
+        // Per quadrant: the nearer pair of neighbours and the pixels compared along and across the edge.
+        Quadrant(n, 0, 11, 7, 16, 8, 6, 10, 2, 17, 5, 13, 1);
+        Quadrant(n, 1, 7, 13, 18, 6, 8, 14, 2, 17, 9, 11, 3);
+        Quadrant(n, 2, 11, 17, 6, 18, 16, 10, 22, 7, 15, 13, 21);
+        // The last quadrant of the original pairs its comparisons differently from the others.
+        int along = W(n, 12, 8) + W(n, 12, 16) + W(n, 18, 14) + W(n, 18, 22) + 4 * W(n, 13, 17);
+        int across = W(n, 11, 17) + W(n, 17, 23) + W(n, 17, 19) + W(n, 7, 13) + 4 * W(n, 12, 18);
+        Choose(n, 3, along < across, W(n, 12, 13) <= W(n, 12, 17) ? 13 : 17);
+
+        static int W(in Neighborhood n, int a, int b) => n.Same(a, b) ? 0 : 1;
+
+        static void Quadrant(in Neighborhood n, int to, int a, int b, int s, int t, int corner, int c1, int c2, int a1, int a2, int b1, int b2)
+        {
+            int along = W(n, 12, s) + W(n, 12, t) + W(n, corner, c1) + W(n, corner, c2) + 4 * W(n, a, b);
+            // a's outer neighbours are compared with a, b's with b.
+            int across = to == 0 ? W(n, 11, a1) + W(n, 11, a2) + W(n, 7, b1) + W(n, 7, b2)
+                : to == 1 ? W(n, 13, a1) + W(n, 13, a2) + W(n, 7, b1) + W(n, 7, b2)
+                : W(n, 11, a1) + W(n, 11, a2) + W(n, 17, b1) + W(n, 17, b2);
+            Choose(n, to, along < across + 4 * W(n, 12, corner), W(n, 12, a) <= W(n, 12, b) ? a : b);
+        }
+
+        static void Choose(in Neighborhood n, int to, bool mix, int with)
+        {
+            if (mix) n.Mix(to, with, 12);
+            else n.Copy(12, to);
+        }
+    }
+
+    /// <summary>The blending rule for each pattern of differing neighbours, one bit per neighbour.</summary>
+    private static ReadOnlySpan<byte> Hq2XRules =>
+    [
+        4, 4, 6, 2, 4, 4, 6, 2, 5, 3, 15, 12, 5, 3, 17, 13,
+        4, 4, 6, 18, 4, 4, 6, 18, 5, 3, 12, 12, 5, 3, 1, 12,
+        4, 4, 6, 2, 4, 4, 6, 2, 5, 3, 17, 13, 5, 3, 16, 14,
+        4, 4, 6, 18, 4, 4, 6, 18, 5, 3, 16, 12, 5, 3, 1, 14,
+        4, 4, 6, 2, 4, 4, 6, 2, 5, 19, 12, 12, 5, 19, 16, 12,
+        4, 4, 6, 2, 4, 4, 6, 2, 5, 3, 16, 12, 5, 3, 16, 12,
+        4, 4, 6, 2, 4, 4, 6, 2, 5, 19, 1, 12, 5, 19, 1, 14,
+        4, 4, 6, 2, 4, 4, 6, 18, 5, 3, 16, 12, 5, 19, 1, 14,
+        4, 4, 6, 2, 4, 4, 6, 2, 5, 3, 15, 12, 5, 3, 17, 13,
+        4, 4, 6, 2, 4, 4, 6, 2, 5, 3, 16, 12, 5, 3, 16, 12,
+        4, 4, 6, 2, 4, 4, 6, 2, 5, 3, 17, 13, 5, 3, 16, 14,
+        4, 4, 6, 2, 4, 4, 6, 2, 5, 3, 16, 13, 5, 3, 1, 14,
+        4, 4, 6, 2, 4, 4, 6, 2, 5, 3, 16, 12, 5, 3, 16, 13,
+        4, 4, 6, 2, 4, 4, 6, 2, 5, 3, 16, 12, 5, 3, 1, 12,
+        4, 4, 6, 2, 4, 4, 6, 2, 5, 3, 16, 12, 5, 3, 1, 14,
+        4, 4, 6, 2, 4, 4, 6, 2, 5, 3, 1, 12, 5, 3, 1, 14,
+    ];
+
+    private static void Hq2X(in Neighborhood n)
+    {
+        // Neighbours in the order the pattern bits are assigned for the top left quadrant, highest bit first.
+        Span<int> order = [8, 7, 6, 5, 3, 2, 1, 0], turned = stackalloc int[8];
+        ReadOnlySpan<int> turn = [2, 4, 7, 1, 6, 0, 3, 5];
+        for (int quadrant = 0; quadrant < 4; quadrant++)
+        {
+            int pattern = 0;
+            foreach (int i in order) pattern = pattern * 2 + (n.Same(4, i) ? 0 : 1);
+            int rule = Hq2XRules[pattern];
+            switch (quadrant)
+            {
+                case 0: Hq2XRule(n, rule, 0, 0, 1, 3, 5, 7); break;
+                case 1: Hq2XRule(n, rule, 1, 2, 5, 1, 7, 3); break;
+                case 2: Hq2XRule(n, rule, 3, 8, 7, 5, 3, 1); break;
+                default: Hq2XRule(n, rule, 2, 6, 3, 7, 1, 5); break;
+            }
+            for (int i = 0; i < 8; i++) turned[i] = order[turn[i]];
+            turned.CopyTo(order);
+        }
+    }
+
+    private static void Hq2XRule(in Neighborhood n, int rule, int to, int a, int b, int d, int f, int h)
+    {
+        const int e = 4;
+        bool corner = n.Same(b, d);
+        switch (rule)
+        {
+            case 0: n.Copy(e, to); break;
+            case 1: n.Mix(to, e, e, e, a); break;
+            case 2: n.Mix(to, e, e, e, d); break;
+            case 3: n.Mix(to, e, e, e, b); break;
+            case 4: n.Mix(to, e, e, d, b); break;
+            case 5: n.Mix(to, e, e, a, b); break;
+            case 6: n.Mix(to, e, e, a, d); break;
+            case 7: n.Mix(to, e, e, e, e, e, b, b, d); break;
+            case 8: n.Mix(to, e, e, e, e, e, d, d, b); break;
+            case 9: n.Mix(to, e, e, e, e, e, e, d, b); break;
+            case 10: n.Mix(to, e, e, d, d, d, b, b, b); break;
+            case 11: n.Mix(to, e, e, e, e, e, e, e, e, e, e, e, e, e, e, d, b); break;
+            case 12: if (corner) n.Mix(to, e, e, d, b); else n.Copy(e, to); break;
+            case 13: if (corner) n.Mix(to, e, e, d, d, d, b, b, b); else n.Copy(e, to); break;
+            case 14: if (corner) n.Mix(to, e, e, e, e, e, e, e, e, e, e, e, e, e, e, d, b); else n.Copy(e, to); break;
+            case 15: if (corner) n.Mix(to, e, e, d, b); else n.Mix(to, e, e, e, a); break;
+            case 16: if (corner) n.Mix(to, e, e, e, e, e, e, d, b); else n.Mix(to, e, e, e, a); break;
+            case 17: if (corner) n.Mix(to, e, e, d, d, d, b, b, b); else n.Mix(to, e, e, e, a); break;
+            case 18: if (n.Same(b, f)) n.Mix(to, e, e, e, e, e, b, b, d); else n.Mix(to, e, e, e, d); break;
+            default: if (n.Same(d, h)) n.Mix(to, e, e, e, e, e, d, d, b); else n.Mix(to, e, e, e, b); break;
+        }
+    }
+}

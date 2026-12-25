@@ -34,6 +34,17 @@ internal static partial class BuiltinOperators
             ImageGeometry.ParseRegion(image, args[0], out Rect r);
             Resize.Scale(image, r.Width, r.Height);
         });
+        table.Each("-adaptive-resize", 1, static (image, args) =>
+        {
+            ImageGeometry.ParseRegion(image, args[0], out Rect r);
+            Resize.Interpolate(image, r.Width, r.Height, InterpolateMethod.Mesh);
+        });
+        table.Each("-interpolative-resize", 1, static (image, args) =>
+        {
+            ImageGeometry.ParseRegion(image, args[0], out Rect r);
+            Resize.Interpolate(image, r.Width, r.Height, image.Attributes.Interpolate);
+        });
+        table.Each("-magnify", 0, static (image, args) => Magnify.Apply(image, args.Settings.Option("magnify:method") ?? "scale2x"));
         table.Each("-resample", 1, static (image, args) =>
         {
             GeometryFlags flags = Geometry.Parse(args[0], out GeometryInfo g);
@@ -141,6 +152,30 @@ public static partial class Resize
         if (keep is null) return;
         ReadOnlySpan<int> nearest = columns.Nearest;
         for (int c = 0; c < ch; c++) if (!keep[c]) for (int x = 0; x < nearest.Length; x++) d[x * ch + c] = s[nearest[x] * ch + c];
+    }
+
+    /// <summary>InterpolativeResizeImage(): one interpolated lookup per output pixel, whatever the reduction.</summary>
+    public static void Interpolate(Image image, int width, int height, InterpolateMethod method)
+    {
+        if (width <= 0 || height <= 0) throw new MagickException("negative or zero image size");
+        if (width == image.Width && height == image.Height) return;
+        Image result = Transform.NewCanvas(image, width, height);
+        double sx = (double)image.Width / width, sy = (double)image.Height / height;
+        Span<bool> flags = stackalloc bool[image.Channels];
+        image.GetUpdateFlags(flags);
+        bool[]? update = flags.Contains(false) ? flags.ToArray() : null;
+        RowParallel.ForRange(height, 20L * width, (from, to) =>
+        {
+            for (int y = from; y < to; y++)
+            {
+                Span<float> d = result.MutableRow(y);
+                double v = (y + 0.5) * sy - 0.5;
+                for (int x = 0; x < width; x++)
+                    Interpolation.SampleChannels(image, method, (x + 0.5) * sx - 0.5, v, d.Slice(x * image.Channels, image.Channels), update);
+            }
+        });
+        Transform.Adopt(image, result);
+        MakeDirect(image);
     }
 
     /// <summary>ResampleImage(): resizes so that the image keeps its physical size at a new resolution.</summary>

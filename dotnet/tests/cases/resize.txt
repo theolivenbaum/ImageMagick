@@ -51,7 +51,8 @@ op | filter-Lanczos2-up | photo:43x37:rgb | -filter Lanczos2 -resize 101x90!
 op | filter-Lanczos2Sharp-down | photo:123x77:graya | -filter Lanczos2Sharp -resize 50x41!
 op | filter-Lanczos2Sharp-up | photo:43x37:gray | -filter Lanczos2Sharp -resize 101x90!
 op | filter-Robidoux-down | photo:123x77:rgb | -filter Robidoux -resize 50x41!
-op | filter-Robidoux-up | photo:43x37:rgba | -filter Robidoux -resize 101x90!
+# tol=2: one pixel's alpha cancels to -3e-11 of 65535; its colour is that rounding residue divided by itself.
+op | filter-Robidoux-up | photo:43x37:rgba | -filter Robidoux -resize 101x90! | tol=2
 op | filter-RobidouxSharp-down | photo:123x77:gray | -filter RobidouxSharp -resize 50x41!
 op | filter-RobidouxSharp-up | photo:43x37:cmyk | -filter RobidouxSharp -resize 101x90!
 op | filter-Cosine-down | photo:123x77:rgba | -filter Cosine -resize 50x41!
@@ -61,7 +62,8 @@ op | filter-Spline-up | photo:43x37:rgb | -filter Spline -resize 101x90!
 op | filter-LanczosRadius-down | photo:123x77:graya | -filter LanczosRadius -resize 50x41!
 op | filter-LanczosRadius-up | photo:43x37:gray | -filter LanczosRadius -resize 101x90!
 op | filter-CubicSpline-down | photo:123x77:rgb | -filter CubicSpline -resize 50x41!
-op | filter-CubicSpline-up | photo:43x37:rgba | -filter CubicSpline -resize 101x90!
+# tol=2: one pixel's alpha cancels to -3e-11 of 65535; its colour is that rounding residue divided by itself.
+op | filter-CubicSpline-up | photo:43x37:rgba | -filter CubicSpline -resize 101x90! | tol=2
 op | filter-MagicKernelSharp2013-down | photo:123x77:gray | -filter MagicKernelSharp2013 -resize 50x41!
 op | filter-MagicKernelSharp2013-up | photo:43x37:cmyk | -filter MagicKernelSharp2013 -resize 101x90!
 op | filter-MagicKernelSharp2021-down | photo:123x77:rgba | -filter MagicKernelSharp2021 -resize 50x41!
@@ -145,3 +147,60 @@ op | scale-other-axis | noise:123x77:cmyk | -scale 20x77!
 op | scale-mixed | noise:123x77:graya | -scale 20x200!
 op | scale-channel | noise:123x77:rgba | -channel G -scale 200x20!
 op | scale-pixel | noise:123x77:rgb | -scale 1x1!
+# Interpolated resizing.
+op | interpolative-Average-0 | photo:67x59:rgb | -interpolate Average -interpolative-resize 141x99!
+op | interpolative-Average-1 | photo:67x59:rgba | -interpolate Average -interpolative-resize 50x30!
+op | interpolative-Average9-0 | photo:67x59:rgba | -interpolate Average9 -interpolative-resize 141x99!
+op | interpolative-Average9-1 | photo:67x59:gray | -interpolate Average9 -interpolative-resize 50x30!
+op | interpolative-Average16-0 | photo:67x59:gray | -interpolate Average16 -interpolative-resize 141x99!
+op | interpolative-Average16-1 | photo:67x59:graya | -interpolate Average16 -interpolative-resize 50x30!
+op | interpolative-Bilinear-0 | photo:67x59:graya | -interpolate Bilinear -interpolative-resize 210% | bench=960x540
+op | interpolative-Bilinear-1 | photo:67x59:cmyk | -interpolate Bilinear -interpolative-resize 50x30!
+op | interpolative-Blend-0 | photo:67x59:cmyk | -interpolate Blend -interpolative-resize 141x99!
+op | interpolative-Blend-1 | photo:67x59:rgb | -interpolate Blend -interpolative-resize 50x30!
+op | interpolative-Catrom-0 | photo:67x59:rgb | -interpolate Catrom -interpolative-resize 210% | bench=960x540
+op | interpolative-Catrom-1 | photo:67x59:rgba | -interpolate Catrom -interpolative-resize 50x30!
+op | interpolative-Integer-0 | photo:67x59:rgba | -interpolate Integer -interpolative-resize 141x99!
+op | interpolative-Integer-1 | photo:67x59:gray | -interpolate Integer -interpolative-resize 50x30!
+op | interpolative-Mesh-0 | photo:67x59:gray | -interpolate Mesh -interpolative-resize 141x99!
+op | interpolative-Mesh-1 | photo:67x59:graya | -interpolate Mesh -interpolative-resize 50x30!
+op | interpolative-Nearest-0 | photo:67x59:graya | -interpolate Nearest -interpolative-resize 210% | bench=960x540
+op | interpolative-Nearest-1 | photo:67x59:cmyk | -interpolate Nearest -interpolative-resize 50x30!
+op | interpolative-Spline-0 | photo:67x59:cmyk | -interpolate Spline -interpolative-resize 141x99!
+op | interpolative-Spline-1 | photo:67x59:rgb | -interpolate Spline -interpolative-resize 50x30!
+op | interpolative-default | photo:67x59:rgb | -interpolative-resize 141x99!
+op | interpolative-mirror | noise:67x59:rgba | -virtual-pixel mirror -interpolate Spline -interpolative-resize 141x99!
+op | interpolative-black | noise:67x59:rgba | -virtual-pixel black -interpolate Catrom -interpolative-resize 141x99!
+op | interpolative-channel | noise:67x59:rgba | -virtual-pixel edge -channel GA -interpolate Bilinear -interpolative-resize 141x99!
+op | adaptive-up | photo:67x59:rgb | -adaptive-resize 200% | bench=960x540
+op | adaptive-down | photo:67x59:rgba | -adaptive-resize 60% | bench
+op | adaptive-noise | noise:67x59:cmyk | -adaptive-resize 131x40!
+# Pixel-art scalers; bilevel input has the equal neighbours they look for.
+op | magnify-eagle2x | photo:41x37:bilevel | -define magnify:method=eagle2x -magnify
+op | magnify-eagle2x-noise | noise:23x19:rgba | -scale 200% -define magnify:method=eagle2x -magnify
+op | magnify-eagle2x-blocks | noise:12x10:bilevel | -sample 21x17! -define magnify:method=eagle2x -magnify | tol=0
+op | magnify-eagle3x | photo:41x37:bilevel | -define magnify:method=eagle3x -magnify
+op | magnify-eagle3x-noise | noise:23x19:rgba | -scale 200% -define magnify:method=eagle3x -magnify
+op | magnify-eagle3x-blocks | noise:12x10:bilevel | -sample 21x17! -define magnify:method=eagle3x -magnify | tol=0
+op | magnify-eagle3xb | photo:41x37:bilevel | -define magnify:method=eagle3xb -magnify
+op | magnify-eagle3xb-noise | noise:23x19:rgba | -scale 200% -define magnify:method=eagle3xb -magnify
+op | magnify-eagle3xb-blocks | noise:12x10:bilevel | -sample 21x17! -define magnify:method=eagle3xb -magnify | tol=0
+op | magnify-epbx2x | photo:41x37:bilevel | -define magnify:method=epbx2x -magnify
+op | magnify-epbx2x-noise | noise:23x19:rgba | -scale 200% -define magnify:method=epbx2x -magnify
+op | magnify-epbx2x-blocks | noise:12x10:bilevel | -sample 21x17! -define magnify:method=epbx2x -magnify | tol=0
+op | magnify-fish2x | photo:41x37:bilevel | -define magnify:method=fish2x -magnify
+op | magnify-fish2x-noise | noise:23x19:rgba | -scale 200% -define magnify:method=fish2x -magnify
+op | magnify-fish2x-blocks | noise:12x10:bilevel | -sample 21x17! -define magnify:method=fish2x -magnify | tol=0
+op | magnify-hq2x | photo:41x37:bilevel | -define magnify:method=hq2x -magnify | bench=960x540
+op | magnify-hq2x-noise | noise:23x19:rgba | -scale 200% -define magnify:method=hq2x -magnify
+op | magnify-hq2x-blocks | noise:12x10:bilevel | -sample 21x17! -define magnify:method=hq2x -magnify | tol=0
+op | magnify-scale2x | photo:41x37:bilevel | -define magnify:method=scale2x -magnify | bench=960x540
+op | magnify-scale2x-noise | noise:23x19:rgba | -scale 200% -define magnify:method=scale2x -magnify
+op | magnify-scale2x-blocks | noise:12x10:bilevel | -sample 21x17! -define magnify:method=scale2x -magnify | tol=0
+op | magnify-scale3x | photo:41x37:bilevel | -define magnify:method=scale3x -magnify
+op | magnify-scale3x-noise | noise:23x19:rgba | -scale 200% -define magnify:method=scale3x -magnify
+op | magnify-scale3x-blocks | noise:12x10:bilevel | -sample 21x17! -define magnify:method=scale3x -magnify | tol=0
+op | magnify-xbr2x | photo:41x37:bilevel | -define magnify:method=xbr2x -magnify
+op | magnify-xbr2x-noise | noise:23x19:rgba | -scale 200% -define magnify:method=xbr2x -magnify
+op | magnify-xbr2x-blocks | noise:12x10:bilevel | -sample 21x17! -define magnify:method=xbr2x -magnify | tol=0
+op | magnify-default | flat:41x37:rgb | -magnify

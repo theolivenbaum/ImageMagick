@@ -108,15 +108,19 @@ internal static class FilterKernels
     {
         Vector512<long> alphaOf = AlphaIndices(channels);
         Vector512<double> isAlpha = AlphaMask(channels);
-        Vector512<double> a = Vector512<double>.Zero, b = a;
+        // The alpha sums g and h are kept apart from the alpha channel: where they nearly cancel, their rounding shows.
+        Vector512<double> a = Vector512<double>.Zero, b = a, g = a, h = a;
         for (int j = 0, o = 0; j < weights.Length; j++, o += stride)
         {
             (Vector512<double> p, Vector512<double> q) = Vector512.Widen(Vector512.Create(s.Slice(o, 16)));
             Vector512<double> w = Vector512.Create(weights[j]), scaled = Vector512.Create(weights[j] * Quantum.Scale);
-            a = Vector512.MultiplyAddEstimate(Vector512.ConditionalSelect(isAlpha, w, scaled * Vector512.Shuffle(p, alphaOf)), p, a);
-            b = Vector512.MultiplyAddEstimate(Vector512.ConditionalSelect(isAlpha, w, scaled * Vector512.Shuffle(q, alphaOf)), q, b);
+            Vector512<double> u = scaled * Vector512.Shuffle(p, alphaOf), v = scaled * Vector512.Shuffle(q, alphaOf);
+            g += u;
+            h += v;
+            a = Vector512.MultiplyAddEstimate(Vector512.ConditionalSelect(isAlpha, w, u), p, a);
+            b = Vector512.MultiplyAddEstimate(Vector512.ConditionalSelect(isAlpha, w, v), q, b);
         }
-        Vector512.Narrow(Unweight(a, alphaOf, isAlpha), Unweight(b, alphaOf, isAlpha)).CopyTo(d);
+        Vector512.Narrow(Unweight(a, g, isAlpha), Unweight(b, h, isAlpha)).CopyTo(d);
     }
 
     private static Vector512<long> AlphaIndices(int channels)
@@ -127,14 +131,13 @@ internal static class FilterKernels
 
     /// <summary>Divides colour sums by the alpha sum of their pixel, like MagickSafeReciprocal(); NaN becomes 0.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static Vector512<double> Unweight(Vector512<double> sum, Vector512<long> alphaOf, Vector512<double> isAlpha)
+    private static Vector512<double> Unweight(Vector512<double> sum, Vector512<double> gamma, Vector512<double> isAlpha)
     {
-        Vector512<double> gamma = Vector512.Shuffle(sum, alphaOf) * Quantum.Scale;
         Vector512<double> tiny = Vector512.LessThan(Vector512.Abs(gamma), Vector512.Create(Quantum.Epsilon));
         Vector512<double> saturated = Vector512.ConditionalSelect(Vector512.LessThan(gamma, Vector512<double>.Zero),
             Vector512.Create(-Quantum.Epsilon), Vector512.Create(Quantum.Epsilon));
         gamma = Vector512.ConditionalSelect(tiny, saturated, gamma);
-        Vector512<double> r = Vector512.ConditionalSelect(isAlpha, sum, sum / gamma);
+        Vector512<double> r = Vector512.ConditionalSelect(isAlpha, sum, sum * (Vector512<double>.One / gamma));
         return Vector512.ConditionalSelect(Vector512.Equals(r, r), r, Vector512<double>.Zero);
     }
 
@@ -214,13 +217,15 @@ internal static class FilterKernels
             ReadOnlySpan<double> w = weights.Slice(x * taps, counts[x]);
             ReadOnlySpan<float> p = s.Slice(starts[x] * 4, counts[x] * 4);
             Vector256<double> sum = Vector256<double>.Zero;
+            Vector128<double> gammas = Vector128<double>.Zero;
             for (; w.Length >= 1 && p.Length >= 4; w = w[1..], p = p[4..])
             {
                 Vector256<double> v = Vector256.WidenLower(Vector128.Create(p).ToVector256());
                 Vector256<double> a = Vector256.Shuffle(v, Vector256.Create(3L, 3, 3, 3)) * (w[0] * Quantum.Scale);
+                gammas += a.GetLower();
                 sum = Vector256.MultiplyAddEstimate(Vector256.ConditionalSelect(isAlpha, Vector256.Create(w[0]), a), v, sum);
             }
-            double gamma = Quantum.SafeReciprocal(sum.GetElement(3) * Quantum.Scale);
+            double gamma = Quantum.SafeReciprocal(gammas.ToScalar());
             sum = Vector256.ConditionalSelect(isAlpha, sum, sum * gamma);
             sum = Vector256.ConditionalSelect(Vector256.Equals(sum, sum), sum, Vector256<double>.Zero);
             Vector256.Narrow(sum, sum).GetLower().CopyTo(d.Slice(x * 4, 4));
