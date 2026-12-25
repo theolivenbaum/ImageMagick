@@ -18,6 +18,7 @@ fi
 export PKG_CONFIG_PATH="$home/install/lib/pkgconfig"
 # The private wand headers live in the source tree; generated config headers in the build tree.
 gcc -O2 -fopenmp -DHAVE_CONFIG_H -I"$home/build" -I"$home/src" \
-  $(pkg-config --cflags MagickWand) "$here/imref/imref.c" -o "$home/imref" \
+  $(pkg-config --cflags MagickWand) "$here/imref/imref.c" -o "$home/imref.new" \
   $(pkg-config --libs MagickWand) -Wl,-rpath,"$home/install/lib"
+mv "$home/imref.new" "$home/imref"  # atomic: running harnesses keep the old binary
 echo version | "$home/imref"

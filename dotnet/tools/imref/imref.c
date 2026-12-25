@@ -136,10 +136,20 @@ static Image *ReadMsf(const ImageInfo *info,const char *path,ExceptionInfo *e)
 static struct { char *key; Image *images; } cache[16];
 static int cache_next;
 
+/* A clone shares its pixel cache, which also holds the virtual-pixel method: without this reset, -virtual-pixel in one
+   command would leak into later commands on the same input. */
+static Image *CloneInput(Image *cached,ExceptionInfo *e)
+{
+  Image *images=CloneImageList(cached,e);
+  for (Image *image=images; image != NULL; image=GetNextImageInList(image))
+    (void) SetImageVirtualPixelMethod(image,UndefinedVirtualPixelMethod,e);
+  return images;
+}
+
 static Image *LoadInput(const char *spec,ExceptionInfo *e)
 {
   for (int i=0; i < 16; i++)
-    if (cache[i].key != NULL && strcmp(cache[i].key,spec) == 0) return CloneImageList(cache[i].images,e);
+    if (cache[i].key != NULL && strcmp(cache[i].key,spec) == 0) return CloneInput(cache[i].images,e);
   ImageInfo *info=AcquireImageInfo();
   Image *list=NewImageList();
   char *copy=strdup(spec),*save=NULL;
@@ -165,7 +175,7 @@ static Image *LoadInput(const char *spec,ExceptionInfo *e)
   if (cache[slot].key != NULL) { free(cache[slot].key); DestroyImageList(cache[slot].images); }
   cache[slot].key=strdup(spec);
   cache[slot].images=list;
-  return CloneImageList(list,e);
+  return CloneInput(list,e);
 }
 
 /* Applies CLI tokens exactly like the `magick` command does; consumes images, returns a CLI wand holding the result. */
