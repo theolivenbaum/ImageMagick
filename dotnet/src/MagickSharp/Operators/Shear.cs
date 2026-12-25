@@ -72,9 +72,13 @@ public static class Shear
         // The original writes the background's components into the image as they are, whatever its colorspace.
         PixelColor background = image.Attributes.Background;
         PixelColor raw = image.IsGray ? background : background with { Colorspace = image.Colorspace };
-        image.Attributes.Background = raw;
-        Transform.Extent(image, new((int)-x, (int)-y, (int)(width + 2 * x), (int)(height + 2 * y)));
-        image.Attributes.Background = background;
+        ComposeOperator compose = ComposeOperators.Parse(image.Attributes.Compose);
+        // Opaque images only need the alpha channel that the original adds where alpha can make a difference.
+        if (raw.HasAlpha || compose is not (ComposeOperator.Over or ComposeOperator.SrcOver or ComposeOperator.Copy)) image.AddAlpha();
+        PixelColor border = image.Attributes.BorderColor;
+        image.Attributes.BorderColor = raw;
+        Decorator.Border(image, (int)x, (int)y, compose);
+        image.Attributes.BorderColor = border;
         ShearRows(image, sx, width, height, (int)x, (image.Height - height) / 2, raw);
         ShearColumns(image, sy, (int)sheared, height, (image.Width - (int)sheared) / 2, (int)y, raw);
         CropToFit(image, sx, sy, width, height);

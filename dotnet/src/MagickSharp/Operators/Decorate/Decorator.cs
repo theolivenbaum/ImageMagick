@@ -16,6 +16,12 @@ public static class Decorator
         => Surround(image, new(width, height, image.Width + 2 * width, image.Height + 2 * height), outerBevel, innerBevel,
             image.Attributes.MatteColor, compose);
 
+    /// <summary>
+    /// FrameImage() with all of its FrameInfo: <paramref name="frame"/> is the total size and the position of the image in it.
+    /// </summary>
+    internal static void Frame(Image image, Rect frame, int outerBevel, int innerBevel, ComposeOperator compose)
+        => Surround(image, frame, outerBevel, innerBevel, image.Attributes.MatteColor, compose);
+
     /// <summary>What a frame row is made of, in the order of the samples set up by <see cref="Surround"/>.</summary>
     private enum Paint { Matte, Accentuate, Highlight, Shadow, Trough, Interior }
 
@@ -23,7 +29,8 @@ public static class Decorator
     private static void Surround(Image image, Rect frame, int outer, int inner, in PixelColor matte, ComposeOperator compose)
     {
         int bevel = outer + inner;
-        if (outer < 0 || inner < 0 || frame.X < bevel || frame.Y < bevel)
+        int margin = frame.Height - frame.Y - image.Height;
+        if (outer < 0 || inner < 0 || frame.X < bevel || frame.Y < bevel || margin < bevel || frame.Width - frame.X - image.Width < bevel)
             throw new MagickException("frame is less than image size");
         PixelColor back = image.Attributes.BorderColor;
         Colorspace space = image.IsGray && !back.IsGray ? Colorspace.sRGB : image.Colorspace;
@@ -53,6 +60,7 @@ public static class Decorator
         float[] side = new float[result.Stride], plain = new float[result.Stride];
         DrawRow(frame.Y, side);
         if (frame.Y > bevel) DrawRow(outer, plain);
+        else if (margin > bevel) DrawRow(height - 1 - outer, plain);
         int left = frame.X * ch, right = left + image.Stride / image.Channels * ch;
         RowParallel.ForRange(height, result.Stride, (from, to) =>
         {
@@ -65,7 +73,7 @@ public static class Decorator
                     side.AsSpan(0, left).CopyTo(d);
                     side.AsSpan(right).CopyTo(d[right..]);
                 }
-                else if (Math.Min(y, height - 1 - y) is int edge && edge >= outer && edge < frame.Y - inner) plain.CopyTo(d);
+                else if (y >= outer && y < frame.Y - inner || height - 1 - y is int below && below >= outer && below < margin - inner) plain.CopyTo(d);
                 else DrawRow(y, d);
             }
         });
@@ -101,7 +109,7 @@ public static class Decorator
                 return;
             }
             Run(d, ref x, outer, Paint.Highlight);
-            int start = frame.X - inner, top = y - (frame.Y - inner), bottom = below - (frame.Y - inner);
+            int start = frame.X - inner, top = y - (frame.Y - inner), bottom = below - (margin - inner);
             if (top >= 0 && bottom >= 0)
             {
                 Run(d, ref x, start, Paint.Matte);

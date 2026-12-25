@@ -24,6 +24,7 @@ internal static partial class BuiltinOperators
         RegisterDistort(table);
         RegisterShear(table);
         RegisterQuantize(table);
+        RegisterProfiles(table);
         RegisterVisual(table);
         RegisterDraw(table);
         RegisterProperty(table);
@@ -45,6 +46,7 @@ internal static partial class BuiltinOperators
     static partial void RegisterDistort(OperatorTable table);
     static partial void RegisterShear(OperatorTable table);
     static partial void RegisterQuantize(OperatorTable table);
+    static partial void RegisterProfiles(OperatorTable table);
     static partial void RegisterVisual(OperatorTable table);
     static partial void RegisterDraw(OperatorTable table);
     static partial void RegisterProperty(OperatorTable table);

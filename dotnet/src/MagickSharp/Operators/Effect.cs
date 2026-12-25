@@ -330,7 +330,7 @@ public static class Effect
             for (int x = 0; x < image.Width; x++)
             {
                 double px = random.Next(), py = random.Next();
-                FilterSampler.Sample(image, x + width * (px - 0.5), y + width * (py - 0.5), d.Slice(x * ch, ch));
+                Interpolation.SampleChannels(image, InterpolateMethod.Undefined, x + width * (px - 0.5), y + width * (py - 0.5), d.Slice(x * ch, ch));
             }
         }
         image.ReplacePixels(result);
