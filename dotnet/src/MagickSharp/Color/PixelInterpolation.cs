@@ -173,6 +173,6 @@ internal static class PixelInterpolation
             return (x * u + y * v + p * w) * ColorScale(Quantum.SafeReciprocal(u * wx + v * wy + w * wp), 1.0);
         }
 
-        static double Luma(V p) => 0.212656 * p[0] + 0.715158 * p[1] + 0.072186 * p[2];
+        static double Luma(V p) => Math.FusedMultiplyAdd(0.072186, p[2], Math.FusedMultiplyAdd(0.212656, p[0], 0.715158 * p[1]));
     }
 }
