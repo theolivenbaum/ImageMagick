@@ -1,0 +1,180 @@
+# area enhance: tone operators (MagickCore/enhance.c) and evaluate/function (statistic.c)
+op | level | photo:123x77:rgb | -level 10%,80% | bench
+op | level-gamma | photo:123x77:rgb | -level 10%,80%,1.7 | bench
+op | level-rgba | photo:123x77:rgba | -level 5000,60000,0.6
+op | level-one | photo:123x77:rgb | -level 20%
+op | level-chan | photo:123x77:rgba | -channel GA -level 10%,70%,2.2 | bench
+op | level-cmyk | noise:41x23:cmyk | -channel K -level 10%,70%,0.4
+op | level-equal | photo:41x23:gray | -level 50%,50%
+op | level-reversed | photo:41x23:graya | -level 90%,10%
+op | level-gamma0 | photo:41x23:rgb | -level 10%,90%,0
+op | level-hdri | photo:41x23:rgb | -evaluate multiply 3 -evaluate subtract 40% -level 10%,90%,1.4
+op | level-plus | photo:123x77:rgb | +level 10%,80% | bench
+op | level-plus-gamma | photo:123x77:rgba | +level 10%,80%,1.7 | bench
+op | level-aspect | photo:41x23:rgb | -level 10%,80%,1.7!
+op | level-plus-hdri | photo:41x23:gray | -evaluate multiply 3 -evaluate subtract 40% +level 10%,90%,1.4
+op | level-colors | photo:123x77:rgb | -level-colors navy,gold | bench
+op | level-colors-plus | photo:123x77:rgb | +level-colors navy,gold | bench
+op | level-colors-one | photo:41x23:rgb | -level-colors gray40
+op | level-colors-black | photo:41x23:rgb | -level-colors ,gray70
+op | level-colors-white | photo:41x23:rgb | +level-colors gray20,
+op | level-colors-rgba | photo:41x23:rgba | +level-colors rgb(20,30,40),rgb(200,190,250)
+op | level-colors-rgba-minus | photo:41x23:rgba | -level-colors navy,gold
+op | level-colors-gray | photo:41x23:gray | +level-colors navy,gold
+op | level-colors-gray2 | photo:41x23:gray | +level-colors gray20,gray80
+op | level-colors-cmyk | photo:41x23:cmyk | +level-colors navy,gold
+op | level-colors-chan | photo:41x23:rgb | -channel G +level-colors navy,gold
+op | gamma | photo:123x77:rgb | -gamma 1.6 | bench
+op | gamma-plus | photo:123x77:rgba | +gamma 1.6
+op | gamma-chan | photo:123x77:rgb | -channel B -gamma 0.45
+op | gamma-hdri | photo:41x23:rgb | -evaluate subtract 30% -gamma 2.2
+op | gamma-zero | photo:41x23:rgb | -gamma 0
+op | auto-gamma | photo:123x77:rgb | -auto-gamma | bench
+op | auto-gamma-rgba | noise:123x77:rgba | -auto-gamma
+op | auto-gamma-chan | photo:123x77:rgba | -channel RBA -auto-gamma
+op | auto-gamma-graya | photo:41x23:graya | -channel All -auto-gamma
+op | auto-gamma-cmyk | photo:41x23:cmyk | -channel All -auto-gamma
+op | auto-level | photo:123x77:rgb | -level -20%,130% -auto-level | bench
+op | auto-level-add | photo:123x77:rgb | -evaluate multiply 0.5 -evaluate add 10% -auto-level | bench
+op | auto-level-chan | photo:123x77:rgba | -evaluate multiply 0.5 -channel RGBA -auto-level
+op | auto-level-graya | photo:41x23:graya | -evaluate multiply 0.5 -auto-level
+op | auto-level-flat | flat:41x23:gray | -auto-level
+op | normalize | photo:123x77:rgb | -normalize | bench
+op | normalize-rgba | photo:123x77:rgba | -evaluate multiply 0.7 -normalize
+op | normalize-chan | photo:123x77:rgb | -channel RGB -normalize | bench
+op | normalize-gray | photo:123x77:gray | -evaluate multiply 0.7 -normalize
+op | normalize-rgbgray | photo:41x23:gray | -colorspace sRGB -evaluate multiply 0.7 -normalize
+op | normalize-lineargray | photo:41x23:rgb | -colorspace LinearGray -normalize
+op | normalize-cmyk | photo:41x23:cmyk | -normalize
+op | normalize-flat | flat:41x23:rgb | -normalize
+op | contrast-stretch | photo:123x77:rgb | -contrast-stretch 5%,15% | bench
+op | contrast-stretch-one | photo:123x77:graya | -contrast-stretch 3%
+op | contrast-stretch-px | noise:123x77:rgb | -contrast-stretch 300x900
+op | contrast-stretch-chan | photo:123x77:rgba | -channel GA -contrast-stretch 5%,15%
+op | contrast-stretch-big | photo:41x23:rgb | -contrast-stretch 100%,0
+op | contrast-stretch-cross | photo:41x23:rgb | -contrast-stretch 60%,60%
+op | contrast-stretch-intensity | photo:41x23:rgb | -intensity Brightness -contrast-stretch 5%,5%
+op | linear-stretch | photo:123x77:rgb | -linear-stretch 5%,15% | bench
+op | linear-stretch-one | photo:123x77:graya | -linear-stretch 3%
+op | linear-stretch-px | noise:123x77:rgb | -linear-stretch 300x900
+op | brightness-contrast | photo:123x77:rgb | -brightness-contrast 10x20 | bench
+op | brightness-contrast-neg | photo:123x77:rgba | -brightness-contrast -10x-40
+op | brightness-contrast-one | photo:41x23:gray | -brightness-contrast 25
+op | brightness-contrast-100 | photo:41x23:gray | -brightness-contrast 0x100
+op | contrast | photo:123x77:rgb | -contrast | bench
+op | contrast-plus | photo:123x77:rgba | +contrast
+op | contrast-gray | photo:41x23:graya | -contrast -contrast
+op | contrast-cmyk | photo:41x23:cmyk | -contrast
+op | sigmoidal | photo:123x77:rgb | -sigmoidal-contrast 5,40% | bench
+op | sigmoidal-plus | photo:123x77:rgb | +sigmoidal-contrast 5,40% | bench
+op | sigmoidal-one | photo:41x23:rgba | -sigmoidal-contrast 12
+op | sigmoidal-chan | photo:41x23:rgba | -channel RA -sigmoidal-contrast 3x20000
+op | sigmoidal-edge | photo:41x23:gray | +sigmoidal-contrast 10x0%
+op | sigmoidal-tiny | photo:41x23:gray | -sigmoidal-contrast 0.001x50%
+op | sigmoidal-hdri | photo:41x23:rgb | -evaluate multiply 2 +sigmoidal-contrast 6,50%
+op | equalize | photo:123x77:rgb | -equalize | bench
+op | equalize-rgba | noise:123x77:rgba | -equalize
+op | equalize-chan | photo:123x77:rgb | -channel RGB -equalize | bench
+op | equalize-chan2 | photo:123x77:rgba | -channel BA -equalize
+op | equalize-gray | photo:123x77:gray | -equalize
+op | equalize-flat | flat:41x23:rgb | -equalize
+op | equalize-cmyk | photo:41x23:cmyk | -equalize
+op | clahe | photo:123x77:rgb | -clahe 25x25%+128+3 | bench
+op | clahe-px | photo:123x77:rgba | -clahe 30x30+64+2
+op | clahe-gray | photo:123x77:gray | -clahe 20x35%+256+5
+op | clahe-zero | photo:200x133:rgb | -clahe 0x0+0+4
+op | clahe-odd | noise:101x67:rgb | -clahe 13x17!+100+1.5
+op | clahe-one | photo:101x67:rgb | -clahe 13x17!+100+1
+op | clut | photo:123x77:rgb+photo:50x1:rgb | -clut | bench
+op | clut-rgba | photo:123x77:rgba+photo:9x31:rgba | -clut
+op | clut-gray | photo:123x77:gray+photo:50x1:rgb | -clut
+op | clut-gray2 | photo:123x77:rgb+photo:1x50:gray | -clut
+op | clut-cmyk | photo:41x23:cmyk+photo:50x1:cmyk | -clut
+op | clut-chan | photo:41x23:rgba+noise:50x1:rgba | -channel GA -clut
+op | clut-integer | photo:41x23:rgb+noise:5x5:rgb | -interpolate Integer -clut
+op | clut-nearest | photo:41x23:rgb+noise:5x5:rgba | -interpolate Nearest -clut
+op | clut-average | photo:41x23:rgb+noise:5x5:rgba | -interpolate Average -clut
+op | clut-average9 | photo:41x23:rgb+noise:5x5:rgba | -interpolate Average9 -clut
+op | clut-average16 | photo:41x23:rgb+noise:5x5:rgba | -interpolate Average16 -clut
+op | clut-blend | photo:41x23:rgb+noise:5x7:rgba | -interpolate Blend -clut
+op | clut-catrom | photo:41x23:rgb+noise:5x7:rgba | -interpolate Catrom -clut
+op | clut-spline | photo:41x23:rgb+noise:5x7:rgba | -interpolate Spline -clut
+op | clut-mesh | photo:41x23:rgb+noise:5x7:rgba | -interpolate Mesh -clut
+op | hald-clut | photo:123x77:rgb+noise:64x64:rgb | -hald-clut | bench
+op | hald-clut-rgba | photo:123x77:rgba+photo:64x64:rgba | -hald-clut
+op | hald-clut-gray | photo:41x23:gray+photo:27x27:rgb | -hald-clut
+op | hald-clut-nearest | photo:41x23:rgb+noise:64x64:rgb | -interpolate Nearest -hald-clut
+op | hald-clut-small | photo:41x23:rgb+noise:8x8:rgb | -hald-clut
+op | white-balance | photo:123x77:rgb | -white-balance | bench
+op | white-balance-vibrance | photo:123x77:rgba | -define white-balance:vibrance=20% -white-balance
+op | white-balance-gray | photo:41x23:gray | -white-balance
+
+# -evaluate
+op | eval-abs | photo:41x23:rgb | -evaluate abs -30% | tol=0
+op | eval-add | photo:123x77:rgb | -evaluate add 10% | tol=0 bench
+op | eval-addmodulus | photo:41x23:rgb | -evaluate addmodulus 40000
+op | eval-and | photo:41x23:rgb | -evaluate and 61680 | tol=0 bench
+op | eval-cos | photo:123x77:rgb | -evaluate cos 3 | bench
+op | eval-divide | photo:41x23:rgb | -evaluate divide 3
+op | eval-divide0 | photo:41x23:rgb | -evaluate divide 0
+op | eval-exp | photo:41x23:rgb | -evaluate exp -2.5 | bench
+op | eval-inverselog | photo:41x23:rgb | -evaluate inverselog 100 | bench
+op | eval-leftshift | photo:41x23:rgb | -evaluate leftshift 2 | tol=0
+op | eval-log | photo:123x77:rgb | -evaluate log 100 | bench
+op | eval-max | photo:123x77:rgb | -evaluate max 40% | tol=0 bench
+op | eval-mean | photo:41x23:rgb | -evaluate mean 40%
+op | eval-median | photo:41x23:rgb | -evaluate median 40%
+op | eval-min | photo:123x77:rgb | -evaluate min 40% | tol=0
+op | eval-multiply | photo:123x77:rgba | -evaluate multiply 1.7 | bench
+op | eval-or | photo:41x23:rgb | -evaluate or 3855 | tol=0
+op | eval-pow | photo:123x77:rgb | -evaluate pow 1.7 | bench
+op | eval-pow-neg | photo:41x23:rgb | -evaluate subtract 40% -evaluate pow 3
+op | eval-pow-negfrac | photo:41x23:rgb | -evaluate subtract 40% -evaluate pow 1.5
+op | eval-pow-zero | photo:41x23:rgb | -evaluate pow 0
+op | eval-rightshift | photo:41x23:rgb | -evaluate rightshift 3
+op | eval-rms | photo:41x23:rgb | -evaluate divide 300 -evaluate rms 4
+op | eval-set | photo:41x23:rgba | -channel GA -evaluate set 30% | tol=0
+op | eval-sine | photo:41x23:gray | -evaluate sine 7
+op | eval-subtract | photo:41x23:graya | -evaluate subtract 30%
+op | eval-sum | photo:41x23:graya | -evaluate sum 30%
+op | eval-threshold | photo:41x23:rgb | -evaluate threshold 50% | tol=0
+op | eval-thresholdblack | photo:41x23:rgb | -evaluate thresholdblack 50% | tol=0
+op | eval-thresholdwhite | photo:41x23:rgb | -evaluate thresholdwhite 50% | tol=0
+op | eval-xor | photo:41x23:rgb | -evaluate xor 65535 | tol=0
+op | eval-chan | photo:123x77:rgba | -channel RB -evaluate multiply 0.5 | bench
+op | eval-clamp | photo:41x23:rgb | -define evaluate:clamp=true -evaluate multiply 2 -evaluate subtract 30%
+op | eval-cmyk | photo:41x23:cmyk | -channel K -evaluate add 5000
+
+# -function
+op | func-poly | photo:123x77:rgb | -function polynomial 4,-4,1 | bench
+op | func-poly5 | photo:41x23:rgba | -function polynomial 25,-24,7,0.1,0.2
+op | func-poly1 | photo:41x23:rgb | -function polynomial 0.3
+op | func-sinusoid | photo:123x77:rgb | -function sinusoid 3,-90,0.2,0.7 | bench
+op | func-sinusoid-default | photo:41x23:gray | -function sinusoid 2
+op | func-arcsin | photo:123x77:rgb | -function arcsin 1,0.5,0.8,0.4 | bench
+op | func-arcsin-narrow | photo:41x23:rgb | -function arcsin 0.5
+op | func-arctan | photo:123x77:rgb | -function arctan 10,0.3,0.9,0.5 | bench
+op | func-chan | photo:41x23:rgba | -channel A -function arctan 5
+
+# -evaluate-sequence, -poly
+op | seq-mean | photo:123x77:rgb+noise:123x77:rgb+flat:123x77:rgb | -evaluate-sequence mean | bench
+op | seq-median | photo:123x77:rgb+noise:123x77:rgb+flat:123x77:rgb | -evaluate-sequence median | bench
+op | seq-median4 | photo:41x23:rgba+noise:41x23:rgba+flat:41x23:rgba+noise:41x23:rgba | -evaluate-sequence median
+op | seq-max | photo:41x23:rgb+noise:41x23:rgb+flat:41x23:rgb | -evaluate-sequence max
+op | seq-min | photo:41x23:rgba+noise:41x23:rgba+flat:41x23:rgba | -evaluate-sequence min
+op | seq-add | photo:41x23:gray+noise:41x23:gray+flat:41x23:gray | -evaluate-sequence add
+op | seq-subtract | photo:41x23:gray+noise:41x23:gray+flat:41x23:gray | -evaluate-sequence subtract
+op | seq-multiply | photo:41x23:rgb+noise:41x23:rgb+flat:41x23:rgb | -evaluate-sequence multiply
+op | seq-rms | photo:41x23:rgb+noise:41x23:rgb+flat:41x23:rgb | -evaluate-sequence rms
+op | seq-divide | photo:41x23:rgb+noise:41x23:rgb | -evaluate-sequence divide
+op | seq-xor | photo:41x23:rgb+noise:41x23:rgb | -evaluate-sequence xor
+op | seq-sizes | photo:41x23:rgb+noise:50x20:rgb+flat:30x30:rgb | -evaluate-sequence mean
+op | seq-sizes-median | photo:41x23:rgb+noise:50x20:rgb+flat:30x30:rgb | -evaluate-sequence median
+op | seq-mixed | photo:41x23:gray+noise:41x23:rgba+flat:41x23:rgb | -evaluate-sequence mean
+op | seq-mixed-graya | photo:41x23:graya+noise:41x23:rgba | -evaluate-sequence add
+op | seq-mixed-median | photo:41x23:gray+noise:41x23:rgba+flat:41x23:rgb | -evaluate-sequence median
+op | seq-mixed-cmyk | photo:41x23:cmyk+noise:41x23:rgba+flat:41x23:rgb | -evaluate-sequence max
+op | seq-chan | photo:41x23:rgb+noise:41x23:rgb | -channel G -evaluate-sequence mean
+op | poly | photo:123x77:rgb+noise:123x77:rgb | -poly 0.4,1,0.6,2.2 | bench
+op | poly-rgba | photo:41x23:rgba+noise:41x23:rgba+flat:41x23:rgba | -poly 0.4,1,0.6,0.5
+op | poly-mixed | photo:41x23:graya+noise:41x23:rgba | -poly 0.4,1,0.6,0.5

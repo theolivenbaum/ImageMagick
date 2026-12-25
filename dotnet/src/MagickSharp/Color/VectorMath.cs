@@ -34,6 +34,23 @@ internal static class VectorMath
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static V Pow(V x, double y) => Vector512.Exp(Vector512.Log(x) * y);
 
+    /// <summary>tanh(x).</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static V Tanh(V x) => V.One - Vector512.Create(2.0) / (Vector512.Exp(x + x) + V.One);
+
+    /// <summary>atanh(x).</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static V Atanh(V x) => Vector512.Log((V.One + x) / (V.One - x)) * 0.5;
+
+    /// <summary>asin(x).</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static V Asin(V x) => Atan2(x, Vector512.Sqrt((V.One - x) * (V.One + x)));
+
+    /// <summary>ClampPixel on doubles; NaN becomes 0.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static V ClampPixel(V x)
+        => Vector512.MinNative(Vector512.ConditionalSelect(Vector512.GreaterThan(x, V.Zero), x, V.Zero), Vector512.Create(65535.0));
+
     /// <summary>cbrt(x) with the sign of x.</summary>
     public static V Cbrt(V x)
     {
@@ -121,7 +138,7 @@ internal static class VectorMath
 
     /// <summary>2^e for integral e in the normal range.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static V PowerOfTwo(V e)
+    public static V PowerOfTwo(V e)
         => Vector512.ShiftLeft(Vector512.ConvertToInt64Native(e + Vector512.Create(1023.0)), 52).AsDouble();
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

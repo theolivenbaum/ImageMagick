@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
+using V = System.Runtime.Intrinsics.Vector512<double>;
 using F = System.Runtime.Intrinsics.Vector512<float>;
 
 namespace MagickSharp;
@@ -10,17 +11,44 @@ internal interface IPointOperation
     F Invoke(F sample);
 }
 
+/// <summary>A per-sample function in double precision, like the C code.</summary>
+internal interface IDoubleOperation
+{
+    V Invoke(V sample);
+}
+
+/// <summary>Adapts an <see cref="IDoubleOperation"/> to float samples. NaN results become 0 as in ClampToQuantum.</summary>
+internal struct Widened<TOperation>(TOperation operation) : IPointOperation where TOperation : struct, IDoubleOperation
+{
+    private TOperation _operation = operation;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public F Invoke(F sample)
+    {
+        (V low, V high) = Vector512.Widen(sample);
+        return VectorMath.NaNToZero(Vector512.Narrow(_operation.Invoke(low), _operation.Invoke(high)));
+    }
+}
+
 /// <summary>Runs an <see cref="IPointOperation"/> over the channels selected by -channel.</summary>
 internal static class PointMap
 {
     /// <summary>Applies the operation to every sample the channel mask lets through.</summary>
     public static void Apply<TOperation>(Image image, TOperation operation, int cost = 1) where TOperation : struct, IPointOperation
+        => Apply(image, operation, UpdateBits(image), cost);
+
+    /// <summary>Double-precision variant of <see cref="Apply{TOperation}(Image, TOperation, int)"/>.</summary>
+    public static void ApplyDouble<TOperation>(Image image, TOperation operation, int cost = 2) where TOperation : struct, IDoubleOperation
+        => Apply(image, new Widened<TOperation>(operation), UpdateBits(image), cost);
+
+    /// <summary>Bit c is set when channel c may be modified.</summary>
+    public static int UpdateBits(Image image)
     {
         Span<bool> update = stackalloc bool[5];
         image.GetUpdateFlags(update);
         int bits = 0;
         for (int c = 0; c < image.Channels; c++) bits |= update[c] ? 1 << c : 0;
-        Apply(image, operation, bits, cost);
+        return bits;
     }
 
     /// <summary>Applies the operation to the channels whose bit is set in <paramref name="channelBits"/>.</summary>

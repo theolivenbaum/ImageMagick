@@ -28,6 +28,10 @@ internal static class Intensity
         }
     }
 
+    /// <summary>
+    /// The arithmetic follows the C expressions without fused operations: histogram operators count these values in
+    /// unit-wide bins, where a last-digit difference moves a pixel to the next bin.
+    /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static V Compute(PixelIntensity method, bool encode, bool decode, V r, V g, V b)
     {
@@ -36,13 +40,13 @@ internal static class Intensity
             case PixelIntensity.Average: return (r + g + b) / 3.0;
             case PixelIntensity.Brightness: return ColorFormulas.Max3(r, g, b);
             case PixelIntensity.Lightness: return (ColorFormulas.Min3(r, g, b) + ColorFormulas.Max3(r, g, b)) * 0.5;
-            case PixelIntensity.MS: return Fma(b, b, Fma(g, g, r * r)) / (3.0 * 65535.0);
-            case PixelIntensity.RMS: return Vector512.Sqrt(Fma(b, b, Fma(g, g, r * r))) / Math.Sqrt(3.0);
+            case PixelIntensity.MS: return (r * r + g * g + b * b) / (3.0 * 65535.0);
+            case PixelIntensity.RMS: return Vector512.Sqrt(r * r + g * g + b * b) / Math.Sqrt(3.0);
         }
         if (encode) Encode3(ref r, ref g, ref b);
         if (decode) Decode3(ref r, ref g, ref b);
         return method is PixelIntensity.Rec601Luma or PixelIntensity.Rec601Luminance
-            ? Dot(r, g, b, 0.298839, 0.586811, 0.114350) : Dot(r, g, b, 0.212656, 0.715158, 0.072186);
+            ? r * 0.298839 + g * 0.586811 + b * 0.114350 : r * 0.212656 + g * 0.715158 + b * 0.072186;
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

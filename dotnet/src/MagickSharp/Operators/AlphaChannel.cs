@@ -100,17 +100,24 @@ public static class AlphaChannel
     /// </summary>
     internal static PixelColor Conform(Image image, in PixelColor source)
     {
-        PixelColor c = source;
-        bool compatible = IsSrgbCompatible(image.Colorspace);
-        if (c.Colorspace != image.Colorspace && c.Colorspace != Colorspace.CMYK && !IsSrgbCompatible(c.Colorspace))
-            c = ColorspaceTransform.Convert(c, compatible || image.Colorspace == Colorspace.CMYK ? Colorspace.sRGB : image.Colorspace);
+        PixelColor c = ConformColorspace(image, source);
         if (image.Colorspace == Colorspace.CMYK)
         {
             if (IsSrgbCompatible(c.Colorspace)) c = ColorspaceTransform.Convert(c, Colorspace.CMYK);
         }
-        else if (c.Colorspace == Colorspace.CMYK && compatible) c = ColorspaceTransform.Convert(c, Colorspace.sRGB);
+        else if (c.Colorspace == Colorspace.CMYK && IsSrgbCompatible(image.Colorspace)) c = ColorspaceTransform.Convert(c, Colorspace.sRGB);
         if (image.IsGray && !image.Attributes.Background.IsGray) ColorspaceTransform.Convert(image, Colorspace.sRGB);
         if (c.HasAlpha && !(image.HasAlpha && image.Attributes.AlphaTrait == AlphaTrait.Blend)) Set(image, Quantum.Opaque);
+        return c;
+    }
+
+    /// <summary>ConformPixelInfoColorspace(): the colour in the image's colorspace, where the original converts it.</summary>
+    internal static PixelColor ConformColorspace(Image image, in PixelColor source)
+    {
+        PixelColor c = source;
+        bool compatible = IsSrgbCompatible(image.Colorspace);
+        if (c.Colorspace != image.Colorspace && c.Colorspace != Colorspace.CMYK && !IsSrgbCompatible(c.Colorspace))
+            c = ColorspaceTransform.Convert(c, compatible || image.Colorspace == Colorspace.CMYK ? Colorspace.sRGB : image.Colorspace);
         return c;
     }
 
