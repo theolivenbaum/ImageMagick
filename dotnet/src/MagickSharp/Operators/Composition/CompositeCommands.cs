@@ -16,13 +16,13 @@ internal static partial class BuiltinOperators
                 Rect region = default;
                 if ((Geometry.ParseRect(args[0], ref region) & (GeometryFlags.X | GeometryFlags.Y)) != 0)
                     image.Attributes.Artifacts[GeometryKey] = args[0];
-                else Resize(image, args[0], args.Settings);
+                else ResizeSource(image, args[0], args.Settings);
             }
         });
     }
 
     /// <summary>Resizes one image through the -resize operator of the resize family.</summary>
-    private static void Resize(Image image, string geometry, MagickSettings settings)
+    private static void ResizeSource(Image image, string geometry, MagickSettings settings)
     {
         Rect size = new(0, 0, image.Width, image.Height);
         Geometry.ParseMeta(geometry, ref size);
@@ -46,7 +46,7 @@ internal static partial class BuiltinOperators
 
         Image target = images[0], source = images[1];
         string? geometry = source.Attributes.Artifacts.GetValueOrDefault(GeometryKey);
-        if (geometry is not null) Resize(source, geometry, settings);
+        if (geometry is not null) ResizeSource(source, geometry, settings);
         Rect place = new(0, 0, source.Width, source.Height);
         Geometry.ParseRect(geometry, ref place);
         Geometry.AdjustForGravity(target.Width, target.Height, target.Attributes.Gravity, ref place);

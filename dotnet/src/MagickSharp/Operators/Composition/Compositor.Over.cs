@@ -13,7 +13,23 @@ public static partial class Compositor
     {
         Span<bool> update = stackalloc bool[5];
         image.GetUpdateFlags(update);
-        if (!clamp || image.ColorChannels != 3 || source.ColorChannels != 3 || update[..image.Channels].Contains(false))
+        bool all = !update[..image.Channels].Contains(false);
+        if (all && !source.HasAlpha && (!clamp || image.ColorChannels != 3 || source.ColorChannels != 3))
+        {
+            // An opaque source replaces the canvas whatever that holds; Decorator relies on it not being read.
+            ForOverlay(image, source, clip ? null : Outside.Keep, x, y, clamp, 1, 1, (y0, y1, x0, x1, result) =>
+            {
+                int dc = image.Channels, sc = source.Channels, from = (x0 - x) * sc, pixels = x1 - x0;
+                for (int row = y0; row < y1; row++)
+                {
+                    Span<float> o = result.MutableRow(row).Slice(x0 * dc, pixels * dc);
+                    LayoutConverter.Convert(source.Row(row - y).Slice(from, pixels * sc), sc, false, o, image.ColorChannels, image.HasAlpha);
+                    if (clamp) ClampCopy(o, o);
+                }
+            });
+            return;
+        }
+        if (!clamp || image.ColorChannels != 3 || source.ColorChannels != 3 || !all)
         {
             CompositeChannels(image, source, ComposeOperator.Over, clip, x, y, clamp, new(1, 1, 0, 0, 0, 0, 0, 0, true));
             return;
