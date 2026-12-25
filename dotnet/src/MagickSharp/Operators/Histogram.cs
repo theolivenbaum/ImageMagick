@@ -103,7 +103,7 @@ public static class HistogramOperations
     /// </summary>
     public static void ContrastStretch(Image image, double blackPoint, double whitePoint)
     {
-        if (AlphaChannel.IsSrgbCompatible(image.Colorspace) && ChannelMeasure.LooksGray(image))
+        if (ImageTypes.IdentifyGray(image) != ImageType.Undefined)
             ColorspaceTransform.Assign(image, Colorspace.Gray);
         int n = image.Channels, bits = PointMap.UpdateBits(image);
         bool shared = image.Attributes.ChannelMask == ChannelMask.Default;

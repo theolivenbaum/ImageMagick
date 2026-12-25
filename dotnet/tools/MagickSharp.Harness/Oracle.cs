@@ -17,6 +17,7 @@ public sealed class Oracle : IDisposable
             RedirectStandardInput = true, RedirectStandardOutput = true, UseShellExecute = false,
             WorkingDirectory = Paths.Artifacts,
         };
+        Paths.LimitDisk(info);
         _process = Process.Start(info)!;
         if (threads is { } n) Send("threads", n.ToString());
     }

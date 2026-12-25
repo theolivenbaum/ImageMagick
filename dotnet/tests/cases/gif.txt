@@ -14,8 +14,6 @@ read | noise | noise:200x200:gray | GIF | tol=0
 write | flat | flat:123x77:rgb | GIF | tol=0 size=1 bench
 write | flat-alpha | flat:123x77:rgba | GIF | tol=0 size=1.01
 write | small | photo:9x11:rgb | GIF | tol=0 size=1
-# The original quantises every direct-colour image, merging near colours even when 256 are enough; ours keeps them.
-# So the write cases use images whose colours are far apart.
 write | gray | flat:123x77:gray | GIF | tol=0 size=1.01 bench
 write | graya | flat:123x77:graya | GIF | tol=0 size=1.01
 write | bilevel | photo:123x77:bilevel | GIF | tol=0 size=1
@@ -27,3 +25,23 @@ write | pixel | photo:1x1:rgb | GIF | tol=0 size=1
 write | page | flat:33x17:rgb | GIF -repage 100x90+5+7 | tol=0 size=1
 file | input-gif | PerlMagick/t/input.gif |  | tol=0
 file | input-gif87 | PerlMagick/t/input.gif87 |  | tol=0
+write | photo | photo:123x77:rgb | GIF | tol=0 size=1.001 bench
+write | photo-rgba | photo:123x77:rgba | GIF | tol=0 size=1.001 bench
+write | photo-gray | photo:123x77:gray | GIF | tol=0 size=1.001 bench
+write | photo-graya | photo:123x77:graya | GIF | tol=0 size=1.001
+write | photo-cmyk | photo:123x77:cmyk | GIF | tol=0 size=1.001
+write | photo-lab | photo:123x77:rgb | GIF -colorspace Lab | tol=0 size=1.001
+write | photo-none | photo:123x77:rgb | GIF +dither | tol=0 size=1.001 bench
+write | photo-fs | photo:123x77:rgb | GIF -dither FloydSteinberg | tol=0 size=1.001
+write | photo-rgba-none | photo:123x77:rgba | GIF +dither | tol=0 size=1.001
+write | noise-rgba | noise:123x77:rgba | GIF | tol=0 size=1.001
+write | transparent-color | photo:123x77:rgba | GIF -transparent-color red | tol=0 size=1.001
+write | opaque-alpha | photo:123x77:rgb | GIF -alpha set | tol=0 size=1.001
+write | clear-alpha | photo:123x77:rgb | GIF -alpha transparent | tol=0 size=1.001
+write | colors-16 | photo:123x77:rgb | GIF -colors 16 | tol=0 size=1.001
+write | colors-16-rgba | photo:123x77:rgba | GIF -colors 16 | tol=0 size=1.001
+write | colors-then-blur | photo:123x77:rgb | GIF -colors 16 -gamma 1.3 | tol=0 size=1.001
+write | type-bilevel | photo:123x77:rgb | GIF -type Bilevel | tol=0 size=1.001
+write | animation | photo:61x37:rgb+photo:61x37:rgba+flat:61x37:rgb+noise:31x17:gray | GIF -set delay 10 -loop 0 | tol=0 size=1.001
+write | animation-none | photo:61x37:rgb+photo:61x37:rgba | GIF +dither | tol=0 size=1.001
+write | animation-shared | photo:61x37:rgb+flat:61x37:rgb+noise:61x37:rgb | GIF +remap | tol=0 size=1.001

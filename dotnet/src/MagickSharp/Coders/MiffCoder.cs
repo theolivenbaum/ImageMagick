@@ -25,7 +25,7 @@ internal sealed class MiffCoder : IImageCoder
 
     private sealed class Header
     {
-        public readonly ImageAttributes Attributes = new() { Depth = 8, Orientation = Orientation.Undefined };
+        public readonly ImageAttributes Attributes = new() { Compression = "None", Depth = 8, Orientation = Orientation.Undefined };
         public string Id = "", Compression = "none";
         public bool Pseudo, Alpha, Floating, Versioned, Montage, LittleEndian;
         public Colorspace Colorspace = Colorspace.sRGB;
@@ -134,8 +134,12 @@ internal sealed class MiffCoder : IImageCoder
                 break;
             case "columns": h.Columns = Size(v); break;
             case "rows": h.Rows = Size(v); break;
-            case "compression": h.Compression = v.ToLowerInvariant(); break;
+            case "compression":
+                h.Compression = v.ToLowerInvariant();
+                a.Compression = v;
+                break;
             case "delay": a.Delay = Integer(v); break;
+            case "type": if (OptionParser.TryEnum(v, out ImageType type)) a.Type = type; break;
             case "depth": a.Depth = Integer(v); break;
             case "dispose": if (OptionParser.TryEnum(v, out DisposeMethod dispose)) a.Dispose = dispose; break;
             case "endian": h.LittleEndian = v.Equals("LSB", StringComparison.OrdinalIgnoreCase); break;
@@ -164,10 +168,20 @@ internal sealed class MiffCoder : IImageCoder
             case "ticks-per-second": a.TicksPerSecond = Integer(v); break;
             case "units": if (OptionParser.TryEnum(v, out ResolutionUnits units)) a.Units = units; break;
             case "version": h.Versioned = OptionParser.Number(v) != 0; break;
+            case "red-primary": a.Chromaticity = a.Chromaticity with { RedX = Point(v).X, RedY = Point(v).Y }; break;
+            case "green-primary": a.Chromaticity = a.Chromaticity with { GreenX = Point(v).X, GreenY = Point(v).Y }; break;
+            case "blue-primary": a.Chromaticity = a.Chromaticity with { BlueX = Point(v).X, BlueY = Point(v).Y }; break;
+            case "white-point": a.Chromaticity = a.Chromaticity with { WhiteX = Point(v).X, WhiteY = Point(v).Y }; break;
+            case "rendering-intent": if (OptionParser.TryEnum(v, out RenderingIntent intent)) a.RenderingIntent = intent; break;
             // Known to the original, but without a counterpart here.
-            case "red-primary" or "green-primary" or "blue-primary" or "white-point" or "rendering-intent" or "type"
-                or "tile-offset" or "channel-mask" or "number-channels": break;
+            case "tile-offset" or "channel-mask" or "number-channels": break;
             default: a.Properties[key] = v; break;
+        }
+
+        static (double X, double Y) Point(string s)
+        {
+            GeometryFlags f = Geometry.Parse(s, out GeometryInfo g);
+            return (g.Rho, (f & GeometryFlags.Sigma) != 0 ? g.Sigma : g.Rho);
         }
 
         static int Integer(string s) => (int)Math.Clamp(OptionParser.Number(s), 0, int.MaxValue);
@@ -244,6 +258,9 @@ internal sealed class MiffCoder : IImageCoder
                     else SampleConversion.UnpackRow(s, layout, format, image, y);
                 }
             });
+            // SetQuantumImageType() goes by the layout of the samples, whatever the header says.
+            a.Type = h.Pseudo ? ImageType.Palette : image.Colorspace == Colorspace.CMYK ? ImageType.ColorSeparation
+                : image.IsGray ? a.Depth == 1 ? ImageType.Bilevel : ImageType.Grayscale : ImageType.TrueColor;
             return image;
         }
         catch { image.Dispose(); throw; }
@@ -341,9 +358,10 @@ internal sealed class MiffCoder : IImageCoder
     {
         ImageAttributes a = image.Attributes;
         int depth = a.Depth <= 8 ? 8 : a.Depth <= 16 ? 16 : 32, bytes = depth / 8;
-        // A palette holds 8-bit colours, so deeper images are stored directly.
-        using IndexedImage? indexed = depth == 8 && image.ColorChannels == 3 ? IndexedImage.ForWriter(image, settings) : null;
-        bool floating = depth >= 16 && (string.Equals(settings.Option("quantum:format"), "floating-point", StringComparison.OrdinalIgnoreCase) || IsHighDynamicRange(image));
+        bool floating = depth >= 16 && string.Equals(settings.Option("quantum:format"), "floating-point", StringComparison.OrdinalIgnoreCase);
+        // Colormaps of more than 256 colours, or with floating-point indices, are not worth it: such images are stored directly.
+        using IndexedImage? indexed = floating ? null : IndexedImage.ForWriter(image);
+        floating |= depth >= 16 && indexed is null && IsHighDynamicRange(image);
         string compression = settings.Compression?.ToUpperInvariant() switch
         {
             null or "UNDEFINED" => "", "RLE" => floating ? "None" : "RLE", "ZIP" => "Zip", "LZW" => "LZW", "NONE" => "None",
@@ -359,10 +377,14 @@ internal sealed class MiffCoder : IImageCoder
         }
         for (int i = 0; i < (indexed?.Count ?? 0); i++)
         {
-            uint c = indexed!.Colors[i];
-            output.Write((ReadOnlySpan<byte>)[(byte)c, (byte)(c >> 8), (byte)(c >> 16)]);
+            PixelColor c = a.Colormap![i];
+            foreach (double v in (ReadOnlySpan<double>)[c.Red, c.Green, c.Blue])
+            {
+                WriteSample(output.GetSpan(4), (float)v, bytes);
+                output.Advance(bytes);
+            }
         }
-        int samples = indexed is null ? image.Channels : 1, width = image.Width, height = image.Height;
+        int samples = indexed is null ? image.Channels : image.HasAlpha ? 2 : 1, width = image.Width, height = image.Height;
         int row = CoderSupport.Size((long)width * samples * bytes), total = CoderSupport.Size((long)row * height);
         if (compression == "RLE") { WriteRuns(image, output, indexed, bytes); return; }
         bool deflated = compression is "Zip" or "LZW";
@@ -374,7 +396,7 @@ internal sealed class MiffCoder : IImageCoder
             for (int y = from; y < to; y++)
             {
                 Span<byte> t = target.Span.Slice(y * row, row);
-                if (indexed is not null) indexed.PackRow(y, width, 8, t);
+                if (indexed is not null) PackIndexed(image, indexed, y, t, bytes);
                 else if (floating && bytes == 2) SampleConversion.ToHalf(image.Row(y), t, bigEndian: true);
                 else if (floating) SampleConversion.ToSingle(image.Row(y), t, bigEndian: true);
                 else if (bytes == 4) SampleConversion.ToUInt32(image.Row(y), t, bigEndian: true);
@@ -398,6 +420,30 @@ internal sealed class MiffCoder : IImageCoder
         }
     }
 
+    /// <summary>Indices, each followed by the alpha sample if there is one.</summary>
+    private static void PackIndexed(Image image, IndexedImage indexed, int y, Span<byte> t, int bytes)
+    {
+        ReadOnlySpan<byte> s = indexed.Indices.AsSpan(y * image.Width, image.Width);
+        if (bytes == 1 && !image.HasAlpha) { s.CopyTo(t); return; }
+        ReadOnlySpan<float> row = image.Row(y);
+        t.Clear();
+        for (int x = 0; x < s.Length; x++)
+        {
+            t[bytes - 1] = s[x];
+            t = t[bytes..];
+            if (!image.HasAlpha) continue;
+            WriteSample(t, row[(x + 1) * image.Channels - 1], bytes);
+            t = t[bytes..];
+        }
+    }
+
+    private static void WriteSample(Span<byte> t, float value, int bytes)
+    {
+        if (bytes == 1) t[0] = Quantum.ToByte(value);
+        else if (bytes == 2) BinaryPrimitives.WriteUInt16BigEndian(t, Quantum.ToUInt16(value));
+        else SampleConversion.ToUInt32([value], t[..4], bigEndian: true);
+    }
+
     /// <summary>IsHighDynamicRangeImage(): any sample that is not an integer in the quantum range.</summary>
     private static bool IsHighDynamicRange(Image image)
     {
@@ -418,27 +464,34 @@ internal sealed class MiffCoder : IImageCoder
         b.Append(c, $"id=ImageMagick version=1.0\nclass={(indexed is null ? "DirectClass" : "PseudoClass")} colors={indexed?.Count ?? 0} alpha-trait={(image.HasAlpha ? "Blend" : "Undefined")}\n");
         b.Append(c, $"number-channels={image.Channels + (indexed is null ? 0 : 1)} number-meta-channels=0 channel-mask=0x{(long)a.ChannelMask:x16}\n");
         if (image.HasAlpha) b.Append("matte=True\n");
-        b.Append(c, $"columns={image.Width} rows={image.Height} depth={depth}\ncolorspace={image.Colorspace}\n");
+        b.Append(c, $"columns={image.Width} rows={image.Height} depth={depth}\n{(a.Type == ImageType.Undefined ? "" : $"type={Operators.ImageTypes.Name(a.Type)}\n")}colorspace={ColorspaceTransform.Name(image.Colorspace)}\n");
         if (a.Intensity != PixelIntensity.Undefined) b.Append(c, $"pixel-intensity={a.Intensity}\n");
         if (compression.Length > 0) b.Append(c, $"compression={compression}  quality={a.Quality}\n");
         if (a.Units != ResolutionUnits.Undefined) b.Append(c, $"units={a.Units}\n");
-        if (a.ResolutionX != 0 || a.ResolutionY != 0) b.Append(c, $"resolution={a.ResolutionX:g6}x{a.ResolutionY:g6}\n");
+        if (a.ResolutionX != 0 || a.ResolutionY != 0) b.Append(c, $"resolution={CFormat.G(a.ResolutionX)}x{CFormat.G(a.ResolutionY)}\n");
         Rect p = a.Page;
         if (p.Width != 0 || p.Height != 0) b.Append(c, $"page={p.Width}x{p.Height}{p.X:+0;-0;+0}{p.Y:+0;-0;+0}\n");
         else if (p.X != 0 || p.Y != 0) b.Append(c, $"page={p.X:+0;-0;+0}{p.Y:+0;-0;+0}\n");
-        if (a.Scene != 0) b.Append(c, $"scene={a.Scene}\n");
-        if (sequence || a.Iterations != 0) b.Append(c, $"iterations={a.Iterations}\n");
-        if (sequence || a.Delay != 0) b.Append(c, $"delay={a.Delay}\n");
-        if (sequence || a.TicksPerSecond != 0) b.Append(c, $"ticks-per-second={a.TicksPerSecond}\n");
+        if (sequence) b.Append(c, $"{(a.Scene == 0 ? "" : $"scene={a.Scene}  ")}iterations={a.Iterations} delay={a.Delay} ticks-per-second={a.TicksPerSecond}\n");
+        else
+        {
+            if (a.Scene != 0) b.Append(c, $"scene={a.Scene}\n");
+            if (a.Iterations != 0) b.Append(c, $"iterations={a.Iterations}\n");
+            if (a.Delay != 0) b.Append(c, $"delay={a.Delay}\n");
+            if (a.TicksPerSecond != 100) b.Append(c, $"ticks-per-second={a.TicksPerSecond}\n");
+        }
         if (a.Gravity != Gravity.Undefined) b.Append(c, $"gravity={a.Gravity}\n");
         if (a.Dispose != DisposeMethod.Undefined) b.Append(c, $"dispose={a.Dispose}\n");
-        if (image.Colorspace is Colorspace.sRGB or Colorspace.Gray) b.Append("rendering-intent=Perceptual\n");
-        if (a.Gamma != 0) b.Append(c, $"gamma={a.Gamma:g6}\n");
-        b.Append("red-primary=0.64,0.33 green-primary=0.3,0.6 blue-primary=0.15,0.06\nwhite-point=0.3127,0.329\n");
+        if (a.RenderingIntent != RenderingIntent.Undefined) b.Append(c, $"rendering-intent={a.RenderingIntent}\n");
+        if (a.Gamma != 0) b.Append(c, $"gamma={CFormat.G(a.Gamma)}\n");
+        Chromaticity q = a.Chromaticity;
+        if (q.WhiteX != 0)
+            b.Append($"red-primary={CFormat.G(q.RedX)},{CFormat.G(q.RedY)} green-primary={CFormat.G(q.GreenX)},{CFormat.G(q.GreenY)} blue-primary={CFormat.G(q.BlueX)},{CFormat.G(q.BlueY)}\n")
+                .Append($"white-point={CFormat.G(q.WhiteX)},{CFormat.G(q.WhiteY)}\n");
         if (a.Orientation != Orientation.Undefined) b.Append(c, $"orientation={a.Orientation}\n");
         foreach (string name in a.Profiles.Keys) b.Append(c, $"profile={name}\n");
         if (floating) b.Append("quantum:format=floating-point\n");
-        foreach ((string key, string value) in a.Properties)
+        foreach ((string key, string value) in a.Properties.OrderBy(static p => p.Key, StringComparer.OrdinalIgnoreCase))
         {
             if (key.Equals("quantum:format", StringComparison.OrdinalIgnoreCase) || key.Length == 0 || !char.IsAsciiLetterOrDigit(key[0]) || key.Contains('=')) continue;
             b.Append(key).Append('=');
@@ -463,14 +516,14 @@ internal sealed class MiffCoder : IImageCoder
 
     private static void WriteRuns(Image image, IBufferWriter<byte> output, IndexedImage? indexed, int bytes)
     {
-        int width = image.Width, channels = indexed is null ? image.Channels : 1, pixel = channels * bytes, alpha = indexed is null ? image.AlphaIndex : -1;
+        int width = image.Width, channels = indexed is null ? image.Channels : image.HasAlpha ? 2 : 1, pixel = channels * bytes, alpha = indexed is null ? image.AlphaIndex : -1;
         byte[] packed = Zlib.Pool.Rent(width * pixel);
         SampleLayout layout = SampleConversion.LayoutOf(image);
         for (int y = 0; y < image.Height; y++)
         {
             ReadOnlySpan<float> f = image.Row(y);
             Span<byte> s = packed.AsSpan(0, width * pixel);
-            if (indexed is not null) indexed.PackRow(y, width, 8, s);
+            if (indexed is not null) PackIndexed(image, indexed, y, s, bytes);
             else if (bytes == 4) SampleConversion.ToUInt32(f, s, bigEndian: true);
             else SampleConversion.PackRow(image, y, s, layout, bytes == 1 ? SampleFormat.UInt8 : SampleFormat.UInt16BigEndian);
             Span<byte> t = output.GetSpan(width * (pixel + 1));
@@ -479,7 +532,7 @@ internal sealed class MiffCoder : IImageCoder
             {
                 int limit = Math.Min(256, width - x), n;
                 if (indexed is null) n = Run(f.Slice(x * channels, limit * channels), channels, alpha);
-                else for (n = 1; n < limit && s[x + n] == s[x]; n++) { }
+                else n = 1 + s.Slice((x + 1) * pixel, (limit - 1) * pixel).CommonPrefixLength(s[(x * pixel)..]) / pixel;
                 // The last pixel of the run, which matters when transparent pixels differ in colour.
                 s.Slice((x + n - 1) * pixel, pixel).CopyTo(t[o..]);
                 o += pixel;

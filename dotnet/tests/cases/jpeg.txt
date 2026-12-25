@@ -1,0 +1,70 @@
+# kind | name | input | arguments | flags
+read | jpeg-rgb-default | photo:123x77:rgb | JPEG | tol=0
+read | jpeg-rgb-q10 | photo:123x77:rgb | JPEG -quality 10 | tol=0
+read | jpeg-rgb-q50 | photo:123x77:rgb | JPEG -quality 50 | tol=0
+read | jpeg-rgb-q75 | photo:123x77:rgb | JPEG -quality 75 | tol=0 bench
+read | jpeg-rgb-q92 | photo:123x77:rgb | JPEG -quality 92 | tol=0 bench
+read | jpeg-rgb-q100 | photo:123x77:rgb | JPEG -quality 100 | tol=0
+read | jpeg-420-odd | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 4:2:0 | tol=0
+read | jpeg-420-q95 | photo:161x33:rgb | JPEG -quality 95 -sampling-factor 2x2 | tol=0
+read | jpeg-422 | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 4:2:2 | tol=0 bench
+read | jpeg-444 | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 4:4:4 | tol=0
+read | jpeg-440 | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 1x2 | tol=0
+read | jpeg-411 | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 4x1 | tol=0
+read | jpeg-410 | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 4x2 | tol=0
+read | jpeg-mixed-sampling | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 2x2,2x1,1x2 | tol=0
+read | jpeg-chroma-heavy | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 1x1,2x2,1x1 | tol=0
+read | jpeg-noise-q100 | noise:131x67:rgb | JPEG -quality 100 -sampling-factor 2x2 | tol=0
+read | jpeg-flat | flat:200x120:rgb | JPEG -quality 30 | tol=0
+read | jpeg-gray | photo:75x91:gray | JPEG -quality 80 | tol=0 bench
+read | jpeg-gray-q100 | noise:75x91:gray | JPEG -quality 100 | tol=0
+read | jpeg-bilevel | photo:75x91:bilevel | JPEG | tol=0
+read | jpeg-cmyk | photo:75x91:cmyk | JPEG -quality 80 | tol=0 bench
+read | jpeg-cmyk-444 | photo:75x91:cmyk | JPEG -quality 95 | tol=0
+read | jpeg-rgba | photo:75x91:rgba | JPEG | tol=0
+read | jpeg-1x1 | photo:1x1:rgb | JPEG -quality 80 | tol=0
+read | jpeg-2x3 | photo:2x3:rgb | JPEG -quality 80 | tol=0
+read | jpeg-4x4 | photo:4x4:rgb | JPEG -quality 80 | tol=0
+read | jpeg-5x3 | photo:5x3:rgb | JPEG -quality 80 | tol=0
+read | jpeg-16x16 | photo:16x16:rgb | JPEG -quality 80 | tol=0
+read | jpeg-17x1 | photo:17x1:rgb | JPEG -quality 80 | tol=0
+read | jpeg-1x17 | photo:1x17:rgb | JPEG -quality 80 | tol=0
+read | jpeg-restart | photo:123x77:rgb | JPEG -quality 85 -define jpeg:restart-interval=3 | tol=0
+read | jpeg-restart-gray | photo:123x77:gray | JPEG -quality 85 -define jpeg:restart-interval=7 | tol=0
+read | jpeg-progressive | photo:123x77:rgb | JPEG -quality 85 -interlace JPEG | tol=0 bench
+read | jpeg-progressive-q100 | noise:123x77:rgb | JPEG -quality 100 -interlace JPEG | tol=0
+read | jpeg-progressive-420 | photo:250x177:rgb | JPEG -quality 50 -interlace JPEG -sampling-factor 2x2 | tol=0
+read | jpeg-progressive-422 | photo:123x77:rgb | JPEG -quality 95 -interlace JPEG -sampling-factor 2x1 | tol=0
+read | jpeg-progressive-gray | photo:123x77:gray | JPEG -quality 85 -interlace JPEG | tol=0
+read | jpeg-progressive-cmyk | photo:123x77:cmyk | JPEG -quality 85 -interlace JPEG | tol=0
+read | jpeg-progressive-restart | photo:123x77:rgb | JPEG -quality 85 -interlace JPEG -define jpeg:restart-interval=5 | tol=0
+read | jpeg-standard-huffman | photo:123x77:rgb | JPEG -quality 85 -define jpeg:optimize-coding=false | tol=0
+read | jpeg-large | photo:1201x803:rgb | JPEG -quality 85 | tol=0
+read | jpeg-large-progressive | photo:1201x803:rgb | JPEG -quality 85 -interlace JPEG | tol=0
+
+# The encoder reproduces libjpeg-turbo's bytes (see JpegWriterTests), so the decoded files must be identical.
+write | jpeg-write-default | photo:123x77:rgb | JPEG | tol=0 size=1.0
+write | jpeg-write-q10 | photo:123x77:rgb | JPEG -quality 10 | tol=0 size=1.0
+write | jpeg-write-q50 | photo:123x77:rgb | JPEG -quality 50 | tol=0 size=1.0
+write | jpeg-write-q75 | photo:123x77:rgb | JPEG -quality 75 | tol=0 size=1.0 bench
+write | jpeg-write-q92 | photo:123x77:rgb | JPEG -quality 92 | tol=0 size=1.0 bench
+write | jpeg-write-q100 | noise:123x77:rgb | JPEG -quality 100 | tol=0 size=1.0
+write | jpeg-write-420 | photo:97x101:rgb | JPEG -quality 95 -sampling-factor 4:2:0 | tol=0 size=1.0
+write | jpeg-write-422 | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 4:2:2 | tol=0 size=1.0 bench
+write | jpeg-write-444 | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 4:4:4 | tol=0 size=1.0
+write | jpeg-write-411 | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 4x1 | tol=0 size=1.0
+write | jpeg-write-gray | photo:75x91:gray | JPEG -quality 80 | tol=0 size=1.0 bench
+write | jpeg-write-graya | photo:75x91:graya | JPEG -quality 80 | tol=0 size=1.0
+write | jpeg-write-bilevel | photo:75x91:bilevel | JPEG | tol=0 size=1.0
+write | jpeg-write-cmyk | photo:75x91:cmyk | JPEG -quality 80 | tol=0 size=1.0 bench
+write | jpeg-write-rgba | photo:75x91:rgba | JPEG | tol=0 size=1.0
+write | jpeg-write-1x1 | photo:1x1:rgb | JPEG -quality 80 | tol=0 size=1.0
+write | jpeg-write-17x9 | photo:17x9:rgb | JPEG -quality 80 | tol=0 size=1.0
+write | jpeg-write-restart | photo:123x77:rgb | JPEG -quality 85 -define jpeg:restart-interval=3 | tol=0 size=1.0
+write | jpeg-write-progressive | photo:123x77:rgb | JPEG -quality 85 -interlace JPEG | tol=0 size=1.0 bench
+write | jpeg-write-progressive-gray | photo:123x77:gray | JPEG -quality 95 -interlace JPEG | tol=0 size=1.0
+write | jpeg-write-progressive-cmyk | photo:123x77:cmyk | JPEG -quality 95 -interlace JPEG | tol=0 size=1.0
+write | jpeg-write-progressive-noise | noise:301x177:rgb | JPEG -quality 100 -interlace JPEG | tol=0 size=1.0
+write | jpeg-write-density | photo:33x21:rgb | JPEG -density 300x150 -units PixelsPerInch | tol=0 size=1.0
+write | jpeg-write-extent | photo:301x177:rgb | JPEG -define jpeg:extent=8kb | tol=0 size=1.0
+write | jpeg-write-large | photo:1201x803:rgb | JPEG -quality 85 | tol=0 size=1.0

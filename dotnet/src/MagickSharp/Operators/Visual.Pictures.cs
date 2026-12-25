@@ -51,7 +51,7 @@ public static partial class Visual
         ImageAttributes a = image.Attributes;
         PixelColor background = a.Background, none = new(0, 0, 0, 0), edge = a.BorderColor;
         int margin = (int)Math.Max(Math.Max(image.Width, image.Height) / 25.0, 10.0), height = image.Height + 2 * margin;
-        using Image? text = caption is null ? null : Caption(image, info, TextEscapes.Interpret(image, caption));
+        using Image? text = caption is null ? null : Caption(image, info, PropertyText.Interpret(caption, image));
         if (text is not null) height = checked(height + text.Height);
         using Image picture = Transform.NewBackground(image, checked(image.Width + 2 * margin), height, ref edge);
         Compositor.Composite(picture, image, ComposeOperator.Over, true, margin, margin);

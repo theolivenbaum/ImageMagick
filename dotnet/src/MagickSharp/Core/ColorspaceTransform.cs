@@ -20,6 +20,19 @@ public static class ColorspaceTransform
         if (source == target) return;
         image.Attributes.Profiles.Remove("icc");
         image.Attributes.Profiles.Remove("icm");
+        if (target != Colorspace.Undefined) Operators.ImageTypes.SetDirect(image);
+        ImageType type = image.Attributes.Type;
+        ConvertPixels(image, source, target);
+        image.Attributes.Type = target switch
+        {
+            Colorspace.Gray or Colorspace.LinearGray => ImageType.Grayscale,
+            Colorspace.CMYK => image.HasAlpha ? ImageType.ColorSeparationAlpha : ImageType.ColorSeparation,
+            _ => type,
+        };
+    }
+
+    private static void ConvertPixels(Image image, Colorspace source, Colorspace target)
+    {
         if (target == Colorspace.Undefined)
         {
             Assign(image, target);
@@ -73,6 +86,7 @@ public static class ColorspaceTransform
     public static void Assign(Image image, Colorspace target)
     {
         if (image.Colorspace == target) return;
+        ImageType type = target is Colorspace.Gray or Colorspace.LinearGray ? ImageType.Grayscale : image.Attributes.Type;
         if (Image.ColorChannelCount(target) == image.ColorChannels) image.Colorspace = target;
         else
         {
@@ -80,12 +94,12 @@ public static class ColorspaceTransform
             PixelMap.Apply(image, result, default(CopyKernel), 1);
             image.ReplacePixels(result);
         }
-        SetGamma(image);
+        image.Attributes.Type = type;
+        image.Attributes.Describe(image.Colorspace);
     }
 
-    private static void SetGamma(Image image)
-        => image.Attributes.Gamma = image.Colorspace is Colorspace.LinearGray or Colorspace.RGB or Colorspace.scRGB
-            or Colorspace.XYZ or Colorspace.xyY ? 1.0 : 1.0 / 2.2;
+    /// <summary>The option name of a colorspace.</summary>
+    internal static string Name(Colorspace colorspace) => colorspace == Colorspace.Lab ? "CIELab" : colorspace.ToString();
 
     /// <summary>TransformsRGBImage: any colorspace to sRGB.</summary>
     private static void ToSrgb(Image image)
@@ -122,7 +136,7 @@ public static class ColorspaceTransform
                 PixelMap.Apply(image, result, kernel, cost);
                 image.ReplacePixels(result);
             }
-            SetGamma(image);
+            image.Attributes.Describe(image.Colorspace);
         }
     }
 

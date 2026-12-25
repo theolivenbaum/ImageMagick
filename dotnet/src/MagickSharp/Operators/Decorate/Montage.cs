@@ -133,7 +133,7 @@ public static class Montage
                 _lineHeight = m.Ascent - m.Descent;
             }
             if (settings.Title is null) return;
-            _title = TextEscapes.Interpret(tiles[0], settings.Title);
+            _title = PropertyText.Interpret(settings.Title, tiles[0], settings.Drawing);
             _titleHeight = (int)(2 * _lineHeight * CountLines(_title) + 2 * _extent.Y);
         }
 
