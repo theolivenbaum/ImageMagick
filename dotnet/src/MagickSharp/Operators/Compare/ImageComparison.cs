@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Numerics.Tensors;
 
 namespace MagickSharp.Operators;
 
@@ -61,6 +62,26 @@ public static partial class ImageComparison
 
         PixelColor Color(string key, byte red, byte green, byte blue)
             => a.Attributes.Artifacts.TryGetValue(key, out string? text) ? ColorParser.Parse(text) : PixelColor.FromBytes(red, green, blue, 0xcc);
+    }
+
+    /// <summary>What <see cref="Metric.MEPP"/> leaves in image->error: mean per pixel, mean of the squares and largest difference.</summary>
+    internal static (double Mean, double Squares, double Maximum) MeasureError(Image a, Image b)
+    {
+        ChannelPairs pairs = new(a, b);
+        using RowReader reader = new(pairs);
+        double maximum = 0, squares = 0;
+        for (int y = 0; y < pairs.Height; y++)
+        {
+            reader.Load(y);
+            foreach (ChannelPair c in pairs.Channels)
+            {
+                ReadOnlySpan<double> errors = reader.Errors(c);
+                maximum = Math.Max(maximum, Math.Abs(TensorPrimitives.MaxMagnitude(errors)));
+                squares += TensorPrimitives.SumOfSquares(errors);
+            }
+        }
+        double area = (double)pairs.Width * pairs.Height;
+        return (Quantum.Range * GetDistortion(a, b, Metric.MEPP), squares * Quantum.Scale * Quantum.Scale / area, maximum * Quantum.Scale);
     }
 
     /// <summary>IsImagesEqual(): whether all common samples are equal, whatever the fuzz.</summary>

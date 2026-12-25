@@ -467,7 +467,7 @@ internal sealed class HistogramCoder : IImageCoder
         if (!settings.IsVerbose) return;
         ImageAttributes a = chart.Attributes;
         (a.SourceWidth, a.SourceHeight) = (images[0].Width, images[0].Height);
-        ImageFile.LogWritten(chart, 1, settings.OutputName ?? "", file.WrittenSpan.Length, settings);
+        ImageFile.LogWritten(chart, 1, settings.OutputName ?? "", file.WrittenSpan.Length, settings, chart.Attributes.Scene);
     }
 
     private static Image Draw(Image image, MagickSettings settings)

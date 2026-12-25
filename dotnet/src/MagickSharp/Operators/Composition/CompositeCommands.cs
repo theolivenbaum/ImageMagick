@@ -22,7 +22,7 @@ internal static partial class BuiltinOperators
     }
 
     /// <summary>Resizes one image through the -resize operator of the resize family.</summary>
-    private static void ResizeSource(Image image, string geometry, MagickSettings settings)
+    internal static void ResizeSource(Image image, string geometry, MagickSettings settings)
     {
         Rect size = new(0, 0, image.Width, image.Height);
         Geometry.ParseMeta(geometry, ref size);

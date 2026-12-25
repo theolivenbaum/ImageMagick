@@ -5,6 +5,10 @@ if (args.Length == 0 || args[0] is "-help" or "--help")
 {
     Console.WriteLine("Usage: magick-sharp [settings] input... [operators] output");
     Console.WriteLine("       magick-sharp identify [-format text] file...");
+    Console.WriteLine("       magick-sharp convert [settings] input... [operators] output");
+    Console.WriteLine("       magick-sharp mogrify [-path folder] [-format name] [operators] file...");
+    Console.WriteLine("       magick-sharp composite [settings] overlay image [mask] output");
+    Console.WriteLine("       magick-sharp compare [-metric name] [-subimage-search] image reconstruction difference");
     Console.WriteLine("       magick-sharp montage [settings] input... output");
     return args.Length == 0 ? 1 : 0;
 }

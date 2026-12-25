@@ -36,6 +36,8 @@ public sealed class ImageAttributes
     internal string Endian { get; set; } = "Undefined";
     /// <summary>The -size in force when the image was read.</summary>
     internal Rect TileGeometry { get; set; }
+    /// <summary>Whether the coder built the image from several others, so that it knows nothing of the file.</summary>
+    internal bool IsDetached { get; set; }
     /// <summary>Permission bits of the file, or 0.</summary>
     internal int FileMode { get; set; }
     /// <summary>GetImageQuantizeError(): mean per pixel, normalised mean and maximum; measured with -verbose.</summary>
@@ -155,6 +157,12 @@ public sealed class ImageAttributes
 /// <summary>CIE xy coordinates of the primaries and the white point; all zero when unknown.</summary>
 public readonly record struct Chromaticity(double RedX, double RedY, double GreenX, double GreenY, double BlueX, double BlueY, double WhiteX, double WhiteY)
 {
+    /// <summary>
+    /// The z values that the original prints: files only set x and y, so that those of sRGB remain, or zeros for images
+    /// that were gray before their primaries were known.
+    /// </summary>
+    internal bool IsWithoutZ { get; init; }
+
     public static Chromaticity Srgb { get; } = new(0.64, 0.33, 0.30, 0.60, 0.15, 0.06, 0.3127, 0.3290);
 }
 

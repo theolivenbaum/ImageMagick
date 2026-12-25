@@ -45,6 +45,11 @@ public class CoderRobustnessTests
         yield return Encode("png-palette", "PNG8", Flat);
         yield return Encode("png-interlace", "PNG", Rgb, "-depth 8 -interlace PNG");
         yield return Encode("png-interlace-gray", "PNG", Bilevel, "-depth 1 -interlace PNG");
+        yield return Encode("jng", "JNG", Rgba);
+        yield return Encode("jng-alpha-jpeg", "JNG", Rgba, "-compress JPEG");
+        yield return Encode("mng", "MNG", "photo:23x17:rgb+photo:9x7:rgba");
+        yield return Encode("mng-jng", "MNG", "photo:23x17:rgb+photo:9x7:rgba", "-compress JPEG");
+        foreach (string name in (string[])["fram", "clip", "loop", "obj", "back", "gp", "m4r"]) yield return FromFile($"dotnet/tests/data/mng/s_{name}.mng", "MNG") with { Name = "mng-" + name };
         yield return Encode("bmp-rgb", "BMP", Rgb);
         yield return Encode("bmp-rgba", "BMP", Rgba);
         yield return Encode("bmp3-palette", "BMP3", Flat, "-type Palette");
@@ -124,6 +129,8 @@ public class CoderRobustnessTests
         yield return Encode("miff-rle", "MIFF", Flat, "-depth 8 -compress RLE");
         yield return Encode("miff-zip", "MIFF", Rgba, "-compress Zip");
         yield return Encode("miff-palette", "MIFF", Flat, "-depth 8 -type Palette");
+        yield return Encode("miff-bzip", "MIFF", Rgba, "-depth 8 -compress BZip");
+        yield return Encode("miff-bzip-flat", "MIFF", Flat, "-depth 8 -compress BZip");
         yield return Encode("miff-sequence", "MIFF", "photo:9x7:rgb+flat:9x7:gray", "-depth 8");
         yield return FromFile("PerlMagick/t/input.miff", "MIFF");
         yield return FromFile("tests/input_256c.miff", "MIFF");

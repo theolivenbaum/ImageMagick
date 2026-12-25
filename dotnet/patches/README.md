@@ -1,7 +1,8 @@
 # Pending patches
 
-`+antialias` text needs FreeType's monochrome hinting. HarfBuzz.Net has it internally but does not expose it.
+`+antialias` text needs FreeType's monochrome hinting. https://github.com/curiosity-ai/harfbuzz/pull/4 adds it to HarfBuzz.Net
+(`GlyphHinter.Mode` and `HintedOutline.Advance`).
 
-1. `harfbuzz-hinting-mode.patch`: for github.com/curiosity-ai/harfbuzz. Adds `GlyphHinter.Mode` and `HintedOutline.Advance`.
-2. `magicksharp-mono-text.patch`: for this repository, once a HarfBuzz.Net package with the first patch is referenced. Also
-   corrects CJK text, which is now up to about 2/64 px off horizontally, and adds 5 cases.
+Once a HarfBuzz.Net package with that change is published, reference it and apply `magicksharp-mono-text.patch`. It also corrects
+CJK text, which is now up to about 2/64 px off horizontally, and adds 5 cases. Checked against a local build of the pull
+request: all draw, text, annotate, svg and pseudo cases pass.

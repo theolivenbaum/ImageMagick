@@ -17,6 +17,13 @@ public static partial class Validator
     {
         ConcurrentBag<Oracle> oracles = [];
         ConcurrentBag<(int, CaseResult)> results = [];
+        ConcurrentDictionary<TestCase, long> running = [];
+        // Names the cases that take suspiciously long, so that a hang can be traced.
+        using Timer watch = new(_ =>
+        {
+            foreach ((TestCase c, long start) in running)
+                if (Stopwatch.GetElapsedTime(start) is { TotalSeconds: > 30 } t) Console.Error.WriteLine($"still running after {t.TotalSeconds:0} s: {c.Area}/{c.Name}");
+        }, null, 30000, 30000);
         try
         {
             Parallel.ForEach(cases.Select((c, i) => (c, i)).ToList(),
@@ -24,6 +31,7 @@ public static partial class Validator
             {
                 Oracle? oracle = oracles.TryTake(out Oracle? o) ? o : new Oracle(1);
                 CaseResult r;
+                running[item.c] = Stopwatch.GetTimestamp();
                 try { r = RunOne(item.c, oracle); }
                 catch (Exception e)
                 {
@@ -31,6 +39,7 @@ public static partial class Validator
                     r = new(item.c, false, $"{e.GetType().Name}: {e.Message} {first}");
                     if (e.Message.Contains("imref died")) { oracle.Dispose(); oracle = null; }
                 }
+                finally { running.TryRemove(item.c, out _); }
                 if (oracle is not null) oracles.Add(oracle);
                 results.Add((item.i, r));
             });
@@ -105,11 +114,12 @@ public static partial class Validator
         string ours = Directory.CreateDirectory(Path.Combine(directory, "a")).FullName, theirs = Directory.CreateDirectory(Path.Combine(directory, "b")).FullName;
         string[] Arguments(string output) => Array.ConvertAll(c.Arguments, a => a.Replace("{in}", input).Replace("{out}", output));
 
-        ProcessStartInfo info = new(Paths.MagickExecutable) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        ProcessStartInfo info = new(Paths.MagickExecutable) { RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true, UseShellExecute = false };
         info.Environment["MAGICK_THREAD_LIMIT"] = "1";
         Paths.LimitDisk(info);
         foreach (string a in Arguments(theirs)) info.ArgumentList.Add(a);
         using Process process = Process.Start(info)!;
+        process.StandardInput.Close();
         Task<string> errors = process.StandardError.ReadToEndAsync();
         string expected = process.StandardOutput.ReadToEnd();
         process.WaitForExit();
@@ -149,8 +159,9 @@ public static partial class Validator
         return new(c, names.Length > 0 || actual.Length > 0, detail);
 
         // The original ends its messages with the place in its sources.
-        static string Messages(string text, string folder) => string.Join('\n', text.Replace(folder, "{out}").Split('\n', StringSplitOptions.RemoveEmptyEntries)
-            .Select(static l => l.LastIndexOf(" @ ", StringComparison.Ordinal) is >= 0 and int at ? l[..at] + "." : l));
+        static string Messages(string text, string folder) => string.Join('\n', Timing().Replace(text.Replace(folder, "{out}"), "TIME").Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(static l => l.LastIndexOf(" @ ", StringComparison.Ordinal) is >= 0 and int at
+                && l.AsSpan(at + 3).IndexOfAnyInRange('a', 'z') == 0 ? l[..at] + "." : l));
 
         // Processing times and file dates differ from run to run.
         static string Normalize(string text, string folder) => Dates().Replace(Timing().Replace(Version().Replace(text.Replace(folder, "{out}"), "VERSION"), "TIME"), "");

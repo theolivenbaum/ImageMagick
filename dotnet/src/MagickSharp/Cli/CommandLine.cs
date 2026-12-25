@@ -52,7 +52,7 @@ public sealed class CommandLine
         settings.Session.Enter();
         try
         {
-            if (arguments.Length > 0 && Tools.TryGetValue(arguments[0], out Tool? tool))
+            if (arguments.Length > 0 && Programs.TryGetValue(arguments[0], out Tool? tool))
             {
                 c._name = arguments[0];
                 return tool(c, arguments[1..]);
@@ -60,12 +60,12 @@ public sealed class CommandLine
             c.Execute(arguments);
             return 0;
         }
-        catch (StopException) { return 1; }
+        catch (StopException) { return c._failure; }
         catch (Exception e) when (e is MagickException or IOException or UnauthorizedAccessException)
         {
-            c.Report(stop: false);
+            c.Report(stop: false, last: true);
             c.Say(e.Message);
-            return e is UsageException ? 11 : 1;
+            return e is UsageException && !c._older ? 11 : c._failure;
         }
         finally { foreach (Image i in c._context.Images) i.Dispose(); }
     }
@@ -76,18 +76,75 @@ public sealed class CommandLine
         if (arguments.Length == 0) throw new MagickException("option requires an argument '-list'");
         if (!arguments[0].Equals("font", StringComparison.OrdinalIgnoreCase)) throw new MagickException($"-list {arguments[0]} is not supported");
         Print(TypeCatalog.List());
+        Report();
         return 0;
     }
 
     /// <summary>A program of the original that is run as "magick NAME ...". Returns the exit code.</summary>
     private delegate int Tool(CommandLine line, ReadOnlySpan<string> arguments);
 
-    private static readonly Dictionary<string, Tool> Tools = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, Tool> Programs = new(StringComparer.OrdinalIgnoreCase)
     {
         ["identify"] = static (c, a) => c.Identify(a),
-        ["montage"] = static (c, a) => c.Montage(a),
         ["-list"] = static (c, a) => c.List(a),
+        ["convert"] = static (c, a) => c.Older(a, Tools.Convert),
+        ["mogrify"] = static (c, a) => c.Older(a, Tools.Mogrify),
+        ["composite"] = static (c, a) => c.Older(a, Tools.Composite),
+        ["compare"] = static (c, a) => c.Older(a, Tools.Compare, failure: 2),
+        ["montage"] = static (c, a) => c.Montage(a),
     };
+
+    private int Older(ReadOnlySpan<string> arguments, Tool tool, int failure = 1)
+    {
+        (_older, _failure) = (true, failure);
+        return tool(this, arguments);
+    }
+
+    /// <summary>Running one of the programs that know nothing of replaced or removed options.</summary>
+    private bool _older;
+    /// <summary>The exit code after an error.</summary>
+    private int _failure = 1;
+
+    internal void WriteMessage(string text) => _errors?.Write(text);
+
+    /// <summary>Placeholders for options that need no further attention but still have 0, 1 or 2 arguments.</summary>
+    internal static readonly List<string> Skip = ["-sans0", "-sans", "-sans2"];
+
+    /// <summary>Arguments that an option takes, or -1 for one that does not exist.</summary>
+    internal static int CountArguments(string option)
+    {
+        if (Skip.IndexOf(option) is >= 0 and int skipped) return skipped;
+        if (Aliases.TryGetValue(option, out string[]? alias)) return CountArguments(alias[0]) - alias.Length + 1;
+        if (option.ToLowerInvariant() is "+repage") return 0;
+        if (option.ToLowerInvariant() is "-write" or "+write" or "-clone" or "-delete" or "-duplicate" or "-insert" or "-swap" or "-print" or "-read" or "-repage") return 1;
+        if (option.Equals("-set", StringComparison.OrdinalIgnoreCase)) return 2;
+        if (option.ToLowerInvariant() is "+set") return 1;
+        if (option.ToLowerInvariant() is "+clone" or "+delete" or "+duplicate" or "+insert" or "+swap" or "-identify" or "+identify" or "-reverse" or "+reverse") return 0;
+        return OperatorTable.Default.TryGet(option, out OperatorTable.Entry entry) ? entry.ArgumentCount
+            : SettingParser.IsKnown(option) || OperatorTable.Default.TryGet("-" + option[1..], out _) ? SettingParser.CountArguments(option)
+            : option.ToLowerInvariant() is "-monitor" or "-noop" or "-synchronize" or "-taint" or "-help" ? 0
+            : option.ToLowerInvariant() is "-concurrent" or "-path" or "-blend" or "-displace" or "-dissolve" or "-watermark" or "-stegano" or "-stereo"
+                or "-dissimilarity-threshold" or "-similarity-threshold" ? 1
+            : option.ToLowerInvariant() is "+path" or "+blend" or "+displace" or "+dissolve" or "+watermark" or "+stegano" or "+stereo"
+                or "+dissimilarity-threshold" or "+similarity-threshold" or "-subimage-search" or "+subimage-search" ? 0 : -1;
+    }
+
+    /// <summary>MogrifyImageInfo(): applies the settings among the options, except those that the original leaves for the images.</summary>
+    internal void ApplySettings(List<string> options)
+    {
+        for (int i = 0; i < options.Count;)
+        {
+            string option = options[i++], name = option.Length > 1 ? option[1..].ToLowerInvariant() : "";
+            if (!IsOption(option)) continue;
+            int count = Math.Max(CountArguments(option), 0);
+            if (i + count > options.Count) break;
+            string[] values = [.. options.Skip(i).Take(count)];
+            i += count;
+            if (WorksWithoutImages.Contains(name) && OperatorTable.Default.TryGet(option, out OperatorTable.Entry entry))
+                entry.Run(new() { Settings = _context.Settings }, new(option, values, _context.Settings));
+            else if (name != "channel" && SettingParser.IsKnown(option)) SettingParser.Apply(_context.Settings, option, values);
+        }
+    }
 
     private int Montage(ReadOnlySpan<string> arguments)
     {
@@ -119,9 +176,10 @@ public sealed class CommandLine
     private void Say(string message) => _errors?.WriteLine($"{_name}: {message}.");
 
     /// <summary>Prints the messages of the last option (CLICatchException()) and stops after an error.</summary>
-    private void Report(bool stop = true)
+    internal void Report(bool stop = true, bool last = false)
     {
-        if (_errors is null) return;
+        // The older programs print everything at the end.
+        if (_errors is null || _older && !last) return;
         Session session = _context.Settings.Session;
         bool quiet = _context.Settings.Option("quiet") == "true", failed = session.HasError;
         foreach ((bool error, string message) in session.Drain()) if (error || !quiet) Say(message);
@@ -137,12 +195,15 @@ public sealed class CommandLine
         if (arguments.Length == 0) throw new MagickException("missing required argument ");
         List<string> operators = [];
         Dictionary<string, string> own = [];
-        bool failed = false;
+        // Without operators only the header counts, and a region after the file name means nothing.
+        bool failed = false, ping = true;
         for (int i = 0; i < arguments.Length;)
         {
             string t = arguments[i++];
             if (IsOption(t))
             {
+                if (t is "-ping") ping = true;
+                else if (Operates(t) || t[1..].ToLowerInvariant() is "verbose" or "ping" or "format" or "channel" or "depth" or "moments" or "unique" or "features") ping = false;
                 // Here these belong to the images, which keep whatever follows as the value.
                 if (t[0] == '-' && t[1..].ToLowerInvariant() is "moments" or "unique" or "features")
                 {
@@ -168,7 +229,19 @@ public sealed class CommandLine
                 continue;
             }
             List<Image> images = [];
-            try { images = ImageFile.ReadFile(t, Quietly()); }
+            string file = t, region = ping ? new PathParts(t).Modifier : "";
+            if (Geometry.Parse(region, out _) == 0) region = "";
+            if (region.Length > 0) file = t[..^(region.Length + 2)];
+            try
+            {
+                images = ImageFile.ReadFile(file, Quietly());
+                foreach (Image image in images)
+                {
+                    image.Attributes.SourceName = t;
+                    // The PNG reader takes the type of colour images from the pixels.
+                    if (ping && image.Attributes is { FormatName: "PNG", Type: ImageType.TrueColor or ImageType.TrueColorAlpha or ImageType.Palette or ImageType.PaletteAlpha }) image.Attributes.Type = ImageType.Undefined;
+                }
+            }
             catch (Exception e) when (e is MagickException or IOException or UnauthorizedAccessException)
             {
                 _context.Settings.Session.Error(e.Message);
@@ -235,7 +308,7 @@ public sealed class CommandLine
     /// SyncImagesSettings(): every option first applies the settings to the images present. That is when -page reaches
     /// them, once.
     /// </summary>
-    private void Synchronize()
+    internal void Synchronize()
     {
         foreach (Image image in _context.Images) _context.Settings.ApplyTo(image);
         if (_context.Images.Count > 0) _context.Settings.PendingPage = null;
@@ -249,6 +322,12 @@ public sealed class CommandLine
         ["-noise"] = "-statistic NonPeak", ["-recolor"] = "-color-matrix", ["-average"] = "-evaluate-sequence Mean",
         ["-deconstruct"] = "-layers CompareAny", ["-features"] = "-verbose -define identify:features=",
         ["-moments"] = "-verbose -define identify:moments=",
+    };
+
+    private static readonly Dictionary<string, string[]> Aliases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["-gaussian"] = ["-gaussian-blur"], ["-map"] = ["-remap"], ["+map"] = ["+remap"], ["-matte"] = ["-alpha", "Set"], ["+matte"] = ["-alpha", "Off"],
+        ["-average"] = ["-evaluate-sequence", "Mean"],
     };
 
     /// <summary>Options that the original still knows, but no longer does anything for (DeprecateOptionFlag).</summary>
@@ -273,7 +352,7 @@ public sealed class CommandLine
         "+vignette", "+wave", "+wavelet-denoise", "+weight", "+white-balance", "+white-threshold",
     };
 
-    private static bool IsOption(string token) => token.Length >= 2 && token[0] is '-' or '+' && token.Length >= 2 && char.IsAsciiLetter(token[1]);
+    internal static bool IsOption(string token) => token.Length >= 2 && token[0] is '-' or '+' && token.Length >= 2 && char.IsAsciiLetter(token[1]);
 
     private int Set(string option, ReadOnlySpan<string> rest)
     {
@@ -320,14 +399,26 @@ public sealed class CommandLine
                 _context.Images.AddRange(ImageFile.ReadFile(t, _context.Settings));
                 continue;
             }
+            if (_older && t.Equals("-verbose", StringComparison.OrdinalIgnoreCase))
+                foreach (Image image in _context.Images) image.Attributes.SetArtifact("verbose", "true");
+            if (_older && Removed.Contains(t)) { i += CountArguments(t); continue; }
             if (Removed.Contains(t)) throw Error($"option deprecated, unable to execute `{t}'");
+            string option = t;
+            string[]? given = null;
+            if (Aliases.TryGetValue(t, out string[]? alias)) (t, given) = (alias[0], alias.Length > 1 ? alias[1..] : null);
             if (OperatorTable.Default.TryGet(t, out OperatorTable.Entry entry))
             {
-                if (Replaced.TryGetValue(t, out string? now)) _context.Settings.Session.Warn(Error($"option has been replaced '{t}', use \"{now}\"").Message);
-                string[] args = Take(tokens, ref i, entry.ArgumentCount, t);
+                if (!_older && Replaced.TryGetValue(option, out string? now)) _context.Settings.Session.Warn(Error($"option has been replaced '{option}', use \"{now}\"").Message);
+                string[] args = given ?? Take(tokens, ref i, entry.ArgumentCount, t);
                 if (_errors is not null && _context.Images.Count == 0 && !WorksWithoutImages.Contains(t[1..])) throw Error($"no images found for operation `{t}'");
                 if (t is "-distort" or "+distort" or "-function" or "-sparse-color" && args.Any(static a => a.Contains('%'))) RunInterpreted(entry, t, args);
-                else entry.Run(_context, new OperatorArguments(t, args, _context.Settings));
+                else if (!_older) entry.Run(_context, new OperatorArguments(t, args, _context.Settings));
+                else
+                {
+                    // These go on with the image as it was.
+                    try { entry.Run(_context, new OperatorArguments(t, args, _context.Settings)); }
+                    catch (MagickException e) { _context.Settings.Session.Error(e.Message); }
+                }
                 continue;
             }
             if (ListOperators(t, tokens, ref i)) continue;
