@@ -26,7 +26,7 @@ cli | mpo-as-jpeg | - | JPEG:{repo}/dotnet/tests/data/jpeg/three.mpo {out}/o.png
 file | mpo-as-mpo | dotnet/tests/data/jpeg/three.mpo | MPO: | tol=0
 cli | mpo-as-jps | - | JPS:{repo}/dotnet/tests/data/jpeg/three.mpo {out}/o.png | tol=0
 cli | mpo-verbose | - | {repo}/dotnet/tests/data/jpeg/three.mpo[0,2] -verbose info: | digits=5
-cli | mpo-list | - | {repo}/dotnet/tests/data/jpeg/three.mpo info:
+cli | mpo-list | - | {repo}/dotnet/tests/data/jpeg/three.mpo[0,2] info:
 cli | mpo-to-jpeg | - | {repo}/dotnet/tests/data/jpeg/three.mpo {out}/o.jpg | tol=0
 cli | mpo-to-mpo | - | {repo}/dotnet/tests/data/jpeg/three.mpo {out}/o.mpo | errors
 cli | mpo-scene | - | {repo}/dotnet/tests/data/jpeg/three.mpo[1] {out}/o.png | tol=0
