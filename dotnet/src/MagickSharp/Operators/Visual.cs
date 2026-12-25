@@ -64,12 +64,15 @@ public static class Visual
                 // The fourth lane, alpha or black or the next pixel's red, is written back as it was.
                 Vector128<float> low = Vector128.Create((float)(0.25 * factor)), high = Vector128.Create((float)(0.5 * factor)),
                     quarter = Vector128.Create(0.25f), color = Vector128.Create(-1, -1, -1, 0).AsSingle();
+                // Each load happens before the store it overlaps, which the CPU could not forward from.
+                Vector128<float> next = row.Length > ch ? Vector128.Create<float>(row) : default;
                 for (; row.Length > ch; row = row[ch..])
                 {
-                    Vector128<float> v = Vector128.Create<float>(row), g = Vector128.Shuffle(v, Vector128.Create(1, 2, 0, 3)),
+                    Vector128<float> v = next, g = Vector128.Shuffle(v, Vector128.Create(1, 2, 0, 3)),
                         b = Vector128.Shuffle(v, Vector128.Create(2, 0, 1, 3));
                     Vector128<float> r = quarter * v + low * Vector128.MinNative(Vector128.MinNative(v, g), b)
                         + high * Vector128.MaxNative(Vector128.MaxNative(v, g), b);
+                    if (row.Length > 2 * ch) next = Vector128.Create<float>(row[ch..]);
                     Vector128.ConditionalSelect(color, r, v).CopyTo(row);
                 }
             }
