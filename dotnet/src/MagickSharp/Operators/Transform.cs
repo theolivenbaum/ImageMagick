@@ -323,4 +323,28 @@ public static partial class Transform
         image.Attributes.Page = new(page.X - width, page.Y - height, page.Width - 2 * width, page.Height - 2 * height);
         return true;
     }
+
+    /// <summary>
+    /// SetImageColorspace(sRGB) on a gray image: the same values in three channels, without converting them.
+    /// </summary>
+    internal static void GrayToColor(Image image)
+    {
+        if (!image.IsGray) return;
+        Image color = image.CloneEmpty(image.Width, image.Height, Colorspace.sRGB);
+        int from = image.Channels, to = color.Channels;
+        RowParallel.ForRange(image.Height, color.Stride, (first, last) =>
+        {
+            for (int y = first; y < last; y++)
+            {
+                ReadOnlySpan<float> s = image.Row(y);
+                Span<float> d = color.MutableRow(y);
+                for (int i = 0, o = 0; i < s.Length; i += from, o += to)
+                {
+                    d[o] = d[o + 1] = d[o + 2] = s[i];
+                    if (from == 2) d[o + 3] = s[i + 1];
+                }
+            }
+        });
+        image.ReplacePixels(color);
+    }
 }

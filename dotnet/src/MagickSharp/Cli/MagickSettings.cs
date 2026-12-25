@@ -85,8 +85,8 @@ public sealed class MagickSettings
         if (VirtualPixel == VirtualPixelMethod.Transparent) image.AddAlpha();
         else if (VirtualPixel == VirtualPixelMethod.Background)
         {
-            if (a.Background.Alpha < Quantum.Opaque) image.AddAlpha();
-            if (!a.Background.IsGray && image.IsGray) ColorspaceTransform.Convert(image, Colorspace.sRGB);
+            if (a.Background.HasAlpha) image.AddAlpha();
+            if (!a.Background.IsGray) Operators.Transform.GrayToColor(image);
         }
     }
 }
