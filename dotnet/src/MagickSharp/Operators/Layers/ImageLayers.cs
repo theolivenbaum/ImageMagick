@@ -62,7 +62,6 @@ public static partial class ImageLayers
             Image frame = kept.Clone();
             CopyMetadata(next, frame);
             frame.Attributes.Page = frame.Attributes.Page with { X = 0, Y = 0 };
-            frame.Attributes.Dispose = next.Attributes.Dispose;
             result.Add(frame);
         }
         kept.Dispose();
@@ -277,11 +276,21 @@ public static partial class ImageLayers
     /// <summary>Frames made here get a background colour with an alpha channel, which later operators can see.</summary>
     private static void MarkBackground(Image image) => image.Attributes.Background = image.Attributes.Background with { HasAlpha = true };
 
+    /// <summary>CloneImageProfiles(), CloneImageProperties() and CloneImageArtifacts().</summary>
     private static void CopyMetadata(Image from, Image to)
     {
-        foreach ((string k, byte[] v) in from.Attributes.Profiles) to.Attributes.Profiles[k] = v;
-        foreach ((string k, string v) in from.Attributes.Properties) to.Attributes.Properties[k] = v;
-        foreach ((string k, string v) in from.Attributes.Artifacts) to.Attributes.Artifacts[k] = v;
+        ImageAttributes f = from.Attributes, t = to.Attributes;
+        (t.FileName, t.Quality, t.Depth, t.Gamma, t.Units, t.ResolutionX, t.ResolutionY) =
+            (f.FileName, f.Quality, f.Depth, f.Gamma, f.Units, f.ResolutionX, f.ResolutionY);
+        (t.Background, t.BorderColor, t.MatteColor, t.TransparentColor) = (f.Background, f.BorderColor, f.MatteColor, f.TransparentColor);
+        (t.Filter, t.Fuzz, t.Intensity, t.Interlace, t.Interpolate, t.Gravity, t.Compose, t.Orientation) =
+            (f.Filter, f.Fuzz, f.Intensity, f.Interlace, f.Interpolate, f.Gravity, f.Compose, f.Orientation);
+        (t.Page, t.Scene, t.Dispose, t.Delay, t.TicksPerSecond, t.Iterations) =
+            (f.Page, f.Scene, f.Dispose, f.Delay, f.TicksPerSecond, f.Iterations);
+        foreach ((string k, byte[] v) in f.Profiles) t.Profiles[k] = v;
+        t.Properties.Clear();
+        foreach ((string k, string v) in f.Properties) t.Properties[k] = v;
+        foreach ((string k, string v) in f.Artifacts) t.Artifacts[k] = v;
     }
 
     private static long Milliseconds(Image image)
