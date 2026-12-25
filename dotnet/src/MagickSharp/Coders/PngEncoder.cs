@@ -81,8 +81,8 @@ internal static class PngEncoder
         if (fixedLayout) samples = depth;
         else if (samples == 16 && depth != 16 && FitsInBytes(image)) samples = 8;
         // The original rounds to 8 bits with SetImageDepth(), which diffuses errors if -dither asks for it. For PNG8 that
-        // would undo the quantisation just made; there the original doubles the error and ours does not.
-        if (samples == 8 && type != Rgba && "FloydSteinberg".Equals(settings.Dither, StringComparison.OrdinalIgnoreCase) && kind != "PNG8" && !FitsInBytes(image))
+        // undoes the quantisation just made, so that the colours have to be reduced again.
+        if (samples == 8 && type != Rgba && "FloydSteinberg".Equals(settings.Dither, StringComparison.OrdinalIgnoreCase) && !FitsInBytes(image))
             ImageTypes.SetDepth(image, 8, settings.Dither);
         int size = samples / 8;
         SampleLayout layout = SampleConversion.LayoutOf(image);
@@ -90,9 +90,15 @@ internal static class PngEncoder
         using PooledBufferWriter packed = new(CoderSupport.Size((long)SampleConversion.RowBytes(image.Width, layout, sampleFormat) * image.Height));
         CoderSupport.PackRows(image, packed, SampleConversion.RowBytes(image.Width, layout, sampleFormat), layout, sampleFormat);
         Census census = Scan(packed.WrittenSpan, layout, size);
-        if (kind == "PNG8" && (census.Semitransparent > 0 || census.Transparent > 1))
+        for (int step = 0; kind == "PNG8" && step < 5; step++)
         {
-            HideTransparentPixels(image);
+            if (step == 0)
+            {
+                if (census.Semitransparent == 0 && census.Transparent <= 1) continue;
+                HideTransparentPixels(image);
+            }
+            else if (census.Exact) break;
+            else ReduceColors(image, step);
             packed.Clear();
             CoderSupport.PackRows(image, packed, SampleConversion.RowBytes(image.Width, layout, sampleFormat), layout, sampleFormat);
             census = Scan(packed.WrittenSpan, layout, size);
@@ -132,6 +138,40 @@ internal static class PngEncoder
             for (int i = 0; i < row.Length; i += n)
                 if (row[i + n - 1] < Quantum.Opaque / 2) image.SetPixel(row.Slice(i, n), background);
                 else row[i + n - 1] = Quantum.Opaque;
+        }
+    }
+
+    /// <summary>
+    /// Cuts opaque pixels and the background to 4 bits per sample (step 1), to 3 (step 2) and blue to 2 (step 3). That can
+    /// leave 256 colours and the transparent one; then the darkest red goes (step 4).
+    /// </summary>
+    private static void ReduceColors(Image image, int step)
+    {
+        Span<float> levels = stackalloc float[256];
+        for (int i = 0; i < 256; i++)
+            levels[i] = Quantum.FromByte((byte)(step switch
+            {
+                1 => (i & 0xf0) | (i & 0xf0) >> 4,
+                2 => (i & 0xe0) | (i & 0xe0) >> 3 | (i & 0xe0) >> 6,
+                _ => (i & 0xc0) * 0x55 >> 6,
+            }));
+        Span<float> background = stackalloc float[4];
+        PixelColor b = image.Attributes.Background;
+        (background[0], background[1], background[2], background[3]) = ((float)b.Red, (float)b.Green, (float)b.Blue, Quantum.Opaque);
+        Cut(background, 3, 4, levels);
+        image.Attributes.Background = b with { Red = background[0], Green = background[1], Blue = background[2] };
+        for (int y = 0; y < image.Height; y++) Cut(image.MutableRow(y), image.ColorChannels, image.Channels, levels);
+
+        void Cut(Span<float> row, int colors, int channels, ReadOnlySpan<float> levels)
+        {
+            for (int i = 0; i < row.Length; i += channels)
+            {
+                if (channels > colors && row[i + colors] != Quantum.Opaque) continue;
+                Span<float> p = row.Slice(i, colors);
+                if (step < 3) for (int c = 0; c < p.Length; c++) p[c] = levels[Quantum.ToByte(p[c])];
+                else if (step == 3) p[^1] = levels[Quantum.ToByte(p[^1])];
+                else if (colors == 3 && Quantum.ToByte(p[0]) == 0x49 && Quantum.ToByte(p[1]) == 0 && Quantum.ToByte(p[2]) == 0) p[0] = Quantum.FromByte(0x24);
+            }
         }
     }
 

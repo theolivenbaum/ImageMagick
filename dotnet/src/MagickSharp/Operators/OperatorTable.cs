@@ -32,6 +32,20 @@ public sealed class OperatorTable
 {
     internal readonly record struct Entry(int ArgumentCount, Action<PipelineContext, OperatorArguments> Run);
 
+    /// <summary>Operators that first store an image with a colormap directly (SetImageStorageClass()).</summary>
+    private static readonly FrozenSet<string> MakesDirect = FrozenSet.ToFrozenSet(
+    [
+        "adaptive-blur", "adaptive-sharpen", "append", "auto-threshold", "bilateral-blur", "black-threshold", "blue-shift",
+        "blur", "border", "brightness-contrast", "channel-fx", "charcoal", "coalesce", "color-matrix", "recolor",
+        "colorize", "convolve", "despeckle", "draw", "annotate", "edge", "emboss", "evaluate", "evaluate-sequence",
+        "extent", "flatten", "floodfill", "frame", "function", "fx", "gamma", "gaussian-blur", "grayscale", "guided-filter",
+        "implode", "kuwahara", "lat", "layers", "local-contrast", "median", "mode", "morphology", "mosaic", "motion-blur",
+        "noise", "opaque", "ordered-dither", "paint", "raise", "random-threshold", "range-threshold", "rotational-blur",
+        "radial-blur", "selective-blur", "separate", "sepia-tone", "shade", "shadow", "sharpen", "smush", "splice",
+        "spread", "statistic", "swirl", "threshold", "tint", "transparent", "unsharp", "vignette", "wave",
+        "wavelet-denoise", "white-threshold",
+    ], StringComparer.OrdinalIgnoreCase);
+
     private readonly Dictionary<string, Entry> _entries = new(StringComparer.OrdinalIgnoreCase);
 
     public static OperatorTable Default { get; } = CreateDefault();
@@ -59,6 +73,15 @@ public sealed class OperatorTable
     public void List(string signedName, int argumentCount, Action<PipelineContext, OperatorArguments> run)
     {
         if (signedName[0] is not ('-' or '+')) throw new ArgumentException("name must include its sign", nameof(signedName));
+        if (MakesDirect.Contains(signedName[1..]))
+        {
+            Action<PipelineContext, OperatorArguments> inner = run;
+            run = (context, args) =>
+            {
+                foreach (Image image in context.Images) image.Attributes.StorageClass = StorageClass.Direct;
+                inner(context, args);
+            };
+        }
         _entries.Add(signedName, new(argumentCount, run));
     }
 

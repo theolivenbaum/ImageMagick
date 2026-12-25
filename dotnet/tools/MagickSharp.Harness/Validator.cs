@@ -104,6 +104,14 @@ public static partial class Validator
         int exit = CommandLine.Main(Arguments(ours), output, problems);
         if (exit != 0 && process.ExitCode == 0) return new(c, false, $"failed: {problems.ToString().Trim()}");
         if (exit == 0 && process.ExitCode != 0) return new(c, false, $"succeeded, but the original failed: {errors.Result.Trim()}");
+        if (c.Flags.ContainsKey("errors"))
+        {
+            string said = Messages(problems.ToString(), ours), theirWords = Messages(errors.Result, theirs);
+            if (exit != process.ExitCode || said != theirWords)
+                return new(c, false, $"exit {exit} {JsonSerializer.Serialize(said)}, expected {process.ExitCode} {JsonSerializer.Serialize(theirWords)}");
+            if (said.Length > 0 && Directory.GetFiles(theirs).Length == 0 && expected.Length == 0 && output.Length == 0
+                && Directory.GetFiles(ours).Length == 0) return new(c, true, said.ReplaceLineEndings(" "));
+        }
         string actual = Normalize(Encoding.UTF8.GetString(output.ToArray()), ours);
         expected = Normalize(expected, theirs);
         if (actual != expected) return new(c, false, $"printed {JsonSerializer.Serialize(actual)}, expected {JsonSerializer.Serialize(expected)} {errors.Result.Trim()}");
@@ -122,6 +130,10 @@ public static partial class Validator
         }
         // A case that shows nothing proves nothing.
         return new(c, names.Length > 0 || actual.Length > 0, detail);
+
+        // The original ends its messages with the place in its sources.
+        static string Messages(string text, string folder) => string.Join('\n', text.Replace(folder, "{out}").Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(static l => l.LastIndexOf(" @ ", StringComparison.Ordinal) is >= 0 and int at ? l[..at] + "." : l));
 
         // Processing times and file dates differ from run to run.
         static string Normalize(string text, string folder) => Dates().Replace(Timing().Replace(text.Replace(folder, "{out}"), "TIME"), "");

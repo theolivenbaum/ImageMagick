@@ -18,7 +18,7 @@ internal static partial class BuiltinOperators
             GeometryInfo g = RadiusSigma(a[0], out _);
             Visual.Charcoal(image, g.Rho, g.Sigma);
         });
-        table.Each("-colorize", 1, static (image, a) => Visual.Colorize(image, a[0], a.Settings.Fill ?? new PixelColor(0, 0, 0)));
+        table.Each("-colorize", 1, static (image, a) => Visual.Colorize(image, a[0], a.Settings.Fill ?? DefaultFill));
         table.Each("-tint", 1, static (image, a) => Visual.Tint(image, a[0], a.Settings.Fill ?? new PixelColor(0, 0, 0)));
         table.Each("-sepia-tone", 1, static (image, a) =>
             Visual.SepiaTone(image, OptionParser.NumberOrPercent(a[0], Quantum.Range + 1.0)));

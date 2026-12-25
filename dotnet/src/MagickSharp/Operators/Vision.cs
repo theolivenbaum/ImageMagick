@@ -7,7 +7,8 @@ internal static partial class BuiltinOperators
         table.Each("-connected-components", 1, static (image, a) =>
         {
             if (Geometry.Parse(a[0], out GeometryInfo g) == 0) throw new MagickException($"invalid argument for option '-connected-components': {a[0]}");
-            ConnectedComponents.Apply(image, (int)g.Rho, Console.Out, a.Settings.Precision);
+            using StreamWriter output = a.Settings.OpenOutput();
+            ConnectedComponents.Apply(image, (int)g.Rho, output, a.Settings.Precision);
         });
         table.List("-hough-lines", 1, static (context, a) =>
         {
@@ -27,7 +28,8 @@ internal static partial class BuiltinOperators
         {
             GeometryFlags f = Geometry.Parse(a[0], out GeometryInfo g);
             if ((f & (GeometryFlags.Rho | GeometryFlags.Sigma)) == 0) throw Invalid("-segment", a[0]);
-            Segmentation.Apply(image, g.Rho, (f & GeometryFlags.Sigma) != 0 ? g.Sigma : 1.0, a.Settings.Option("verbose") is null ? null : Console.Out);
+            using StreamWriter output = a.Settings.OpenOutput();
+            Segmentation.Apply(image, g.Rho, (f & GeometryFlags.Sigma) != 0 ? g.Sigma : 1.0, a.Settings.Option("verbose") is null ? null : output);
         });
         // The numbers appear in the verbose output of -identify; see ImageFeatures.
         table.Each("-features", 1, static (image, a) =>

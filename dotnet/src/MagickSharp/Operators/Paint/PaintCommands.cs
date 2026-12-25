@@ -3,7 +3,7 @@ namespace MagickSharp.Operators;
 internal static partial class BuiltinOperators
 {
     /// <summary>The fill colour of a new DrawInfo, "#000F": opaque, but with an alpha channel.</summary>
-    private static readonly PixelColor DefaultFill = PixelColor.FromBytes(0, 0, 0) with { HasAlpha = true };
+    internal static readonly PixelColor DefaultFill = PixelColor.FromBytes(0, 0, 0) with { HasAlpha = true };
 
     static partial void RegisterPaint(OperatorTable table)
     {

@@ -12,6 +12,15 @@ public sealed class CommandLine
     private readonly PipelineContext _context = new();
     private readonly Stack<List<Image>> _stack = new();
     private readonly Stack<MagickSettings> _settings = new();
+    private readonly TextWriter? _errors;
+    /// <summary>Operators here that are also settings, so that they may come before any image.</summary>
+    private static readonly HashSet<string> WorksWithoutImages = new(StringComparer.OrdinalIgnoreCase) { "colorspace", "depth", "monochrome", "type" };
+    private string _name = "magick";
+    /// <summary>Number of the option being processed, from 1.</summary>
+    private int _position;
+
+    public CommandLine() { }
+    private CommandLine(TextWriter errors) => _errors = errors;
 
     /// <summary>-respect-parenthesis: parentheses then also bracket settings, as braces always do.</summary>
     private bool BracketsSettings => (_context.Settings.Option("respect-parentheses") ?? _context.Settings.Option("respect-parenthesis")) == "true";
@@ -30,47 +39,99 @@ public sealed class CommandLine
     }
 
     /// <summary>
-    /// The `magick` program: options, then the output. Also "magick identify FILE..." and "magick montage". Returns the exit code.
+    /// The `magick` program: options, then the output, or "magick TOOL ...". Returns the exit code; messages go to
+    /// <paramref name="errors"/> after <paramref name="name"/>, worded as the original words them.
     /// </summary>
-    public static int Main(ReadOnlySpan<string> arguments, Stream output, TextWriter errors)
+    public static int Main(ReadOnlySpan<string> arguments, Stream output, TextWriter errors, string name = "magick")
     {
-        CommandLine c = new();
-        c._context.Settings.StandardOutput = output;
+        MagickSettings settings = new() { Session = new() { CollectsErrors = true }, StandardOutput = output };
+        CommandLine c = new(errors) { _name = name };
+        c._context.Settings = settings;
+        ColorText.TrackNames();
         try
         {
-            if (arguments.Length > 0 && arguments[0].Equals("identify", StringComparison.OrdinalIgnoreCase)) c.Identify(arguments[1..]);
-            else if (arguments.Length > 2 && arguments[0].Equals("montage", StringComparison.OrdinalIgnoreCase))
+            if (arguments.Length > 0 && Tools.TryGetValue(arguments[0], out Tool? tool))
             {
-                c._context.Images = MontageCommand.Run(arguments[1..^1]);
-                c.Write(arguments[^1]);
+                c._name = arguments[0];
+                return tool(c, arguments[1..]);
             }
-            else
-            {
-                if (arguments.Length < 2) throw new MagickException("an input and an output are required");
-                c.Run(arguments[..^1]);
-                c.Synchronize();
-                c.Write(arguments[^1]);
-            }
+            c.Execute(arguments);
             return 0;
         }
+        catch (StopException) { return 1; }
         catch (Exception e) when (e is MagickException or IOException or UnauthorizedAccessException)
         {
-            errors.WriteLine($"magick-sharp: {e.Message}");
-            return 1;
+            c.Report(stop: false);
+            c.Say(e.Message);
+            return e is UsageException ? 11 : 1;
         }
         finally { foreach (Image i in c._context.Images) i.Dispose(); }
     }
 
-    /// <summary>Reads each file and describes its images, by -format or one line each.</summary>
-    private void Identify(ReadOnlySpan<string> arguments)
+    /// <summary>A program of the original that is run as "magick NAME ...". Returns the exit code.</summary>
+    private delegate int Tool(CommandLine line, ReadOnlySpan<string> arguments);
+
+    private static readonly Dictionary<string, Tool> Tools = new(StringComparer.OrdinalIgnoreCase)
     {
+        ["identify"] = static (c, a) => c.Identify(a),
+        ["montage"] = static (c, a) => c.Montage(a),
+    };
+
+    private int Montage(ReadOnlySpan<string> arguments)
+    {
+        if (arguments.Length < 2) throw new MagickException("missing an image filename ");
+        List<Image> pages = MontageCommand.Run(arguments[..^1], _context.Settings);
+        try { ImageFile.WriteFile(pages, arguments[^1], _context.Settings); }
+        finally { foreach (Image page in pages) page.Dispose(); }
+        Report();
+        return 0;
+    }
+
+    private void Execute(ReadOnlySpan<string> arguments)
+    {
+        if (arguments.Length < 2) throw new MagickException($"invalid argument for option {(arguments.Length > 0 ? arguments[^1] : "")}");
+        string target = arguments[^1];
+        Run(arguments[..^1]);
+        _position = arguments.Length;
+        if (_stack.Count > 0) throw Error("unbalanced parenthesis `(end of cli)'");
+        if (_settings.Count > 0) throw Error("unbalanced braces `(end of cli)'");
+        if (IsOption(target)) throw Error($"missing output filename `{target}'");
+        Synchronize();
+        Write(target);
+        Report();
+    }
+
+    /// <summary>An error about the option at hand, which the original locates by its number.</summary>
+    private MagickException Error(string message) => new($"{message} at CLI arg {_position}");
+
+    private void Say(string message) => _errors?.WriteLine($"{_name}: {message}.");
+
+    /// <summary>Prints the messages of the last option (CLICatchException()) and stops after an error.</summary>
+    private void Report(bool stop = true)
+    {
+        if (_errors is null) return;
+        Session session = _context.Settings.Session;
+        bool quiet = _context.Settings.Option("quiet") == "true", failed = session.HasError;
+        foreach ((bool error, string message) in session.Drain()) if (error || !quiet) Say(message);
+        if (failed && stop) throw new StopException();
+    }
+
+    /// <summary>Ends the program after errors that have been printed.</summary>
+    private sealed class StopException() : MagickException("stopped");
+
+    /// <summary>Reads each file and describes its images, by -format or one line each. Stops at a file that fails.</summary>
+    private int Identify(ReadOnlySpan<string> arguments)
+    {
+        if (arguments.Length == 0) throw new MagickException("missing required argument ");
         for (int i = 0; i < arguments.Length;)
         {
             string t = arguments[i++];
             if (IsOption(t))
             {
-                if (Operates(t)) throw new MagickException($"'{t}' is not supported by identify");
+                if (Operates(t)) throw new MagickException($"unrecognized option `{t}'");
+                if (SettingParser.CountArguments(t) > arguments.Length - i) throw new MagickException($"missing required argument `{t}'");
                 i += Set(t, arguments[i..]);
+                Report();
                 continue;
             }
             List<Image> images = ImageFile.ReadFile(t, _context.Settings);
@@ -82,7 +143,9 @@ public sealed class CommandLine
                 Print(Describe(image, images));
             }
             foreach (Image image in images) image.Dispose();
+            Report();
         }
+        return 0;
     }
 
     private static bool Operates(string option) => OperatorTable.Default.TryGet(option, out _);
@@ -96,7 +159,7 @@ public sealed class CommandLine
     private void Write(string target)
     {
         if (_context.Images.Count > 0) ImageFile.WriteFile(_context.Images, target, _context.Settings);
-        else if (!target.Equals("null:", StringComparison.OrdinalIgnoreCase)) throw new MagickException($"no images for write '{target}'");
+        else if (!target.Equals("null:", StringComparison.OrdinalIgnoreCase)) throw Error($"no images for write '-write' '{target}'");
     }
 
     /// <summary>
@@ -109,41 +172,55 @@ public sealed class CommandLine
         if (_context.Images.Count > 0) _context.Settings.PendingPage = null;
     }
 
+    /// <summary>Older options that still work, and what the original suggests instead.</summary>
+    private static readonly Dictionary<string, string> Replaced = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["-contrast"] = "-level", ["+contrast"] = "+level", ["-gaussian"] = "-gaussian-blur", ["-map"] = "-remap", ["+map"] = "+remap",
+        ["-matte"] = "-alpha Set", ["+matte"] = "-alpha Off", ["-median"] = "-statistic Median", ["-mode"] = "-statistic Mode",
+        ["-noise"] = "-statistic NonPeak", ["-recolor"] = "-color-matrix", ["-average"] = "-evaluate-sequence Mean",
+        ["-deconstruct"] = "-layers CompareAny", ["-features"] = "-verbose -define identify:features=",
+        ["-moments"] = "-verbose -define identify:moments=",
+    };
+
     private static bool IsOption(string token) => token.Length >= 2 && token[0] is '-' or '+' && token.Length >= 2 && char.IsAsciiLetter(token[1]);
 
     private int Set(string option, ReadOnlySpan<string> rest)
     {
+        if (SettingParser.CountArguments(option) > rest.Length && SettingParser.IsKnown(option)) throw Missing(option);
         int count = SettingParser.Apply(_context.Settings, option, rest);
-        return count >= 0 ? count : throw new MagickException($"unrecognized option '{option}'");
+        return count >= 0 ? count : throw new UsageException(Error($"unrecognized option `{option}'").Message);
     }
+
+    private UsageException Missing(string option) => new(Error($"MissingArgument `{option}'").Message);
 
     public void Run(ReadOnlySpan<string> tokens)
     {
-        for (int i = 0; i < tokens.Length;)
+        for (int i = 0; i < tokens.Length; Report())
         {
             string t = tokens[i++];
+            _position = i;
             Synchronize();
             switch (t)
             {
                 case "(":
-                    if (_stack.Count >= 512) throw new MagickException("parenthesis nested too deeply");
+                    if (_stack.Count >= 512) throw Error("parenthesis nested too deeply `('");
                     _stack.Push(_context.Images);
                     _context.Images = [];
                     if (BracketsSettings) _settings.Push(_context.Settings.Clone());
                     continue;
                 case ")":
-                    if (_stack.Count == 0) throw new MagickException("unbalanced parenthesis");
+                    if (_stack.Count == 0) throw Error("unbalanced parenthesis `)'");
                     List<Image> outer = _stack.Pop();
                     outer.AddRange(_context.Images);
                     _context.Images = outer;
                     if (BracketsSettings && _settings.Count > 0) _context.Settings = _settings.Pop();
                     continue;
                 case "{":
-                    if (_settings.Count >= 512) throw new MagickException("curly braces nested too deeply");
+                    if (_settings.Count >= 512) throw Error("CurlyBracesNestedTooDeeply `{'");
                     _settings.Push(_context.Settings.Clone());
                     continue;
                 case "}":
-                    if (_settings.Count == 0) throw new MagickException("unbalanced curly braces");
+                    if (_settings.Count == 0) throw Error("UnbalancedCurlyBraces `}'");
                     _context.Settings = _settings.Pop();
                     continue;
             }
@@ -154,7 +231,9 @@ public sealed class CommandLine
             }
             if (OperatorTable.Default.TryGet(t, out OperatorTable.Entry entry))
             {
+                if (Replaced.TryGetValue(t, out string? now)) _context.Settings.Session.Warn(Error($"option has been replaced '{t}', use \"{now}\"").Message);
                 string[] args = Take(tokens, ref i, entry.ArgumentCount, t);
+                if (_errors is not null && _context.Images.Count == 0 && !WorksWithoutImages.Contains(t[1..])) throw Error($"no images found for operation `{t}'");
                 if (t is "-distort" or "+distort" or "-function" or "-sparse-color" && args.Any(static a => a.Contains('%'))) RunInterpreted(entry, t, args);
                 else entry.Run(_context, new OperatorArguments(t, args, _context.Settings));
                 continue;
@@ -162,7 +241,7 @@ public sealed class CommandLine
             if (ListOperators(t, tokens, ref i)) continue;
             i += Set(t, tokens[i..]);
         }
-        if (_stack.Count != 0 && tokens.Length > 0) throw new MagickException("unbalanced parenthesis");
+        if (_stack.Count != 0 && tokens.Length > 0 && _errors is null) throw new MagickException("unbalanced parenthesis");
     }
 
     /// <summary>For operators whose arguments may hold percent escapes, which can differ from image to image.</summary>
@@ -184,14 +263,20 @@ public sealed class CommandLine
         List<Image> images = _context.Images;
         MagickSettings settings = _context.Settings;
         key = PropertyText.Interpret(key, images.FirstOrDefault(), settings, images);
-        if (key.StartsWith("registry:", StringComparison.OrdinalIgnoreCase)) return;
-        if (Is("option:", out string name))
+        if (Is("registry:", out string name))
+        {
+            settings.Session.Values.Remove(name);
+            if (value is not null) settings.Session.Values[name] = PropertyText.Interpret(value, images.FirstOrDefault(), settings, images);
+            return;
+        }
+        if (Is("option:", out name))
         {
             foreach (Image image in images) image.Attributes.Artifacts.Remove(name);
             if (value is null) settings.Options.Remove(name);
             else settings.Options[name] = PropertyText.Interpret(value, images.FirstOrDefault(), settings, images);
             return;
         }
+        if (images.Count == 0) settings.Session.Warn(Error($"no image to apply a property '-set' '{key}'").Message);
         foreach (Image image in images)
         {
             string? text = value is null ? null : PropertyText.Interpret(value, image, settings, images);
@@ -203,7 +288,7 @@ public sealed class CommandLine
             else
             {
                 _ = Is("property:", out name);
-                ImageProperties.Set(image, name, text);
+                ImageProperties.Set(image, name, text, settings.Session);
             }
         }
 
@@ -215,10 +300,10 @@ public sealed class CommandLine
         }
     }
 
-    private static string[] Take(ReadOnlySpan<string> tokens, ref int i, int count, string option)
+    private string[] Take(ReadOnlySpan<string> tokens, ref int i, int count, string option)
     {
         if (count == 0) return [];
-        if (i + count > tokens.Length) throw new MagickException($"option requires an argument '{option}'");
+        if (i + count > tokens.Length) throw Missing(option);
         string[] args = tokens.Slice(i, count).ToArray();
         i += count;
         return args;
@@ -244,7 +329,7 @@ public sealed class CommandLine
             case "+clone":
             {
                 List<Image> from = l.Count > 0 || _stack.Count == 0 ? l : _stack.Peek();
-                if (from.Count == 0) throw new MagickException("no images to clone");
+                if (from.Count == 0) throw Error("unable to clone image `+clone'");
                 l.Add(from[^1].Clone());
                 return true;
             }

@@ -15,6 +15,15 @@ internal static class SettingParser
         "precision",
     };
 
+    /// <summary>Settings with one argument that <see cref="Apply"/> interprets.</summary>
+    private static readonly HashSet<string> Interpreted = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "background", "bordercolor", "mattecolor", "alpha-color", "transparent-color", "fill", "stroke", "channel",
+        "fuzz", "filter", "interpolate", "virtual-pixel", "intensity", "gravity", "compose", "size", "depth",
+        "quality", "density", "units", "interlace", "compress", "sampling-factor", "delay", "dispose", "loop", "page",
+        "type", "dither", "define", "tile",
+    };
+
     /// <summary>What "+NAME" sets. The other options are removed by it.</summary>
     private static readonly Dictionary<string, string> PlusValues = new()
     {
@@ -54,11 +63,18 @@ internal static class SettingParser
     internal static int CountArguments(string option)
         => Flags.Contains(option[1..]) || option[0] == '+' && !option.Equals("+define", StringComparison.OrdinalIgnoreCase) ? 0 : 1;
 
+    internal static bool IsKnown(string option)
+    {
+        string name = option[1..];
+        return Flags.Contains(name) || Stored.Contains(name) || Interpreted.Contains(name);
+    }
+
     /// <summary>Returns the number of arguments consumed, or -1 when the option is unknown.</summary>
     internal static int Apply(MagickSettings s, string option, ReadOnlySpan<string> rest)
     {
         bool plus = option[0] == '+';
         string name = option[1..].ToLowerInvariant();
+        if (!IsKnown(option)) return -1;
         if (Flags.Contains(name)) { s.Options[name] = plus ? "false" : "true"; return 0; }
         if (plus && name == "define")
         {
@@ -114,6 +130,7 @@ internal static class SettingParser
                 break;
             case "type": s.Type = plus ? null : v; break;
             case "dither": s.Dither = v; break;
+            case "precision": s.Session.SetPrecision(plus ? -1 : OptionParser.Integer(v)); break;
             case "define":
             {
                 int eq = v.IndexOf('=');
@@ -131,13 +148,10 @@ internal static class SettingParser
                     if (File.Exists(v) || Geometry.Parse(v, out _) == 0) SetPattern(s, "fill-pattern", v);
                 }
                 break;
-            default:
-                if (!Stored.Contains(name)) return -1;
-                break;
         }
         return plus ? 0 : 1;
     }
 
     private static string Argument(ReadOnlySpan<string> rest, string option)
-        => rest.Length > 0 ? rest[0] : throw new MagickException($"option requires an argument '{option}'");
+        => rest.Length > 0 ? rest[0] : throw new UsageException($"MissingArgument `{option}'");
 }

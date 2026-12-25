@@ -18,7 +18,17 @@ public sealed class ImageAttributes
         }
     } = StorageClass.Direct;
     /// <summary>Palette, when the image came from or is destined for an indexed format. Pixels are always direct.</summary>
-    public PixelColor[]? Colormap { get; set; }
+    public PixelColor[]? Colormap
+    {
+        get;
+        set
+        {
+            field = value;
+            if (value is not null) Colors = value.Length;
+        }
+    }
+    /// <summary>Entries of the last colormap. As in the original this remains when the image no longer uses it.</summary>
+    internal int Colors { get; set; }
     public int Depth { get; set; } = 16;
     public int Quality { get; set; }
     public double Gamma { get; set; } = 1.0 / 2.2;

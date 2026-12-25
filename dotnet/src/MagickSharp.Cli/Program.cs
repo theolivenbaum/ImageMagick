@@ -4,8 +4,8 @@ using MagickSharp.Coders;
 if (args.Length == 0 || args[0] is "-help" or "--help")
 {
     Console.WriteLine("Usage: magick-sharp [settings] input... [operators] output");
-    Console.WriteLine("       magick-sharp montage [settings] input... output");
     Console.WriteLine("       magick-sharp identify [-format text] file...");
+    Console.WriteLine("       magick-sharp montage [settings] input... output");
     return args.Length == 0 ? 1 : 0;
 }
 if (args[0] is "-version")
@@ -15,4 +15,4 @@ if (args[0] is "-version")
     return 0;
 }
 using Stream output = Console.OpenStandardOutput();
-return CommandLine.Main(args, output, Console.Error);
+return CommandLine.Main(args, output, Console.Error, "magick-sharp");
