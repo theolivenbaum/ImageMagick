@@ -13,6 +13,9 @@ public sealed class ImageAttributes
     public int Depth { get; set; } = 16;
     public int Quality { get; set; }
     public double Gamma { get; set; } = 1.0 / 2.2;
+    /// <summary>x and y of the red, green and blue primaries and of the white point; null for those of sRGB.</summary>
+    public double[]? Chromaticities { get; set; }
+    public static ReadOnlySpan<double> SrgbChromaticities => [0.64, 0.33, 0.3, 0.6, 0.15, 0.06, 0.3127, 0.329];
     public PixelIntensity Intensity { get; set; }
     public InterpolateMethod Interpolate { get; set; }
     public VirtualPixelMethod VirtualPixel { get; set; }

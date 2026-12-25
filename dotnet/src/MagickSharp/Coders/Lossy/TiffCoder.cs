@@ -33,6 +33,7 @@ namespace MagickSharp.Coders.Lossy
                     images.Add(image);
                     image.Attributes.Scene = images.Count - 1;
                     SetAttributes(d, image.Attributes);
+                    TiffSubdirectory.ReadProperties(d, image.Attributes.Properties, settings);
                     ProfileReader.Finish(image);
                 }
                 if (images.Count == 0) throw new MagickException("cannot read TIFF directory");
@@ -121,6 +122,13 @@ namespace MagickSharp.Coders.Lossy
                 3 => ResolutionUnits.PixelsPerCentimeter,
                 _ => a.Units,
             };
+            if (d.Real(TiffTag.WhitePoint, 0) != 0 || d.Real(TiffTag.PrimaryChromaticities, 0) != 0)
+            {
+                double[] c = [.. ImageAttributes.SrgbChromaticities];
+                if (d.Count(TiffTag.WhitePoint) >= 2) for (int i = 0; i < 2; i++) c[6 + i] = d.Real(TiffTag.WhitePoint, 0, i);
+                if (d.Count(TiffTag.PrimaryChromaticities) >= 6) for (int i = 0; i < 6; i++) c[i] = d.Real(TiffTag.PrimaryChromaticities, 0, i);
+                a.Chromaticities = c;
+            }
             if (d.Has(TiffTag.XPosition) && d.Has(TiffTag.YPosition))
             {
                 a.Page = a.Page with

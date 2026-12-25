@@ -32,7 +32,8 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
     internal Component[] Components { get; } = Build(input, step);
     internal ushort[]?[] QuantTables { get; } = new ushort[4][];
     /// <summary>TIFF keeps the tables, see <see cref="WriteTables"/>, apart from its strips.</summary>
-    internal bool Abbreviated { get; set; }
+    internal bool OmitQuantTables { get; set; }
+    internal bool OmitHuffmanTables { get; set; }
     internal bool Progressive { get; set; }
     internal bool Optimize { get; set; } = true;
     internal bool Arithmetic { get; set; }
@@ -145,11 +146,11 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
     }
 
     /// <summary>A stream with nothing but the tables that abbreviated images refer to.</summary>
-    internal void WriteTables(IBufferWriter<byte> output)
+    internal void WriteTables(IBufferWriter<byte> output, bool quantization, bool huffman)
     {
         output.Write<byte>([0xFF, 0xD8]);
-        WriteQuantTables(output);
-        for (int t = 0; t < 2; t++)
+        if (quantization) WriteQuantTables(output);
+        for (int t = 0; t < 2 && huffman; t++)
         {
             if (!Array.Exists(Components, c => c.Table == t)) continue;
             WriteTable(output, t, HuffmanCode.Standard(t, ac: false));
@@ -180,7 +181,7 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
 
     private void WriteFrameHeader(IBufferWriter<byte> output)
     {
-        if (!Abbreviated) WriteQuantTables(output);
+        if (!OmitQuantTables) WriteQuantTables(output);
         int n = Components.Length;
         Span<byte> sof = stackalloc byte[10 + 3 * n];
         sof[0] = 0xFF;
@@ -465,7 +466,7 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
                 if (!Array.Exists(Components, c => c.Table == t)) continue;
                 HuffmanCode dc = Optimize ? HuffmanCode.Optimal(histogram.AsSpan(t << 8, 256)) : HuffmanCode.Standard(t, ac: false);
                 HuffmanCode ac = Optimize ? HuffmanCode.Optimal(histogram.AsSpan((t + 2) << 8, 256)) : HuffmanCode.Standard(t, ac: true);
-                if (!Abbreviated)
+                if (!OmitHuffmanTables)
                 {
                     WriteTable(output, t, dc);
                     WriteTable(output, t | 0x10, ac);

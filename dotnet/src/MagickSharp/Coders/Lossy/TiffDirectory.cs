@@ -8,7 +8,7 @@ internal enum TiffTag
     DocumentName = 269, ImageDescription = 270, Make = 271, Model = 272, StripOffsets = 273, Orientation = 274, SamplesPerPixel = 277,
     RowsPerStrip = 278, StripByteCounts = 279, XResolution = 282, YResolution = 283, PlanarConfiguration = 284, PageName = 285,
     XPosition = 286, YPosition = 287, T4Options = 292, ResolutionUnit = 296, PageNumber = 297, Software = 305, DateTime = 306,
-    Artist = 315, HostComputer = 316, Predictor = 317, WhitePoint = 318, PrimaryChromaticities = 319, ColorMap = 320, TileWidth = 322,
+    Artist = 315, ExifIfd = 34665, GpsIfd = 34853, HostComputer = 316, Predictor = 317, WhitePoint = 318, PrimaryChromaticities = 319, ColorMap = 320, TileWidth = 322,
     TileLength = 323, TileOffsets = 324, TileByteCounts = 325, InkSet = 332, ExtraSamples = 338, SampleFormat = 339,
     MinSampleValue = 340, MaxSampleValue = 341, JpegTables = 347, YCbCrCoefficients = 529, YCbCrSubsampling = 530,
     ReferenceBlackWhite = 532, Xmp = 700, ImageId = 32781, Copyright = 33432, Kodak33423 = 33423, Iptc = 33723, Microscope = 34118,
@@ -69,6 +69,15 @@ internal sealed class TiffDirectory
             offset = d.Next;
         }
     }
+
+    /// <summary>A directory that a field of this one points to; null when damaged.</summary>
+    internal TiffDirectory? ReadAt(ulong offset)
+    {
+        TiffDirectory d = new(_file, BigEndian);
+        return d.Read(offset, _file.Span[BigEndian ? 3 : 2] == 43) ? d : null;
+    }
+
+    internal IEnumerable<TiffTag> Tags => _entries.Keys;
 
     private static int WidthOf(TiffType t) => t switch
     {

@@ -345,3 +345,24 @@ write | tiff-write-orient | photo:123x77:rgb | TIFF -orient BottomRight | tol=0
 write | tiff-write-zstd | photo:123x77:rgb | TIFF -compress ZSTD | tol=0 bench
 # Not listed: floating point with a predictor and -endian MSB. libtiff corrupts the samples when it writes that
 # (the original cannot read back its own file); reading such files is covered above.
+
+# Image types, JPEG table placement, pyramids.
+write | tiff-write-palette-photo | photo:123x77:rgb | TIFF -type Palette | tol=0
+write | tiff-write-palette-rgba | photo:123x77:rgba | TIFF -type Palette | tol=0
+write | tiff-write-palette-alpha | photo:123x77:rgba | TIFF -type PaletteAlpha -compress LZW | tol=0
+write | tiff-write-palette-gray | photo:123x77:gray | TIFF -type Palette -compress Zip | tol=0
+write | tiff-write-colors | photo:123x77:rgb | TIFF -colors 13 -compress RLE | tol=0
+write | tiff-write-type-gray | photo:123x77:rgb | TIFF -type Grayscale | tol=0
+write | tiff-write-type-bilevel | photo:123x77:rgb | TIFF -type Bilevel | tol=0
+write | tiff-write-type-cmyk | photo:123x77:rgb | TIFF -type ColorSeparation | tol=0
+write | tiff-write-type-truecolor-alpha | photo:123x77:rgb | TIFF -type TrueColorAlpha | tol=0
+write | tiff-write-ptif-photo | photo:301x277:rgb | PTIF | tol=1
+write | tiff-write-ptif-options | photo:301x277:rgba | PTIF -define ptif:pyramid=32x2 -compress LZW | tol=1
+read | tiff-jpeg-tables-0 | photo:123x77:rgb | TIFF -compress JPEG -define tiff:jpeg-tables-mode=0 | tol=0
+write | tiff-write-jpeg-tables-0 | photo:123x77:rgb | TIFF -compress JPEG -define tiff:jpeg-tables-mode=0 | tol=0 size=1.0
+read | tiff-jpeg-tables-1 | photo:123x77:rgb | TIFF -compress JPEG -define tiff:jpeg-tables-mode=1 | tol=0
+write | tiff-write-jpeg-tables-1 | photo:123x77:rgb | TIFF -compress JPEG -define tiff:jpeg-tables-mode=1 | tol=0 size=1.0
+read | tiff-jpeg-tables-2 | photo:123x77:rgb | TIFF -compress JPEG -define tiff:jpeg-tables-mode=2 | tol=0
+write | tiff-write-jpeg-tables-2 | photo:123x77:rgb | TIFF -compress JPEG -define tiff:jpeg-tables-mode=2 | tol=0 size=1.0
+read | tiff-jpeg-tables-3 | photo:123x77:rgb | TIFF -compress JPEG -define tiff:jpeg-tables-mode=3 | tol=0
+write | tiff-write-jpeg-tables-3 | photo:123x77:rgb | TIFF -compress JPEG -define tiff:jpeg-tables-mode=3 | tol=0 size=1.0

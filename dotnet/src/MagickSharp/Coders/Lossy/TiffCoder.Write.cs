@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Text;
+using MagickSharp.Operators;
 
 namespace MagickSharp.Coders.Lossy;
 
@@ -95,12 +96,17 @@ internal sealed partial class TiffCoder
                 or Colorspace.Gray or Colorspace.LinearGray or Colorspace.Lab or Colorspace.YCbCr or Colorspace.Rec601YCbCr or Colorspace.Rec709YCbCr))
                 image = CoderSupport.ToRgbCompatible(source);
             bool fax = compression is TiffCompression.Group3 or TiffCompression.Group4;
-            if (type == "bilevel" && kind != GrayKind.Bilevel
-                || fax && (image.HasAlpha || kind == GrayKind.Color)) image = CoderSupport.ToBilevel(source);
-            else if (type is "grayscale" or "grayscalealpha" && kind == GrayKind.Color)
+            if (Enum.TryParse(type, ignoreCase: true, out ImageType target) && target != ImageType.Undefined && type != "optimize"
+                && target != image.Attributes.Type)
             {
-                image = source.Clone();
-                ColorspaceTransform.Convert(image, Colorspace.Gray);
+                if (ReferenceEquals(image, source)) image = source.Clone();
+                ImageTypes.SetType(image, target, settings);
+            }
+            if (fax && (image.HasAlpha || kind == GrayKind.Color))
+            {
+                Image bilevel = CoderSupport.ToBilevel(image);
+                if (!ReferenceEquals(image, source)) image.Dispose();
+                image = bilevel;
             }
             ImageAttributes a = source.Attributes;
             TiffPlan plan = new() { Width = image.Width, Height = image.Height, Compression = compression };
@@ -141,7 +147,7 @@ internal sealed partial class TiffCoder
         ImageAttributes a = image.Attributes;
         int depth = fax || type == "bilevel" ? 1 : plan.Compression == TiffCompression.Jpeg ? 8 : Math.Clamp(a.Depth, 1, 64);
         bool real = settings.Option("quantum:format")?.ToLowerInvariant() is "floating-point"
-            || a.Colormap is null && depth >= 32 && TiffEncoder.IsHighDynamicRange(image);
+            || a.StorageClass != StorageClass.Pseudo && depth >= 32 && TiffEncoder.IsHighDynamicRange(image);
         bool ycc = image.Colorspace is Colorspace.YCbCr or Colorspace.Rec601YCbCr or Colorspace.Rec709YCbCr;
         if (ycc) depth = 8;
         string? polarity = settings.Option("quantum:polarity") ?? settings.Option("tiff:photometric") ?? a.Artifacts.GetValueOrDefault("tiff:photometric");
@@ -155,7 +161,7 @@ internal sealed partial class TiffCoder
                 plan.Photometric = string.Equals(polarity, "min-is-white", StringComparison.OrdinalIgnoreCase) ? TiffPhotometric.MinIsWhite : TiffPhotometric.MinIsBlack;
                 plan.Samples = 1;
             }
-            else if (a.Colormap is { Length: > 0 and <= 65536 } map && !image.HasAlpha && plan.Compression != TiffCompression.Jpeg)
+            else if (ImageTypes.IsIndexed(image) && a.Colormap is { Length: > 0 and <= 65536 } map && !image.HasAlpha && plan.Compression != TiffCompression.Jpeg)
             {
                 int bits = 1;
                 while (1 << bits < map.Length) bits <<= 1;
@@ -185,6 +191,7 @@ internal sealed partial class TiffCoder
             if (plan.Predictor == 2 && plan.Bits is not (8 or 16 or 32) || plan.Predictor == 3 && !real || plan.Predictor > 3)
                 throw new MagickException($"predictor {plan.Predictor} is not supported for {plan.Bits}-bit samples");
         }
+        if (settings.Option("tiff:jpeg-tables-mode") is { } mode && int.TryParse(mode, out int tables) && tables is >= 0 and <= 3) plan.JpegTablesMode = tables;
         if (settings.Option("tiff:fill-order") is { } order && order.StartsWith("lsb", StringComparison.OrdinalIgnoreCase)) plan.LsbFirst = true;
         plan.Level = plan.Compression switch
         {
@@ -221,7 +228,7 @@ internal sealed partial class TiffCoder
         if (plan.Extra >= 0) w.Short(TiffTag.ExtraSamples, plan.Extra);
         if (plan.Predictor != 0) w.Short(TiffTag.Predictor, plan.Predictor);
         if (plan.Compression == TiffCompression.Group3) w.Long(TiffTag.T4Options, 4);
-        if (plan.Compression == TiffCompression.Jpeg) w.Bytes(TiffTag.JpegTables, TiffType.Undefined, encoder.JpegTables());
+        if (plan.Compression == TiffCompression.Jpeg && plan.JpegTablesMode != 0) w.Bytes(TiffTag.JpegTables, TiffType.Undefined, encoder.JpegTables());
         if (plan.Colormap is { } map)
         {
             int n = 1 << plan.Bits;
@@ -244,6 +251,13 @@ internal sealed partial class TiffCoder
             w.Rational(TiffTag.YResolution, a.ResolutionY);
             w.Rational(TiffTag.XPosition, Math.Max(a.Page.X, 0) / a.ResolutionX);
             w.Rational(TiffTag.YPosition, Math.Max(a.Page.Y, 0) / a.ResolutionY);
+        }
+        // SetImageColorspace() forgets them for gray and linear images.
+        if (image.Colorspace is not (Colorspace.Gray or Colorspace.LinearGray or Colorspace.RGB or Colorspace.scRGB))
+        {
+            ReadOnlySpan<double> c = a.Chromaticities ?? ImageAttributes.SrgbChromaticities;
+            w.Rational(TiffTag.PrimaryChromaticities, c[..6]);
+            w.Rational(TiffTag.WhitePoint, c[6..]);
         }
         foreach ((TiffTag tag, string name) in ProfileTags)
         {
