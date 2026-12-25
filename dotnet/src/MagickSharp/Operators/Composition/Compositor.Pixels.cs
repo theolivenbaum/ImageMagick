@@ -250,7 +250,7 @@ public static partial class Compositor
             int ch = image.Channels, colors = image.ColorChannels, sc = source.Channels, sourceColors = source.ColorChannels;
             bool alpha = image.HasAlpha, sourceAlpha = source.HasAlpha;
             // A single-channel pixel is its own intensity.
-            bool sourceSingle = colors == 1 && !sourceAlpha, canvasSingle = colors == 1 && !alpha;
+            bool sourceSingle = colors == 1 && !sourceAlpha && !source.HasHiddenChannels, canvasSingle = colors == 1 && !alpha && !image.HasHiddenChannels;
             for (int y = y0; y < y1; y++)
             {
                 ReadOnlySpan<float> s = source.Row(y - offsetY)[((x0 - offsetX) * sc)..], d = image.Row(y)[(x0 * ch)..(x1 * ch)];
@@ -293,7 +293,7 @@ public static partial class Compositor
     internal static void IntensityRow(Image source, Colorspace space, ReadOnlySpan<float> s, Span<double> intensity)
     {
         int sc = source.Channels;
-        bool gray = Image.ColorChannelCount(space) == 1, single = gray && !source.HasAlpha;
+        bool gray = Image.ColorChannelCount(space) == 1, single = gray && !source.HasAlpha && !source.HasHiddenChannels;
         bool color = source.ColorChannels >= 3 && !gray;
         PixelIntensity method = source.Attributes.Intensity;
         for (int i = 0; i < intensity.Length; i++, s = s[sc..])

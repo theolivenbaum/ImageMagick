@@ -16,8 +16,9 @@ internal static class AdaptiveBlur
 
     public static void Apply(Image image, double radius, double sigma, bool sharpen)
     {
+        if (MetaPlanes.Split(image, plane => Apply(plane, radius, sigma, sharpen))) return;
         if (Math.Abs(sigma) < Quantum.Epsilon) return;
-        using Image edge = image.Clone();
+        using Image edge = (image.Guide ?? image).Clone();
         Effect.Edge(edge, radius);
         Enhancement.AutoLevel(edge);
         // Precise, because a rounding difference can change the window size picked for a pixel.

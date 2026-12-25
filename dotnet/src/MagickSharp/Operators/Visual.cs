@@ -143,6 +143,7 @@ public static partial class Visual
         image.GetUpdateFlags(update);
         image.Synchronize();
         float[] buffer = new float[image.Stride];
+        float[][] meta = [.. Enumerable.Range(0, image.MetaChannels).Select(_ => new float[image.Width])];
         for (int y = 0; y < image.Height; y++)
         {
             ReadOnlySpan<float> s = image.Row(y);
@@ -153,6 +154,11 @@ public static partial class Visual
                 buffer[i] = Quantum.FromDouble(0.25 * r + shift);
                 buffer[i + green] = Quantum.FromDouble(0.25 * g + shift);
                 buffer[i + blue] = Quantum.FromDouble(0.25 * b + shift);
+            }
+            for (int m = 0; m < meta.Length; m++)
+            {
+                if (image.UpdatesMeta(m)) masks.ApplyToMeta(image.MetaRow(m, y), meta[m], s, buffer, 0, y, ch, image.AlphaIndex);
+                meta[m].CopyTo(image.MutableMetaRow(m, y));
             }
             masks.Apply(s, buffer, 0, y, ch, image.AlphaIndex, update);
             buffer.CopyTo(image.MutableRow(y));
@@ -187,6 +193,7 @@ public static partial class Visual
                 if (++c == update.Length) c = 0;
             }
         });
+        if (image.MetaChannels > 0) MetaPlanes.UpdateRows(image, (_, _, row) => { foreach (ref float v in row) v = map(v); });
         image.Synchronize();
     }
 
@@ -237,9 +244,9 @@ public static partial class Visual
         // The original looks channels up by position, so alpha is reached only behind the black channel.
         double[] percent = cc == 1 ? [red, green] : [red, green, blue, black, alpha];
         double[] target = [color.Red, color.Green, color.Blue, color.Black, color.Alpha];
-        if (image.Masks is { } masks)
+        if (image.ChannelsWithMasks > ch)
         {
-            ColorizeMasked(image, masks, [red, green, blue, black, alpha], [color.Red, color.Green, color.Blue, color.Black, color.Alpha]);
+            ColorizeMasked(image, [red, green, blue, black, alpha], [color.Red, color.Green, color.Blue, color.Black, color.Alpha]);
             return;
         }
         int count = cmyk ? ch : Math.Min(ch, cc == 1 ? 2 : 3);
@@ -267,18 +274,19 @@ public static partial class Visual
     }
 
     /// <summary>
-    /// The same for images with mask channels: positions count these as well, so that a mask can become alpha or take part as
+    /// The same for images with mask or meta channels: positions count these as well, so that one can become alpha or take part as
     /// green or blue.
     /// </summary>
-    private static void ColorizeMasked(Image image, PixelMasks masks, double[] percent, double[] target)
+    private static void ColorizeMasked(Image image, double[] percent, double[] target)
     {
         image.Synchronize();
         int ch = image.Channels, cc = image.ColorChannels;
-        float[][] extra = [.. new[] { masks.Read, masks.Write, masks.Composite }.OfType<float[]>()];
+        float[][] masks = image.Masks is { } m ? [.. new[] { m.Read, m.Write, m.Composite }.OfType<float[]>()] : [];
+        int beyond = image.ChannelsWithMasks;
         bool[] update = new bool[ch];
         image.GetUpdateFlags(update);
         // Where position i, taken as a channel number, is stored.
-        int[] offsets = new int[Math.Min(ch + extra.Length, 5)];
+        int[] offsets = new int[Math.Min(beyond, 5)];
         for (int i = 0; i < offsets.Length; i++)
         {
             offsets[i] = i switch { 4 => image.AlphaIndex, 3 => cc == 4 ? 3 : -1, _ => cc == 1 ? 0 : i };
@@ -293,7 +301,7 @@ public static partial class Visual
                 for (int i = 0; i < offsets.Length; i++)
                 {
                     if (offsets[i] < 0) continue;
-                    double v = i < ch ? q[i] : extra[i - ch][y * image.Width + x];
+                    double v = i < ch ? q[i] : i - ch < masks.Length ? masks[i - ch][y * image.Width + x] : image.MetaRow(i - ch - masks.Length, y)[x];
                     q[offsets[i]] = Quantum.FromDouble((v * (100.0 - percent[i]) + target[i] * percent[i]) / 100.0);
                 }
             }
@@ -333,6 +341,7 @@ public static partial class Visual
                 row[i] += add[at + i] * (1f - 4f * weight * weight);
             }
         });
+        image.LoseMetaUnderMask();
         image.LoseMaskSamples();
     }
 
@@ -399,6 +408,8 @@ public static partial class Visual
                 if (++c == ch) c = 0;
             }
         });
+        if (image.MetaChannels > 0)
+            MetaPlanes.UpdateRows(image, (_, _, row) => { foreach (ref float v in row) if (v > limit) v = Quantum.Range - v; });
     }
 
     /// <summary>ShadowImage(): the background colour through a blurred copy of the alpha channel, on an enlarged canvas.</summary>
@@ -427,6 +438,19 @@ public static partial class Visual
         });
         Effect.Blur(mask, 0.0, sigma);
         Image shadow = image.CloneEmpty(width, height, colorspace, hasAlpha: true);
+        shadow.SetMetaChannels(image.MetaChannels);
+        for (int m = 0; m < image.MetaChannels; m++)
+            for (int y = 0; y < image.Height; y++)
+            {
+                ReadOnlySpan<float> s = image.MetaRow(m, y), own = image.Row(y);
+                Span<float> d = shadow.MutableMetaRow(m, y + border)[border..];
+                for (int x = 0; x < s.Length; x++)
+                {
+                    // Composed over the transparent border.
+                    double cover = a < 0 ? 1.0 : Quantum.Scale * own[x * ch + a], v = Quantum.SafeReciprocal(cover) * cover * s[x];
+                    d[x] = (float)(clamp ? Quantum.ClampPixel(v) : v);
+                }
+            }
         int step = shadow.Channels;
         float[] color = new float[step];
         shadow.SetPixel(color, image.Attributes.Background);
@@ -458,7 +482,8 @@ public static partial class Visual
         // Samples take a fixed number of values from the generator, except for Poisson noise.
         int perSample = type is NoiseType.Gaussian or NoiseType.Multiplicative ? 2 : 1;
         long cost = image.Stride * (type is NoiseType.Gaussian or NoiseType.Multiplicative or NoiseType.Laplacian ? 16L : 2L);
-        long draws = type == NoiseType.Poisson ? -1 : (long)update.Count(static u => u) * image.Width * perSample;
+        int[] meta = UpdatedMeta(image);
+        long draws = type == NoiseType.Poisson ? -1 : (long)(update.Count(static u => u) + meta.Length) * image.Width * perSample;
         FilterRandom.Rows(settings, image.Height, cost, draws, (random, from, to) =>
         {
             for (int y = from; y < to; y++) Row(random, y);
@@ -474,10 +499,19 @@ public static partial class Visual
                     double v = Noise(source, row[i], type, attenuate);
                     row[i] = clamp ? Quantum.ClampPixel(v) : Quantum.FromDouble(v);
                 }
-                if (++c == update.Length) c = 0;
+                if (++c != update.Length) continue;
+                c = 0;
+                foreach (int m in meta)
+                {
+                    ref float q = ref image.MutableMetaRow(m, y)[i / update.Length];
+                    double v = Noise(source, q, type, attenuate);
+                    q = clamp ? Quantum.ClampPixel(v) : Quantum.FromDouble(v);
+                }
             }
         }
     }
+
+    private static int[] UpdatedMeta(Image image) => image.MetaChannels == 0 ? [] : [.. Enumerable.Range(0, image.MetaChannels).Where(image.UpdatesMeta)];
 
     /// <summary>
     /// RandomThresholdImage(): compares each sample with a random level, or with the nearest limit when it lies outside
@@ -487,6 +521,7 @@ public static partial class Visual
     {
         bool[] update = new bool[image.Channels];
         image.GetUpdateFlags(update);
+        int[] meta = UpdatedMeta(image);
         if (settings.Option("seed") is null)
             RowParallel.ForRange(image.Height, image.Stride * 2L, (from, to) => Rows(FilterRandom.FromSettings(settings), from, to));
         else Rows(FilterRandom.FromSettings(settings), 0, image.Height);
@@ -504,7 +539,14 @@ public static partial class Visual
                         double threshold = v < low ? low : v > high ? high : Quantum.Range * random.Next();
                         row[i] = v <= threshold ? 0f : Quantum.Range;
                     }
-                    if (++c == update.Length) c = 0;
+                    if (++c != update.Length) continue;
+                    c = 0;
+                    foreach (int m in meta)
+                    {
+                        ref float q = ref image.MutableMetaRow(m, y)[i / update.Length];
+                        double threshold = q < low ? low : q > high ? high : Quantum.Range * random.Next();
+                        q = q <= threshold ? 0f : Quantum.Range;
+                    }
                 }
             }
         }

@@ -155,6 +155,7 @@ public static class Effect
     /// <summary>BlurImage(), optionally in double precision for results that go on to a histogram.</summary>
     internal static void Blur(Image image, double radius, double sigma, bool precise)
     {
+        if (MetaPlanes.Split(image, plane => Blur(plane, radius, sigma, precise))) return;
         Kernel kernel = Kernel.Blur(radius, sigma);
         for (Kernel? k = kernel; k is not null; k = k.Next) k.Precise = precise;
         Morphology.Apply(image, MorphologyMethod.Convolve, 1, kernel);
@@ -167,6 +168,7 @@ public static class Effect
 
     public static void Sharpen(Image image, double radius, double sigma)
     {
+        if (MetaPlanes.Split(image, plane => Sharpen(plane, radius, sigma))) return;
         int width = Kernel.OptimalWidth(radius, sigma, twoDimensional: true), half = (width - 1) / 2;
         double[] k = new double[checked(width * width)];
         double sum = 0;
@@ -179,6 +181,7 @@ public static class Effect
 
     public static void Edge(Image image, double radius)
     {
+        if (MetaPlanes.Split(image, plane => Edge(plane, radius))) return;
         int width = Kernel.OptimalWidth(radius, 0.5, twoDimensional: false);
         double[] k = new double[checked(width * width)];
         Array.Fill(k, -1.0);
@@ -209,6 +212,7 @@ public static class Effect
 
     public static void Unsharp(Image image, double radius, double sigma, double gain, double threshold)
     {
+        if (MetaPlanes.Split(image, plane => Unsharp(plane, radius, sigma, gain, threshold))) return;
         Image blurred = image.Clone();
         Blur(blurred, radius, sigma);
         bool[] update = new bool[image.Channels];
@@ -251,6 +255,7 @@ public static class Effect
     /// </summary>
     public static void MotionBlur(Image image, double radius, double sigma, double angle)
     {
+        if (MetaPlanes.Split(image, plane => MotionBlur(plane, radius, sigma, angle))) return;
         int width = Kernel.OptimalWidth(radius, sigma, twoDimensional: false);
         double s = SafeSigma(sigma), sum = 0, radians = Math.PI * angle / 180.0;
         double[] weights = new double[width];
@@ -283,6 +288,7 @@ public static class Effect
     /// <summary>ShadeImage(): lights the image as a height map.</summary>
     public static void Shade(Image image, bool gray, double azimuth, double elevation)
     {
+        if (MetaPlanes.Split(image, plane => Shade(plane, gray, azimuth, elevation))) return;
         double a = Math.PI * azimuth / 180.0, e = Math.PI * elevation / 180.0;
         double lx = Quantum.Range * Math.Cos(a) * Math.Cos(e), ly = Quantum.Range * Math.Sin(a) * Math.Cos(e),
             lz = Quantum.Range * Math.Sin(e);
@@ -291,7 +297,7 @@ public static class Effect
         Image result = image.CloneEmpty(image.Width, image.Height);
         RowParallel.ForRange(image.Height, image.Stride * 8, (from, to) =>
         {
-            using GuideRows rows = new(image, 3, 3, 1, 1, GuideRows.Mode.Clamped);
+            using GuideRows rows = new(image.Guide ?? image, 3, 3, 1, 1, GuideRows.Mode.Clamped);
             int ch = image.Channels, width = image.Width;
             for (int y = from; y < to; y++)
             {
@@ -326,6 +332,9 @@ public static class Effect
     {
         int width = Kernel.OptimalWidth(radius, 0.5, twoDimensional: false), ch = image.Channels;
         Image result = image.CloneEmpty(image.Width, image.Height);
+        Image[] planes = MetaPlanes.All(image);
+        result.SetMetaChannels(planes.Length);
+        Span<float> sample = stackalloc float[2];
         (double[] columns, double[] rows) = image.Masks is null ? ([], []) : (new double[image.Width * image.Height], new double[image.Width * image.Height]);
         for (int y = 0; y < image.Height; y++)
         {
@@ -335,8 +344,14 @@ public static class Effect
                 double px = x + width * (random.Next() - 0.5), py = y + width * (random.Next() - 0.5);
                 if (columns.Length > 0) (columns[y * image.Width + x], rows[y * image.Width + x]) = (px, py);
                 Interpolation.SampleChannels(image, InterpolateMethod.Undefined, px, py, d.Slice(x * ch, ch));
+                for (int m = 0; m < planes.Length; m++)
+                {
+                    Interpolation.SampleChannels(planes[m], InterpolateMethod.Undefined, px, py, sample[..planes[m].Channels]);
+                    result.MutableMetaRow(m, y)[x] = sample[0];
+                }
             }
         }
+        foreach (Image plane in planes) plane.Dispose();
         image.ReplacePixels(result);
         if (columns.Length > 0) image.Masks = image.Masks!.Resample(image, columns, rows);
     }

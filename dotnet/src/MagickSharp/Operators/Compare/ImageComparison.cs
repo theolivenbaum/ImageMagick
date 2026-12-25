@@ -34,6 +34,7 @@ public static partial class ImageComparison
         PixelColor highlight = Color("compare:highlight-color", 0xf1, 0x00, 0x1e), lowlight = Color("compare:lowlight-color", 0xff, 0xff, 0xff),
             masked = Color("compare:masklight-color", 0x88, 0x88, 0x88);
         using Image overlay = a.CloneEmpty(pairs.Width, pairs.Height, hasAlpha: true);
+        overlay.SetMetaChannels(a.MetaChannels);
         int ch = overlay.Channels;
         float[] different = Samples(overlay, highlight), same = Samples(overlay, lowlight), hidden = Samples(overlay, masked);
         double fuzz = FuzzyColor.Distance(a, b);
@@ -95,8 +96,17 @@ public static partial class ImageComparison
         {
             reader.Load(y);
             foreach (ChannelPair c in pairs.Channels)
+            {
+                if (c.Meta >= 0)
+                {
+                    float[] first = reader.Meta(c, false)[..pairs.Width].ToArray();
+                    ReadOnlySpan<float> second = reader.Meta(c, true);
+                    for (int x = 0; x < first.Length; x++) if (!(Math.Abs((double)first[x] - second[x]) < Quantum.Epsilon)) return false;
+                    continue;
+                }
                 for (int x = 0; x < pairs.Width; x++)
                     if (!(Math.Abs((double)reader.A[x * pairs.ChannelsA + c.A] - reader.B[x * pairs.ChannelsB + c.B]) < Quantum.Epsilon)) return false;
+            }
         }
         return true;
     }
@@ -108,7 +118,7 @@ public static partial class ImageComparison
         Span<bool> update = stackalloc bool[5];
         image.GetUpdateFlags(update);
         if (compose == ComposeOperator.Over && !image.HasAlpha && image.Width == width && image.Height == height
-            && !update[..image.Channels].Contains(false)) result = image.Clone();
+            && !update[..image.Channels].Contains(false) && image.UpdatesAllMeta) result = image.Clone();
         else
         {
             result = Canvas.Create(image, width, height, image.Attributes.Background);

@@ -77,6 +77,7 @@ public static class Decorator
                 else DrawRow(y, d);
             }
         });
+        result.SetMetaChannels(image.MetaChannels);
         Compositor.Composite(result, image, compose, true, frame.X, frame.Y);
         image.ReplacePixels(result);
         image.Attributes.Page = page;
@@ -180,6 +181,7 @@ public static class Decorator
             }
         });
         Edge(rows - height, height);
+        MetaPlanes.Update(image, plane => Raise(plane, width, height, raise));
 
         void Edge(int start, int count) => RowParallel.ForRange(count, image.Stride, (from, to) =>
         {

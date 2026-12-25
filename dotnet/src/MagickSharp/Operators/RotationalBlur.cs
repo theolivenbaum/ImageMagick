@@ -7,6 +7,7 @@ internal static class RotationalBlur
 {
     public static void Apply(Image image, double angle)
     {
+        if (MetaPlanes.Split(image, plane => Apply(plane, angle))) return;
         double centerX = (image.Width - 1) / 2.0, centerY = (image.Height - 1) / 2.0;
         double blurRadius = FilterMath.Hypot(centerX, centerY), radians = Math.PI * angle / 180.0;
         double steps = Math.Abs(4.0 * radians * Math.Sqrt(blurRadius));

@@ -15,21 +15,23 @@ internal static class WeightedBlur
     /// <summary>Averages only the neighbours whose intensity is within <paramref name="threshold"/> of the centre.</summary>
     public static void Selective(Image image, double radius, double sigma, double threshold)
     {
+        if (MetaPlanes.Split(image, plane => Selective(plane, radius, sigma, threshold))) return;
         int width = Kernel.OptimalWidth(radius, sigma, twoDimensional: false), half = (width - 1) / 2;
         float[] weights = new float[checked(width * width)];
         for (int v = -half, i = 0; v <= half; v++)
             for (int u = -half; u <= half; u++) weights[i++] = (float)Effect.Gaussian(u, v, sigma);
-        if (image.Colorspace == Colorspace.Gray || image.Colorspace == Colorspace.sRGB && !image.IsMasked)
+        Image picture = image.Guide ?? image;
+        if (picture.Colorspace == Colorspace.Gray || picture.Colorspace == Colorspace.sRGB && !image.IsMasked)
         {
-            Run(image, image, width, width, half, half, weights, threshold, selective: true);
+            Run(image, picture, picture, width, width, half, half, weights, threshold, selective: true);
             return;
         }
         // Channels that do not blend with alpha compare against a gray copy, the others against the image itself.
-        using Image gray = image.Clone();
+        using Image gray = picture.Clone();
         ColorspaceTransform.Convert(gray, Colorspace.Gray);
         if (!image.HasAlpha)
         {
-            Run(image, gray, width, width, half, half, weights, threshold, selective: true);
+            Run(image, gray, picture, width, width, half, half, weights, threshold, selective: true);
             return;
         }
         ChannelMask mask = image.Attributes.ChannelMask;
@@ -38,9 +40,9 @@ internal static class WeightedBlur
         colors.DropMasks();
         alphas.DropMasks();
         colors.Attributes.ChannelMask = mask & ~ChannelMask.Alpha;
-        Run(colors, colors, width, width, half, half, weights, threshold, selective: true);
+        Run(colors, picture, picture, width, width, half, half, weights, threshold, selective: true);
         alphas.Attributes.ChannelMask = mask & ChannelMask.Alpha;
-        Run(alphas, gray, width, width, half, half, weights, threshold, selective: true);
+        Run(alphas, gray, picture, width, width, half, half, weights, threshold, selective: true);
         int alpha = image.AlphaIndex, step = image.Channels;
         RowParallel.For(image.Height, image.Stride, y =>
         {
@@ -54,6 +56,7 @@ internal static class WeightedBlur
     /// <summary>Weights neighbours by distance and by intensity difference.</summary>
     public static void Bilateral(Image image, int width, int height, double intensitySigma, double spatialSigma)
     {
+        if (MetaPlanes.Split(image, plane => Bilateral(plane, width, height, intensitySigma, spatialSigma))) return;
         (width, height) = (Math.Max(width, 1), Math.Max(height, 1));
         int midX = width / 2, midY = height / 2;
         double tonal = Quantum.SafeReciprocal(2.0 * intensitySigma * intensitySigma),
@@ -69,19 +72,19 @@ internal static class WeightedBlur
                 weights[i++] = (float)(norm * Math.Exp(-(dx * dx + dy * dy) * spatial));
             }
         }
-        Run(image, image, width, height, midX, midY, weights, -tonal, selective: false);
+        Run(image, image.Guide ?? image, image.Guide ?? image, width, height, midX, midY, weights, -tonal, selective: false);
     }
 
     /// <summary>
-    /// <paramref name="guide"/> supplies the neighbours' intensities. <paramref name="tone"/> is the threshold (selective) or the exponent's factor (bilateral).
+    /// <paramref name="guide"/> supplies the neighbours' intensities, <paramref name="picture"/> those of the centres. <paramref name="tone"/> is the threshold (selective) or the exponent's factor (bilateral).
     /// </summary>
-    private static void Run(Image image, Image guide, int width, int height, int offsetX, int offsetY, float[] weights, double tone,
+    private static void Run(Image image, Image guide, Image picture, int width, int height, int offsetX, int offsetY, float[] weights, double tone,
         bool selective)
     {
         bool[] update = new bool[image.Channels];
         image.GetUpdateFlags(update);
         Image result = image.CloneEmpty(image.Width, image.Height);
-        GuideRows.Mode mode = !selective ? GuideRows.Mode.Byte : (image.HasAlpha || image.IsGray) && guide == image ? GuideRows.Mode.Exact : GuideRows.Mode.Single;
+        GuideRows.Mode mode = !selective ? GuideRows.Mode.Byte : (image.HasAlpha || picture.IsGray) && guide == picture ? GuideRows.Mode.Exact : GuideRows.Mode.Single;
         // The centre keeps full precision; only the gray copy the neighbours come from is rounded.
         RowParallel.ForRange(image.Height, (long)image.Stride * weights.Length, (from, to) =>
         {
@@ -95,7 +98,7 @@ internal static class WeightedBlur
             {
                 planes.MoveTo(y);
                 guides.MoveTo(y);
-                if (selective) FilterIntensity.Row(image, y, center);
+                if (selective) FilterIntensity.Row(picture, y, center);
                 else guides.Row(y, offsetY).Slice(offsetX, image.Width).CopyTo(center);
                 ReadOnlySpan<float> s = image.Row(y);
                 Span<float> d = result.MutableRow(y);

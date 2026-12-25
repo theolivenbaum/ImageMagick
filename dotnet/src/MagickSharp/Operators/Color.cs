@@ -44,11 +44,16 @@ public static class ColorOperations
         List<Image> images = [];
         for (int c = 0; c < image.Channels; c++)
             if (update[c]) images.Add(ExtractChannel(image, c));
+        for (int m = 0; m < image.MetaChannels; m++)
+        {
+            if (!image.UpdatesMeta(m)) continue;
+            images.Add(ExtractChannel(image, 0, m));
+        }
         if (images.Count == 0) images.Add(ExtractChannel(image, -1));
         return images;
     }
 
-    private static Image ExtractChannel(Image image, int channel)
+    private static Image ExtractChannel(Image image, int channel, int meta = -1)
     {
         Image gray = image.CloneEmpty(image.Width, image.Height, Colorspace.Gray, hasAlpha: false, clear: channel < 0);
         gray.Attributes.ChannelMask = ChannelMask.Default;
@@ -72,11 +77,13 @@ public static class ColorOperations
                 for (int x = 0, i = channel; x < d.Length && i < s.Length; x++, i += n) d[x] = s[i];
             }
         });
+        if (meta >= 0) image.MetaPixels(meta).CopyTo(gray.MutablePixels);
         if (image.Masks is not null)
         {
             // Written over the first channel, which is what remains of the clone when it becomes gray.
             Image first = image.Clone();
             first.RemoveAlphaChannel();
+            first.SetMetaChannels(0);
             ColorspaceTransform.Assign(first, Colorspace.Gray);
             gray.DropMasks();
             first.ReplacePixels(gray);
@@ -106,11 +113,11 @@ public static class ColorOperations
         if (colorspace == Colorspace.Undefined)
             colorspace = Math.Abs(first.Attributes.Gamma - 1.0) <= Quantum.Epsilon ? Colorspace.RGB : Colorspace.sRGB;
         int colors = Image.ColorChannelCount(colorspace);
-        if (images.Count > colors + 1) throw new MagickException("-combine: meta channels are not supported");
         Image result = first.Clone();
         ColorspaceTransform.Assign(result, colorspace);
         if (images.Count > colors) result.AddAlpha(0f);
-        int n = result.Channels, used = Math.Min(n, images.Count), width = result.Width;
+        if (images.Count > colors + 1) result.SetMetaChannels(images.Count - colors - 1);
+        int n = result.Channels, used = Math.Min(n, images.Count), meta = Math.Min(images.Count - used, result.MetaChannels), width = result.Width;
         _ = result.MutablePixels;
         RowParallel.ForRange(result.Height, (long)result.Stride * 4, (from, to) =>
         {
@@ -125,6 +132,12 @@ public static class ColorOperations
                     Intensity.Row(source, source.Row(Math.Min(y, source.Height - 1)), buffer);
                     ReadOnlySpan<float> values = buffer.AsSpan(0, count);
                     for (int x = 0, i = c; x < values.Length && i < q.Length; x++, i += n) q[i] = values[x];
+                }
+                for (int m = 0; m < meta; m++)
+                {
+                    Image source = images[used + m];
+                    Intensity.Row(source, source.Row(Math.Min(y, source.Height - 1)), buffer);
+                    buffer.AsSpan(0, Math.Min(width, source.Width)).CopyTo(result.MutableMetaRow(m, y));
                 }
             }
             System.Buffers.ArrayPool<float>.Shared.Return(buffer);
@@ -142,6 +155,13 @@ public static class ColorOperations
         }
         Span<bool> update = stackalloc bool[5];
         image.GetUpdateFlags(update);
+        if (image.MetaChannels > 0)
+            MetaPlanes.UpdateRows(image, (_, y, row) =>
+            {
+                ReadOnlySpan<float> s = image.Row(y);
+                for (int x = 0, i = 0; x < row.Length; x++, i += image.Channels)
+                    if (Math.Abs((double)s[i] - s[i + 1]) < Quantum.Epsilon && Math.Abs((double)s[i + 1] - s[i + 2]) < Quantum.Epsilon) row[x] = Quantum.Range - row[x];
+            });
         PixelMap.Apply(image, new NegateGrayKernel(new(update, image)), 2);
     }
 

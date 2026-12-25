@@ -16,7 +16,7 @@ internal static class Canny
         // Gradient magnitudes with a one-pixel border that repeats the edge.
         double[] magnitude = ArrayPool<double>.Shared.Rent(length), intensity = ArrayPool<double>.Shared.Rent(length);
         byte[] orientation = ArrayPool<byte>.Shared.Rent(length);
-        if (image.Masks is { } masks) MaskedGradient(image, masks, stride, magnitude, orientation);
+        if (image.ChannelsWithMasks > image.Channels) MaskedGradient(image, stride, magnitude, orientation);
         else RowParallel.ForRange(height, width * 8, (from, to) =>
         {
             float[] below = ArrayPool<float>.Shared.Rent(width + 1), here = ArrayPool<float>.Shared.Rent(width + 1);
@@ -71,12 +71,12 @@ internal static class Canny
 
     /// <summary>
     /// The original steps from sample to sample here, not from pixel to pixel. For a gray image that is the same, but with
-    /// mask channels it takes masks and pixels of other columns for neighbours.
+    /// mask or meta channels it takes these and pixels of other columns for neighbours.
     /// </summary>
-    private static void MaskedGradient(Image image, PixelMasks masks, int stride, double[] magnitude, byte[] orientation)
+    private static void MaskedGradient(Image image, int stride, double[] magnitude, byte[] orientation)
     {
-        int width = image.Width, line = width + 1, ch = 1 + masks.Count;
-        Image[] planes = [image, .. masks.Images()];
+        int width = image.Width, line = width + 1, ch = image.ChannelsWithMasks;
+        Image[] planes = [image, .. image.Masks?.Images() ?? [], .. Enumerable.Range(0, image.MetaChannels).Select(m => image.MetaPlane(m))];
         float[] row = new float[line];
         double[] samples = new double[2 * line * ch];
         for (int y = 0; y < image.Height; y++)

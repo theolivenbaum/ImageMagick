@@ -23,7 +23,7 @@ public static class TwoImageEffects
             MvgInterpreter.Draw(oval, info);
             Effect.Blur(oval, radius, sigma);
             oval.RemoveAlphaChannel();
-            if (oval.Colorspace == Colorspace.LinearGray)
+            if (oval.Colorspace == Colorspace.LinearGray && !oval.HasHiddenChannels)
             {
                 // The original drops only the alpha flag, so GetPixelIntensity() does not see a one-channel image and encodes.
                 foreach (ref float v in oval.MutablePixels) v = (float)PixelGamma.Encode(v);
@@ -162,5 +162,15 @@ public static class TwoImageEffects
                 for (int c = 0; c < ch; c++)
                     if (source[c] >= 0) d[c] = update[c] ? Quantum.FromDouble(alpha * d[c] + beta * s[source[c]]) : s[source[c]];
         });
+        for (int m = 0; m < Math.Min(frame.MetaChannels, other.MetaChannels); m++)
+        {
+            bool blend = frame.UpdatesMeta(m);
+            for (int y = 0; y < frame.Height; y++)
+            {
+                Span<float> d = frame.MutableMetaRow(m, y);
+                ReadOnlySpan<float> s = other.MetaRow(m, y);
+                for (int x = 0; x < d.Length; x++) d[x] = blend ? Quantum.FromDouble(alpha * d[x] + beta * s[x]) : s[x];
+            }
+        }
     }
 }

@@ -112,7 +112,30 @@ public static class HistogramOperations
         float[] black = new float[n], scale = new float[n], white = new float[n];
         for (int c = 0; c < n; c++)
         {
-            ReadOnlySpan<uint> bins = histogram.AsSpan(shared ? 0 : c * Bins, Bins);
+            (black[c], white[c], scale[c]) = Limits(histogram.AsSpan(shared ? 0 : c * Bins, Bins));
+            if (black[c] == white[c]) bits &= ~(1 << c);
+        }
+        ArrayPool<uint>.Shared.Return(histogram);
+        image.Attributes.Properties["histogram:contrast-stretch"] =
+            $"{CFormat.G(100.0 * Quantum.Scale * Level(black))}x{CFormat.G(100.0 * Quantum.Scale * Level(white))}%";
+        MetaPlanes.Update(image, plane =>
+        {
+            (float Black, float White, float Scale) limits = (black[0], white[0], scale[0]);
+            if (!shared)
+            {
+                uint[] own = ChannelHistograms(plane);
+                limits = Limits(own.AsSpan(0, Bins));
+                ArrayPool<uint>.Shared.Return(own);
+            }
+            if (limits.Black != limits.White) StretchRows(plane, [limits.Black], [limits.White], [limits.Scale], 1);
+        });
+        if (bits != 0) StretchRows(image, black, white, scale, bits);
+
+        double Level(float[] v) => image.ColorChannels == 1 ? v[0]
+            : ColorMath.Intensity(image.Attributes.Intensity, image.Colorspace, v[0], v[1], v[2]);
+
+        (float Black, float White, float Scale) Limits(ReadOnlySpan<uint> bins)
+        {
             int low = 0, high = Bins - 1;
             double sum = 0.0;
             for (; low < Bins; low++)
@@ -126,14 +149,13 @@ public static class HistogramOperations
                 sum += bins[high];
                 if (sum > total - whitePoint) break;
             }
-            (black[c], white[c]) = (low, high);
-            scale[c] = (float)(65535.0 * Quantum.SafeReciprocal((double)high - low));
-            if (low == high) bits &= ~(1 << c);
+            return (low, high, (float)(65535.0 * Quantum.SafeReciprocal((double)high - low)));
         }
-        ArrayPool<uint>.Shared.Return(histogram);
-        image.Attributes.Properties["histogram:contrast-stretch"] =
-            $"{CFormat.G(100.0 * Quantum.Scale * Level(black))}x{CFormat.G(100.0 * Quantum.Scale * Level(white))}%";
-        if (bits == 0) return;
+    }
+
+    private static void StretchRows(Image image, float[] black, float[] white, float[] scale, int bits)
+    {
+        int n = image.Channels;
         RowParallel.ForRange(image.Height, image.Stride, (from, to) =>
         {
             // Lane patterns for the interleaved channels, one vector per phase.
@@ -161,9 +183,6 @@ public static class HistogramOperations
             }
         });
         image.Synchronize();
-
-        double Level(float[] v) => image.ColorChannels == 1 ? v[0]
-            : ColorMath.Intensity(image.Attributes.Intensity, image.Colorspace, v[0], v[1], v[2]);
     }
 
     private static void Interleave(float[] values, Span<F> lanes)
@@ -236,6 +255,12 @@ public static class HistogramOperations
             }
         }
         ArrayPool<uint>.Shared.Return(histogram);
+        if (!shared || bits != 0)
+            MetaPlanes.Update(image, plane =>
+            {
+                if (shared) ApplyMaps(plane, map, 1, shared);
+                else Equalize(plane);
+            });
         if (bits != 0) ApplyMaps(image, map, bits, shared);
         ArrayPool<float>.Shared.Return(map);
     }

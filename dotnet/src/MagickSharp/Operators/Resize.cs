@@ -60,6 +60,7 @@ public static partial class Resize
     /// <summary>ResizeImage(): separable filtering, by default Lanczos to shrink and Mitchell to enlarge.</summary>
     public static void Apply(Image image, int width, int height, FilterType filter = FilterType.Undefined)
     {
+        if (MetaPlanes.Split(image, plane => Apply(plane, width, height, filter))) return;
         if (width <= 0 || height <= 0) throw new MagickException("negative or zero image size");
         if (width == image.Width && height == image.Height && filter == FilterType.Undefined) return;
         double fx = width * Quantum.SafeReciprocal(image.Width), fy = height * Quantum.SafeReciprocal(image.Height);
@@ -197,6 +198,7 @@ public static partial class Resize
     /// <summary>InterpolativeResizeImage(): one interpolated lookup per output pixel, whatever the reduction.</summary>
     public static void Interpolate(Image image, int width, int height, InterpolateMethod method)
     {
+        if (MetaPlanes.Split(image, plane => Interpolate(plane, width, height, method))) return;
         if (width <= 0 || height <= 0) throw new MagickException("negative or zero image size");
         if (width == image.Width && height == image.Height) return;
         Image result = Transform.NewCanvas(image, width, height);
@@ -258,6 +260,7 @@ public static partial class Resize
     /// <summary>ScaleImage(): averages the source area each output pixel covers.</summary>
     public static void Scale(Image image, int width, int height)
     {
+        if (MetaPlanes.Split(image, plane => Scale(plane, width, height))) return;
         if (width <= 0 || height <= 0) throw new MagickException("negative or zero image size");
         if (width == image.Width && height == image.Height) return;
         Image result = Transform.NewCanvas(image, width, height);
@@ -294,6 +297,7 @@ public static partial class Resize
     /// <summary>SampleImage(): picks one source pixel per output pixel.</summary>
     public static void Sample(Image image, int width, int height)
     {
+        if (MetaPlanes.Split(image, plane => Sample(plane, width, height))) return;
         if (width <= 0 || height <= 0) throw new MagickException("negative or zero image size");
         if (width == image.Width && height == image.Height) return;
         double offsetX = 0.5 - Quantum.Epsilon, offsetY = offsetX;

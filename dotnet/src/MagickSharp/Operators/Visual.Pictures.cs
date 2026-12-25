@@ -11,6 +11,7 @@ public static partial class Visual
     public static void Sketch(Image image, double radius, double sigma, double angle, MagickSettings settings)
     {
         using Image dodge = Transform.NewCanvas(image, checked(image.Width * 2), checked(image.Height * 2));
+        dodge.SetMetaChannels(image.MetaChannels);
         FillWithNoise(dodge, settings);
         Effect.MotionBlur(dodge, radius, sigma, angle);
         Effect.Edge(dodge, radius);
@@ -37,8 +38,15 @@ public static partial class Visual
         void Fill(FilterRandom source, int from, int to)
         {
             for (int y = from; y < to; y++)
-                for (Span<float> row = image.MutableRow(y); row.Length >= ch; row = row[ch..])
-                    row[..ch].Fill((float)(Quantum.Range * source.Next()));
+            {
+                Span<float> row = image.MutableRow(y);
+                for (int x = 0, i = 0; i <= row.Length - ch; x++, i += ch)
+                {
+                    float value = (float)(Quantum.Range * source.Next());
+                    row.Slice(i, ch).Fill(value);
+                    for (int m = 0; m < image.MetaChannels; m++) image.MutableMetaRow(m, y)[x] = value;
+                }
+            }
         }
     }
 

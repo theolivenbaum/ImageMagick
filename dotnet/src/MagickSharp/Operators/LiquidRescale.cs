@@ -28,6 +28,13 @@ public static class LiquidRescale
         Image work = Scaled(image);
         // Masks are channels too: they move along and take part in the choice of paths.
         List<Image> extra = image.Masks is null ? [] : [.. image.Masks.Images().Select(Scaled)];
+        int masks = extra.Count;
+        // The meta channels as well.
+        for (int i = 0; i < image.MetaChannels; i++)
+        {
+            using Image plane = image.MetaPlane(i);
+            extra.Add(Scaled(plane));
+        }
         work.DropMasks();
         try
         {
@@ -38,12 +45,14 @@ public static class LiquidRescale
                 foreach (Image mask in extra) Transform.Transpose(mask);
                 work = ResizeWidth(work, extra, height, maxShift, (float)rigidity);
                 Transform.Transpose(work);
+                foreach (Image mask in extra) Transform.Transpose(mask);
             }
-            RowParallel.For(work.Height, work.Stride, y =>
+            Unscale(work);
+            for (int i = masks; i < extra.Count; i++)
             {
-                Span<float> row = work.MutableRow(y);
-                for (int i = 0; i < row.Length; i++) row[i] = (float)((double)Quantum.Range * row[i]);
-            });
+                Unscale(extra[i]);
+                work.SetMetaPlane(i - masks, extra[i]);
+            }
             image.DropMasks();
             image.ReplacePixels(work);
             image.Attributes.Page = page;
@@ -63,6 +72,12 @@ public static class LiquidRescale
         });
         return work;
     }
+
+    private static void Unscale(Image work) => RowParallel.For(work.Height, work.Stride, y =>
+    {
+        Span<float> row = work.MutableRow(y);
+        for (int i = 0; i < row.Length; i++) row[i] = (float)((double)Quantum.Range * row[i]);
+    });
 
     private static Image ResizeWidth(Image image, List<Image> extra, int width, int maxShift, float rigidity)
     {

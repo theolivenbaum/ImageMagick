@@ -35,6 +35,7 @@ public static partial class ImageComparison
             (offset.X, offset.Y, similarity) = search.Best(map, rows);
             if (Math.Abs(similarity) < Quantum.Epsilon) similarity = 0.0;
             Image result = image.CloneEmpty(image.Width, image.Height, Colorspace.Gray, hasAlpha: false);
+            result.SetMetaChannels(image.MetaChannels);
             bool higher = SubimageSearch.HigherIsBetter(metric);
             RowParallel.For(image.Height, image.Width, y =>
             {
@@ -48,6 +49,7 @@ public static partial class ImageComparison
                 for (int x = 0; x < d.Length && x < s.Length; x++)
                     d[x] = (float)(Quantum.Range * (higher ? s[x] : 1.0 - s[x]));
             });
+            for (int m = 0; m < image.MetaChannels; m++) if (image.UpdatesMeta(m)) result.SetMetaPlane(m, result);
             Dictionary<string, string> properties = image.Attributes.Properties;
             properties["similarity"] = Text(similarity);
             properties["similarity.offset.x"] = Text(offset.X);
@@ -104,7 +106,7 @@ public static partial class ImageComparison
             _paddedHeight = _height + _th - 1;
             if (metric is Metric.SSIM or Metric.DSSIM or Metric.PHASE or Metric.PHASH) return;
             // What a read mask hides differs from place to place.
-            if (pairs.IsMasked) return;
+            if (pairs.IsMasked || _channels.Any(static c => c.Meta >= 0)) return;
             if ((long)_paddedWidth * _paddedHeight > int.MaxValue / 2) throw new MagickException("image too large to search");
             _planes = Prepare(image, _paddedWidth, _paddedHeight, false);
             _templates = Prepare(template, _tw, _th, true);

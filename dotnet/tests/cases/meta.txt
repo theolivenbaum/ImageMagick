@@ -26,3 +26,35 @@ read | psd-depth16 | photo:61x47:rgb/3 | PSD -depth 16 | tol=0
 read | psd-merged | photo:61x47:rgb/2 | PSD -define psd:write-layers=false -compress RLE | tol=0
 read | psd-merged-rgba | photo:61x47:rgba/2 | PSD -define psd:write-layers=false
 read | psd-layers | photo:61x47:rgba/2+flat:31x17:rgba/2 | PSD
+read | miff-rgb16 | photo:61x47:rgb/2 | MIFF | tol=0
+write | miff-rgb16 | photo:61x47:rgb/2 | MIFF | tol=0 size=1 bench
+read | miff-rgba8 | photo:61x47:rgba/3 | MIFF -depth 8 | tol=0
+write | miff-rgba8 | photo:61x47:rgba/3 | MIFF -depth 8 | tol=0 size=1
+read | miff-gray32 | photo:61x47:gray/1 | MIFF -depth 32 | tol=0
+write | miff-gray32 | photo:61x47:gray/1 | MIFF -depth 32 | tol=0 size=1
+read | miff-graya | photo:61x47:graya/2 | MIFF | tol=0
+write | miff-graya | photo:61x47:graya/2 | MIFF | tol=0 size=1
+read | miff-cmyka | photo:61x47:cmyka/2 | MIFF | tol=0
+write | miff-cmyka | photo:61x47:cmyka/2 | MIFF | tol=0 size=1
+read | miff-half | photo:61x47:rgb/2 | MIFF -define quantum:format=floating-point | tol=0
+write | miff-half | photo:61x47:rgb/2 | MIFF -define quantum:format=floating-point | tol=0 size=1
+read | miff-float | photo:61x47:rgba/2 | MIFF -depth 32 -define quantum:format=floating-point | tol=0
+write | miff-float | photo:61x47:rgba/2 | MIFF -depth 32 -define quantum:format=floating-point | tol=0 size=1
+read | miff-double | photo:61x47:rgb/2 | MIFF -depth 64 -define quantum:format=floating-point | tol=0
+read | miff-zip | photo:61x47:rgb/2 | MIFF -compress Zip | tol=0
+write | miff-zip | photo:61x47:rgb/2 | MIFF -compress Zip | tol=0 size=1
+read | miff-bzip | photo:61x47:rgb/2 | MIFF -compress BZip | tol=0
+write | miff-bzip | photo:61x47:rgb/2 | MIFF -compress BZip | tol=0 size=1
+read | miff-rle | photo:61x47:rgb/2 | MIFF -compress RLE | tol=0
+write | miff-rle | photo:61x47:rgb/2 | MIFF -compress RLE | tol=0 size=1
+read | miff-many | photo:61x47:rgb/25 | MIFF | tol=0
+write | miff-many | photo:61x47:rgb/25 | MIFF | tol=0 size=1
+write | psd-no-alpha | photo:61x47:rgb/2 | PSD | size=1.001
+cli | verbose-rgb | photo:37x23:rgb/2 | {in} -verbose info:- | errors
+cli | verbose-graya | photo:37x23:graya/2 | {in} -verbose info:- | errors
+cli | verbose-lab | photo:37x23:rgba/2 | {in} -colorspace Lab -verbose info:- | digits=6
+cli | verbose-moments | photo:37x23:rgb/2 | {in} -define identify:moments=true -verbose info:- | digits=6
+cli | json | photo:37x23:rgba/2 | {in} json:- | errors
+cli | json-moments | photo:37x23:rgb/2 | {in} -define json:moments=true json:- | digits=6
+cli | locate-hsl | photo:37x23:rgb/2 | {in} -colorspace HSL -define identify:locate=minimum -verbose info:- | errors
+cli | channels-property | photo:37x23:rgba/2 | {in} -print %[channels]|%[type]|%[bit-depth]|%k|%[fx:mean] null: | errors

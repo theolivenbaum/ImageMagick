@@ -12,6 +12,7 @@ public static class ImageJoiner
         PixelColor back = first.Attributes.Background;
         Colorspace space = mixed || (first.IsGray && !back.IsGray) ? Colorspace.sRGB : first.Colorspace;
         Image result = first.CloneEmpty(width, height, space, alpha || back.HasAlpha);
+        result.SetMetaChannels(first.MetaChannels); // which stay empty
         result.Attributes.Depth = images.Max(i => i.Attributes.Depth);
         float[] pixel = new float[result.Channels];
         result.SetPixel(pixel, ColorspaceTransform.Conform(back, space, first));
@@ -80,6 +81,10 @@ public static class ImageJoiner
         Image cut = result.CloneEmpty(w, h, clear: true);
         for (int row = 0; row < Math.Min(h, height); row++)
             result.Row(row)[..Math.Min(cut.Stride, result.Stride)].CopyTo(cut.MutableRow(row));
+        cut.SetMetaChannels(result.MetaChannels);
+        for (int m = 0; m < cut.MetaChannels; m++)
+            for (int row = 0; row < Math.Min(h, height); row++)
+                result.MetaRow(m, row)[..Math.Min(w, width)].CopyTo(cut.MutableMetaRow(m, row));
         result.Dispose();
         return cut;
 

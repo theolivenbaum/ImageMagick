@@ -222,6 +222,13 @@ public static class Enhancement
         static void Stretch(Image image)
         {
             (float min, float max) = ChannelMeasure.Range(image, PointMap.UpdateBits(image));
+            for (int m = 0; m < image.MetaChannels; m++)
+            {
+                if (!image.UpdatesMeta(m)) continue;
+                using Image plane = image.MetaPlane(m);
+                (float low, float high) = ChannelMeasure.Range(plane, 1);
+                (min, max) = (Math.Min(min, low), Math.Max(max, high));
+            }
             if (min <= max && Math.Abs((double)min - max) >= Quantum.Epsilon) Level(image, min, max, 1.0);
         }
     }
@@ -235,8 +242,15 @@ public static class Enhancement
         static void Correct(Image image)
         {
             int bits = PointMap.UpdateBits(image);
-            if (bits == 0) return;
-            double mean = ChannelMeasure.Mean(image, bits);
+            int channels = System.Numerics.BitOperations.PopCount((uint)bits);
+            double mean = bits == 0 ? 0.0 : ChannelMeasure.Mean(image, bits);
+            for (int m = 0; m < image.MetaChannels; m++)
+            {
+                if (!image.UpdatesMeta(m)) continue;
+                using Image plane = image.MetaPlane(m);
+                mean += (ChannelMeasure.Mean(plane, 1) - mean) / ++channels;
+            }
+            if (channels == 0) return;
             Level(image, 0.0, Quantum.Range, Math.Log(mean * Quantum.Scale) / Math.Log(0.5));
         }
     }
@@ -252,6 +266,13 @@ public static class Enhancement
         for (int c = 0; c < image.Channels; c++)
         {
             if ((bits >> c & 1) == 0) continue;
+            image.Attributes.ChannelMask = (ChannelMask)(1 << c);
+            run(image);
+        }
+        for (int c = image.Channels, m = 0; m < image.MetaChannels; m++, c++)
+        {
+            image.Attributes.ChannelMask = mask;
+            if (!image.UpdatesMeta(m)) continue;
             image.Attributes.ChannelMask = (ChannelMask)(1 << c);
             run(image);
         }

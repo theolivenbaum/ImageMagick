@@ -48,8 +48,41 @@ public static class Evaluation
         Image canvas = Canvas(images);
         if (op == EvaluateOperator.Median) Median(images, canvas);
         else if (NoiseOf(op) is var noise and not NoiseType.Undefined) NoiseSequence(images, canvas, noise, settings ?? new());
-        else Dispatch(op, new Sequence(images, canvas, op));
+        else
+        {
+            Dispatch(op, new Sequence(images, canvas, op));
+            FoldMeta(images, canvas, (planes, target) => Dispatch(op, new Sequence(planes, target, op)));
+        }
         return canvas;
+    }
+
+    /// <summary>
+    /// Whether an image takes part in a meta channel of the canvas: the original goes through as many channels as the image
+    /// has, by their position in the canvas.
+    /// </summary>
+    private static bool HasMeta(Image image, Image canvas, int m) => SharesMeta(image, canvas, m) && canvas.Channels + m < image.Channels + image.MetaChannels;
+
+    private static bool SharesMeta(Image image, Image canvas, int m)
+        => image.UpdatesMeta(m) && m < image.MetaChannels && canvas.UpdatesMeta(m);
+
+    /// <summary>Runs a fold on each meta channel of the canvas, as gray images.</summary>
+    private static void FoldMeta(IReadOnlyList<Image> images, Image canvas, Action<IReadOnlyList<Image>, Image> fold)
+    {
+        for (int m = 0; m < canvas.MetaChannels; m++)
+        {
+            if (!canvas.UpdatesMeta(m)) continue;
+            Image[] planes = new Image[images.Count];
+            for (int j = 0; j < planes.Length; j++)
+            {
+                bool there = HasMeta(images[j], canvas, m);
+                planes[j] = there ? images[j].MetaPlane(m) : new(1, 1, Colorspace.Gray);
+                planes[j].Attributes.ChannelMask = there ? ChannelMask.Red : 0;
+            }
+            using Image target = new(canvas.Width, canvas.Height, Colorspace.Gray);
+            fold(planes, target);
+            canvas.SetMetaPlane(m, target);
+            foreach (Image plane in planes) plane.Dispose();
+        }
     }
 
     /// <summary>
@@ -58,8 +91,14 @@ public static class Evaluation
     private static void NoiseSequence(IReadOnlyList<Image> images, Image canvas, NoiseType type, MagickSettings settings)
     {
         int n = canvas.Channels, stride = canvas.Stride, update = PointMap.UpdateBits(canvas);
-        ChannelMap[] maps = [.. images.Select(i => ChannelMap.ByName(i, canvas, i.Channels))];
+        ChannelMap[] maps = [.. images.Select(i => ChannelMap.ByName(i, canvas, i.Channels + i.MetaChannels))];
         bool two = type is NoiseType.Gaussian or NoiseType.Multiplicative;
+        int meta = canvas.MetaChannels;
+        if (meta > 0)
+        {
+            NoiseSequenceWithMeta(images, canvas, type, settings, maps, update);
+            return;
+        }
         long samples = maps.Skip(1).Sum(static m => (long)System.Numerics.BitOperations.PopCount((uint)m.Bits)) * canvas.Width;
         _ = canvas.MutablePixels;
         FilterRandom.Rows(settings, canvas.Height, samples * (two || type == NoiseType.Laplacian ? 16 : 2) + stride,
@@ -96,6 +135,48 @@ public static class Evaluation
         });
     }
 
+    /// <summary>The same with meta channels, which take their share of the random numbers. On one thread.</summary>
+    private static void NoiseSequenceWithMeta(IReadOnlyList<Image> images, Image canvas, NoiseType type, MagickSettings settings, ChannelMap[] maps, int update)
+    {
+        int n = canvas.Channels, meta = canvas.MetaChannels, all = n + meta;
+        FilterRandom random = FilterRandom.FromSettings(settings);
+        double[] total = new double[all * canvas.Width];
+        float[] line = new float[canvas.Width * 5], extra = new float[canvas.Width * meta];
+        for (int y = 0; y < canvas.Height; y++)
+        {
+            total.AsSpan().Clear();
+            for (int j = 0; j < images.Count; j++)
+            {
+                Image next = images[j];
+                VirtualPixels.CopyRow(next, 0, y, canvas.Width, line);
+                bool[] there = new bool[meta];
+                for (int m = 0; m < meta; m++)
+                {
+                    if (!(there[m] = HasMeta(next, canvas, m))) continue;
+                    using Image plane = next.MetaPlane(m);
+                    VirtualPixels.CopyRow(plane, 0, y, canvas.Width, extra.AsSpan(m * canvas.Width, canvas.Width));
+                }
+                for (int x = 0; x < canvas.Width; x++)
+                    for (int c = 0; c < all; c++)
+                    {
+                        if (c < n ? (maps[j].Bits >> c & 1) == 0 : !there[c - n]) continue;
+                        double sample = c < n ? line[x * next.Channels + maps[j].Source[c]] : extra[(c - n) * canvas.Width + x];
+                        ref double t = ref total[x * all + c];
+                        t = j == 0 ? sample : Visual.Noise(random, sample, type, t);
+                    }
+            }
+            Span<float> q = canvas.MutableRow(y);
+            for (int x = 0; x < canvas.Width; x++)
+                for (int c = 0; c < n; c++) if ((update >> c & 1) != 0) q[x * n + c] = Quantum.FromDouble(total[x * all + c]);
+            for (int m = 0; m < meta; m++)
+            {
+                if (!canvas.UpdatesMeta(m)) continue;
+                Span<float> row = canvas.MutableMetaRow(m, y);
+                for (int x = 0; x < row.Length; x++) row[x] = Quantum.FromDouble(total[x * all + n + m]);
+            }
+        }
+    }
+
     /// <summary>FunctionImage().</summary>
     public static void Function(Image image, ImageFunction function, double[] p)
     {
@@ -124,7 +205,8 @@ public static class Evaluation
         int count = Math.Min(images.Count, terms.Length / 2);
         // Each source's samples are stored by its own channel index, whatever that index means in the canvas.
         ChannelMap[] maps = [.. images.Select(i => ChannelMap.ByIndex(i, canvas))];
-        FoldRows(images, canvas, maps, count, 8 * count, (j, row, total, masks) =>
+        if (images.Any(static i => i.MetaChannels > 0)) PolynomialSumWithMeta(images, canvas, terms, count);
+        else FoldRows(images, canvas, maps, count, 8 * count, (j, row, total, masks) =>
         {
             double coefficient = terms[2 * j], degree = terms[2 * j + 1];
             Accumulate(row, total, masks, new PowerTerm(coefficient, degree));
@@ -133,6 +215,60 @@ public static class Evaluation
             for (int i = 0; i < output.Length; i++) output[i] = Quantum.FromDouble(65535.0 * total[i]);
         });
         return canvas;
+    }
+
+    /// <summary>
+    /// The same with meta channels: sample i of a source goes into sample i of the canvas, whatever these are, if the canvas
+    /// updates the channel of that name.
+    /// </summary>
+    private static void PolynomialSumWithMeta(IReadOnlyList<Image> images, Image canvas, double[] terms, int count)
+    {
+        int n = canvas.Channels, all = n + canvas.MetaChannels;
+        Image[][] planes = [.. images.Take(count).Select(static i => MetaPlanes.All(i, withAlpha: false))];
+        RowParallel.ForRange(canvas.Height, (long)canvas.Width * all * count * 16, (from, to) =>
+        {
+            Span<bool> update = stackalloc bool[5], own = stackalloc bool[5];
+            canvas.GetUpdateFlags(update);
+            double[] total = ArrayPool<double>.Shared.Rent(canvas.Width * all);
+            float[] line = ArrayPool<float>.Shared.Rent(canvas.Width * 5);
+            for (int y = from; y < to; y++)
+            {
+                total.AsSpan(0, canvas.Width * all).Clear();
+                for (int j = 0; j < count; j++)
+                {
+                    Image next = images[j];
+                    int ch = next.Channels, first = ch + (next.Masks?.Count ?? 0);
+                    next.GetUpdateFlags(own);
+                    VirtualPixels.CopyRow(next, 0, y, canvas.Width, line);
+                    for (int c = 0; c < ch; c++)
+                    {
+                        int there = c == next.AlphaIndex ? canvas.AlphaIndex : c == 3 && canvas.ColorChannels != 4 ? -1 : canvas.IsGray ? 0 : c;
+                        if (own[c] && there >= 0 && update[there]) Add(line.AsSpan(c), ch, total.AsSpan(c), terms.AsSpan(2 * j, 2));
+                    }
+                    for (int m = 0; m < planes[j].Length; m++)
+                    {
+                        if (!next.UpdatesMeta(m) || m >= canvas.MetaChannels || !canvas.UpdatesMeta(m)) continue;
+                        VirtualPixels.CopyRow(planes[j][m], 0, y, canvas.Width, line);
+                        if (first + m < all) Add(line, 1, total.AsSpan(first + m), terms.AsSpan(2 * j, 2));
+                    }
+                }
+                Span<float> q = canvas.MutableRow(y);
+                for (int c = 0; c < all; c++)
+                {
+                    if (c < n ? !update[c] : !canvas.UpdatesMeta(c - n)) continue;
+                    Span<float> d = c < n ? q[c..] : canvas.MutableMetaRow(c - n, y);
+                    for (int x = 0, step = c < n ? n : 1; x < canvas.Width; x++) d[x * step] = Quantum.FromDouble(65535.0 * total[x * all + c]);
+                }
+            }
+            ArrayPool<double>.Shared.Return(total);
+            ArrayPool<float>.Shared.Return(line);
+        });
+        foreach (Image plane in planes.SelectMany(static p => p)) plane.Dispose();
+
+        void Add(ReadOnlySpan<float> s, int step, Span<double> total, ReadOnlySpan<double> term)
+        {
+            for (int x = 0; x < canvas.Width; x++) total[x * all] += term[0] * Math.Pow(Quantum.Scale * s[x * step], term[1]);
+        }
     }
 
     // ---- images as operands
@@ -149,6 +285,7 @@ public static class Evaluation
         }
         Image canvas = best.CloneEmpty(width, height, clear: true);
         canvas.DropMasks();
+        canvas.SetMetaChannels(best.MetaChannels);
         return canvas;
     }
 
@@ -261,7 +398,7 @@ public static class Evaluation
 
     private static void Remap(ReadOnlySpan<float> s, int sourceChannels, Span<float> d, int channels, int[] map)
     {
-        for (int c = 0; c < channels; c++)
+        for (int c = 0; c < map.Length; c++)
         {
             if (map[c] < 0) continue;
             for (int i = map[c], o = c; i < s.Length && o < d.Length; i += sourceChannels, o += channels) d[o] = s[i];
@@ -303,7 +440,8 @@ public static class Evaluation
     /// <summary>At each pixel, the image whose channel sum is in the middle.</summary>
     private static void Median(IReadOnlyList<Image> images, Image canvas)
     {
-        int n = canvas.Channels, count = images.Count, stride = canvas.Stride, update = PointMap.UpdateBits(canvas);
+        int n = canvas.Channels, meta = canvas.MetaChannels, all = n + meta;
+        int count = images.Count, stride = canvas.Width * all, update = PointMap.UpdateBits(canvas);
         ChannelMap[] maps = [.. images.Select(i => ChannelMap.ByName(i, canvas, n))];
         _ = canvas.MutablePixels;
         RowParallel.ForRange(canvas.Height, (long)stride * count * 3, (from, to) =>
@@ -319,14 +457,21 @@ public static class Evaluation
                     Span<float> row = samples.AsSpan(j * stride, stride);
                     row.Clear();
                     VirtualPixels.CopyRow(images[j], 0, y, canvas.Width, raw);
-                    Remap(raw[..(canvas.Width * images[j].Channels)], images[j].Channels, row, n, maps[j].Source);
+                    Remap(raw[..(canvas.Width * images[j].Channels)], images[j].Channels, row, all, maps[j].Source);
+                    for (int m = 0; m < meta; m++)
+                    {
+                        if (!SharesMeta(images[j], canvas, m)) continue;
+                        using Image plane = images[j].MetaPlane(m);
+                        VirtualPixels.CopyRow(plane, 0, y, canvas.Width, raw);
+                        for (int x = 0; x < canvas.Width; x++) row[x * all + n + m] = raw[x];
+                    }
                 }
                 Span<float> q = canvas.MutableRow(y);
-                for (int i = 0; i < q.Length; i += n)
+                for (int i = 0, x = 0; x < canvas.Width; i += all, x++)
                 {
                     for (int j = 0; j < count; j++)
                     {
-                        ReadOnlySpan<float> p = samples.AsSpan(j * stride + i, n);
+                        ReadOnlySpan<float> p = samples.AsSpan(j * stride + i, all);
                         double sum = 0.0;
                         foreach (float v in p) sum += v;
                         int k = j;
@@ -339,9 +484,11 @@ public static class Evaluation
                         sums[k] = sum;
                         order[k] = j;
                     }
-                    ReadOnlySpan<float> middle = samples.AsSpan(order[count / 2] * stride + i, n);
+                    ReadOnlySpan<float> middle = samples.AsSpan(order[count / 2] * stride + i, all);
                     for (int c = 0; c < n; c++)
-                        if ((update >> c & 1) != 0) q[i + c] = middle[c];
+                        if ((update >> c & 1) != 0) q[x * n + c] = middle[c];
+                    for (int m = 0; m < meta; m++)
+                        if (canvas.UpdatesMeta(m)) canvas.MutableMetaRow(m, y)[x] = middle[n + m];
                 }
             }
             ArrayPool<float>.Shared.Return(samples);
@@ -445,7 +592,7 @@ public static class Evaluation
                 _ => 1.0,
             };
             bool root = op == EvaluateOperator.RootMeanSquare;
-            ChannelMap[] maps = [.. images.Select(i => ChannelMap.ByName(i, target, i.Channels))];
+            ChannelMap[] maps = [.. images.Select(i => ChannelMap.ByName(i, target, i.Channels + i.MetaChannels))];
             FoldRows(images, canvas, maps, count, (cost + 1) * count, static (j, row, total, masks) =>
             {
                 if (j == 0) Accumulate(row, total, masks, default(AddOp));

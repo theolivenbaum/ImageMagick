@@ -38,7 +38,7 @@ internal static class ChannelFx
                     token = Next(expression, ref position);
                     break;
                 case ';':
-                    if (operation == Operation.Extract && copied == 1) ColorspaceTransform.Assign(results[^1], Colorspace.Gray);
+                    if (operation == Operation.Extract && copied == 1) BecomeGray(results[^1]);
                     token = Next(expression, ref position);
                     if (token.Length == 0) return results;
                     results.Add(source.Clone());
@@ -75,6 +75,11 @@ internal static class ChannelFx
                     target = Channel(token);
                     if (target == FxAlpha && !result.HasAlpha) result.AddAlpha();
                     if (target == FxAlpha) result.Attributes.AlphaTrait = AlphaTrait.Blend;
+                    if (target >= FirstMeta && !Exists(result, target))
+                    {
+                        result.SetMetaChannels(result.MetaChannels + 1);
+                        if (!Exists(result, target)) throw new MagickException($"-channel-fx: missing image channel '{token}'");
+                    }
                 }
                 token = Next(expression, ref position);
             }
@@ -88,11 +93,17 @@ internal static class ChannelFx
             }
             if (operation == Operation.Extract) target++;
         }
-        if (operation == Operation.Extract && copied == 1) ColorspaceTransform.Assign(results[^1], Colorspace.Gray);
+        if (operation == Operation.Extract && copied == 1) BecomeGray(results[^1]);
         return results;
     }
 
-    private const int FxAlpha = Fx.FxChannel.Alpha;
+    private const int FxAlpha = Fx.FxChannel.Alpha, FirstMeta = Fx.FxChannel.Meta;
+
+    private static void BecomeGray(Image image)
+    {
+        image.SetMetaChannels(0);
+        ColorspaceTransform.Assign(image, Colorspace.Gray);
+    }
 
     /// <summary>GetNextToken() for this syntax: a name, a number with optional %, or one character.</summary>
     private static string Next(string text, ref int position)
@@ -116,7 +127,7 @@ internal static class ChannelFx
         return text[start..position];
     }
 
-    /// <summary>ParsePixelChannelOption(), without index, mask and meta channels.</summary>
+    /// <summary>ParsePixelChannelOption(), without index and mask channels.</summary>
     private static int Channel(string name)
     {
         // As in the original, names joined without blanks are combined bit by bit.
@@ -129,7 +140,12 @@ internal static class ChannelFx
             case "k" or "bk" or "black": return 3;
             case "a" or "alpha" or "o": return FxAlpha;
         }
-        return int.TryParse(name, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n <= FxAlpha ? n
+        if (name.StartsWith("meta", StringComparison.OrdinalIgnoreCase))
+        {
+            if (name.Length == 4) return FirstMeta;
+            if (int.TryParse(name.AsSpan(4), NumberStyles.None, CultureInfo.InvariantCulture, out int m) && m <= Image.MaxMetaChannels) return FirstMeta + m;
+        }
+        return int.TryParse(name, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && (n <= FxAlpha || n is >= FirstMeta and < 64) ? n
             : throw new MagickException($"-channel-fx: unrecognized or unsupported channel '{name}'");
     }
 
@@ -137,14 +153,25 @@ internal static class ChannelFx
     {
         FxAlpha => image.HasAlpha,
         3 => image.ColorChannels == 4,
-        _ => channel < 3,
+        _ => channel < 3 || channel >= FirstMeta && channel - FirstMeta < image.MetaChannels,
     };
 
     private static void Copy(Image source, int from, Image target, int to)
     {
         if (!Exists(target, to) || !Exists(source, from)) return;
-        int i = FxExpression.Offset(source, from), o = FxExpression.Offset(target, to), n = source.Channels, m = target.Channels;
         int width = Math.Min(source.Width, target.Width), height = Math.Min(source.Height, target.Height);
+        if (from >= FirstMeta || to >= FirstMeta)
+        {
+            RowParallel.For(height, width * 2L, y =>
+            {
+                ReadOnlySpan<float> s = Row(source, from, y, out int step);
+                Span<float> d = MutableRow(target, to, y, out int next);
+                for (int x = 0; x < width; x++) d[x * next] = s[x * step];
+            });
+            target.Synchronize();
+            return;
+        }
+        int i = FxExpression.Offset(source, from), o = FxExpression.Offset(target, to), n = source.Channels, m = target.Channels;
         _ = target.MutablePixels;
         RowParallel.For(height, width * 2L, y =>
         {
@@ -155,10 +182,29 @@ internal static class ChannelFx
         target.Synchronize();
     }
 
+    /// <summary>A row from the first sample of a channel on, and the distance to the next one.</summary>
+    private static ReadOnlySpan<float> Row(Image image, int channel, int y, out int step)
+    {
+        step = channel >= FirstMeta ? 1 : image.Channels;
+        return channel >= FirstMeta ? image.MetaRow(channel - FirstMeta, y) : image.Row(y)[FxExpression.Offset(image, channel)..];
+    }
+
+    private static Span<float> MutableRow(Image image, int channel, int y, out int step)
+    {
+        step = channel >= FirstMeta ? 1 : image.Channels;
+        return channel >= FirstMeta ? image.MutableMetaRow(channel - FirstMeta, y) : image.MutableRow(y)[FxExpression.Offset(image, channel)..];
+    }
+
     private static void Fill(Image target, int channel, Image source, float level)
     {
         if (!Exists(target, channel)) return;
         int o = FxExpression.Offset(target, channel), m = target.Channels, width = Math.Min(source.Width, target.Width);
+        if (channel >= FirstMeta)
+        {
+            for (int y = 0; y < Math.Min(source.Height, target.Height); y++) target.MutableMetaRow(channel - FirstMeta, y)[..width].Fill(level);
+            target.Synchronize();
+            return;
+        }
         _ = target.MutablePixels;
         RowParallel.For(Math.Min(source.Height, target.Height), width, y =>
         {

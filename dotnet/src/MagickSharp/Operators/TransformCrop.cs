@@ -36,6 +36,7 @@ public static partial class Transform
         {
             for (int i = from; i < to; i++) image.Row(top + i).Slice(left, result.Stride).CopyTo(result.MutableRow(i));
         });
+        result.CropMetaChannels(image, (int)x, top);
         Renew(image, result, mask => Crop(mask, new((int)x, (int)y, (int)w, (int)h)));
         image.Attributes.Page = page;
         return true;
@@ -55,7 +56,9 @@ public static partial class Transform
     {
         PixelColor clear = image.Attributes.Background with { Alpha = Quantum.Transparent, HasAlpha = true };
         Rect page = image.Attributes.Page;
-        Renew(image, NewBackground(image, 1, 1, ref clear));
+        Image pixel = NewBackground(image, 1, 1, ref clear);
+        pixel.SetMetaChannels(image.MetaChannels);
+        Renew(image, pixel);
         image.Attributes.Background = clear;
         image.Attributes.Page = page;
     }

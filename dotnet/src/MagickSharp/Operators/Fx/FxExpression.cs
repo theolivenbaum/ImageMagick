@@ -62,7 +62,10 @@ public sealed class FxExpression
         int channels = source.Channels;
         bool[] update = new bool[5];
         source.GetUpdateFlags(update);
-        if (!update.AsSpan(0, channels).Contains(true)) return source.Clone();
+        bool meta = Images.Any(static i => i.MetaChannels > 0), any = update.AsSpan(0, channels).Contains(true);
+        for (int m = 0; m < source.MetaChannels; m++) any |= source.UpdatesMeta(m);
+        if (!any) return source.Clone();
+        if (meta) return ApplyWithMeta(source, update);
         Image result = source.CloneEmpty(source.Width, source.Height);
         // Each channel of each pixel draws random virtual pixels of its own.
         bool random = Images.Any(static i => i.Attributes.VirtualPixel == VirtualPixelMethod.Random);
@@ -98,6 +101,35 @@ public sealed class FxExpression
         else RowParallel.ForRange(source.Height, source.Width * cost * 4, Rows);
         return result;
     }
+
+    /// <summary>The same with meta channels in any image, one pixel and channel after the other.</summary>
+    private Image ApplyWithMeta(Image source, bool[] update)
+    {
+        Image result = source.Clone();
+        _planes = Array.ConvertAll(Images, static i => MetaPlanes.All(i));
+        try
+        {
+            void Rows(int from, int to)
+            {
+                FxMachine machine = new(this, _settings);
+                for (int y = from; y < to; y++) machine.RowWithMeta(y, result, update);
+            }
+            if (Images.Any(static i => i.Attributes.VirtualPixel == VirtualPixelMethod.Random) || IsSequential()) Rows(0, source.Height);
+            else RowParallel.ForRange(source.Height, (long)source.Width * (source.Channels + source.MetaChannels) * (8 + Elements.Length) * 4, Rows);
+        }
+        finally
+        {
+            foreach (Image[] planes in _planes) foreach (Image plane in planes) plane.Dispose();
+            _planes = null;
+        }
+        return result;
+    }
+
+    private Image[][]? _planes;
+
+    /// <summary>A meta channel as an image, with alpha if the picture has it; null when the image has no such channel.</summary>
+    internal Image? Plane(int image, int channel)
+        => _planes is not null && channel - FxChannel.Meta < _planes[image].Length ? _planes[image][channel - FxChannel.Meta] : null;
 
     /// <summary>
     /// Whether pixels must be visited in order: seeded random numbers, debug output, or a user symbol that is read before the
@@ -140,7 +172,7 @@ public sealed class FxExpression
         }
         if (!FxTables.IsPerChannel(attribute)) return 0.0;
         PixelStatistics all = _statistics[image].Value;
-        ChannelStatistics s = channel <= FxChannel.Alpha ? all[channel] : all.Composite;
+        ChannelStatistics s = channel != FxChannel.Composite ? all[channel] : all.Composite;
         return attribute switch
         {
             FxOp.Mean => s.Mean * Quantum.Scale,

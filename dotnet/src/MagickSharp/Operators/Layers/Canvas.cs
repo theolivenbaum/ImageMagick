@@ -15,6 +15,7 @@ internal static class Canvas
         canvas.DropMasks();
         canvas.Attributes.Background = background;
         Fill(canvas, background);
+        canvas.SetMetaChannels(template.MetaChannels);
         return canvas;
     }
 

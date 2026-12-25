@@ -49,7 +49,11 @@ public static class TestImages
         bool gray = channels.StartsWith("gray", StringComparison.Ordinal) || channels == "bilevel";
         Image image = new(w, h, gray ? Colorspace.Gray : channels == "cmyk" ? Colorspace.CMYK : Colorspace.sRGB,
             channels is "rgba" or "graya", clear: false);
-        if (meta > 0) image.SetMetaChannels(meta);
+        if (meta > 0)
+        {
+            image.SetMetaChannels(meta);
+            image.Attributes.Type = ImageType.Undefined; // as after any change of the pixel layout
+        }
         uint state = 2463534242u ^ (uint)(w * 31 + h);
         for (int y = 0; y < h; y++)
         {

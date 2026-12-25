@@ -173,6 +173,8 @@ public static class Painter
         int width = KernelWidth(radius, sigma), half = width / 2, columns = image.Width, ch = image.Channels;
         int planeWidth = columns + width, planeHeight = image.Height + width;
         Image result = image.CloneEmpty(columns, image.Height);
+        result.SetMetaChannels(image.MetaChannels);
+        Image[] planes = MetaPlanes.All(image, withAlpha: false);
         bool[] update = new bool[ch];
         image.GetUpdateFlags(update);
         byte[] plane = ArrayPool<byte>.Shared.Rent(checked(planeWidth * planeHeight));
@@ -209,6 +211,11 @@ public static class Painter
                         (int u, int v) = FirstToReachMaximum(window[x..], histogram, planeWidth, width);
                         VirtualPixels.CopyPixel(image, x + u - half, y + v - half, pixel);
                         for (int c = 0; c < pixel.Length; c++) d[x * ch + c] = update[c] ? pixel[c] : center[x * ch + c];
+                        for (int m = 0; m < planes.Length; m++)
+                        {
+                            if (image.UpdatesMeta(m)) VirtualPixels.CopyPixel(planes[m], x + u - half, y + v - half, pixel);
+                            result.MutableMetaRow(m, y)[x] = image.UpdatesMeta(m) ? pixel[0] : image.MetaRow(m, y)[x];
+                        }
                         if (x == columns - 1) break;
                         for (int i = x; i < window.Length; i += planeWidth)
                         {
@@ -219,7 +226,11 @@ public static class Painter
                 }
             });
         }
-        finally { ArrayPool<byte>.Shared.Return(plane); }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(plane);
+            foreach (Image meta in planes) meta.Dispose();
+        }
         return result;
     }
 

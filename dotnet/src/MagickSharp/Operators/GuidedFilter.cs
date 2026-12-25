@@ -111,26 +111,29 @@ internal sealed class GuidedFilter : IDisposable
         _image.GetUpdateFlags(update);
         Image result = _image.Clone();
         bool normalize = blend && update.AsSpan(0, _image.ColorChannels).Contains(true);
+        for (int m = 0; m < _image.MetaChannels; m++) normalize |= blend && _image.UpdatesMeta(m);
+        int metaStart = _image.Channels;
         // Alpha first: the colours are divided by the filtered alpha.
-        for (int n = blend ? -1 : 0; n < _image.ColorChannels; n++)
+        for (int n = blend ? -1 : 0; n < _image.ColorChannels + _image.MetaChannels; n++)
         {
-            int c = n < 0 ? _image.AlphaIndex : n;
-            bool alpha = n < 0;
-            if (!update[c] && !(alpha && normalize)) continue;
+            // Meta channels are numbered after the interleaved ones.
+            int c = n < 0 ? _image.AlphaIndex : n < _image.ColorChannels ? n : n - _image.ColorChannels + metaStart;
+            bool alpha = n < 0, updated = c < metaStart ? update[c] : _image.UpdatesMeta(c - metaStart);
+            if (!updated && !(alpha && normalize)) continue;
             Import(_image, c, blend && !alpha ? PlaneType.Premultiplied : PlaneType.Channel, input);
             if (_factor > 1) Downsample(input, inputSub);
             if (mode == Mode.Channel)
             {
                 if (ownGuide)
                 {
-                    int g = alpha ? _guide.AlphaIndex : c == 3 ? (_guide.ColorChannels == 4 ? 3 : -1) : _guide.IsGray ? 0 : c;
+                    int g = c >= metaStart ? (c - metaStart < _guide.MetaChannels ? c - metaStart + _guide.Channels : -1) : alpha ? _guide.AlphaIndex : c == 3 ? (_guide.ColorChannels == 4 ? 3 : -1) : _guide.IsGray ? 0 : c;
                     Import(_guide, Math.Max(g, 0), g >= 0 ? PlaneType.Channel : PlaneType.Intensity, planes[0]);
                     if (_factor > 1) Downsample(planes[0], planesSub[0]);
                 }
                 Statistics(planesSub, meanGuide, statistics);
             }
             Coefficients(planesSub, meanGuide, statistics, inputSub, mean, product);
-            Write(result, c, alpha, update[c], alphaPlane, mean, product, planes);
+            Write(result, c, alpha, updated, alphaPlane, mean, product, planes);
         }
         return result;
     }
@@ -165,10 +168,11 @@ internal sealed class GuidedFilter : IDisposable
                     for (int x = 0; x < a.Length; x++) a[x] = Math.Max(Math.Min(value[x], 1.0), 0.0);
                     if (!update) continue;
                 }
-                Span<float> d = result.MutableRow(y);
-                int step = result.Channels;
+                bool meta = channel >= result.Channels;
+                Span<float> d = meta ? result.MutableMetaRow(channel - result.Channels, y) : result.MutableRow(y);
+                int step = meta ? 1 : result.Channels;
                 ReadOnlySpan<double> divide = !alpha && result.HasAlpha ? alphaPlane.AsSpan(y * _columns, _columns) : default;
-                for (int x = 0, i = channel; x < value.Length; x++, i += step)
+                for (int x = 0, i = meta ? 0 : channel; x < value.Length; x++, i += step)
                 {
                     double v = value[x];
                     if (!divide.IsEmpty)
@@ -211,6 +215,15 @@ internal sealed class GuidedFilter : IDisposable
                 return;
             }
             ReadOnlySpan<float> p = image.Row(y);
+            if (channel >= image.Channels)
+            {
+                ReadOnlySpan<float> own = image.MetaRow(channel - image.Channels, y);
+                if (type == PlaneType.Premultiplied)
+                    for (int x = 0, i = alpha; x < q.Length; x++, i += step) q[x] = Quantum.Scale * p[i] * Quantum.Scale * own[x];
+                else
+                    for (int x = 0; x < q.Length; x++) q[x] = Quantum.Scale * own[x];
+                return;
+            }
             if (type == PlaneType.Premultiplied)
                 for (int x = 0, i = 0; x < q.Length; x++, i += step) q[x] = Quantum.Scale * p[i + alpha] * Quantum.Scale * p[i + channel];
             else
