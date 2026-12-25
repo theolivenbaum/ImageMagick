@@ -85,16 +85,4 @@ internal static class ChannelMeasure
         int channels = int.PopCount(channelBits & (1 << image.Channels) - 1);
         return total / ((double)image.Width * image.Height * channels);
     }
-
-    /// <summary>IdentifyImageGray(): whether an RGB-like image has r = g = b everywhere.</summary>
-    public static bool LooksGray(Image image)
-    {
-        if (image.IsGray) return true;
-        if (image.ColorChannels != 3) return false;
-        int n = image.Channels;
-        ReadOnlySpan<float> p = image.Pixels;
-        for (int i = 0; i + 2 < p.Length; i += n)
-            if (p[i] != p[i + 1] || p[i + 1] != p[i + 2]) return false;
-        return true;
-    }
 }

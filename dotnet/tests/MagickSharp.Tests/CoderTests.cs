@@ -68,11 +68,15 @@ public class CoderTests
     }
 
     [Fact]
-    public void MoreThan256ColorsNeedAQuantizer()
+    public void GifQuantisesManyColors()
     {
         List<Image> images = TestImages.Load("photo:64x64:rgb");
         using PooledBufferWriter w = new();
-        Assert.Throws<MagickException>(() => ImageFile.Write(images, w, "GIF"));
+        ImageFile.Write(images, w, "GIF");
+        List<Image> read = ImageFile.Read(w.WrittenSpan.ToArray());
+        Assert.InRange(read[0].Attributes.Colormap!.Length, 2, 256);
+        Assert.Equal(StorageClass.Direct, images[0].Attributes.StorageClass);
         images[0].Dispose();
+        read[0].Dispose();
     }
 }

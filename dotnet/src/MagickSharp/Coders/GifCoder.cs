@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
+using MagickSharp.Operators;
 
 namespace MagickSharp.Coders;
 
@@ -297,10 +298,13 @@ internal sealed class GifCoder : IImageCoder
             if (images[frame].Width > 65535 || images[frame].Height > 65535) throw new MagickException("width or height exceeds limit");
             using Image image = CoderSupport.ToRgbCompatible(images[frame]);
             ImageAttributes a = image.Attributes;
-            PixelColor t = a.TransparentColor;
-            uint hidden = Quantum.ToByte((float)t.Red) | (uint)Quantum.ToByte((float)t.Green) << 8 | (uint)Quantum.ToByte((float)t.Blue) << 16;
-            using IndexedImage indexed = IndexedImage.TryCreate(image, opaqueOnly: !image.HasAlpha, hidden: hidden) ?? throw IndexedImage.TooManyColors();
-            int opacity = image.HasAlpha ? indexed.Find(hidden) : -1, bits = 1;
+            using IndexedImage indexed = ReduceColors(image, settings, out int opacity);
+            int bits = 1;
+            if (opacity >= 0)
+            {
+                PixelColor t = a.TransparentColor;
+                indexed.Colors[opacity] = Quantum.ToByte((float)t.Red) | (uint)Quantum.ToByte((float)t.Green) << 8 | (uint)Quantum.ToByte((float)t.Blue) << 16;
+            }
             while (bits < 8 && 1 << bits < indexed.Count) bits++;
             Array.Clear(local);
             for (int i = 0; i < indexed.Count; i++)
@@ -312,7 +316,7 @@ internal sealed class GifCoder : IImageCoder
             {
                 output.WriteByte(0xf0 | bits - 1);
                 PixelColor b = a.Background;
-                int back = indexed.Find(Quantum.ToByte((float)b.Red) | (uint)Quantum.ToByte((float)b.Green) << 8 | (uint)Quantum.ToByte((float)b.Blue) << 16 | 0xff000000);
+                int back = Array.FindIndex(a.Colormap!, p => p.Red == b.Red && p.Green == b.Green && p.Blue == b.Blue && (!image.HasAlpha || p.Alpha == b.Alpha));
                 output.WriteByte(Math.Max(back, 0));
                 output.WriteByte(0);
                 output.Write(local.AsSpan(0, 3 << bits));
@@ -338,6 +342,35 @@ internal sealed class GifCoder : IImageCoder
             output.WriteByte(0);
         }
         output.WriteByte(';');
+    }
+
+    /// <summary>
+    /// Gives the image a colormap of at most 256 colours. <paramref name="opacity"/> is the index of the transparent colour,
+    /// the most transparent entry, or -1 for an opaque image.
+    /// </summary>
+    private static IndexedImage ReduceColors(Image image, MagickSettings settings, out int opacity)
+    {
+        bool opaque = CoderSupport.IsOpaque(image);
+        ImageType type = opaque ? ImageType.Palette : ImageType.PaletteBilevelAlpha;
+        IndexedImage? indexed = IndexedImage.ForWriter(image);
+        if (indexed is null) ImageTypes.SetType(image, type, settings);
+        opacity = opaque ? -1 : MostTransparent(image.Attributes.Colormap!);
+        if (opacity < 0 && !opaque)
+        {
+            indexed?.Dispose();
+            indexed = null;
+            ImageTypes.SetType(image, type, settings);
+            opacity = MostTransparent(image.Attributes.Colormap!);
+        }
+        return indexed ?? IndexedImage.ForWriter(image) ?? throw new MagickException("cannot reduce the image to 256 colors");
+
+        static int MostTransparent(PixelColor[] map)
+        {
+            int best = -1;
+            for (int i = 0; i < map.Length; i++)
+                if (map[i].Alpha != Quantum.Opaque && (best < 0 || Math.Abs(map[i].Alpha) < Math.Abs(map[best].Alpha))) best = i;
+            return best;
+        }
     }
 
     private static void WriteExtensions(IBufferWriter<byte> output, ImageAttributes a, bool loop, int opacity)

@@ -20,6 +20,19 @@ public static class ColorspaceTransform
         if (source == target) return;
         image.Attributes.Profiles.Remove("icc");
         image.Attributes.Profiles.Remove("icm");
+        if (target != Colorspace.Undefined) Operators.ImageTypes.SetDirect(image);
+        ImageType type = image.Attributes.Type;
+        ConvertPixels(image, source, target);
+        image.Attributes.Type = target switch
+        {
+            Colorspace.Gray or Colorspace.LinearGray => ImageType.Grayscale,
+            Colorspace.CMYK => image.HasAlpha ? ImageType.ColorSeparationAlpha : ImageType.ColorSeparation,
+            _ => type,
+        };
+    }
+
+    private static void ConvertPixels(Image image, Colorspace source, Colorspace target)
+    {
         if (target == Colorspace.Undefined)
         {
             Assign(image, target);
@@ -73,6 +86,7 @@ public static class ColorspaceTransform
     public static void Assign(Image image, Colorspace target)
     {
         if (image.Colorspace == target) return;
+        ImageType type = target is Colorspace.Gray or Colorspace.LinearGray ? ImageType.Grayscale : image.Attributes.Type;
         if (Image.ColorChannelCount(target) == image.ColorChannels) image.Colorspace = target;
         else
         {
@@ -80,6 +94,7 @@ public static class ColorspaceTransform
             PixelMap.Apply(image, result, default(CopyKernel), 1);
             image.ReplacePixels(result);
         }
+        image.Attributes.Type = type;
         SetGamma(image);
     }
 

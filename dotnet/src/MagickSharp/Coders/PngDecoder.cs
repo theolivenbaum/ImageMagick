@@ -47,6 +47,13 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
             image.Attributes = _attributes;
             _attributes.Gamma = _gamma;
             _attributes.Depth = _type == Palette ? 8 : _depth;
+            _attributes.Type = _type switch
+            {
+                Gray => image.HasAlpha ? ImageType.TrueColorAlpha : ImageType.Grayscale,
+                GrayAlpha => ImageType.GrayscaleAlpha,
+                Palette => image.HasAlpha ? ImageType.PaletteAlpha : ImageType.Palette,
+                _ => image.HasAlpha ? ImageType.TrueColorAlpha : ImageType.TrueColor,
+            };
             if (linear && !gray) _attributes.Intensity = PixelIntensity.Rec709Luminance;
             RowConverter converter = new(this, image);
             int bits = _depth * channels;

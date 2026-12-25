@@ -64,7 +64,12 @@ public static class ImageFile
     {
         (string? prefix, string path) = SplitPrefix(spec);
         IImageCoder? coder = prefix is null ? null : Find(prefix);
-        if (coder is IPseudoCoder pseudo) return pseudo.Read(path, prefix!, settings ?? new());
+        if (coder is IPseudoCoder pseudo)
+        {
+            List<Image> created = pseudo.Read(path, prefix!, settings ?? new());
+            if (settings?.Depth is { } depth) foreach (Image i in created) i.Attributes.Depth = depth;
+            return created;
+        }
         byte[] data = File.ReadAllBytes(path);
         List<Image> images;
         try { images = Read(data, prefix, settings); }
