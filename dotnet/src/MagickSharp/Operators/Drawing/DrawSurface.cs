@@ -43,7 +43,12 @@ internal sealed class DrawSurface
 
     public bool Masked => MaskActive && (WriteMask ?? CompositeMask) is not null;
 
-    public void SetWriteMask(float[]? mask) => (WriteMask, MaskActive) = (mask, mask is not null);
+    /// <summary>As in SetImageMask(), taking the write mask away also takes the composite mask away.</summary>
+    public void SetWriteMask(float[]? mask)
+    {
+        (WriteMask, MaskActive) = (mask, mask is not null);
+        if (mask is null) CompositeMask = null;
+    }
 
     public void SetCompositeMask(float[]? mask) => (CompositeMask, MaskActive) = (mask, mask is not null);
 

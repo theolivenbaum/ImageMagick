@@ -165,6 +165,8 @@ op | fuzz57 | photo:64x65:graya | -draw 'push graphic-context stroke-width 2 str
 op | fuzz58 | photo:64x65:graya | -draw 'push graphic-context stroke-miterlimit 1 rotate -13 skewX 19.1 translate -1.0352,94.6234 polyline 78.7761,55 79.1,69.2570 pop graphic-context push graphic-context fill #0f08 fill-rule nonzero scale 1.62,0.67 rectangle 134,81.4 68,28.2 pop graphic-context' | tol=0.1
 op | fuzz59 | photo:33x17:gray | -draw 'push mask "m" fill white bezier -6,77 41,66.0938 59.9,46 pop mask push graphic-context mask url(#m) stroke-linecap square stroke-miterlimit 2 path "M 27,99.9 s -29 22.8557 32 8.0534 L -19,44" pop graphic-context' | tol=0.1
 
+op | mask-dropped-with-clip | photo:123x77:rgba | -draw 'push clip-path "c" ellipse 60,38 40,30 0,360 pop clip-path push mask "m" rectangle 0,0 60,50 pop mask push graphic-context mask url(#m) clip-path url(#c) pop graphic-context clip-path url(#c) fill red circle 60,38 60,10' | tol=0
+
 # --- image files as tiles and in the image primitive ---
 # These need the PNM coder, -resize and -composite from other branches, so they are disabled here. They pass in a merge with
 # port/codecs, port/geometry and port/composite. Remove the "#~" when those are in. The oracle caches a tile file with its

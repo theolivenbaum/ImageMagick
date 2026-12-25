@@ -49,6 +49,7 @@ internal sealed class GlyphRasterizer
         if ((x2 - x1) * scale > 0x7FFF && overlap) return false;
         _scale = 4 * scale;
         (_minX, _minY, _width, _height) = (x1 * scale, y1 * scale, (x2 - x1) * scale, (y2 - y1) * scale);
+        if ((long)_width * _height > Array.MaxLength) throw new MagickException("glyph too large to rasterise");
         // One extra cell on the left collects what is left of the window, one on the right absorbs what is right of it.
         _stride = _width + 2;
         int size = _stride * _height + 1;
