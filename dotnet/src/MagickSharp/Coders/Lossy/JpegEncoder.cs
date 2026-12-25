@@ -17,6 +17,9 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
     {
         internal byte Id;
         internal int H = 1, V = 1, Table, Index, BlocksWide, BlocksHigh, BlockStride;
+        /// <summary>Quantisation table when it is not the one numbered like the Huffman tables.</summary>
+        internal int? QuantIndex;
+        internal int Quant => QuantIndex ?? Table;
         internal short[] Coefficients = [];
     }
 
@@ -84,6 +87,16 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
         }
     }
 
+    /// <summary>Scales a table for luma quality 50 like the standard ones, but without the limit of 255.</summary>
+    internal void SetTable(int index, ReadOnlySpan<uint> levels, int quality)
+    {
+        quality = Math.Clamp(quality, 1, 100);
+        long percent = quality < 50 ? 5000 / quality : 200 - quality * 2;
+        ushort[] t = QuantTables[index] = new ushort[64];
+        for (int i = 0; i < 64; i++) t[i] = (ushort)Math.Clamp((levels[i] * percent + 50) / 100, 1, 32767);
+        foreach (Component c in Components.AsSpan(Math.Min(index, Components.Length))) c.QuantIndex = index;
+    }
+
     // ---- File structure ------------------------------------------------------------------------------------------
 
     /// <param name="writeMarkers">Adds comment and application markers after the file header.</param>
@@ -125,7 +138,7 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
             c.BlocksHigh = (height * c.V + _maxV * 8 - 1) / (_maxV * 8);
             // Two blocks are transformed at a time.
             c.BlockStride = c.BlocksWide + 1 & ~1;
-            _transforms[c.Table] ??= new(QuantTables[c.Table]!, FastDct);
+            _transforms[c.Quant] ??= new(QuantTables[c.Quant]!, FastDct);
         }
         _mcusWide = (width + _maxH * 8 - 1) / (_maxH * 8);
         _mcusHigh = (height + _maxV * 8 - 1) / (_maxV * 8);
@@ -147,18 +160,23 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
 
     private void WriteQuantTables(IBufferWriter<byte> output)
     {
-        Span<byte> dqt = stackalloc byte[69];
+        Span<byte> dqt = stackalloc byte[133];
         for (int t = 0; t < 4; t++)
         {
-            if (!Array.Exists(Components, c => c.Table == t)) continue;
+            if (!Array.Exists(Components, c => c.Quant == t)) continue;
+            ushort[] q = QuantTables[t]!;
+            bool wide = IsWide(q);
             dqt[0] = 0xFF;
             dqt[1] = 0xDB;
-            dqt[3] = 67;
-            dqt[4] = (byte)t;
-            for (int i = 0; i < 64; i++) dqt[5 + i] = (byte)QuantTables[t]![JpegDecoder.Natural[i]];
-            output.Write(dqt);
+            dqt[3] = wide ? (byte)131 : (byte)67;
+            dqt[4] = (byte)(wide ? t | 0x10 : t);
+            if (wide) for (int i = 0; i < 64; i++) BinaryPrimitives.WriteUInt16BigEndian(dqt[(5 + 2 * i)..], q[JpegDecoder.Natural[i]]);
+            else for (int i = 0; i < 64; i++) dqt[5 + i] = (byte)q[JpegDecoder.Natural[i]];
+            output.Write(dqt[..(dqt[3] + 2)]);
         }
     }
+
+    private static bool IsWide(ushort[]? table) => table.AsSpan().ContainsAnyExceptInRange((ushort)0, (ushort)255);
 
     private void WriteFrameHeader(IBufferWriter<byte> output)
     {
@@ -166,7 +184,8 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
         int n = Components.Length;
         Span<byte> sof = stackalloc byte[10 + 3 * n];
         sof[0] = 0xFF;
-        sof[1] = (Arithmetic, Progressive) switch { (true, false) => 0xC9, (true, true) => 0xCA, (_, true) => 0xC2, _ => 0xC0 };
+        sof[1] = (Arithmetic, Progressive) switch { (true, false) => 0xC9, (true, true) => 0xCA, (_, true) => 0xC2,
+            _ => Array.Exists(Components, c => IsWide(QuantTables[c.Quant])) ? (byte)0xC1 : (byte)0xC0 };
         BinaryPrimitives.WriteUInt16BigEndian(sof[2..], (ushort)(8 + 3 * n));
         sof[4] = 8;
         BinaryPrimitives.WriteUInt16BigEndian(sof[5..], (ushort)height);
@@ -175,7 +194,7 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
         for (int i = 0; i < n; i++)
         {
             Component c = Components[i];
-            (sof[10 + i * 3], sof[11 + i * 3], sof[12 + i * 3]) = (c.Id, (byte)(c.H << 4 | c.V), (byte)c.Table);
+            (sof[10 + i * 3], sof[11 + i * 3], sof[12 + i * 3]) = (c.Id, (byte)(c.H << 4 | c.V), (byte)c.Quant);
         }
         output.Write(sof);
     }
@@ -309,7 +328,7 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
             samples = down;
         }
         for (int y = have; y < c.V * 8; y++) samples.Slice((have - 1) * p.Stride, p.Stride).CopyTo(samples[(y * p.Stride)..]);
-        JpegFdct transform = _transforms[c.Table]!;
+        JpegFdct transform = _transforms[c.Quant]!;
         int blockRows = Math.Min(c.V, c.BlocksHigh - mcuRow * c.V);
         for (int y = 0; y < blockRows; y++)
             transform.ForwardRow(samples[(y * 8 * p.Stride)..], p.Stride, c.BlocksWide, coefficients[(y * c.BlockStride * 64)..],

@@ -1,6 +1,9 @@
 using System.Buffers;
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Text;
+using System.Xml;
+using System.Xml.Linq;
 
 namespace MagickSharp.Coders.Lossy;
 
@@ -101,6 +104,7 @@ internal sealed partial class JpegCoder
             (luma, chroma) = ((int)(q.Rho + 0.5), (int)(q.Sigma + 0.5));
         encoder.SetQuality(luma, chroma);
         SetSampling(encoder, a, settings, input, quality);
+        if (settings.Option("jpeg:q-table") is { } tables) SetTables(encoder, tables, quality);
         encoder.Encode(RowSource(image, input, expandGray), output, o => WriteMarkers(o, a));
     }
 
@@ -125,6 +129,35 @@ internal sealed partial class JpegCoder
             GeometryFlags f = Geometry.Parse(list[i], out GeometryInfo g);
             c.H = (int)g.Rho;
             c.V = (f & GeometryFlags.Sigma) != 0 ? (int)g.Sigma : c.H;
+        }
+    }
+
+    /// <summary>GetQuantizationTable(): config/quantization-table.xml describes the format. Unusable tables are ignored.</summary>
+    private static void SetTables(JpegEncoder encoder, string path, int quality)
+    {
+        XElement root;
+        try
+        {
+            using XmlReader reader = XmlReader.Create(path, new() { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null });
+            root = XElement.Load(reader);
+        }
+        catch (Exception e) when (e is IOException or XmlException or UnauthorizedAccessException) { return; }
+        Span<uint> levels = stackalloc uint[64];
+        for (int slot = 0; slot < 4; slot++)
+        {
+            string name = slot.ToString();
+            XElement? table = root.Elements("table").FirstOrDefault(t => (string?)t.Attribute("slot") == name || (string?)t.Attribute("alias") == name);
+            if (table?.Element("description") is null || table.Element("levels") is not { } values) continue;
+            if (!int.TryParse((string?)values.Attribute("width"), out int w) || !int.TryParse((string?)values.Attribute("height"), out int h)
+                || !double.TryParse((string?)values.Attribute("divisor"), CultureInfo.InvariantCulture, out double divisor)
+                || w <= 0 || h <= 0 || divisor == 0) continue;
+            string[] items = values.Value.Split((char[])[',', ' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+            long count = Math.Min((long)w * h, items.Length);
+            if (items.Length > (long)w * h || count == 0) continue;
+            for (int i = 0; i < 64; i++)
+                levels[i] = i < count && double.TryParse(items[i], CultureInfo.InvariantCulture, out double v) ? (uint)(v / divisor + 0.5)
+                    : i < count || i == 0 ? 0 : levels[i - 1];
+            encoder.SetTable(slot, levels, quality);
         }
     }
 

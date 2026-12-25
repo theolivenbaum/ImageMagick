@@ -77,6 +77,7 @@ namespace MagickSharp.Coders.Lossy
                         ArrayPool<byte>.Shared.Return(rented);
                     }
                 });
+                if (settings.Option("jpeg:colors") is { } colors) ReduceColors(image, colors);
                 return image;
             }
             catch
@@ -84,6 +85,30 @@ namespace MagickSharp.Coders.Lossy
                 image.Dispose();
                 throw;
             }
+        }
+
+        private static void ReduceColors(Image image, string option)
+        {
+            int n = image.Channels, w = image.Width, p = 0;
+            byte[] samples = new byte[checked(image.Stride * image.Height)];
+            for (int y = 0; y < image.Height; y++) CodecSimd.QuantaToBytes(image.Row(y), samples.AsSpan(y * image.Stride, image.Stride));
+            if (n == 4) CodecSimd.Invert(samples);
+            JpegColorQuantizer q = new();
+            byte[] indices = q.Quantize(samples, w, image.Height, n, (int)Geometry.ReadDouble(option, ref p));
+            float[] palette = new float[q.Count * n];
+            for (int i = 0; i < palette.Length; i++) palette[i] = Quantum.FromByte((byte)(n == 4 ? ~q.Palette[i % n][i / n] : q.Palette[i % n][i / n]));
+            for (int y = 0; y < image.Height; y++)
+            {
+                Span<float> d = image.MutableRow(y);
+                ReadOnlySpan<byte> s = indices.AsSpan(y * w, w);
+                for (int x = 0; x < s.Length; x++) palette.AsSpan(s[x] * n, n).CopyTo(d[(x * n)..]);
+            }
+            if (n == 4) return;
+            ImageAttributes a = image.Attributes;
+            a.StorageClass = StorageClass.Pseudo;
+            a.Colormap = new PixelColor[q.Count];
+            for (int i = 0; i < q.Count; i++)
+                a.Colormap[i] = new(palette[i * n], palette[i * n + (n == 3 ? 1 : 0)], palette[i * n + (n == 3 ? 2 : 0)]);
         }
 
         internal static bool IsTrue(string? option) => option?.ToLowerInvariant() is "true" or "on" or "yes" or "1";
