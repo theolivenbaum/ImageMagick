@@ -1,0 +1,296 @@
+# PDF, PostScript and EPS, written. `bytes`: the file equals that of the original, dates aside.
+
+write | pdf-rgb | photo:61x43:rgb | PDF -compress None | bytes
+write | pdf-rgba | photo:61x43:rgba | PDF -compress None | bytes
+write | pdf-gray | photo:61x43:gray | PDF -compress None | bytes
+write | pdf-graya | photo:61x43:graya | PDF -compress None | bytes
+write | pdf-cmyk | photo:61x43:cmyk | PDF -compress None | bytes
+write | pdf-bilevel | photo:61x43:bilevel | PDF -compress None | bytes
+write | pdf-flat | flat:63x41:rgb | PDF -compress None | bytes
+write | pdfa-rgb | photo:61x43:rgb | PDFA -compress None | bytes
+write | pdfa-rgba | photo:61x43:rgba | PDFA -compress None | bytes
+write | pdfa-gray | photo:61x43:gray | PDFA -compress None | bytes
+write | pdfa-graya | photo:61x43:graya | PDFA -compress None | bytes
+write | pdfa-cmyk | photo:61x43:cmyk | PDFA -compress None | bytes
+write | pdfa-bilevel | photo:61x43:bilevel | PDFA -compress None | bytes
+write | pdfa-flat | flat:63x41:rgb | PDFA -compress None | bytes
+write | epdf-rgb | photo:61x43:rgb | EPDF -compress None | bytes
+write | epdf-rgba | photo:61x43:rgba | EPDF -compress None | bytes
+write | epdf-gray | photo:61x43:gray | EPDF -compress None | bytes
+write | epdf-graya | photo:61x43:graya | EPDF -compress None | bytes
+write | epdf-cmyk | photo:61x43:cmyk | EPDF -compress None | bytes
+write | epdf-bilevel | photo:61x43:bilevel | EPDF -compress None | bytes
+write | epdf-flat | flat:63x41:rgb | EPDF -compress None | bytes
+write | ai-rgb | photo:61x43:rgb | AI -compress None | bytes
+write | ai-rgba | photo:61x43:rgba | AI -compress None | bytes
+write | ai-gray | photo:61x43:gray | AI -compress None | bytes
+write | ai-graya | photo:61x43:graya | AI -compress None | bytes
+write | ai-cmyk | photo:61x43:cmyk | AI -compress None | bytes
+write | ai-bilevel | photo:61x43:bilevel | AI -compress None | bytes
+write | ai-flat | flat:63x41:rgb | AI -compress None | bytes
+write | ps-rgb | photo:61x43:rgb | PS -compress None | bytes
+write | ps-rgba | photo:61x43:rgba | PS -compress None | bytes
+write | ps-gray | photo:61x43:gray | PS -compress None | bytes
+write | ps-graya | photo:61x43:graya | PS -compress None | bytes
+write | ps-cmyk | photo:61x43:cmyk | PS -compress None | bytes
+write | ps-bilevel | photo:61x43:bilevel | PS -compress None | bytes
+write | ps-flat | flat:63x41:rgb | PS -compress None | bytes
+write | eps-rgb | photo:61x43:rgb | EPS -compress None | bytes
+write | eps-rgba | photo:61x43:rgba | EPS -compress None | bytes
+write | eps-gray | photo:61x43:gray | EPS -compress None | bytes
+write | eps-graya | photo:61x43:graya | EPS -compress None | bytes
+write | eps-cmyk | photo:61x43:cmyk | EPS -compress None | bytes
+write | eps-bilevel | photo:61x43:bilevel | EPS -compress None | bytes
+write | eps-flat | flat:63x41:rgb | EPS -compress None | bytes
+write | epsi-rgb | photo:61x43:rgb | EPSI -compress None | bytes
+write | epsi-rgba | photo:61x43:rgba | EPSI -compress None | bytes
+write | epsi-gray | photo:61x43:gray | EPSI -compress None | bytes
+write | epsi-graya | photo:61x43:graya | EPSI -compress None | bytes
+write | epsi-cmyk | photo:61x43:cmyk | EPSI -compress None | bytes
+write | epsi-bilevel | photo:61x43:bilevel | EPSI -compress None | bytes
+write | epsi-flat | flat:63x41:rgb | EPSI -compress None | bytes
+write | ps2-rgb | photo:61x43:rgb | PS2 -compress None | bytes
+write | ps2-rgba | photo:61x43:rgba | PS2 -compress None | bytes
+write | ps2-gray | photo:61x43:gray | PS2 -compress None | bytes
+write | ps2-graya | photo:61x43:graya | PS2 -compress None | bytes
+write | ps2-cmyk | photo:61x43:cmyk | PS2 -compress None | bytes
+write | ps2-bilevel | photo:61x43:bilevel | PS2 -compress None | bytes
+write | ps2-flat | flat:63x41:rgb | PS2 -compress None | bytes
+write | eps2-rgb | photo:61x43:rgb | EPS2 -compress None | bytes
+write | eps2-rgba | photo:61x43:rgba | EPS2 -compress None | bytes
+write | eps2-gray | photo:61x43:gray | EPS2 -compress None | bytes
+write | eps2-graya | photo:61x43:graya | EPS2 -compress None | bytes
+write | eps2-cmyk | photo:61x43:cmyk | EPS2 -compress None | bytes
+write | eps2-bilevel | photo:61x43:bilevel | EPS2 -compress None | bytes
+write | eps2-flat | flat:63x41:rgb | EPS2 -compress None | bytes
+write | ps3-rgb | photo:61x43:rgb | PS3 -compress None | bytes
+write | ps3-rgba | photo:61x43:rgba | PS3 -compress None | bytes
+write | ps3-gray | photo:61x43:gray | PS3 -compress None | bytes
+write | ps3-graya | photo:61x43:graya | PS3 -compress None | bytes
+write | ps3-cmyk | photo:61x43:cmyk | PS3 -compress None | bytes
+write | ps3-bilevel | photo:61x43:bilevel | PS3 -compress None | bytes
+write | ps3-flat | flat:63x41:rgb | PS3 -compress None | bytes
+write | eps3-rgb | photo:61x43:rgb | EPS3 -compress None | bytes
+write | eps3-rgba | photo:61x43:rgba | EPS3 -compress None | bytes
+write | eps3-gray | photo:61x43:gray | EPS3 -compress None | bytes
+write | eps3-graya | photo:61x43:graya | EPS3 -compress None | bytes
+write | eps3-cmyk | photo:61x43:cmyk | EPS3 -compress None | bytes
+write | eps3-bilevel | photo:61x43:bilevel | EPS3 -compress None | bytes
+write | eps3-flat | flat:63x41:rgb | EPS3 -compress None | bytes
+write | pdf-rle-rgb | photo:61x43:rgb | PDF -compress RLE | bytes
+write | pdf-rle-gray | photo:61x43:gray | PDF -compress RLE | bytes
+write | pdf-rle-bilevel | photo:61x43:bilevel | PDF -compress RLE | bytes
+write | pdf-rle-cmyk | photo:61x43:cmyk | PDF -compress RLE | bytes
+write | pdf-rle-rgba | photo:61x43:rgba | PDF -compress RLE | bytes
+write | pdf-rle-flat | flat:63x41:rgb | PDF -compress RLE | bytes
+write | pdf-lzw-rgb | photo:61x43:rgb | PDF -compress LZW | bytes
+write | pdf-lzw-gray | photo:61x43:gray | PDF -compress LZW | bytes
+write | pdf-lzw-bilevel | photo:61x43:bilevel | PDF -compress LZW | bytes
+write | pdf-lzw-cmyk | photo:61x43:cmyk | PDF -compress LZW | bytes
+write | pdf-lzw-rgba | photo:61x43:rgba | PDF -compress LZW | bytes
+write | pdf-lzw-flat | flat:63x41:rgb | PDF -compress LZW | bytes
+write | pdf-jpeg-rgb | photo:61x43:rgb | PDF -compress JPEG | bytes
+write | pdf-jpeg-gray | photo:61x43:gray | PDF -compress JPEG | bytes
+write | pdf-jpeg-bilevel | photo:61x43:bilevel | PDF -compress JPEG | bytes
+write | pdf-jpeg-cmyk | photo:61x43:cmyk | PDF -compress JPEG | bytes
+write | pdf-jpeg-rgba | photo:61x43:rgba | PDF -compress JPEG | bytes
+write | pdf-jpeg-flat | flat:63x41:rgb | PDF -compress JPEG | bytes
+write | pdf-fax-rgb | photo:61x43:rgb | PDF -compress Fax | bytes
+write | pdf-fax-gray | photo:61x43:gray | PDF -compress Fax | bytes
+write | pdf-fax-bilevel | photo:61x43:bilevel | PDF -compress Fax | bytes
+write | pdf-fax-cmyk | photo:61x43:cmyk | PDF -compress Fax | bytes
+write | pdf-fax-rgba | photo:61x43:rgba | PDF -compress Fax | bytes
+write | pdf-fax-flat | flat:63x41:rgb | PDF -compress Fax | bytes
+write | pdf-group4-rgb | photo:61x43:rgb | PDF -compress Group4 | bytes
+write | pdf-group4-gray | photo:61x43:gray | PDF -compress Group4 | bytes
+write | pdf-group4-bilevel | photo:61x43:bilevel | PDF -compress Group4 | bytes
+write | pdf-group4-cmyk | photo:61x43:cmyk | PDF -compress Group4 | bytes
+write | pdf-group4-rgba | photo:61x43:rgba | PDF -compress Group4 | bytes
+write | pdf-group4-flat | flat:63x41:rgb | PDF -compress Group4 | bytes
+write | ps2-rle-rgb | photo:61x43:rgb | PS2 -compress RLE | bytes
+write | ps2-rle-gray | photo:61x43:gray | PS2 -compress RLE | bytes
+write | ps2-rle-bilevel | photo:61x43:bilevel | PS2 -compress RLE | bytes
+write | ps2-rle-cmyk | photo:61x43:cmyk | PS2 -compress RLE | bytes
+write | ps2-rle-rgba | photo:61x43:rgba | PS2 -compress RLE | bytes
+write | ps2-rle-flat | flat:63x41:rgb | PS2 -compress RLE | bytes
+write | ps2-lzw-rgb | photo:61x43:rgb | PS2 -compress LZW | bytes
+write | ps2-lzw-gray | photo:61x43:gray | PS2 -compress LZW | bytes
+write | ps2-lzw-bilevel | photo:61x43:bilevel | PS2 -compress LZW | bytes
+write | ps2-lzw-cmyk | photo:61x43:cmyk | PS2 -compress LZW | bytes
+write | ps2-lzw-rgba | photo:61x43:rgba | PS2 -compress LZW | bytes
+write | ps2-lzw-flat | flat:63x41:rgb | PS2 -compress LZW | bytes
+write | ps2-jpeg-rgb | photo:61x43:rgb | PS2 -compress JPEG | bytes
+write | ps2-jpeg-gray | photo:61x43:gray | PS2 -compress JPEG | bytes
+write | ps2-jpeg-bilevel | photo:61x43:bilevel | PS2 -compress JPEG | bytes
+write | ps2-jpeg-cmyk | photo:61x43:cmyk | PS2 -compress JPEG | bytes
+write | ps2-jpeg-rgba | photo:61x43:rgba | PS2 -compress JPEG | bytes
+write | ps2-jpeg-flat | flat:63x41:rgb | PS2 -compress JPEG | bytes
+write | ps2-fax-rgb | photo:61x43:rgb | PS2 -compress Fax | bytes
+write | ps2-fax-gray | photo:61x43:gray | PS2 -compress Fax | bytes
+write | ps2-fax-bilevel | photo:61x43:bilevel | PS2 -compress Fax | bytes
+write | ps2-fax-cmyk | photo:61x43:cmyk | PS2 -compress Fax | bytes
+write | ps2-fax-rgba | photo:61x43:rgba | PS2 -compress Fax | bytes
+write | ps2-fax-flat | flat:63x41:rgb | PS2 -compress Fax | bytes
+write | ps2-group4-rgb | photo:61x43:rgb | PS2 -compress Group4 | bytes
+write | ps2-group4-gray | photo:61x43:gray | PS2 -compress Group4 | bytes
+write | ps2-group4-bilevel | photo:61x43:bilevel | PS2 -compress Group4 | bytes
+write | ps2-group4-cmyk | photo:61x43:cmyk | PS2 -compress Group4 | bytes
+write | ps2-group4-rgba | photo:61x43:rgba | PS2 -compress Group4 | bytes
+write | ps2-group4-flat | flat:63x41:rgb | PS2 -compress Group4 | bytes
+write | ps2-jpeg2000-rgb | photo:61x43:rgb | PS2 -compress JPEG2000 | bytes
+write | ps2-jpeg2000-gray | photo:61x43:gray | PS2 -compress JPEG2000 | bytes
+write | ps2-jpeg2000-bilevel | photo:61x43:bilevel | PS2 -compress JPEG2000 | bytes
+write | ps2-jpeg2000-cmyk | photo:61x43:cmyk | PS2 -compress JPEG2000 | bytes
+write | ps2-jpeg2000-rgba | photo:61x43:rgba | PS2 -compress JPEG2000 | bytes
+write | ps2-jpeg2000-flat | flat:63x41:rgb | PS2 -compress JPEG2000 | bytes
+write | ps3-rle-rgb | photo:61x43:rgb | PS3 -compress RLE | bytes
+write | ps3-rle-gray | photo:61x43:gray | PS3 -compress RLE | bytes
+write | ps3-rle-bilevel | photo:61x43:bilevel | PS3 -compress RLE | bytes
+write | ps3-rle-cmyk | photo:61x43:cmyk | PS3 -compress RLE | bytes
+write | ps3-rle-rgba | photo:61x43:rgba | PS3 -compress RLE | bytes
+write | ps3-rle-flat | flat:63x41:rgb | PS3 -compress RLE | bytes
+write | ps3-lzw-rgb | photo:61x43:rgb | PS3 -compress LZW | bytes
+write | ps3-lzw-gray | photo:61x43:gray | PS3 -compress LZW | bytes
+write | ps3-lzw-bilevel | photo:61x43:bilevel | PS3 -compress LZW | bytes
+write | ps3-lzw-cmyk | photo:61x43:cmyk | PS3 -compress LZW | bytes
+write | ps3-lzw-rgba | photo:61x43:rgba | PS3 -compress LZW | bytes
+write | ps3-lzw-flat | flat:63x41:rgb | PS3 -compress LZW | bytes
+write | ps3-jpeg-rgb | photo:61x43:rgb | PS3 -compress JPEG | bytes
+write | ps3-jpeg-gray | photo:61x43:gray | PS3 -compress JPEG | bytes
+write | ps3-jpeg-bilevel | photo:61x43:bilevel | PS3 -compress JPEG | bytes
+write | ps3-jpeg-cmyk | photo:61x43:cmyk | PS3 -compress JPEG | bytes
+write | ps3-jpeg-rgba | photo:61x43:rgba | PS3 -compress JPEG | bytes
+write | ps3-jpeg-flat | flat:63x41:rgb | PS3 -compress JPEG | bytes
+write | ps3-fax-rgb | photo:61x43:rgb | PS3 -compress Fax | bytes
+write | ps3-fax-gray | photo:61x43:gray | PS3 -compress Fax | bytes
+write | ps3-fax-bilevel | photo:61x43:bilevel | PS3 -compress Fax | bytes
+write | ps3-fax-cmyk | photo:61x43:cmyk | PS3 -compress Fax | bytes
+write | ps3-fax-rgba | photo:61x43:rgba | PS3 -compress Fax | bytes
+write | ps3-fax-flat | flat:63x41:rgb | PS3 -compress Fax | bytes
+write | ps3-group4-rgb | photo:61x43:rgb | PS3 -compress Group4 | bytes
+write | ps3-group4-gray | photo:61x43:gray | PS3 -compress Group4 | bytes
+write | ps3-group4-bilevel | photo:61x43:bilevel | PS3 -compress Group4 | bytes
+write | ps3-group4-cmyk | photo:61x43:cmyk | PS3 -compress Group4 | bytes
+write | ps3-group4-rgba | photo:61x43:rgba | PS3 -compress Group4 | bytes
+write | ps3-group4-flat | flat:63x41:rgb | PS3 -compress Group4 | bytes
+write | ps3-jpeg2000-rgb | photo:61x43:rgb | PS3 -compress JPEG2000 | bytes
+write | ps3-jpeg2000-gray | photo:61x43:gray | PS3 -compress JPEG2000 | bytes
+write | ps3-jpeg2000-bilevel | photo:61x43:bilevel | PS3 -compress JPEG2000 | bytes
+write | ps3-jpeg2000-cmyk | photo:61x43:cmyk | PS3 -compress JPEG2000 | bytes
+write | ps3-jpeg2000-rgba | photo:61x43:rgba | PS3 -compress JPEG2000 | bytes
+write | ps3-jpeg2000-flat | flat:63x41:rgb | PS3 -compress JPEG2000 | bytes
+write | epdf-rle-rgb | photo:61x43:rgb | EPDF -compress RLE | bytes
+write | epdf-rle-gray | photo:61x43:gray | EPDF -compress RLE | bytes
+write | epdf-rle-bilevel | photo:61x43:bilevel | EPDF -compress RLE | bytes
+write | epdf-rle-cmyk | photo:61x43:cmyk | EPDF -compress RLE | bytes
+write | epdf-rle-rgba | photo:61x43:rgba | EPDF -compress RLE | bytes
+write | epdf-rle-flat | flat:63x41:rgb | EPDF -compress RLE | bytes
+write | epdf-lzw-rgb | photo:61x43:rgb | EPDF -compress LZW | bytes
+write | epdf-lzw-gray | photo:61x43:gray | EPDF -compress LZW | bytes
+write | epdf-lzw-bilevel | photo:61x43:bilevel | EPDF -compress LZW | bytes
+write | epdf-lzw-cmyk | photo:61x43:cmyk | EPDF -compress LZW | bytes
+write | epdf-lzw-rgba | photo:61x43:rgba | EPDF -compress LZW | bytes
+write | epdf-lzw-flat | flat:63x41:rgb | EPDF -compress LZW | bytes
+write | epdf-jpeg-rgb | photo:61x43:rgb | EPDF -compress JPEG | bytes
+write | epdf-jpeg-gray | photo:61x43:gray | EPDF -compress JPEG | bytes
+write | epdf-jpeg-bilevel | photo:61x43:bilevel | EPDF -compress JPEG | bytes
+write | epdf-jpeg-cmyk | photo:61x43:cmyk | EPDF -compress JPEG | bytes
+write | epdf-jpeg-rgba | photo:61x43:rgba | EPDF -compress JPEG | bytes
+write | epdf-jpeg-flat | flat:63x41:rgb | EPDF -compress JPEG | bytes
+write | epdf-fax-rgb | photo:61x43:rgb | EPDF -compress Fax | bytes
+write | epdf-fax-gray | photo:61x43:gray | EPDF -compress Fax | bytes
+write | epdf-fax-bilevel | photo:61x43:bilevel | EPDF -compress Fax | bytes
+write | epdf-fax-cmyk | photo:61x43:cmyk | EPDF -compress Fax | bytes
+write | epdf-fax-rgba | photo:61x43:rgba | EPDF -compress Fax | bytes
+write | epdf-fax-flat | flat:63x41:rgb | EPDF -compress Fax | bytes
+write | epdf-group4-rgb | photo:61x43:rgb | EPDF -compress Group4 | bytes
+write | epdf-group4-gray | photo:61x43:gray | EPDF -compress Group4 | bytes
+write | epdf-group4-bilevel | photo:61x43:bilevel | EPDF -compress Group4 | bytes
+write | epdf-group4-cmyk | photo:61x43:cmyk | EPDF -compress Group4 | bytes
+write | epdf-group4-rgba | photo:61x43:rgba | EPDF -compress Group4 | bytes
+write | epdf-group4-flat | flat:63x41:rgb | EPDF -compress Group4 | bytes
+
+# Deflate: the encoder is another one, the pixels must agree.
+write | pdf-zip-rgb | photo:61x43:rgb | PDF -compress Zip | tol=0
+write | pdf-zip-rgba | photo:61x43:rgba | PDF -compress Zip | tol=0
+write | pdf-zip-gray | photo:61x43:gray | PDF -compress Zip | tol=0
+write | pdf-zip-graya | photo:61x43:graya | PDF -compress Zip | tol=0
+write | pdf-zip-cmyk | photo:61x43:cmyk | PDF -compress Zip | tol=0
+write | pdf-zip-bilevel | photo:61x43:bilevel | PDF -compress Zip | tol=0
+write | pdf-zip-flat | flat:63x41:rgb | PDF -compress Zip | tol=0
+write | pdfa-zip-rgb | photo:61x43:rgb | PDFA -compress Zip | tol=0
+write | pdfa-zip-rgba | photo:61x43:rgba | PDFA -compress Zip | tol=0
+write | pdfa-zip-gray | photo:61x43:gray | PDFA -compress Zip | tol=0
+write | pdfa-zip-graya | photo:61x43:graya | PDFA -compress Zip | tol=0
+write | pdfa-zip-cmyk | photo:61x43:cmyk | PDFA -compress Zip | tol=0
+write | pdfa-zip-bilevel | photo:61x43:bilevel | PDFA -compress Zip | tol=0
+write | pdfa-zip-flat | flat:63x41:rgb | PDFA -compress Zip | tol=0
+write | ps2-zip-rgb | photo:61x43:rgb | PS2 -compress Zip | tol=0
+write | ps2-zip-rgba | photo:61x43:rgba | PS2 -compress Zip | tol=0
+write | ps2-zip-gray | photo:61x43:gray | PS2 -compress Zip | tol=0
+write | ps2-zip-graya | photo:61x43:graya | PS2 -compress Zip | tol=0
+write | ps2-zip-cmyk | photo:61x43:cmyk | PS2 -compress Zip | tol=0
+write | ps2-zip-bilevel | photo:61x43:bilevel | PS2 -compress Zip | tol=0
+write | ps2-zip-flat | flat:63x41:rgb | PS2 -compress Zip | tol=0
+write | ps3-zip-rgb | photo:61x43:rgb | PS3 -compress Zip | tol=0
+write | ps3-zip-rgba | photo:61x43:rgba | PS3 -compress Zip | tol=0
+write | ps3-zip-gray | photo:61x43:gray | PS3 -compress Zip | tol=0
+write | ps3-zip-graya | photo:61x43:graya | PS3 -compress Zip | tol=0
+write | ps3-zip-cmyk | photo:61x43:cmyk | PS3 -compress Zip | tol=0
+write | ps3-zip-bilevel | photo:61x43:bilevel | PS3 -compress Zip | tol=0
+write | ps3-zip-flat | flat:63x41:rgb | PS3 -compress Zip | tol=0
+
+# Pages, options and metadata
+write | pdf-pages | photo:61x43:rgb+photo:40x30:gray+photo:50x20:bilevel | PDF -compress RLE | bytes
+write | pdfa-pages | photo:61x43:rgb+photo:40x30:gray+photo:50x20:bilevel | PDFA -compress RLE | bytes
+write | ps-pages | photo:61x43:rgb+photo:40x30:gray+photo:50x20:bilevel | PS -compress RLE | bytes
+write | ps2-pages | photo:61x43:rgb+photo:40x30:gray+photo:50x20:bilevel | PS2 -compress RLE | bytes
+write | ps3-pages | photo:61x43:rgb+photo:40x30:gray+photo:50x20:bilevel | PS3 -compress RLE | bytes
+write | pdf-density | photo:61x43:rgb | PDF -density 150x100 -units PixelsPerInch -compress None | bytes
+write | ps-density | photo:61x43:rgb | PS -density 150x100 -units PixelsPerInch -compress None | bytes
+write | ps2-density | photo:61x43:rgb | PS2 -density 150x100 -units PixelsPerInch -compress None | bytes
+write | ps3-density | photo:61x43:rgb | PS3 -density 150x100 -units PixelsPerInch -compress None | bytes
+write | eps-density | photo:61x43:rgb | EPS -density 150x100 -units PixelsPerInch -compress None | bytes
+write | pdf-page | photo:61x43:rgb | PDF -page A4+30+40 -compress None | bytes
+write | ps-page | photo:61x43:rgb | PS -page A4+30+40 -compress None | bytes
+write | ps2-page | photo:61x43:rgb | PS2 -page A4+30+40 -compress None | bytes
+write | ps3-page | photo:61x43:rgb | PS3 -page A4+30+40 -compress None | bytes
+write | eps-page | photo:61x43:rgb | EPS -page A4+30+40 -compress None | bytes
+write | pdf-gravity | photo:61x43:rgb | PDF -gravity center -page Letter -compress None | bytes
+write | ps-gravity | photo:61x43:rgb | PS -gravity center -page Letter -compress None | bytes
+write | ps2-gravity | photo:61x43:rgb | PS2 -gravity center -page Letter -compress None | bytes
+write | ps3-gravity | photo:61x43:rgb | PS3 -gravity center -page Letter -compress None | bytes
+write | eps-gravity | photo:61x43:rgb | EPS -gravity center -page Letter -compress None | bytes
+write | pdf-title | photo:61x43:rgb | PDF -set title Tïtle(1) -set label Lab%l -compress None | bytes
+write | ps-title | photo:61x43:rgb | PS -set title Tïtle(1) -set label Lab%l -compress None | bytes
+write | ps2-title | photo:61x43:rgb | PS2 -set title Tïtle(1) -set label Lab%l -compress None | bytes
+write | ps3-title | photo:61x43:rgb | PS3 -set title Tïtle(1) -set label Lab%l -compress None | bytes
+write | eps-title | photo:61x43:rgb | EPS -set title Tïtle(1) -set label Lab%l -compress None | bytes
+write | pdf-depth8 | photo:61x43:rgb | PDF -depth 8 -type Palette -compress None | bytes
+write | ps-depth8 | photo:61x43:rgb | PS -depth 8 -type Palette -compress None | bytes
+write | ps2-depth8 | photo:61x43:rgb | PS2 -depth 8 -type Palette -compress None | bytes
+write | ps3-depth8 | photo:61x43:rgb | PS3 -depth 8 -type Palette -compress None | bytes
+write | eps-depth8 | photo:61x43:rgb | EPS -depth 8 -type Palette -compress None | bytes
+write | pdf-cm | photo:61x43:rgb | PDF -density 40 -units PixelsPerCentimeter -compress None | bytes
+write | ps-cm | photo:61x43:rgb | PS -density 40 -units PixelsPerCentimeter -compress None | bytes
+write | ps2-cm | photo:61x43:rgb | PS2 -density 40 -units PixelsPerCentimeter -compress None | bytes
+write | ps3-cm | photo:61x43:rgb | PS3 -density 40 -units PixelsPerCentimeter -compress None | bytes
+write | eps-cm | photo:61x43:rgb | EPS -density 40 -units PixelsPerCentimeter -compress None | bytes
+write | pdf-jpeg-quality | photo:61x43:rgb | PDF -quality 35 -compress JPEG | bytes
+write | ps-jpeg-quality | photo:61x43:rgb | PS -quality 35 -compress JPEG | bytes
+write | ps2-jpeg-quality | photo:61x43:rgb | PS2 -quality 35 -compress JPEG | bytes
+write | ps3-jpeg-quality | photo:61x43:rgb | PS3 -quality 35 -compress JPEG | bytes
+write | eps-jpeg-quality | photo:61x43:rgb | EPS -quality 35 -compress JPEG | bytes
+
+# Speed
+write | bench-pdf-none | photo:61x43:rgb | PDF -compress None | bytes bench
+write | bench-pdf-jpeg | photo:61x43:rgb | PDF -compress JPEG | bytes bench
+write | bench-pdf-lzw | photo:61x43:rgb | PDF -compress LZW | bytes bench
+write | bench-pdf-zip | photo:61x43:rgb | PDF -compress Zip | tol=0 bench
+write | bench-ps-none | photo:61x43:rgb | PS -compress None | bytes bench
+write | bench-ps2-rle | photo:61x43:rgb | PS2 -compress RLE | bytes bench
+write | bench-ps3-zip | photo:61x43:rgb | PS3 -compress Zip | tol=0 bench
+write | bench-epsi-none | photo:61x43:rgb | EPSI -compress None | bytes bench
+
+# Still to come, once a JPEG 2000 encoder is registered (until then -compress JPEG2000 warns and stores the pixels raw):
+# write | pdf-jpeg2000-rgb | photo:61x43:rgb | PDF -compress JPEG2000 | lossy=1.3     and gray, bilevel, cmyk, rgba, graya

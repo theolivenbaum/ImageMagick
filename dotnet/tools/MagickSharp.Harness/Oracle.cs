@@ -7,7 +7,7 @@ public sealed class Oracle : IDisposable
 {
     private readonly Process _process;
 
-    public Oracle(int? threads = null)
+    public Oracle(int? threads = null, bool clean = false)
     {
         if (!File.Exists(Paths.OracleExecutable))
             throw new FileNotFoundException(
@@ -18,6 +18,8 @@ public sealed class Oracle : IDisposable
             WorkingDirectory = Paths.Artifacts,
         };
         Paths.LimitDisk(info);
+        // Some operators leave meta channels unwritten. This makes glibc hand out zeros instead of leftovers.
+        if (clean) info.Environment["MALLOC_PERTURB_"] = "255";
         _process = Process.Start(info)!;
         if (threads is { } n) Send("threads", n.ToString());
     }

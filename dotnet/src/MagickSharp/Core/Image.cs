@@ -7,7 +7,7 @@ namespace MagickSharp;
 /// Gray|RGB|CMY then K (CMYK only) then alpha (if present), matching MagickCore's pixel cache layout.
 /// Clone() is O(1): storage is shared until either side writes.
 /// </summary>
-public sealed class Image : IDisposable
+public sealed partial class Image : IDisposable
 {
     private readonly Lock _detachLock = new();
     private PixelBuffer _buffer;
@@ -115,8 +115,8 @@ public sealed class Image : IDisposable
         if (_before is not null) SynchronizeMasked(area);
     }
 
-    /// <summary>Number of samples per pixel as the original counts them, with the masks (Image.number_channels).</summary>
-    internal int ChannelsWithMasks => Channels + (_masks?.Count ?? 0);
+    /// <summary>Number of samples per pixel as the original counts them, with masks and meta channels (Image.number_channels).</summary>
+    internal int ChannelsWithMasks => Channels + (_masks?.Count ?? 0) + MetaChannels;
 
     private void SynchronizeMasked(Rect area)
     {
@@ -264,6 +264,7 @@ public sealed class Image : IDisposable
         Image clone = MemberwiseCloneShell();
         clone._buffer = _buffer.AddReference();
         clone._masks = _masks;
+        clone.ShareMetaChannels(this);
         clone.Settle();
         return clone;
     }
@@ -324,6 +325,7 @@ public sealed class Image : IDisposable
             if (result.Width != Width || result.Height != Height) Masks = null;
             blends = result._masks is null && result.Channels == Channels;
         }
+        if (_meta is not null || result._meta is not null) ReplaceMetaChannels(result);
         PixelBuffer old = _buffer;
         _buffer = result._buffer.AddReference();
         ColorChannels = 0;
@@ -435,5 +437,6 @@ public sealed class Image : IDisposable
         Interlocked.Exchange(ref _before, null)?.Release();
         PixelBuffer? b = Interlocked.Exchange(ref _buffer!, null);
         b?.Release();
+        SetMetaChannels(0);
     }
 }

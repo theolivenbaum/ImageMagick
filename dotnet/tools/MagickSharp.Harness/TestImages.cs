@@ -5,6 +5,7 @@ namespace MagickSharp.Harness;
 /// <summary>
 /// Deterministic inputs. A spec is "kind:WxH:channels" joined by '+' for lists. Kinds: photo (gradients, edges, texture
 /// and noise), flat (hard-edged shapes in few colours), noise. Channels: rgb, rgba, gray, graya, cmyk, bilevel.
+/// "/N" after the channels adds N meta channels.
 /// "file:path" loads a repository file through the oracle.
 /// </summary>
 public static class TestImages
@@ -42,10 +43,13 @@ public static class TestImages
         string[] p = spec.Split(':');
         string[] size = p[1].Split('x');
         int w = int.Parse(size[0]), h = int.Parse(size[1]);
-        string channels = p.Length > 2 ? p[2] : "rgb";
+        string[] parts = (p.Length > 2 ? p[2] : "rgb").Split('/');
+        string channels = parts[0];
+        int meta = parts.Length > 1 ? int.Parse(parts[1]) : 0;
         bool gray = channels.StartsWith("gray", StringComparison.Ordinal) || channels == "bilevel";
         Image image = new(w, h, gray ? Colorspace.Gray : channels == "cmyk" ? Colorspace.CMYK : Colorspace.sRGB,
             channels is "rgba" or "graya", clear: false);
+        if (meta > 0) image.SetMetaChannels(meta);
         uint state = 2463534242u ^ (uint)(w * 31 + h);
         for (int y = 0; y < h; y++)
         {
@@ -76,6 +80,11 @@ public static class TestImages
                 {
                     double a = disc ? 0 : Math.Clamp(1.4 - 1.6 * u * v - (bar ? 0.5 : 0), 0, 1);
                     q[image.AlphaIndex] = (byte)(a * 255 + 0.5) * 257f;
+                }
+                for (int m = 0; m < meta; m++)
+                {
+                    double value = 0.5 + 0.3 * Math.Cos(2.3 * v - m + 4.1 * u) - texture + (bar ? 0.15 : 0) + 0.04 * noise * (m + 1);
+                    image.MutableMetaRow(m, y)[x] = (byte)(Math.Clamp(value, 0, 1) * 255 + 0.5) * 257f;
                 }
             }
         }
