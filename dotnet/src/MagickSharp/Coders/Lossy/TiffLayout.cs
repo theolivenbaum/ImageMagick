@@ -25,8 +25,9 @@ internal sealed class TiffLayout
     internal int ChunksPerPlane => ChunksAcross * ChunksDown;
     internal bool Subsampled => Photometric == TiffPhotometric.YCbCr && !Separate && Samples == 3 && Compression != TiffCompression.Jpeg;
 
-    internal TiffLayout(TiffDirectory d, int fileLength)
+    internal TiffLayout(TiffDirectory d, ReadOnlyMemory<byte> file)
     {
+        int fileLength = file.Length;
         Directory = d;
         foreach ((TiffTag tag, bool required, int low, int high) in Rules) Validate(d, tag, required, low, high);
         Width = d.Int(TiffTag.ImageWidth, 0);
@@ -63,6 +64,7 @@ internal sealed class TiffLayout
         {
             SubsamplingH = d.Int(TiffTag.YCbCrSubsampling, 2, 0);
             SubsamplingV = d.Int(TiffTag.YCbCrSubsampling, 2, 1);
+            if (Compression == TiffCompression.OldJpeg && TiffOldJpeg.FindSampling(d, file.Span) is { } found) (SubsamplingH, SubsamplingV) = found;
             if (SubsamplingH is not (1 or 2 or 4) || SubsamplingV is not (1 or 2 or 4)) throw new MagickException("invalid YCbCr subsampling");
         }
 

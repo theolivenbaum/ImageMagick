@@ -23,7 +23,9 @@ public class LzmaTests
         for (int i = 0; i < length;)
         {
             int n = Math.Min(random.Next(1, 3000), length - i), from = random.Next(i + 1), kind = random.Next(4);
-            for (int k = 0; k < n; k++, i++) data[i] = kind switch { 0 => (byte)random.Next(256), 1 when from < i => data[from + k % (i - k - from)], 2 => (byte)kind, _ => (byte)random.Next(symbols) };
+            int start = i;
+            for (; i < start + n; i++)
+                data[i] = kind switch { 0 => (byte)random.Next(256), 1 when from < start => data[i - (start - from)], 2 => 2, _ => (byte)random.Next(symbols) };
         }
         int used = LzmaEncoder.Encode(data, packed, level, 3);
         Assert.True(LzmaDecoder.Decode(packed.AsSpan(0, used), decoded));
@@ -33,6 +35,6 @@ public class LzmaTests
         byte[] part = new byte[length / 2 + 1];
         Assert.True(LzmaDecoder.Decode(packed.AsSpan(0, used), part));
         Assert.True(data.AsSpan(0, part.Length).SequenceEqual(part));
-        Assert.False(LzmaDecoder.Decode(packed.AsSpan(0, 30), decoded) && length > 10);
+        if (length > 10) Assert.False(LzmaDecoder.Decode(packed.AsSpan(0, 30), decoded));
     }
 }

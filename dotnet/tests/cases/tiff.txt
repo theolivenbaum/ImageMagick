@@ -461,3 +461,33 @@ read | tiff-predictor-cmyk-8 | photo:123x77:cmyk | TIFF -depth 8 -compress LZW |
 read | tiff-predictor-gray-8 | photo:123x77:gray | TIFF -depth 8 -compress LZW | tol=0
 read | tiff-predictor-graya-8 | photo:123x77:graya | TIFF -depth 8 -compress LZW | tol=0
 read | tiff-predictor-rgba-8 | photo:123x77:rgba | TIFF -depth 8 -compress LZW | tol=0
+
+# Old-style JPEG, put together by tests/data/make-ojpeg.py
+file | ojpeg-jif-411 | dotnet/tests/data/ojpeg/jif-411.tif | TIFF: | tol=0
+file | ojpeg-jif-420 | dotnet/tests/data/ojpeg/jif-420.tif | TIFF: | tol=0
+file | ojpeg-jif-422 | dotnet/tests/data/ojpeg/jif-422.tif | TIFF: | tol=0
+file | ojpeg-jif-440 | dotnet/tests/data/ojpeg/jif-440.tif | TIFF: | tol=0
+file | ojpeg-jif-444 | dotnet/tests/data/ojpeg/jif-444.tif | TIFF: | tol=0
+file | ojpeg-jif-gray | dotnet/tests/data/ojpeg/jif-gray.tif | TIFF: | tol=0
+file | ojpeg-jif-head | dotnet/tests/data/ojpeg/jif-head.tif | TIFF: | tol=0
+file | ojpeg-jif-in-strip | dotnet/tests/data/ojpeg/jif-in-strip.tif | TIFF: | tol=0
+file | ojpeg-jif-no-rows | dotnet/tests/data/ojpeg/jif-no-rows.tif | TIFF: | tol=0
+file | ojpeg-jif-no-sampling | dotnet/tests/data/ojpeg/jif-no-sampling.tif | TIFF: | tol=0
+file | ojpeg-jif-scan | dotnet/tests/data/ojpeg/jif-scan.tif | TIFF: | tol=0
+file | ojpeg-jif-wrong-sampling | dotnet/tests/data/ojpeg/jif-wrong-sampling.tif | TIFF: | tol=0
+file | ojpeg-strips-411-1 | dotnet/tests/data/ojpeg/strips-411-1.tif | TIFF: | tol=0
+file | ojpeg-strips-411-2 | dotnet/tests/data/ojpeg/strips-411-2.tif | TIFF: | tol=0
+file | ojpeg-strips-420-1 | dotnet/tests/data/ojpeg/strips-420-1.tif | TIFF: | tol=0
+file | ojpeg-strips-420-2 | dotnet/tests/data/ojpeg/strips-420-2.tif | TIFF: | tol=0
+file | ojpeg-strips-422-1 | dotnet/tests/data/ojpeg/strips-422-1.tif | TIFF: | tol=0
+file | ojpeg-strips-422-2 | dotnet/tests/data/ojpeg/strips-422-2.tif | TIFF: | tol=0
+file | ojpeg-strips-440-1 | dotnet/tests/data/ojpeg/strips-440-1.tif | TIFF: | tol=0
+file | ojpeg-strips-440-2 | dotnet/tests/data/ojpeg/strips-440-2.tif | TIFF: | tol=0
+file | ojpeg-strips-444-1 | dotnet/tests/data/ojpeg/strips-444-1.tif | TIFF: | tol=0
+file | ojpeg-strips-444-2 | dotnet/tests/data/ojpeg/strips-444-2.tif | TIFF: | tol=0
+file | ojpeg-tables-411 | dotnet/tests/data/ojpeg/tables-411.tif | TIFF: | tol=0
+file | ojpeg-tables-420 | dotnet/tests/data/ojpeg/tables-420.tif | TIFF: | tol=0
+file | ojpeg-tables-422 | dotnet/tests/data/ojpeg/tables-422.tif | TIFF: | tol=0
+file | ojpeg-tables-440 | dotnet/tests/data/ojpeg/tables-440.tif | TIFF: | tol=0
+file | ojpeg-tables-444 | dotnet/tests/data/ojpeg/tables-444.tif | TIFF: | tol=0
+file | ojpeg-tables-gray | dotnet/tests/data/ojpeg/tables-gray.tif | TIFF: | tol=0

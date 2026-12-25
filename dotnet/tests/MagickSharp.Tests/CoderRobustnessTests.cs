@@ -65,6 +65,7 @@ public class CoderRobustnessTests
         yield return Encode("tiff-lzma", "TIFF", Rgb, "-compress LZMA");
         yield return Encode("tiff-lzma-flat", "TIFF", "flat:101x57:rgb", "-compress LZMA");
         yield return Encode("tiff-webp", "TIFF", Rgba, "-depth 8 -compress WebP");
+        foreach (string f in (string[])["jif-scan", "strips-420-1", "tables-gray"]) yield return FromFile($"dotnet/tests/data/ojpeg/{f}.tif", "TIFF");
         yield return Encode("hdr", "HDR", Rgb);
         yield return Encode("hdr-narrow", "HDR", "photo:7x13:rgb");
         yield return Encode("dpx-10", "DPX", Rgb, "-depth 10");

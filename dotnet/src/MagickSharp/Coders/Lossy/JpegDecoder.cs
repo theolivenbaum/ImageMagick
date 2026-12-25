@@ -23,6 +23,8 @@ internal sealed class JpegComponent
     /// <summary>Samples per block side after the inverse DCT, and that transform unless it is the usual 8.</summary>
     internal int Size = 8;
     internal JpegScaledIdct? Scaled;
+    /// <summary>Rows of blocks that are stored: whole iMCUs.</summary>
+    internal int BlockRows => (BlocksHigh + V - 1) / V * V;
     internal int Stride => BlockStride * Size + (Size == 8 ? 0 : 32);
     internal int LastDc, DcContext;
 }

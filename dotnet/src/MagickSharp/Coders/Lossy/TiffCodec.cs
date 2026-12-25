@@ -11,11 +11,12 @@ namespace MagickSharp.Coders.Lossy;
 /// Decompresses strips and tiles. Damage that libtiff reports as an error makes the original refuse the image, so it
 /// throws; what only causes a warning makes <see cref="Decode"/> return false, with the good part in place.
 /// </summary>
-internal sealed class TiffCodec
+internal sealed class TiffCodec : IDisposable
 {
     private readonly TiffLayout _layout;
     private readonly ReadOnlyMemory<byte> _file;
     private readonly JpegDecoder? _tables;
+    private readonly TiffOldJpeg? _old;
     /// <summary>JPEG only: let the JPEG decoder upsample and convert YCbCr to RGB.</summary>
     internal bool JpegToRgb { get; init; }
 
@@ -38,6 +39,7 @@ internal sealed class TiffCodec
                 _tables = new(default);
                 if (layout.Directory.Memory(TiffTag.JpegTables) is { Length: > 0 } t) _tables.LoadTables(t);
                 break;
+            case TiffCompression.OldJpeg: _old = new(layout, file); break;
             default: throw new MagickException($"compression {layout.Compression} is not supported");
         }
         if (HasPredictor && layout.Predictor != 1)
@@ -46,6 +48,8 @@ internal sealed class TiffCodec
                 || layout.Predictor is not (2 or 3)) throw new MagickException($"predictor {layout.Predictor} is not supported for these samples");
         }
     }
+
+    public void Dispose() => _old?.Dispose();
 
     private bool HasPredictor => _layout.Compression is TiffCompression.Lzw or TiffCompression.AdobeDeflate or TiffCompression.Deflate or TiffCompression.Zstd
         or TiffCompression.Lzma;
@@ -79,6 +83,7 @@ internal sealed class TiffCodec
     /// <summary>Decodes a strip or tile into <paramref name="target"/>, which must be zeroed and exactly as long as the chunk.</summary>
     internal bool Decode(int index, int rows, Span<byte> target)
     {
+        if (_old is not null) { _old.Read(index, rows, target); return true; }
         ReadOnlyMemory<byte> encoded = _layout.Encoded(_file, index);
         if (encoded.IsEmpty) return false;
         if (_layout.Compression == TiffCompression.Jpeg)
