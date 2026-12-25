@@ -41,7 +41,7 @@ internal sealed class InlineCoder : IPseudoCoder
         if (plus >= 0) format = format[..plus];
         if (format.StartsWith("x-", StringComparison.OrdinalIgnoreCase)) format = format[2..];
         // Only real files: no images made from specifications.
-        if (ImageFile.Find(format) is null or IPseudoCoder) throw new MagickException($"inline image type `{format}' is not supported");
+        if (ImageFile.Find(format) is null or IPseudoCoder or MvgCoder) throw new MagickException($"inline image type `{format}' is not supported");
 
         ReadOnlySpan<char> text = url.AsSpan(comma + 1).TrimEnd('\0');
         byte[] data = new byte[Base64.GetMaxDecodedFromUtf8Length(text.Length)];

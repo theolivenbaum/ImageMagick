@@ -1,0 +1,5 @@
+<svg:svg xmlns:svg="http://www.w3.org/2000/svg" width="1.5in" height="25mm" viewBox="-10,-5,160 100">
+<svg:g transform="matrix(1 0.1 -.1 1 5 5) skewX(5)" color="tomato"><svg:rect x="1em" y="1pc" width="25%" height="30%" fill="currentColor" color="green"/></svg:g>
+<svg:g transform="skewY(-8), translate(80)" stroke="black" stroke-width="1%"><svg:circle cx="10" cy="40" r="12" fill="none" shape-rendering="crispEdges"/></svg:g>
+<svg:line x1="0" y1="80" x2="100" y2="80" stroke="rgb(10,20,200)" stroke-width="6" stroke-dasharray="12 4" stroke-dashoffset="5"/>
+</svg:svg>

@@ -225,6 +225,7 @@ internal sealed class MvgInterpreter
             case "font":
             {
                 string t = r.Next();
+                if (c.Untrusted && t.AsSpan().ContainsAny("@/\\") || c.Untrusted && File.Exists(t)) throw new MagickException($"external references are not allowed `{t}'");
                 c.Font = Is(t, "none") ? null : t;
                 break;
             }
@@ -239,7 +240,7 @@ internal sealed class MvgInterpreter
             case "kerning": c.Kerning = r.Number(); break;
             case "letter-spacing":
             {
-                if (!r.AtNumber)
+                if (!new MvgReader(r.Peek()).AtNumber)
                 {
                     r.Next();
                     break;

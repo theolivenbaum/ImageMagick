@@ -14,6 +14,8 @@ internal static partial class BuiltinCoders
         coders.Add(new CaptionCoder());
         coders.Add(new TextFileCoder());
         coders.Add(new InlineCoder());
+        coders.Add(new MvgCoder());
+        coders.Add(new SvgCoder());
     }
 }
 

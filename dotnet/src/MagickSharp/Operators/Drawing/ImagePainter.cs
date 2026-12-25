@@ -10,7 +10,9 @@ internal static class ImagePainter
     {
         if (file.Length == 0) throw new MagickException("image primitive without a file name");
         Image image = surface.Image;
-        Image source = file.StartsWith("data:", StringComparison.OrdinalIgnoreCase) ? InlineCoder.Decode(file, new())[0] : ImageFile.ReadFile(file)[0];
+        bool inline = file.StartsWith("data:", StringComparison.OrdinalIgnoreCase);
+        if (info.Untrusted && !inline) throw new MagickException($"external references are not allowed `{file}'");
+        Image source = inline ? InlineCoder.Decode(file, new())[0] : ImageFile.ReadFile(file)[0];
         PipelineContext context = new() { Images = [source] };
         int w = PrimitivePainter.Round(size.X), h = PrimitivePainter.Round(size.Y);
         if ((w != 0 && w != source.Width) || (h != 0 && h != source.Height))

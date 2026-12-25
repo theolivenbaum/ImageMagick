@@ -53,7 +53,7 @@ internal sealed partial class JpegCoder
     }
 
     /// <summary>SiPrefixToDoubleInterval(): "200kb", "1.5MiB".</summary>
-    private static double ParseSize(string text)
+    internal static double ParseSize(string text)
     {
         int p = 0;
         double v = Geometry.ReadDouble(text, ref p);

@@ -137,6 +137,9 @@ internal sealed class DrawInfo
     /// <summary>Shared budget of nested macro, mask and pattern renders, bounding the work a small MVG can ask for.</summary>
     public ExpansionBudget Budget = new();
 
+    /// <summary>True for primitives that come from a document: they may not name files.</summary>
+    public bool Untrusted;
+
     public DrawInfo Clone() => (DrawInfo)MemberwiseClone();
 }
 

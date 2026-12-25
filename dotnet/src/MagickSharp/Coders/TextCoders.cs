@@ -19,7 +19,7 @@ internal abstract class TextImageCoder : PseudoCoder
     /// <summary>A size as C converts it: truncated, and 0 when negative.</summary>
     protected static int Size(double v) => (int)Math.Clamp(v, 0, int.MaxValue);
 
-    protected static Image Canvas(int width, int height, MagickSettings settings)
+    internal static Image Canvas(int width, int height, MagickSettings settings)
     {
         PixelColor background = settings.Background ?? new ImageAttributes().Background;
         Image image = NewImage(width, height, background.Colorspace, background.HasAlpha);
