@@ -72,6 +72,7 @@ internal static class HeifCodecs
     private static readonly IHeifCodec[] All =
     [
         new Hevc.HevcCodec(),
+        new Av1.Av1Codec(),
     ];
 
     public static IHeifCodec? ForItem(string type) => Array.Find(All, c => c.ItemTypes.Contains(type));

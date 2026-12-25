@@ -1,0 +1,46 @@
+# AVIF: the AV1 decoder and encoder behind the container of heic.txt.
+read | avif-default | photo:123x77:rgb | AVIF -depth 8 | tol=0
+read | avif-even | photo:128x96:rgb | AVIF -depth 8 -quality 75 | tol=0
+read | avif-q10 | photo:123x77:rgb | AVIF -depth 8 -quality 10 | tol=0
+read | avif-q50 | photo:123x77:rgb | AVIF -depth 8 -quality 50 | tol=0
+read | avif-q90 | photo:201x133:rgb | AVIF -depth 8 -quality 90 | tol=0
+read | avif-lossless | photo:123x77:rgb | AVIF -depth 8 -quality 100 | tol=0
+read | avif-444 | photo:123x77:rgb | AVIF -depth 8 -quality 80 -define heic:chroma=444 | tol=0
+read | avif-422 | photo:123x77:rgb | AVIF -depth 8 -quality 80 -define heic:chroma=422 | tol=0
+read | avif-444-lossless | photo:123x77:rgb | AVIF -depth 8 -quality 100 -define heic:chroma=444 | tol=0
+read | avif-10bit | photo:123x77:rgb | AVIF -quality 80 -depth 10 | tol=0
+read | avif-10bit-444 | photo:123x77:rgb | AVIF -quality 80 -depth 10 -define heic:chroma=444 | tol=0
+read | avif-10bit-422 | photo:123x77:rgb | AVIF -quality 80 -depth 10 -define heic:chroma=422 | tol=0
+read | avif-12bit | photo:123x77:rgb | AVIF -quality 80 -depth 12 | tol=0
+read | avif-12bit-444 | photo:123x77:rgb | AVIF -quality 80 -depth 12 -define heic:chroma=444 | tol=0
+read | avif-12bit-lossless | photo:123x77:rgb | AVIF -quality 100 -depth 12 | tol=0
+read | avif-rgba | photo:97x101:rgba | AVIF -depth 8 -quality 80 | tol=0
+read | avif-rgba-10bit | photo:97x101:rgba | AVIF -quality 80 -depth 10 | tol=0
+read | avif-gray | photo:75x91:gray | AVIF -depth 8 -quality 80 | tol=0
+read | avif-gray-12bit | photo:75x91:gray | AVIF -quality 80 -depth 12 | tol=0
+read | avif-graya | photo:75x91:graya | AVIF -depth 8 -quality 80 | tol=0
+read | avif-cmyk | photo:75x91:cmyk | AVIF -depth 8 -quality 80 | tol=0
+read | avif-bilevel | photo:75x91:bilevel | AVIF -depth 8 -quality 80 | tol=0
+read | avif-noise | noise:131x67:rgb | AVIF -quality 80 | tol=0
+read | avif-flat | flat:200x120:rgb | AVIF -depth 8 -quality 30 | tol=0
+read | avif-1x1 | photo:1x1:rgb | AVIF -depth 8 -quality 80 | tol=0
+read | avif-2x3 | photo:2x3:rgba | AVIF -quality 80 | tol=0
+read | avif-65x1 | photo:65x1:rgb | AVIF -depth 8 -quality 80 | tol=0
+read | avif-1x65 | photo:1x65:rgb | AVIF -quality 80 | tol=0
+read | avif-large | photo:1201x803:rgb | AVIF -quality 85 | tol=0
+read | avif-orient-2 | photo:123x77:rgb | AVIF -depth 8 -orient TopRight | tol=0
+read | avif-orient-3 | photo:123x77:rgb | AVIF -depth 8 -orient BottomRight | tol=0
+read | avif-orient-4 | photo:123x77:rgb | AVIF -depth 8 -orient BottomLeft | tol=0
+read | avif-orient-5 | photo:123x77:rgb | AVIF -depth 8 -orient LeftTop | tol=0
+read | avif-orient-6 | photo:123x77:rgba | AVIF -depth 8 -orient RightTop | tol=0
+read | avif-orient-7 | photo:123x77:rgb | AVIF -depth 8 -orient RightBottom | tol=0
+read | avif-orient-8 | photo:123x77:rgb | AVIF -depth 8 -orient LeftBottom | tol=0
+read | avif-cicp-identity | photo:123x77:rgb | AVIF -depth 8 -define heic:cicp=1/13/0/1 | tol=0
+read | avif-cicp-709 | photo:123x77:rgb | AVIF -depth 8 -define heic:cicp=1/1/1/1 | tol=0
+read | avif-cicp-limited | photo:123x77:rgb | AVIF -depth 8 -define heic:cicp=1/13/6/0 | tol=0
+read | avif-cicp-2020 | photo:123x77:rgb | AVIF -depth 10 -define heic:cicp=9/16/9/1 | tol=0
+read | avif-multiple | photo:123x77:rgb+photo:64x90:rgba+flat:77x55:gray | AVIF -depth 8 -quality 80 | tol=0
+read | avif-speed0 | photo:123x77:rgb | AVIF -depth 8 -quality 60 -define heic:speed=0 | tol=0
+read | avif-speed2 | photo:301x207:rgb | AVIF -depth 8 -quality 40 -define heic:speed=2 | tol=0
+read | avif-speed3-10bit | photo:301x207:rgb | AVIF -depth 10 -quality 50 -define heic:speed=3 | tol=0
+read | avif-speed9 | photo:301x207:rgba | AVIF -depth 8 -quality 30 -define heic:speed=9 | tol=0
