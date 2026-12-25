@@ -1,3 +1,4 @@
+using System.Runtime.Intrinsics;
 using System.Buffers;
 using MagickSharp.Coders.Lossy;
 using MagickSharp.Coders.Metadata;
@@ -6,7 +7,11 @@ namespace MagickSharp.Coders
 {
     internal static partial class BuiltinCoders
     {
-        static partial void RegisterJpeg(List<IImageCoder> coders) => coders.Add(new JpegCoder());
+        static partial void RegisterJpeg(List<IImageCoder> coders)
+        {
+            coders.Add(new JpegCoder());
+            coders.Add(new MpoCoder());
+        }
     }
 }
 
@@ -15,20 +20,29 @@ namespace MagickSharp.Coders.Lossy
     /// <summary>Port of coders/jpeg.c on top of managed decoder and encoder.</summary>
     internal sealed partial class JpegCoder : IImageCoder
     {
-        public IReadOnlyList<string> Formats { get; } = ["JPEG", "JPG", "JPE", "JFIF", "PJPEG"];
+        public IReadOnlyList<string> Formats { get; } = ["JPEG", "JPG", "JPE", "JPS", "PJPEG"];
         public bool CanWrite => true;
         public bool Matches(ReadOnlySpan<byte> header) => header.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF]);
 
         public List<Image> Read(ReadOnlyMemory<byte> data, string format, MagickSettings settings)
         {
             if (data.Length < 107) throw new MagickException("insufficient image data in file");
+            return [ReadOne(data, settings, out _)];
+        }
+
+        /// <param name="header">The length of everything up to the first scan.</param>
+        internal static Image ReadOne(ReadOnlyMemory<byte> data, MagickSettings settings, out int header)
+        {
             using JpegDecoder decoder = new(data);
-            decoder.ReadHeader();
-            Image image = Decode(decoder, settings);
+            // libjpeg's messages are followed by the name of the file.
+            try { decoder.ReadHeader(); }
+            catch (MagickException e) when (char.IsUpper(e.Message[0])) { throw new MagickException(e.Message + " `'"); }
+            header = Math.Min(decoder.Position, data.Length);
+            Image image = Decode(decoder, data.Span, settings);
             try
             {
                 SetAttributes(decoder, data.Span, image.Attributes, settings);
-                return [image];
+                return image;
             }
             catch
             {
@@ -37,7 +51,7 @@ namespace MagickSharp.Coders.Lossy
             }
         }
 
-        private static Image Decode(JpegDecoder decoder, MagickSettings settings)
+        private static Image Decode(JpegDecoder decoder, ReadOnlySpan<byte> data, MagickSettings settings)
         {
             if (decoder.Components.Count is 2 or > 4) throw new MagickException("image type not supported");
             if (decoder.ColorSpace == JpegColorSpace.YCbCr && settings.Option("colorspace") is { } wanted
@@ -45,12 +59,15 @@ namespace MagickSharp.Coders.Lossy
             if (decoder.OutputSpace != JpegColorSpace.YCbCr && settings.Option("jpeg:size") is { } size) decoder.SetScale(Scale(decoder, size));
             if (settings.Option("jpeg:fancy-upsampling") is { } fancy) decoder.FancyUpsampling = IsTrue(fancy);
             if (settings.Option("jpeg:block-smoothing") is { } smoothing) decoder.BlockSmoothing = IsTrue(smoothing);
+            decoder.DctMethod = DctMethod(settings, JpegDctMethod.Slow);
+            bool fax = decoder.ColorSpace == JpegColorSpace.YCbCr && IsFax(decoder, data, settings);
+            if (fax) decoder.OutputSpace = JpegColorSpace.YCbCr;
             CodecSimd.CheckPixelCount(decoder.Width, decoder.Height, long.MaxValue, decoder.Components.Count);
             Image image = new(decoder.Width, decoder.Height, decoder.OutputSpace switch
             {
                 JpegColorSpace.Grayscale => Colorspace.Gray,
                 JpegColorSpace.Cmyk => Colorspace.CMYK,
-                JpegColorSpace.YCbCr => Colorspace.YCbCr,
+                JpegColorSpace.YCbCr => fax ? Colorspace.Lab : Colorspace.YCbCr,
                 _ => Colorspace.sRGB,
             }, clear: false);
             try
@@ -87,22 +104,40 @@ namespace MagickSharp.Coders.Lossy
             }
         }
 
+        /// <summary>Colour facsimile (ITU-T T.42) holds Lab samples where others have YCbCr.</summary>
+        private static bool IsFax(JpegDecoder d, ReadOnlySpan<byte> data, MagickSettings settings)
+        {
+            if (IsSkipped(settings, "IPTC")) return false;
+            foreach ((int marker, int offset, int length) in d.Segments)
+                if (marker == 0xED && length > 25 && data.Slice(offset, length) is var s && s.StartsWith("Photoshop "u8)) return s[14..].StartsWith("G3FAX"u8);
+            return false;
+        }
+
+        private static bool IsSkipped(MagickSettings settings, string profile)
+            => settings.Option("profile:skip") is { } list && list.Split(',').Contains(profile, StringComparer.OrdinalIgnoreCase);
+
         private static void ReduceColors(Image image, string option)
         {
             int n = image.Channels, w = image.Width, p = 0;
-            byte[] samples = new byte[checked(image.Stride * image.Height)];
-            for (int y = 0; y < image.Height; y++) CodecSimd.QuantaToBytes(image.Row(y), samples.AsSpan(y * image.Stride, image.Stride));
+            byte[] rented = ArrayPool<byte>.Shared.Rent(checked(image.Stride * image.Height + 1)), numbers = ArrayPool<byte>.Shared.Rent(w * image.Height);
+            Span<byte> samples = rented.AsSpan(0, image.Stride * image.Height + 1), indices = numbers.AsSpan(0, w * image.Height);
+            for (int y = 0; y < image.Height; y++) CodecSimd.QuantaToBytes(image.Row(y), samples.Slice(y * image.Stride, image.Stride));
             if (n == 4) CodecSimd.Invert(samples);
             JpegColorQuantizer q = new();
-            byte[] indices = q.Quantize(samples, w, image.Height, n, (int)Geometry.ReadDouble(option, ref p));
-            float[] palette = new float[q.Count * n];
-            for (int i = 0; i < palette.Length; i++) palette[i] = Quantum.FromByte((byte)(n == 4 ? ~q.Palette[i % n][i / n] : q.Palette[i % n][i / n]));
+            q.Quantize(samples, indices, w, n, (int)Geometry.ReadDouble(option, ref p));
+            float[] palette = new float[q.Count * n + 4];
+            for (int i = 0; i < q.Count * n; i++) palette[i] = Quantum.FromByte((byte)(n == 4 ? ~q.Palette[i % n][i / n] : q.Palette[i % n][i / n]));
             for (int y = 0; y < image.Height; y++)
             {
                 Span<float> d = image.MutableRow(y);
-                ReadOnlySpan<byte> s = indices.AsSpan(y * w, w);
-                for (int x = 0; x < s.Length; x++) palette.AsSpan(s[x] * n, n).CopyTo(d[(x * n)..]);
+                ReadOnlySpan<byte> s = indices.Slice(y * w, w);
+                int x = 0;
+                // Four samples at a time; what is too much is overwritten by the next pixel.
+                for (; d.Length >= 4 && x < s.Length; x++, d = d[n..]) Vector128.Create(palette.AsSpan(s[x] * n, 4)).CopyTo(d);
+                for (; x < s.Length; x++, d = d[n..]) palette.AsSpan(s[x] * n, n).CopyTo(d);
             }
+            ArrayPool<byte>.Shared.Return(rented);
+            ArrayPool<byte>.Shared.Return(numbers);
             if (n == 4) return;
             ImageAttributes a = image.Attributes;
             a.StorageClass = StorageClass.Pseudo;
@@ -110,6 +145,15 @@ namespace MagickSharp.Coders.Lossy
             for (int i = 0; i < q.Count; i++)
                 a.Colormap[i] = new(palette[i * n], palette[i * n + (n == 3 ? 1 : 0)], palette[i * n + (n == 3 ? 2 : 0)]);
         }
+
+        private static JpegDctMethod DctMethod(MagickSettings settings, JpegDctMethod standard)
+            => settings.Option("jpeg:dct-method")?.ToLowerInvariant() switch
+            {
+                "ifast" or "fastest" => JpegDctMethod.Fast,
+                "float" => JpegDctMethod.Float,
+                null => standard,
+                _ => JpegDctMethod.Slow,
+            };
 
         internal static bool IsTrue(string? option) => option?.ToLowerInvariant() is "true" or "on" or "yes" or "1";
 
@@ -152,8 +196,7 @@ namespace MagickSharp.Coders.Lossy
 
         private static void ReadProfiles(JpegDecoder d, ReadOnlySpan<byte> data, ImageAttributes a, MagickSettings settings)
         {
-            string skip = settings.Option("profile:skip") ?? "";
-            bool Skipped(string name) => skip.Split(',').Contains(name, StringComparer.OrdinalIgnoreCase);
+            bool skipApp = IsSkipped(settings, "APP"), skipIcc = IsSkipped(settings, "ICC"), skipIptc = IsSkipped(settings, "IPTC");
             using MemoryStream comment = new(), icc = new(), photoshop = new();
             foreach ((int marker, int offset, int length) in d.Segments)
             {
@@ -161,7 +204,7 @@ namespace MagickSharp.Coders.Lossy
                 switch (marker)
                 {
                     case 0xFE: comment.Write(s); break;
-                    case 0xE1 when !Skipped("APP"):
+                    case 0xE1 when !skipApp:
                         if (s.StartsWith("http://ns.adobe.com/xap/1.0/"u8))
                         {
                             int nul = s.IndexOf((byte)0);
@@ -170,12 +213,15 @@ namespace MagickSharp.Coders.Lossy
                         else ProfileReader.Set(a, "app1", s.ToArray());
                         break;
                     case 0xE2:
-                        if (length > 14 && s.StartsWith("ICC_PROFILE\0"u8) && !Skipped("ICC")) icc.Write(s[14..]);
+                        if (length <= 14 || skipIcc) break;
+                        if (s.StartsWith("ICC_PROFILE\0"u8)) icc.Write(s[14..]);
+                        // The start of the index of a multi-picture file is cut off here, too.
+                        else if (s.StartsWith("MPF\0"u8)) a.Profiles["mpf"] = s[12..].ToArray();
                         break;
                     case 0xED:
-                        if (length > 25 && s.StartsWith("Photoshop "u8) && !Skipped("IPTC")) photoshop.Write(s[14..]);
+                        if (length > 25 && s.StartsWith("Photoshop "u8) && !skipIptc) photoshop.Write(s[14..]);
                         break;
-                    case >= 0xE3 and <= 0xEF when !Skipped("APP"):
+                    case >= 0xE3 and <= 0xEF when !skipApp:
                     {
                         string name = $"APP{marker - 0xE0}";
                         byte[] before = a.Profiles.GetValueOrDefault(name, []);
@@ -245,5 +291,57 @@ namespace MagickSharp.Coders.Lossy
             1398, 1326, 1251, 1179, 1109, 1031, 961, 884, 814, 736, 667, 592, 518, 441, 369, 292, 221, 151, 86, 64,
             0,
         ];
+    }
+
+    /// <summary>
+    /// Multi-picture files: JPEG images one after the other, of which the first has an index (MPF). Like the original, this
+    /// goes by the signatures of the images rather than by the index.
+    /// </summary>
+    internal sealed class MpoCoder : IImageCoder
+    {
+        public IReadOnlyList<string> Formats { get; } = ["MPO"];
+        public bool CanWrite => false;
+        // JpegCoder claims the data; only the name of the file or a prefix tells the difference.
+        public bool Matches(ReadOnlySpan<byte> header) => false;
+
+        public List<Image> Read(ReadOnlyMemory<byte> data, string format, MagickSettings settings)
+        {
+            if (data.Length < 107) throw new MagickException("insufficient image data in file");
+            List<Image> images = [JpegCoder.ReadOne(data, settings, out int offset)];
+            if (!images[0].Attributes.Profiles.ContainsKey("mpf")) return images;
+            try
+            {
+                while (NextImage(data.Span[offset..]) is >= 0 and int skip)
+                {
+                    offset += skip;
+                    images.Add(JpegCoder.ReadOne(data[offset..], settings, out int header));
+                    offset += header;
+                }
+                return images;
+            }
+            catch (MagickException e) when (settings.Session.CollectsErrors)
+            {
+                // The images before the damaged one remain.
+                settings.Session.Error(e.Message);
+                return images;
+            }
+            catch
+            {
+                foreach (Image i in images) i.Dispose();
+                throw;
+            }
+        }
+
+        private static int NextImage(ReadOnlySpan<byte> d)
+        {
+            for (int at = 0; ; at++)
+            {
+                int i = d[at..].IndexOf((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF]);
+                if (i < 0 || (at += i) + 3 >= d.Length) return -1;
+                if (d[at + 3] is 0xE0 or 0xE1) return at;
+            }
+        }
+
+        public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings) => throw new NotSupportedException();
     }
 }

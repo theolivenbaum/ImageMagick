@@ -357,7 +357,7 @@ internal static class Vp8LReferences
         RowParallel.For(maxBits + 1, image.Length * 4L, bits =>
         {
             ReadOnlySpan<uint> argb = image.Span;
-            Vp8LHistogram h = new(bits);
+            using Vp8LHistogram h = new(bits);
             uint[] cache = ArrayPool<uint>.Shared.Rent(1 << bits);
             cache.AsSpan(0, 1 << bits).Clear();
             Span<uint> green = h.Alphabet(0);
@@ -439,7 +439,7 @@ internal static class Vp8LReferences
 
     private static float EstimateBits(Vp8LTokens tokens, int cacheBits)
     {
-        Vp8LHistogram h = new(cacheBits);
+        using Vp8LHistogram h = new(cacheBits);
         h.Add(tokens.Items);
         return h.Update();
     }
@@ -525,7 +525,7 @@ internal static class Vp8LReferences
     }
 
     /// <summary>Dynamic programming over the estimated cost of each way to reach a pixel.</summary>
-    private sealed class Vp8LCostModel
+    private sealed class Vp8LCostModel : IDisposable
     {
         private const int MaxIntervals = 500;
 
@@ -535,10 +535,10 @@ internal static class Vp8LReferences
             internal int Start, End, Origin, Previous, Next;
         }
 
-        private readonly float[] _green, _red = new float[256], _blue = new float[256], _alpha = new float[256], _distance = new float[Vp8LHistogram.Distances];
+        private readonly float[] _green, _red = Floats(256), _blue = Floats(256), _alpha = Floats(256), _distance = Floats(Vp8LHistogram.Distances);
         private readonly float[] _lengthCosts;
         private readonly List<(int Start, int End, float Cost)> _lengthRanges = [];
-        private readonly Interval[] _intervals = new Interval[MaxIntervals + 1];
+        private readonly Interval[] _intervals = ArrayPool<Interval>.Shared.Rent(MaxIntervals + 1);
         private readonly float[] _costs;
         private readonly ushort[] _steps;
         private int _head = -1, _free, _count;
@@ -548,7 +548,7 @@ internal static class Vp8LReferences
             ushort[] steps = ArrayPool<ushort>.Shared.Rent(argb.Length);
             float[] costs = ArrayPool<float>.Shared.Rent(argb.Length);
             costs.AsSpan(0, argb.Length).Fill(float.MaxValue);
-            new Vp8LCostModel(argb.Length, width, cacheBits, source, costs, steps).Fill(argb, width, cacheBits, matches);
+            using (Vp8LCostModel model = new(argb.Length, width, cacheBits, source, costs, steps)) model.Fill(argb, width, cacheBits, matches);
             ArrayPool<float>.Shared.Return(costs);
 
             // Turn the back pointers into a list of steps at the end of the same array.
@@ -580,16 +580,17 @@ internal static class Vp8LReferences
         private Vp8LCostModel(int size, int width, int cacheBits, Vp8LTokens source, float[] costs, ushort[] steps)
         {
             (_costs, _steps) = (costs, steps);
-            Vp8LHistogram h = new(cacheBits);
+            using Vp8LHistogram h = new(cacheBits);
             h.Add(source.Items, width);
-            _green = new float[h.GreenSize];
+            _green = Floats(h.GreenSize);
             ToBits(h.Alphabet(0), _green);
             ToBits(h.Alphabet(1), _red);
             ToBits(h.Alphabet(2), _blue);
             ToBits(h.Alphabet(3), _alpha);
             ToBits(h.Alphabet(4), _distance);
-            _lengthCosts = new float[Math.Min(size, MaxLength)];
-            for (int i = 0; i < _lengthCosts.Length; i++)
+            int lengths = Math.Min(size, MaxLength);
+            _lengthCosts = Floats(lengths);
+            for (int i = 0; i < lengths; i++)
             {
                 // Indexed by length - 1, but priced one short, as in the original.
                 int code = Vp8LToken.PrefixCode(Math.Max(i, 1), out int extra, out _);
@@ -597,7 +598,15 @@ internal static class Vp8LReferences
                 if (_lengthRanges.Count > 0 && _lengthRanges[^1].Cost == cost) _lengthRanges[^1] = (_lengthRanges[^1].Start, i + 1, cost);
                 else _lengthRanges.Add((i, i + 1, cost));
             }
-            for (int i = 0; i < _intervals.Length; i++) _intervals[i].Next = i + 1 < _intervals.Length ? i + 1 : -1;
+            for (int i = 0; i <= MaxIntervals; i++) _intervals[i].Next = i < MaxIntervals ? i + 1 : -1;
+        }
+
+        private static float[] Floats(int count) => ArrayPool<float>.Shared.Rent(count);
+
+        public void Dispose()
+        {
+            foreach (float[] a in (ReadOnlySpan<float[]>)[_green, _red, _blue, _alpha, _distance, _lengthCosts]) ArrayPool<float>.Shared.Return(a);
+            ArrayPool<Interval>.Shared.Return(_intervals);
         }
 
         private static void ToBits(ReadOnlySpan<uint> counts, Span<float> bits)

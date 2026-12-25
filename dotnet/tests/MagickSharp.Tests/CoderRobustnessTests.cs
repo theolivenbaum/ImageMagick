@@ -70,7 +70,11 @@ public class CoderRobustnessTests
         yield return Encode("tiff-lzma", "TIFF", Rgb, "-compress LZMA");
         yield return Encode("tiff-lzma-flat", "TIFF", "flat:101x57:rgb", "-compress LZMA");
         yield return Encode("tiff-webp", "TIFF", Rgba, "-depth 8 -compress WebP");
-        foreach (string f in (string[])["jif-scan", "strips-420-1", "tables-gray"]) yield return FromFile($"dotnet/tests/data/ojpeg/{f}.tif", "TIFF");
+        foreach (string f in (string[])["jif-scan", "strips-420-1", "tables-gray", "tiles-jif-420", "tiles-tables-411", "tiles-narrow-440", "planes-ycc-strips", "planes-rgb-tiles"]) yield return FromFile($"dotnet/tests/data/ojpeg/{f}.tif", "TIFF");
+        foreach (string f in Directory.GetFiles(Path.Combine(Paths.Repository, "dotnet/tests/data/tiff"), "*.tif").Order(StringComparer.Ordinal))
+            yield return FromFile($"dotnet/tests/data/tiff/{Path.GetFileName(f)}", "TIFF");
+        foreach (string f in (string[])["exif-second", "no-index", "three"]) yield return FromFile($"dotnet/tests/data/jpeg/{f}.mpo", "MPO") with { Name = "mpo-" + f };
+        yield return Encode("jpeg-colors", "JPEG", Rgb) with { Settings = new() { Options = { ["jpeg:colors"] = "16", ["jpeg:dct-method"] = "float" } } };
         foreach (string f in (string[])["MIFF", "PSD", "TXT"]) yield return Encode($"{f.ToLowerInvariant()}-meta", f, "photo:23x17:rgba/3");
         yield return Encode("miff-meta-zip", "MIFF", "photo:23x17:rgb/20", "-compress Zip");
         yield return Encode("miff-meta-rle", "MIFF", "photo:23x17:gray/2", "-compress RLE");
@@ -135,6 +139,8 @@ public class CoderRobustnessTests
         yield return Encode("miff-palette", "MIFF", Flat, "-depth 8 -type Palette");
         yield return Encode("miff-bzip", "MIFF", Rgba, "-depth 8 -compress BZip");
         yield return Encode("miff-bzip-flat", "MIFF", Flat, "-depth 8 -compress BZip");
+        yield return Encode("miff-lzma", "MIFF", Rgba, "-depth 8 -compress LZMA");
+        yield return Encode("webp-sequence", "WEBP", "photo:23x17:rgba+flat:23x17:rgba+photo:23x17:rgb", "-quality 60");
         yield return Encode("miff-sequence", "MIFF", "photo:9x7:rgb+flat:9x7:gray", "-depth 8");
         yield return FromFile("PerlMagick/t/input.miff", "MIFF");
         yield return FromFile("tests/input_256c.miff", "MIFF");
@@ -200,6 +206,7 @@ public class CoderRobustnessTests
                 what.Add($"[{at}]={data[at]}");
             }
             if (name.StartsWith("png") && round % 4 != 0) RepairChecksums(data);
+            if (name.Contains("lerc0") && round % 4 != 0) RepairLercChecksums(data);
             Decode(s, data, string.Join(' ', what));
         }
     }
@@ -213,6 +220,18 @@ public class CoderRobustnessTests
             if (at + 12 + length > png.Length) return;
             BinaryPrimitives.WriteUInt32BigEndian(png.AsSpan((int)(at + 8 + length)), Crc32.HashToUInt32(png.AsSpan((int)at + 4, (int)length + 4)));
             at += 12 + length;
+        }
+    }
+
+    private static void RepairLercChecksums(byte[] file)
+    {
+        for (int at = 0; file.AsSpan(at).IndexOf("Lerc2 "u8) is >= 0 and int next; at += 6)
+        {
+            at += next;
+            if (file.Length < at + 38) return;
+            // The size of the blob, checksum and what precedes it included.
+            int size = BinaryPrimitives.ReadInt32LittleEndian(file.AsSpan(at + 34));
+            if (size > 38 && size <= file.Length - at) BinaryPrimitives.WriteUInt32LittleEndian(file.AsSpan(at + 10), Coders.Lossy.Lerc.Checksum(file.AsSpan(at + 14, size - 14)));
         }
     }
 

@@ -33,7 +33,7 @@ internal sealed class JpegHuffmanTable
         int[] table = new int[1 << LookBits];
         int code = 0, p = 0, total = 0;
         foreach (byte b in _bits) total += b;
-        if (total > 256) throw new MagickException("bogus Huffman table definition");
+        if (total > 256) throw new MagickException("Bogus Huffman table definition");
         bool started = false;
         for (int l = 1; l <= 16; l++)
         {
@@ -42,13 +42,13 @@ internal sealed class JpegHuffmanTable
             _offset[l] = p - code;
             for (int i = 0; i < count; i++, p++, code++)
             {
-                if (dc && _values[p] > 15) throw new MagickException("bogus Huffman table definition");
+                if (dc && _values[p] > 15) throw new MagickException("Bogus Huffman table definition");
                 if (l > LookBits || code >= 1 << l) continue;
                 table.AsSpan(code << (LookBits - l), 1 << (LookBits - l)).Fill(l | _values[p] << 8);
             }
             // No code may be all ones; lengths after the last used one are not checked.
             if (started && code >= 1 << l && (count > 0 || p < total))
-                throw new MagickException("bogus Huffman table definition");
+                throw new MagickException("Bogus Huffman table definition");
             _limit[l] = Math.Min(code << (16 - l), 1 << 16);
             code <<= 1;
             if (p == total) code = Math.Min(code, 1 << l);

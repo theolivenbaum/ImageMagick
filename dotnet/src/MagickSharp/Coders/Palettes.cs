@@ -117,26 +117,74 @@ internal sealed class IndexedImage : IDisposable
     private bool Fill(Image image)
     {
         int width = image.Width, failed = 0;
-        RowParallel.ForRange(image.Height, image.Stride * 3L, (from, to) =>
+        byte[] table = Zlib.Pool.Rent(TableSize);
+        Vector128<int> factors = FindFactors(table);
+        S[] keys = _keys;
+        RowParallel.ForRange(image.Height, image.Stride * 2L, (from, to) =>
         {
             S[] rented = ArrayPool<S>.Shared.Rent(width);
             ReadOnlySpan<S> pixels = rented.AsSpan(0, width);
+            ReadOnlySpan<byte> numbers = table.AsSpan(0, TableSize);
             for (int y = from; y < to && Volatile.Read(ref failed) == 0; y++)
             {
-                Quantization.LoadKeys(image, y, rented);
                 Span<byte> t = Indices.AsSpan(y * width, width);
-                S previous = pixels[0];
-                int index = Find(previous, out _);
+                if (image.Channels == 3)
+                {
+                    ReadOnlySpan<float> row = image.Row(y)[..(width * 3)];
+                    for (int x = 0, next; x < width; x = next)
+                    {
+                        S pixel = (x < width - 1 ? Vector128.Create(row.Slice(x * 3, 4)).WithElement(3, Quantum.Opaque)
+                            : Vector128.Create(row[x * 3], row[x * 3 + 1], row[x * 3 + 2], Quantum.Opaque)) + S.Zero;
+                        int index = numbers[Hash(pixel, factors)];
+                        if (keys[index] != pixel && (index = Find(pixel, out _)) < 0) { Volatile.Write(ref failed, 1); break; }
+                        t[x] = (byte)index;
+                        next = x + 1;
+                        // Runs of one colour.
+                        for (; next < width - 7 && Vector512.EqualsAll(Vector512.Create(row.Slice(next * 3 - 3, 16)), Vector512.Create(row.Slice(next * 3, 16))); next += 5)
+                            Vector64.Create((byte)index).CopyTo(t[next..]);
+                    }
+                    continue;
+                }
+                Quantization.LoadKeys(image, y, rented);
                 for (int x = 0; x < pixels.Length && x < t.Length; x++)
                 {
-                    if (pixels[x] != previous) index = Find(previous = pixels[x], out _);
-                    if (index < 0) { Volatile.Write(ref failed, 1); break; }
+                    S pixel = pixels[x] + S.Zero;
+                    int index = numbers[Hash(pixel, factors)];
+                    if (keys[index] != pixel && (index = Find(pixel, out _)) < 0) { Volatile.Write(ref failed, 1); break; }
                     t[x] = (byte)index;
                 }
             }
             ArrayPool<S>.Shared.Return(rented);
         });
+        Zlib.Pool.Return(table);
         return failed == 0;
+    }
+
+    private const int TableBits = 14, TableSize = 1 << TableBits;
+
+    private static int Hash(S key, Vector128<int> factors) => (int)((uint)Vector128.Sum(key.AsInt32() * factors) >> 32 - TableBits);
+
+    /// <summary>Looks for a hash without collisions, so that nearly every pixel needs one look into the table.</summary>
+    private Vector128<int> FindFactors(Span<byte> table)
+    {
+        table = table[..TableSize];
+        uint random = 1;
+        for (int attempt = 0; ; attempt++)
+        {
+            Vector128<int> factors = Vector128.Create(Next(), Next(), Next(), Next());
+            table.Clear();
+            bool collision = false;
+            for (int i = _keys.Length - 1; i >= 0; i--)
+            {
+                // Entry 0 is also what an empty slot says.
+                ref byte slot = ref table[Hash(_keys[i] + S.Zero, factors)];
+                collision |= slot != 0 && _keys[slot] != _keys[i];
+                slot = (byte)i;
+            }
+            if (!collision || attempt == 32) return factors;
+        }
+
+        int Next() => (int)((random = random * 1664525 + 1013904223) | 1);
     }
 
     /// <summary>Position of a colour in the colormap, or -1 and the slot where it belongs.</summary>

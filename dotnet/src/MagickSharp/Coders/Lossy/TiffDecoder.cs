@@ -50,7 +50,7 @@ internal sealed class TiffDecoder
         int channels = (space == Colorspace.Gray ? 1 : space == Colorspace.CMYK ? 4 : 3) + (alpha ? 1 : 0) + meta;
         // Fax takes a bit for each row at least.
         bool plausible = t.Compression is TiffCompression.Group3 or TiffCompression.Group4 ? t.Width <= 1 << 17 && t.Height <= 8L * file.Length
-            : (double)t.Width * t.Height * channels <= 32768.0 * file.Length + (1 << 25);
+            : (double)t.Width * t.Height * channels <= (t.Compression == TiffCompression.OldJpeg ? 8192.0 : 32768.0) * file.Length + (1 << 25);
         if (!plausible) throw CoderSupport.Truncated();
         if (t.Compression == TiffCompression.WebP && Math.Max(t.ChunkWidth, t.ChunkHeight) > 16383) throw new MagickException("strip or tile too large for WebP");
         Image image = CoderSupport.NewImage(t.Width, t.Height, space, alpha, file.Length, double.PositiveInfinity);
@@ -67,6 +67,7 @@ internal sealed class TiffDecoder
                 TiffCompression.Jbig => "RLE",
                 TiffCompression.OldJpeg or TiffCompression.Jpeg => "JPEG",
                 TiffCompression.Lzma => "LZMA",
+                TiffCompression.Lerc => "LERC",
                 TiffCompression.Lzw => "LZW",
                 TiffCompression.Deflate or TiffCompression.AdobeDeflate => "Zip",
                 TiffCompression.WebP => "WebP",
@@ -80,7 +81,7 @@ internal sealed class TiffDecoder
             decoder.Run(photometric);
             // The original goes on without the plane that it takes for alpha.
             if (decoder._missesAlpha) settings.Session.Error("image does not have an alpha channel");
-            if (photometric is TiffPhotometric.MinIsBlack or TiffPhotometric.MinIsWhite) a.Type = t.Bits == 1 ? ImageType.Bilevel : ImageType.Grayscale;
+            if (photometric is TiffPhotometric.MinIsBlack or TiffPhotometric.MinIsWhite or TiffPhotometric.LogL) a.Type = t.Bits == 1 ? ImageType.Bilevel : ImageType.Grayscale;
             return image;
         }
         catch { image.Dispose(); throw; }
@@ -114,15 +115,15 @@ internal sealed class TiffDecoder
         bool jpeg = _t.Compression == TiffCompression.Jpeg;
         bool generic = photometric is TiffPhotometric.LogLuv or TiffPhotometric.YCbCr || _t.Compression == TiffCompression.Group3
             || _t.Compression == TiffCompression.OldJpeg || !_t.Tiled && !_t.HasRowsPerStrip && _t.Bits <= 8 || jpeg && _t.Tiled;
-        if (photometric is TiffPhotometric.LogLuv or TiffPhotometric.LogL) throw new MagickException("LogLuv images are not supported");
         if (generic)
         {
             new TiffGenericReader(_file, _t, _image, photometric).Run();
+            if (photometric == TiffPhotometric.CieLab) DecodeLab();
             return;
         }
         if (jpeg && photometric == TiffPhotometric.Separated && IsYcck()) { ReadYcck(); return; }
         int used = _image.Channels;
-        int needed = _colormap is not null ? 1 + (_image.HasAlpha ? 1 : 0) : used;
+        int needed = _colormap is not null || GrayInColor ? 1 + (_image.HasAlpha ? 1 : 0) : used;
         if (!_t.Separate && _t.Samples < needed) throw new MagickException("corrupt image");
         if (_t.Format == 3 && _t.Bits < 16) throw new MagickException("unsupported bits per pixel");
         using TiffCodec codec = new(_t, _file);
@@ -148,6 +149,9 @@ internal sealed class TiffDecoder
         }
         if (photometric == TiffPhotometric.CieLab) DecodeLab();
     }
+
+    /// <summary>One gray sample in an image of another colour space, which the original stores in the first channel.</summary>
+    private bool GrayInColor => _colormap is null && !_t.Separate && _t.Samples <= 2 && _image.ColorChannels > 1;
 
     /// <summary>Converts every chunk; returns the first (in file order) that cannot be decoded.</summary>
     private int Convert(TiffCodec codec)
@@ -244,7 +248,18 @@ internal sealed class TiffDecoder
         bool real = _t.Format == 3;
         // The original takes the first samples of an indexed image with several extra samples for colours.
         if (_colormap is not null && stored <= 2) { Indexed(source, target, columns, big); return; }
-        if (stored == channels) TiffSamples.ToQuanta(source, target, _t.Bits, real, big);
+        if (GrayInColor)
+        {
+            Span<float> samples = scratch.AsSpan(0, columns * stored);
+            TiffSamples.ToQuanta(source, samples, _t.Bits, real, big);
+            target.Clear();
+            for (int x = 0, s = 0, d = 0; x < columns; x++, s += stored, d += channels)
+            {
+                target[d] = samples[s];
+                if (_image.HasAlpha) target[d + channels - 1] = samples[s + 1];
+            }
+        }
+        else if (stored == channels) TiffSamples.ToQuanta(source, target, _t.Bits, real, big);
         else
         {
             Span<float> samples = scratch.AsSpan(0, columns * stored);

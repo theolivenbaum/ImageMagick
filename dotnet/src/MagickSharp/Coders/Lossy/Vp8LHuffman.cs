@@ -1,20 +1,38 @@
+using System.Buffers;
+
 namespace MagickSharp.Coders.Lossy;
 
 /// <summary>Length-limited Huffman codes and their description in the stream: port of utils/huffman_encode_utils.c.</summary>
-internal sealed class Vp8LHuffman
+internal sealed class Vp8LHuffman : IDisposable
 {
+    private readonly int _count;
+    /// <summary>Rented, like the codes: only the first are used.</summary>
     internal readonly byte[] Lengths;
     /// <summary>Codes with the bits in stream order.</summary>
     internal readonly ushort[] Codes;
 
     internal Vp8LHuffman(ReadOnlySpan<uint> histogram, int limit)
     {
-        Lengths = new byte[histogram.Length];
-        Codes = new ushort[histogram.Length];
-        uint[] counts = histogram.ToArray();
+        _count = histogram.Length;
+        Lengths = ArrayPool<byte>.Shared.Rent(_count);
+        Codes = ArrayPool<ushort>.Shared.Rent(_count);
+        Used.Clear();
+        Codes.AsSpan(0, _count).Clear();
+        uint[] rented = ArrayPool<uint>.Shared.Rent(_count);
+        Span<uint> counts = rented.AsSpan(0, _count);
+        histogram.CopyTo(counts);
         SmoothForRuns(counts);
-        Generate(counts, limit, Lengths);
+        Generate(counts, limit, Used);
         AssignCodes();
+        ArrayPool<uint>.Shared.Return(rented);
+    }
+
+    private Span<byte> Used => Lengths.AsSpan(0, _count);
+
+    public void Dispose()
+    {
+        ArrayPool<byte>.Shared.Return(Lengths);
+        ArrayPool<ushort>.Shared.Return(Codes);
     }
 
     /// <summary>Evens out nearby counts so that the code lengths compress better.</summary>
@@ -23,7 +41,8 @@ internal sealed class Vp8LHuffman
         int length = counts.Length;
         while (length > 0 && counts[length - 1] == 0) length--;
         if (length == 0) return;
-        bool[] keep = new bool[length + 1];
+        bool[] keep = ArrayPool<bool>.Shared.Rent(length + 1);
+        keep.AsSpan(0, length + 1).Clear();
         uint symbol = counts[0];
         int stride = 0;
         for (int i = 0; i <= length; i++)
@@ -54,6 +73,7 @@ internal sealed class Vp8LHuffman
             sum += counts[i];
             if (stride >= 4) limit = (sum + (uint)stride / 2) / (uint)stride;
         }
+        ArrayPool<bool>.Shared.Return(keep);
     }
 
     private static void Generate(ReadOnlySpan<uint> counts, int limit, Span<byte> lengths)
@@ -61,15 +81,22 @@ internal sealed class Vp8LHuffman
         int leaves = 0;
         foreach (uint c in counts) if (c != 0) leaves++;
         if (leaves == 0) return;
-        ulong[] sorted = new ulong[leaves];
-        ulong[] weights = new ulong[leaves];
-        int[] parents = new int[2 * leaves];
+        ulong[] numbers = ArrayPool<ulong>.Shared.Rent(2 * leaves);
+        int[] parents = ArrayPool<int>.Shared.Rent(2 * leaves);
+        Generate(counts, limit, lengths, numbers.AsSpan(0, leaves), numbers.AsSpan(leaves, leaves), parents);
+        ArrayPool<ulong>.Shared.Return(numbers);
+        ArrayPool<int>.Shared.Return(parents);
+    }
+
+    private static void Generate(ReadOnlySpan<uint> counts, int limit, Span<byte> lengths, Span<ulong> sorted, Span<ulong> weights, Span<int> parents)
+    {
+        int leaves = sorted.Length;
         for (uint min = 1; ; min *= 2)
         {
             // Ascending by count, then descending by symbol.
             int n = 0;
             for (int i = 0; i < counts.Length; i++) if (counts[i] != 0) sorted[n++] = (ulong)Math.Max(counts[i], min) << 16 | (uint)(0xFFFF - i);
-            Array.Sort(sorted);
+            sorted.Sort();
             if (leaves == 1)
             {
                 lengths[0xFFFF - (int)(sorted[0] & 0xFFFF)] = 1;
@@ -110,9 +137,9 @@ internal sealed class Vp8LHuffman
     {
         Span<int> next = stackalloc int[17];
         next.Clear();
-        foreach (byte l in Lengths) if (l != 0) next[l + 1]++;
+        foreach (byte l in Used) if (l != 0) next[l + 1]++;
         for (int i = 1, code = 0; i <= 15; i++) next[i] = code = code + next[i] << 1;
-        for (int i = 0; i < Codes.Length; i++)
+        for (int i = 0; i < _count; i++)
         {
             int length = Lengths[i];
             if (length == 0) continue;
@@ -128,7 +155,7 @@ internal sealed class Vp8LHuffman
     internal void Store(Vp8LBitWriter writer)
     {
         int count = 0, first = 0, second = 0;
-        for (int i = 0; i < Lengths.Length && count < 3; i++)
+        for (int i = 0; i < _count && count < 3; i++)
         {
             if (Lengths[i] == 0) continue;
             if (count == 0) first = i;
@@ -150,26 +177,27 @@ internal sealed class Vp8LHuffman
 
     private void ForgetSingle()
     {
-        if (Lengths.AsSpan().Count((byte)0) < Lengths.Length - 1) return;
-        Lengths.AsSpan().Clear();
-        Codes.AsSpan().Clear();
+        if (Used.Count((byte)0) < _count - 1) return;
+        Used.Clear();
+        Codes.AsSpan(0, _count).Clear();
     }
 
     private void StoreLengths(Vp8LBitWriter writer)
     {
         writer.Put(0, 1);
-        List<(int Code, int Extra)> tokens = Compress();
+        (byte Code, byte Extra)[] rented = ArrayPool<(byte, byte)>.Shared.Rent(_count);
+        ReadOnlySpan<(byte Code, byte Extra)> tokens = rented.AsSpan(0, Compress(rented));
         Span<uint> histogram = stackalloc uint[19];
         histogram.Clear();
-        foreach ((int code, _) in tokens) histogram[code]++;
-        Vp8LHuffman lengths = new(histogram, 7);
+        foreach ((byte code, _) in tokens) histogram[code]++;
+        using Vp8LHuffman lengths = new(histogram, 7);
         int stored = 19;
         while (stored > 4 && lengths.Lengths[StorageOrder[stored - 1]] == 0) stored--;
         writer.Put((uint)stored - 4, 4);
         for (int i = 0; i < stored; i++) writer.Put(lengths.Lengths[StorageOrder[i]], 3);
         lengths.ForgetSingle();
 
-        int trimmed = tokens.Count, saved = 0;
+        int trimmed = tokens.Length, saved = 0;
         while (trimmed > 0 && tokens[trimmed - 1].Code is 0 or 17 or 18)
         {
             int code = tokens[--trimmed].Code;
@@ -183,27 +211,27 @@ internal sealed class Vp8LHuffman
             writer.Put((uint)(bits / 2 - 1), 3);
             writer.Put((uint)trimmed - 2, bits);
         }
-        for (int i = 0; i < (trim ? trimmed : tokens.Count); i++)
+        for (int i = 0; i < (trim ? trimmed : tokens.Length); i++)
         {
             (int code, int extra) = tokens[i];
             writer.Put(lengths.Codes[code], lengths.Lengths[code]);
             if (code >= 16) writer.Put((uint)extra, code == 16 ? 2 : code == 17 ? 3 : 7);
         }
+        ArrayPool<(byte, byte)>.Shared.Return(rented);
     }
 
     /// <summary>Run-length codes the code lengths.</summary>
-    private List<(int Code, int Extra)> Compress()
+    private int Compress(Span<(byte Code, byte Extra)> tokens)
     {
-        List<(int, int)> tokens = [];
-        int previous = 8;
-        for (int i = 0; i < Lengths.Length;)
+        int previous = 8, n = 0;
+        for (int i = 0; i < _count;)
         {
-            int value = Lengths[i], run = Lengths.AsSpan(i).IndexOfAnyExcept((byte)value);
-            if (run < 0) run = Lengths.Length - i;
+            int value = Lengths[i], run = Used[i..].IndexOfAnyExcept((byte)value);
+            if (run < 0) run = _count - i;
             i += run;
             if (value != 0 && value != previous)
             {
-                tokens.Add((value, 0));
+                tokens[n++] = ((byte)value, 0);
                 run--;
                 previous = value;
             }
@@ -211,27 +239,27 @@ internal sealed class Vp8LHuffman
             {
                 if (run < 3)
                 {
-                    for (; run > 0; run--) tokens.Add((value, 0));
+                    for (; run > 0; run--) tokens[n++] = ((byte)value, 0);
                 }
                 else if (value != 0)
                 {
-                    int n = Math.Min(run, 6);
-                    tokens.Add((16, n - 3));
-                    run -= n;
+                    int part = Math.Min(run, 6);
+                    tokens[n++] = (16, (byte)(part - 3));
+                    run -= part;
                 }
                 else if (run < 11)
                 {
-                    tokens.Add((17, run - 3));
+                    tokens[n++] = (17, (byte)(run - 3));
                     run = 0;
                 }
                 else
                 {
-                    int n = Math.Min(run, 138);
-                    tokens.Add((18, n - 11));
-                    run -= n;
+                    int part = Math.Min(run, 138);
+                    tokens[n++] = (18, (byte)(part - 11));
+                    run -= part;
                 }
             }
         }
-        return tokens;
+        return n;
     }
 }

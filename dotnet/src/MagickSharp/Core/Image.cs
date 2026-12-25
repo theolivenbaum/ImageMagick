@@ -427,7 +427,10 @@ public sealed partial class Image : IDisposable
             Span<float> d = r.MutableRow(y);
             for (int i = 0, o = 0; o + cc <= d.Length; i += cc + 1, o += cc) s.Slice(i, cc).CopyTo(d[o..]);
         });
+        // The original only forgets that there is one.
+        bool tainted = IsTainted;
         ReplacePixels(r);
+        IsTainted = tainted;
     }
 
     /// <summary>

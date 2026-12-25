@@ -8,13 +8,15 @@ using MagickSharp.Operators;
 namespace MagickSharp.Coders.Formats;
 
 /// <summary>WritePSDImage(): the first image is the composite; the others, or else the same image, are the layers.</summary>
-internal sealed class PsdEncoder(MagickSettings settings, bool large)
+/// <param name="bigEndian">False only for layers inside a little-endian TIFF file.</param>
+internal sealed class PsdEncoder(MagickSettings settings, bool large, bool bigEndian = true)
 {
     private bool _large = large;
     /// <summary>Bits per sample of the whole document.</summary>
     private int _bits;
     /// <summary>Some layer has colours: a gray composite must not make the document gray.</summary>
     private bool _color;
+    private bool _tiff;
 
     private static readonly string[] SelectedInfo =
     [
@@ -194,7 +196,48 @@ internal sealed class PsdEncoder(MagickSettings settings, bool large)
     private void WriteSize(IBufferWriter<byte> output, long size)
     {
         if (_large) output.WriteU32BE((uint)(size >> 32));
-        output.WriteU32BE((uint)size);
+        U32(output, (uint)size);
+    }
+
+    private void U16(IBufferWriter<byte> output, int v)
+    {
+        if (bigEndian) output.WriteU16BE(v); else output.WriteU16LE(v);
+    }
+
+    private void U32(IBufferWriter<byte> output, uint v)
+    {
+        if (bigEndian) output.WriteU32BE(v); else output.WriteU32LE(v);
+    }
+
+    /// <summary>WriteBlobString() of a four-letter key, which is reversed in little-endian files.</summary>
+    private void Key(IBufferWriter<byte> output, ReadOnlySpan<byte> key)
+    {
+        Span<byte> k = stackalloc byte[4];
+        key[..4].CopyTo(k);
+        if (!bigEndian) k.Reverse();
+        output.Write(k);
+    }
+
+    /// <summary>TIFFWritePhotoshopLayers(): the contents of the tag of a TIFF file that Photoshop looks for layers in.</summary>
+    internal static byte[] TiffLayers(IReadOnlyList<Image> images, MagickSettings settings, bool bigEndian)
+    {
+        List<Image> list = [.. images.Select(static i => i.Clone())];
+        try
+        {
+            using PooledBufferWriter output = new(), layers = new();
+            PsdEncoder e = new(settings, false, bigEndian) { _tiff = true };
+            bool bilevel = list[0].Attributes is { Type: ImageType.Bilevel, Depth: 1 };
+            output.Write("Adobe Photoshop Document Data Block\0"u8);
+            e.Key(output, "8BIM"u8);
+            e.Key(output, "Layr"u8);
+            e.WriteRecords(list, list[0], bilevel, layers);
+            long size = layers.WrittenCount;
+            e.WriteSize(output, size + (size & 1));
+            output.Write(layers.WrittenSpan);
+            if ((size & 1) != 0) output.WriteByte(0);
+            return output.WrittenSpan.ToArray();
+        }
+        finally { foreach (Image i in list) i.Dispose(); }
     }
 
     private void WriteLayers(List<Image> list, Image image, bool bilevel, IBufferWriter<byte> output)
@@ -204,15 +247,29 @@ internal sealed class PsdEncoder(MagickSettings settings, bool large)
             WriteSize(output, 0);
             return;
         }
+        using PooledBufferWriter layers = new();
+        WriteRecords(list, image, bilevel, layers);
+        long size = layers.WrittenCount;
+        size += size & 1;
+        WriteSize(output, size + (_large ? 12 : 8));
+        WriteSize(output, size);
+        output.Write(layers.WrittenSpan);
+        if ((layers.WrittenCount & 1) != 0) output.WriteByte(0);
+        output.WriteU32BE(0);
+    }
+
+    /// <summary>The records of all layers and then their data.</summary>
+    private void WriteRecords(List<Image> list, Image image, bool bilevel, PooledBufferWriter records)
+    {
         List<Image> layers = list.Count > 1 ? list[1..] : list;
-        using PooledBufferWriter records = new(), data = new();
-        records.WriteU16BE(image.HasAlpha ? -layers.Count : layers.Count);
+        using PooledBufferWriter data = new();
+        U16(records, image.HasAlpha ? -layers.Count : layers.Count);
         for (int i = 0; i < layers.Count; i++)
         {
             Image layer = layers[i];
             ImageAttributes a = layer.Attributes;
             Rect page = a.Page;
-            foreach (int v in (ReadOnlySpan<int>)[page.Y, page.X, page.Y + layer.Height, page.X + layer.Width]) records.WriteU32BE((uint)v);
+            foreach (int v in (ReadOnlySpan<int>)[page.Y, page.X, page.Y + layer.Height, page.X + layer.Width]) U32(records, (uint)v);
             byte opacity = 255;
             if (a.Artifacts.TryGetValue("psd:layer.opacity", out string? text) && double.TryParse(text, CultureInfo.InvariantCulture, out double value))
             {
@@ -222,20 +279,25 @@ internal sealed class PsdEncoder(MagickSettings settings, bool large)
             // The number of colour channels in the record only depends on the type of the image.
             bool single = ImageTypes.IsGray(a.Type) || ImageTypes.IsIndexed(layer);
             int colors = single ? 1 : layer.Colorspace == Colorspace.CMYK ? 4 : 3, count = colors + (layer.HasAlpha ? 1 + layer.MetaChannels : 0);
+            // Layers in TIFF files have the depth of their images.
+            if (_tiff) _bits = bilevel ? 1 : a.Depth > 8 ? 16 : 8;
             List<Plane> planes = EncodeChannels(layer, bilevel, CompressionOf(layer));
-            records.WriteU16BE(count);
+            U16(records, count);
             for (int c = 0; c < count; c++)
             {
-                records.WriteU16BE(c == colors ? -1 : c);
+                U16(records, c == colors ? -1 : c);
                 int start = data.WrittenCount;
-                data.WriteU16BE((int)CompressionOf(layer));
+                U16(data, (int)CompressionOf(layer));
                 WriteRowSizes(data, planes[c]);
                 data.Write(planes[c].Data.WrittenSpan);
                 planes[c].Dispose();
                 WriteSize(records, data.WrittenCount - start);
             }
-            records.Write("8BIM"u8);
-            records.Write(PsdCoder.KeyOf(a.Compose));
+            Key(records, "8BIM"u8);
+            // The byte order of this key is that of the file the layer came from; other readers know the usual one.
+            byte[] key = Encoding.ASCII.GetBytes(PsdCoder.KeyOf(a.Compose));
+            if (_tiff && a.Properties.GetValueOrDefault("tiff:endian") == "lsb") key.AsSpan().Reverse();
+            records.Write(key);
             records.WriteByte(opacity);
             records.WriteByte(0);
             records.WriteByte(a.Compose is { } compose && compose.Equals("No", StringComparison.OrdinalIgnoreCase) ? 2 : 0);
@@ -243,22 +305,15 @@ internal sealed class PsdEncoder(MagickSettings settings, bool large)
             byte[] info = AdditionalInfo(a), name = Encoding.UTF8.GetBytes(a.Properties.GetValueOrDefault("label") ?? $"L{i + 1}");
             if (name.Length > 255) name = name[..255];
             int padding = 3 - name.Length % 4;
-            records.WriteU32BE((uint)(8 + 1 + name.Length + padding + info.Length));
-            records.WriteU32BE(0);
-            records.WriteU32BE(0);
+            U32(records, (uint)(8 + 1 + name.Length + padding + info.Length));
+            U32(records, 0);
+            U32(records, 0);
             records.WriteByte(name.Length);
             records.Write(name);
             for (int p = 0; p < padding; p++) records.WriteByte(0);
             records.Write(info);
         }
-        long size = (long)records.WrittenCount + data.WrittenCount;
-        size += size & 1;
-        WriteSize(output, size + (_large ? 12 : 8));
-        WriteSize(output, size);
-        output.Write(records.WrittenSpan);
-        output.Write(data.WrittenSpan);
-        if (((records.WrittenCount + data.WrittenCount) & 1) != 0) output.WriteByte(0);
-        output.WriteU32BE(0);
+        records.Write(data.WrittenSpan);
     }
 
     /// <summary>GetAdditionalInformation(): what "psd:additional-info" allows to keep; nothing by default.</summary>
@@ -305,8 +360,9 @@ internal sealed class PsdEncoder(MagickSettings settings, bool large)
     {
         foreach (int size in plane.Rows)
         {
+            // The original writes these most significant byte first in little-endian TIFF files too, and cannot read that back.
             if (_large) output.WriteU32BE((uint)size);
-            else output.WriteU16BE(size);
+            else U16(output, size);
         }
     }
 

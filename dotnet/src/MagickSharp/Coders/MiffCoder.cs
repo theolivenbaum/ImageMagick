@@ -14,7 +14,7 @@ internal static partial class BuiltinCoders
 
 /// <summary>
 /// Magick Image File Format (coders/miff.c): a text header, then big-endian samples that are stored plainly, as runs or
-/// deflated, or compressed with bzip2. LZMA streams are not supported.
+/// deflated, or compressed with bzip2 or LZMA.
 /// </summary>
 internal sealed class MiffCoder : IImageCoder
 {
@@ -217,24 +217,22 @@ internal sealed class MiffCoder : IImageCoder
         if (depth == 64 && !floating) throw new MagickException("64-bit MIFF samples are not supported");
         a.Depth = depth;
         float[]? map = h.Pseudo ? ReadColormap(ref r, h, bytes) : null;
-        bool runs = h.Compression == "rle", deflated = h.Compression is "zip" or "lzw", sorted = h.Compression == "bzip";
-        if (!runs && !deflated && !sorted && h.Compression is not ("none" or "undefined")) throw new MagickException($"MIFF compression '{h.Compression}' is not supported");
+        bool runs = h.Compression == "rle", deflated = h.Compression is "zip" or "lzw", sorted = h.Compression == "bzip", ranged = h.Compression == "lzma";
+        if (!runs && !deflated && !sorted && !ranged && h.Compression is not ("none" or "undefined")) throw new MagickException($"MIFF compression '{h.Compression}' is not supported");
         if (runs && (floating || meta > 0)) throw CoderSupport.Corrupt("improper image header");
         // Runs are always written with the high byte first.
         bool bigEndian = runs || !h.LittleEndian;
         int samples = (h.Pseudo ? 1 : Image.ColorChannelCount(h.Colorspace)) + (h.Alpha ? 1 : 0), pixel = samples * bytes;
         // With meta channels every pixel has room for all channels that the default mask lets through, even if it is an index.
         if (meta > 0) pixel = (Image.ColorChannelCount(h.Colorspace) + (h.Alpha ? 1 : 0) + Math.Min(meta, DefaultMeta)) * bytes;
-        // Nothing limits what a sorted block can expand to: it is expanded first, into memory that grows with it.
+        // Little limits what sorted blocks and LZMA can expand to: they are expanded first, into memory that grows with them.
         double wanted = h.Rows * h.Columns * pixel;
-        if (sorted && !(wanted <= int.MaxValue - 1024)) throw new MagickException("cache resources exhausted");
-        using PooledBufferWriter? blocks = sorted ? new((int)Math.Min(wanted, 32.0 * r.Remaining)) : null;
-        if (blocks is not null)
-        {
-            Bzip2.Bzip2Decoder.Decompress(ref r, (int)wanted, h.Versioned, blocks);
-        }
+        if ((sorted || ranged) && !(wanted <= int.MaxValue - 1024)) throw new MagickException("cache resources exhausted");
+        using PooledBufferWriter? blocks = sorted || ranged ? new((int)Math.Min(wanted, 32.0 * r.Remaining)) : null;
+        if (sorted) Bzip2.Bzip2Decoder.Decompress(ref r, (int)wanted, h.Versioned, blocks!);
+        else if (ranged) Unpack(ref r, (int)wanted, CoderSupport.Size((long)h.Columns * pixel), blocks!);
         Image image = CoderSupport.NewImage((long)Math.Min(h.Columns, int.MaxValue), (long)Math.Min(h.Rows, int.MaxValue), h.Colorspace, h.Alpha,
-            sorted ? data.Length : r.Remaining, sorted ? double.MaxValue / data.Length / 2 : runs ? 256 : deflated ? Zlib.MaxRatio : 1);
+            blocks is not null ? data.Length : r.Remaining, blocks is not null ? double.MaxValue / data.Length / 2 : runs ? 256 : deflated ? Zlib.MaxRatio : 1);
         byte[]? expanded = null;
         try
         {
@@ -436,6 +434,32 @@ internal sealed class MiffCoder : IImageCoder
         if (!versioned) r.Position -= s.Length;
     }
 
+    /// <summary>One xz stream in pieces, each with its length in front. A piece is never longer than the original's buffer.</summary>
+    private static void Unpack(ref ByteReader r, int wanted, int row, PooledBufferWriter output)
+    {
+        double longest = Math.Max(row + row / 3 + 128.0, row * 1.01 + 600);
+        int start = r.Position, size = 0, limit = CoderSupport.Size(Lossy.LzmaEncoder.MaxBytes(wanted));
+        byte[] packed = Zlib.Pool.Rent(Math.Min(r.Remaining, limit) + 1);
+        try
+        {
+            // The stream ends where its parts say so. The pieces after that belong to it no longer.
+            Lossy.LzmaDecoder.Extent extent = new();
+            while (true)
+            {
+                uint length = r.U32BE();
+                if (length == 0 || length > r.Remaining || length > longest || length > packed.Length - size) throw CoderSupport.Truncated();
+                r.Take((int)length).CopyTo(packed.AsSpan(size));
+                size += (int)length;
+                if (extent.Covers(packed.AsSpan(0, size), wanted)) break;
+            }
+            if (!extent.Holds(wanted)) throw CoderSupport.Corrupt("damaged LZMA stream");
+            Span<byte> target = output.GetSpan(wanted)[..wanted];
+            if (!Lossy.LzmaDecoder.Decode(packed.AsSpan(0, size), target)) throw CoderSupport.Corrupt("damaged LZMA stream");
+            output.Advance(wanted);
+        }
+        finally { Zlib.Pool.Return(packed); }
+    }
+
     public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings)
     {
         foreach (Image image in images) WriteFrame(image, output, settings, images.Count > 1);
@@ -454,8 +478,7 @@ internal sealed class MiffCoder : IImageCoder
         floating |= depth >= 16 && indexed is null && IsHighDynamicRange(image);
         string compression = settings.Compression?.ToUpperInvariant() switch
         {
-            null or "UNDEFINED" => "", "RLE" => floating || image.MetaChannels > 0 ? "None" : "RLE", "ZIP" => "Zip", "LZW" => "LZW", "NONE" => "None", "BZIP" => "BZip",
-            "LZMA" => throw new MagickException($"MIFF compression '{settings.Compression}' is not supported"),
+            null or "UNDEFINED" => "", "RLE" => floating || image.MetaChannels > 0 ? "None" : "RLE", "ZIP" => "Zip", "LZW" => "LZW", "NONE" => "None", "BZIP" => "BZip", "LZMA" => "LZMA",
             // The other methods are stored plainly by the original as well.
             _ => "None",
         };
@@ -487,7 +510,7 @@ internal sealed class MiffCoder : IImageCoder
         int samples = image.MetaChannels > 0 ? CountSelected(image) : indexed is null ? image.Channels : image.HasAlpha ? 2 : 1, width = image.Width, height = image.Height;
         int row = CoderSupport.Size((long)width * samples * bytes), total = CoderSupport.Size((long)row * height);
         if (compression == "RLE") { WriteRuns(image, output, indexed, bytes); return; }
-        bool deflated = compression is "Zip" or "LZW" or "BZip";
+        bool deflated = compression is "Zip" or "LZW" or "BZip" or "LZMA";
         byte[]? scratch = deflated ? Zlib.Pool.Rent(total) : null;
         Memory<byte> target = scratch is null ? output.GetMemory(total)[..total] : scratch.AsMemory(0, total);
         SampleLayout layout = SampleConversion.LayoutOf(image);
@@ -511,14 +534,29 @@ internal sealed class MiffCoder : IImageCoder
             Zlib.Pool.Return(scratch);
             return;
         }
+        if (compression == "LZMA")
+        {
+            byte[] packed = Zlib.Pool.Rent(CoderSupport.Size(Lossy.LzmaEncoder.MaxBytes(total)));
+            // The original takes a quality that is not set for the lowest one here.
+            int n = Lossy.LzmaEncoder.Encode(scratch.AsSpan(0, total), packed, Math.Clamp(a.Quality / 10, 0, 9), 0, sha: true);
+            Zlib.Pool.Return(scratch);
+            WritePieces(packed.AsSpan(0, n), Math.Max(row, 256), output);
+            Zlib.Pool.Return(packed);
+            return;
+        }
         using PooledBufferWriter stream = new(total / 2 + 64);
         Zlib.Compress(scratch.AsMemory(0, total), a.Quality <= 0 ? 7 : Math.Min(a.Quality / 10, 9), ZLibCompressionStrategy.Default, m => stream.Write(m.Span));
         Zlib.Pool.Return(scratch);
-        // The original's reader has a buffer of this size, and stops after the piece that completes the image: the last
-        // piece must therefore not consist of the checksum alone.
-        int limit = CoderSupport.Size(row + row / 100L + 600);
-        for (ReadOnlySpan<byte> s = stream.WrittenSpan; !s.IsEmpty;)
+        // The original's reader has a buffer of this size.
+        WritePieces(stream.WrittenSpan, CoderSupport.Size(row + row / 100L + 600), output);
+    }
+
+    /// <summary>A compressed stream in pieces, each with its length in front.</summary>
+    private static void WritePieces(ReadOnlySpan<byte> s, int limit, IBufferWriter<byte> output)
+    {
+        while (!s.IsEmpty)
         {
+            // The original's reader stops after the piece that completes the image: the last piece must not consist of the checksum alone.
             int n = Math.Min(limit, s.Length);
             if (s.Length - n is > 0 and < 128) n -= 128;
             output.WriteU32BE((uint)n);
