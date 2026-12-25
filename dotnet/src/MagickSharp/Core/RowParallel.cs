@@ -1,3 +1,5 @@
+using System.Runtime.ExceptionServices;
+
 namespace MagickSharp;
 
 /// <summary>
@@ -45,7 +47,15 @@ public static class RowParallel
         }
         // Several chunks per thread keeps uneven rows balanced.
         int chunks = Math.Min(rows, threads * 4);
-        Parallel.For(0, chunks, new ParallelOptions { MaxDegreeOfParallelism = threads }, i =>
-            body((int)((long)rows * i / chunks), (int)((long)rows * (i + 1) / chunks)));
+        try
+        {
+            Parallel.For(0, chunks, new ParallelOptions { MaxDegreeOfParallelism = threads }, i =>
+                body((int)((long)rows * i / chunks), (int)((long)rows * (i + 1) / chunks)));
+        }
+        catch (AggregateException e)
+        {
+            // Callers see the same exception whatever the number of threads.
+            ExceptionDispatchInfo.Throw(e.InnerExceptions[0]);
+        }
     }
 }
