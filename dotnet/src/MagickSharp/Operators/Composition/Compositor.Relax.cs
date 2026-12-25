@@ -1,3 +1,5 @@
+using System.Buffers;
+
 namespace MagickSharp.Operators;
 
 /// <summary>SaliencyBlend and SeamlessBlend: iterative relaxation of the canvas under the source's alpha mask.</summary>
@@ -187,7 +189,8 @@ public static partial class Compositor
         }
         RowParallel.ForRange(image.Height, image.Stride * 2L, (from, to) =>
         {
-            float[] before = new float[image.Stride], after = new float[image.Stride];
+            float[] beforeRow = ArrayPool<float>.Shared.Rent(image.Stride), afterRow = ArrayPool<float>.Shared.Rent(image.Stride);
+            Span<float> before = beforeRow.AsSpan(0, image.Stride), after = afterRow.AsSpan(0, image.Stride);
             for (int y = from; y < to; y++)
             {
                 VirtualPixels.CopyRow(image, horizontal ? -1 : 0, horizontal ? y : y - 1, image.Width, before);
@@ -197,6 +200,8 @@ public static partial class Compositor
                     for (int i = c, j = c; j < o.Length; i += ch, j += colors)
                         o[j] = Quantum.FromDouble(0.5 * before[i] - 0.5 * after[i]);
             }
+            ArrayPool<float>.Shared.Return(beforeRow);
+            ArrayPool<float>.Shared.Return(afterRow);
         });
         r.Synchronize();
         return r;
@@ -302,15 +307,17 @@ public static partial class Compositor
         Image r = image.CloneEmpty(image.Width, image.Height);
         RowParallel.ForRange(image.Height, stride * 4L, (from, to) =>
         {
-            float[] above = new float[stride], below = new float[stride], middle = new float[stride + 2 * ch];
+            int wide = stride + 2 * ch;
+            float[] rented = ArrayPool<float>.Shared.Rent(2 * stride + wide);
+            Span<float> above = rented.AsSpan(0, stride), below = rented.AsSpan(stride, stride), middle = rented.AsSpan(2 * stride, wide);
             for (int y = from; y < to; y++)
             {
                 VirtualPixels.CopyRow(image, 0, y - 1, image.Width, above);
                 VirtualPixels.CopyRow(image, 0, y + 1, image.Width, below);
                 VirtualPixels.CopyRow(image, -1, y, image.Width + 2, middle);
                 Span<float> o = r.MutableRow(y);
-                ReadOnlySpan<float> n = above.AsSpan(0, o.Length), s = below.AsSpan(0, o.Length);
-                ReadOnlySpan<float> w = middle.AsSpan(0, o.Length), e = middle.AsSpan(2 * ch, o.Length);
+                ReadOnlySpan<float> n = above[..o.Length], s = below[..o.Length];
+                ReadOnlySpan<float> w = middle[..o.Length], e = middle.Slice(2 * ch, o.Length);
                 if (!alpha)
                 {
                     for (int i = 0; i < o.Length; i++)
@@ -331,6 +338,7 @@ public static partial class Compositor
                 for (int c = 0; c < ch; c++)
                     if (!update[c]) for (int i = c; i < o.Length; i += ch) o[i] = middle[i + ch];
             }
+            ArrayPool<float>.Shared.Return(rented);
         });
         image.ReplacePixels(r);
         image.Synchronize();
@@ -342,7 +350,7 @@ public static partial class Compositor
         int ch = a.Channels, colors = a.ColorChannels;
         bool[] update = new bool[5];
         a.GetUpdateFlags(update);
-        double[] rows = new double[a.Height];
+        double[] rows = ArrayPool<double>.Shared.Rent(a.Height);
         // Both images are steps of one relaxation and share their masks.
         float[]? read = a.Masks?.Read;
         RowParallel.ForRange(a.Height, a.Stride * 2L, (from, to) =>
@@ -364,7 +372,8 @@ public static partial class Compositor
             }
         });
         double total = 0;
-        foreach (double v in rows) total += v;
+        foreach (double v in rows.AsSpan(0, a.Height)) total += v;
+        ArrayPool<double>.Shared.Return(rows);
         int channels = update.AsSpan(0, ch).Count(true);
         double area = read is null ? (double)a.Width * a.Height : Enumerable.Range(0, read.Length).Count(i => PixelMasks.IsReadable(read, i));
         return Math.Sqrt(total * Quantum.SafeReciprocal(area) / Math.Max(channels, 1));
