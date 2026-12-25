@@ -556,14 +556,18 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
             image.Attributes.Compression = NameOf(compression);
             if (compression is not (PsdCompression.Raw or PsdCompression.Rle)) return false;
             SetMetaChannels(image, _channels);
+            // An alpha channel does not come from the colormap.
+            if (image is { HasAlpha: false, Colorspace: not Colorspace.Gray }) _palette?.KeepIndices(image);
             long[] sizes = compression == PsdCompression.Rle ? ReadRowSizes((long)image.Height * _channels) : [];
             for (int i = 0; i < _channels; i++)
             {
                 int kind = KindOf(i);
                 if (!(compression == PsdCompression.Raw ? ReadRaw(image, kind) : ReadRle(image, kind, sizes.AsMemory(i * image.Height, image.Height)))) return false;
             }
+            _palette?.AttachIndices(image);
         }
         catch (MagickException) { return false; }
+        finally { _palette?.DropIndices(); }
         if (image.Colorspace == Colorspace.CMYK) PsdCoder.Negate(image);
         CorrectAlphaBlend(image);
         return true;
@@ -807,12 +811,14 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
         PixelColor[] map = image.Attributes.Colormap!;
         Span<float> row = image.MutableRow(y);
         int n = image.Channels;
+        Span<byte> kept = _palette!.IndicesOf(image, y);
         for (int x = 0; x < image.Width; x++)
         {
             int index = _depth == 16 ? BinaryPrimitives.ReadUInt16BigEndian(source[(2 * x)..]) : source[x];
             if (index >= _colors) throw CoderSupport.Corrupt("invalid colormap index");
             PixelColor c = map[index];
             (row[x * n], row[x * n + 1], row[x * n + 2]) = ((float)c.Red, (float)c.Green, (float)c.Blue);
+            if (x < kept.Length) kept[x] = (byte)index;
         }
     }
 }

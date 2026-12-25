@@ -258,6 +258,9 @@ internal sealed class MiffCoder : IImageCoder
             }
             SampleLayout layout = SampleConversion.LayoutOf(image);
             SampleFormat format = bytes == 1 ? SampleFormat.UInt8 : bigEndian ? SampleFormat.UInt16BigEndian : SampleFormat.UInt16LittleEndian;
+            // Alpha does not come from the colormap.
+            byte[]? indices = map is { Length: <= 3 * 256 } && !h.Alpha && meta == 0 && image.ColorChannels <= 3 ? IndexPlane.Rent(width * height) : null;
+            PaletteReader? palette = indices is not null && bytes == 1 && image.Channels == 3 ? new(a.Colormap) : null;
             RowParallel.ForRange(height, image.Stride, (from, to) =>
             {
                 for (int y = from; y < to; y++)
@@ -265,7 +268,14 @@ internal sealed class MiffCoder : IImageCoder
                     ReadOnlySpan<byte> s = pixels.Span.Slice(y * row, row);
                     Span<float> t = image.MutableRow(y);
                     if (meta > 0 && map is null) ReadWithMeta(s, image, y, bytes, bigEndian, floating);
-                    else if (map is not null) Lookup(s, t, map, image.ColorChannels, h.Alpha, bytes, bigEndian, floating);
+                    else if (palette is not null)
+                    {
+                        Span<byte> kept = indices.AsSpan(y * width, width);
+                        s.CopyTo(kept);
+                        PaletteReader.Constrain(kept, a.Colormap!.Length);
+                        palette.Expand(kept, t, alpha: false);
+                    }
+                    else if (map is not null) Lookup(s, t, map, image.ColorChannels, h.Alpha, bytes, bigEndian, floating, indices is null ? default : indices.AsSpan(y * width, width));
                     else if (floating && bytes == 2) SampleConversion.FromHalf(s, t, bigEndian);
                     else if (floating && bytes == 4) SampleConversion.FromSingle(s, t, bigEndian);
                     else if (floating)
@@ -279,6 +289,7 @@ internal sealed class MiffCoder : IImageCoder
                     else SampleConversion.UnpackRow(s, layout, format, image, y);
                 }
             });
+            if (indices is not null) PaletteReader.AttachIndices(image, indices);
             // SetQuantumImageType() goes by the layout of the samples, whatever the header says.
             a.Type = h.Pseudo ? ImageType.Palette : image.Colorspace == Colorspace.CMYK || meta > 0 ? ImageType.ColorSeparation
                 : image.IsGray ? a.Depth == 1 ? ImageType.Bilevel : ImageType.Grayscale : ImageType.TrueColor;
@@ -368,7 +379,7 @@ internal sealed class MiffCoder : IImageCoder
         return map;
     }
 
-    private static void Lookup(ReadOnlySpan<byte> s, Span<float> t, float[] map, int colorChannels, bool alpha, int bytes, bool bigEndian, bool floating)
+    private static void Lookup(ReadOnlySpan<byte> s, Span<float> t, float[] map, int colorChannels, bool alpha, int bytes, bool bigEndian, bool floating, Span<byte> kept)
     {
         int step = colorChannels + (alpha ? 1 : 0), used = Math.Min(colorChannels, 3);
         for (; !t.IsEmpty; t = t[step..])
@@ -379,6 +390,11 @@ internal sealed class MiffCoder : IImageCoder
             s = s[bytes..];
             // ConstrainColormapIndex()
             if (index >= (uint)map.Length / 3) index = 0;
+            if (!kept.IsEmpty)
+            {
+                kept[0] = (byte)index;
+                kept = kept[1..];
+            }
             map.AsSpan((int)index * 3, used).CopyTo(t);
             if (colorChannels == 4) t[3] = 0;
             if (!alpha) continue;
@@ -604,6 +620,19 @@ internal sealed class MiffCoder : IImageCoder
         {
             int width = image.Width;
             if (_narrow is not null && bytes == 1 && !image.HasAlpha) { _narrow.Indices.AsSpan(y * width, width).CopyTo(t); return; }
+            if (_narrow is not null && bytes == 2 && !image.HasAlpha && !floating)
+            {
+                ReadOnlySpan<byte> s = _narrow.Indices.AsSpan(y * width, width);
+                for (; s.Length >= 16; s = s[16..], t = t[32..])
+                {
+                    // The index is the second, low byte.
+                    (Vector128<ushort> low, Vector128<ushort> high) = Vector128.Widen(Vector128.Create(s));
+                    (low << 8).AsByte().CopyTo(t);
+                    (high << 8).AsByte().CopyTo(t[16..]);
+                }
+                for (int x = 0; x < s.Length; x++) (t[2 * x], t[2 * x + 1]) = (0, s[x]);
+                return;
+            }
             ReadOnlySpan<float> row = image.Row(y);
             for (int x = 0; x < width; x++)
             {

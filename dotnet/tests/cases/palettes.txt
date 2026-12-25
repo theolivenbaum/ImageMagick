@@ -42,3 +42,22 @@ write | miff-gray | photo:123x77:gray | MIFF -colors 60 | tol=0
 write | miff-alpha | photo:123x77:rgba | MIFF -colors 60 | tol=0
 write | miff-changed | photo:123x77:rgb | MIFF -colors 60 -negate -flop -colors 50 | tol=0
 cli | map-200 | photo:123x77:rgb | {in} -colors 200 {out}/o.map | bytes
+
+# From one palette file to another: input | FORMAT [write options] -- [read options] FORMAT
+copy | gif-to-gif | photo:123x77:rgb | GIF -colors 200 -- GIF | tol=0 bench
+copy | bmp-to-bmp | photo:123x77:rgb | BMP -colors 200 -- BMP | tol=0 bench
+copy | png8-to-png8 | photo:123x77:rgb | PNG8 -colors 200 -- PNG8 | tol=0 bench
+copy | tiff-to-tiff | photo:123x77:rgb | TIFF -colors 200 -- TIFF | tol=0 bench
+copy | gif-to-png8 | photo:123x77:rgb | GIF -colors 200 -- PNG8 | tol=0 bench
+copy | gif-interlaced-to-bmp | photo:123x77:rgb | GIF -colors 200 -interlace gif -- BMP | tol=0
+copy | gif-alpha-to-gif | flat:123x77:rgba | GIF -- GIF | tol=0
+copy | bmp4-to-gif | photo:123x77:rgb | BMP -colors 16 -- GIF | tol=0
+copy | bilevel-png-to-gif | photo:123x77:bilevel | PNG -- GIF | tol=0
+copy | pcx-to-tiff | photo:123x77:rgb | PCX -colors 200 -- TIFF | tol=0
+copy | xwd-to-miff | photo:123x77:rgb | XWD -colors 200 -- MIFF | tol=0
+copy | sun-to-pcx | photo:123x77:rgb | SUN -colors 200 -- PCX | tol=0
+copy | psd-to-gif | photo:123x77:rgb | PSD -colors 200 -- GIF | tol=0
+copy | miff-to-bmp | photo:123x77:rgb | MIFF -colors 200 -- BMP | tol=0
+# Headerless: the files must be identical.
+copy | bmp-to-map | photo:123x77:rgb | BMP -colors 200 -- MAP | bytes bench
+copy | map-to-map | photo:123x77:rgb | MAP -colors 200 -- -size {size}+199 -depth 8 MAP | bytes bench

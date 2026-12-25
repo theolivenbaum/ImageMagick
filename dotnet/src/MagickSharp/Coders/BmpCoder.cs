@@ -95,11 +95,15 @@ internal static class WindowsBitmap
     }
 
     public static void UnpackIndices(Image image, ReadOnlyMemory<byte> data, int rowBytes, int bits, PaletteReader palette)
-        => RowParallel.ForRange(image.Height, image.Stride, (from, to) =>
+    {
+        palette.KeepIndices(image);
+        RowParallel.ForRange(image.Height, image.Stride, (from, to) =>
         {
             for (int y = from; y < to; y++)
                 palette.Expand(data.Span.Slice((image.Height - 1 - y) * rowBytes, rowBytes), bits, image, y);
         });
+        palette.AttachIndices(image);
+    }
 
     /// <summary>Lays out palette rows bottom up, padded to 32 bits.</summary>
     public static byte[] PackIndices(IndexedImage indexed, int width, int height, int bits, out int length)

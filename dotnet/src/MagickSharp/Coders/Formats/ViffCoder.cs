@@ -142,10 +142,14 @@ internal sealed class ViffCoder : IImageCoder
     }
 
     private static void ReadIndices(Image image, ReadOnlyMemory<byte> data, PaletteReader palette)
-        => RowParallel.ForRange(image.Height, image.Stride, (from, to) =>
+    {
+        palette.KeepIndices(image);
+        RowParallel.ForRange(image.Height, image.Stride, (from, to) =>
         {
-            for (int y = from; y < to; y++) palette.Expand(data.Span.Slice(y * image.Width, image.Width), image.MutableRow(y), image.HasAlpha);
+            for (int y = from; y < to; y++) palette.Expand(data.Span.Slice(y * image.Width, image.Width), 8, image, y);
         });
+        palette.AttachIndices(image);
+    }
 
     private static void ReadPlanes(Image image, ReadOnlyMemory<byte> data)
         => RowParallel.ForRange(image.Height, 2L * image.Stride, (from, to) =>

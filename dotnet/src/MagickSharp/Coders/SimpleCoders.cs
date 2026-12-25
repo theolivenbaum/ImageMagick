@@ -374,18 +374,19 @@ internal sealed class PcxCoder : IImageCoder
                 map[..Math.Min(map.Length, padded.Length)].CopyTo(padded);
                 palette = PaletteReader.Attach(image, padded, 3, bgr: false);
             }
-            byte[] indices = Zlib.Pool.Rent(rowBytes * 8);
+            palette.KeepIndices(image);
             for (int y = 0; y < height; y++)
             {
                 ReadOnlySpan<byte> s = raw.AsSpan(y * stride, stride);
-                Span<byte> index = indices.AsSpan(0, width);
+                Span<byte> index = palette.IndicesOf(image, y);
                 if (planes > 1) JoinPlanes(s, rowBytes, planes, index);
                 else if (bits == 8) s[..width].CopyTo(index);
                 else PaletteReader.Unpack(s, index, bits);
                 if (bits * planes == 1) for (int x = 0; x < index.Length; x++) index[x] ^= 1;
+                PaletteReader.Constrain(index, image.Attributes.Colormap!.Length);
                 palette.Expand(index, image.MutableRow(y), alpha: false);
             }
-            Zlib.Pool.Return(indices);
+            palette.AttachIndices(image);
             return image;
         }
         catch { image.Dispose(); throw; }
@@ -793,6 +794,8 @@ internal sealed class TgaCoder : IImageCoder
                 Expand(pixels.Span, expanded.AsSpan(0, (int)total), bytes);
                 pixels = expanded.AsMemory(0, (int)total);
             }
+            // Mirrored bits are turned round as pixels.
+            if (!(bits == 1 && flipX)) palette?.KeepIndices(image);
             int step = flags >> 6 == 2 ? 2 : 1, even = (height + step - 1) / step;
             RowParallel.ForRange(height, image.Stride, (from, to) =>
             {
@@ -812,6 +815,7 @@ internal sealed class TgaCoder : IImageCoder
                 }
                 if (mirrored is not null) Zlib.Pool.Return(mirrored);
             });
+            palette?.AttachIndices(image);
             if (ReadFooter(data.Span, a) is int attribute and not 3 && image.HasAlpha) image.RemoveAlphaChannel();
             return [image];
         }

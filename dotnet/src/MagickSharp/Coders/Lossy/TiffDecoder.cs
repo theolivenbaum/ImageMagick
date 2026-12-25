@@ -112,6 +112,10 @@ internal sealed class TiffDecoder
         float Value(int i) => (float)(65535.0 * d.Int(TiffTag.ColorMap, 0, i) / range);
     }
 
+    /// <summary>The colormap index of every pixel, for writers of indexed formats.</summary>
+    private byte[]? _indices;
+    private PaletteReader? _palette;
+
     private void Run(TiffPhotometric photometric)
     {
         bool jpeg = _t.Compression == TiffCompression.Jpeg;
@@ -133,8 +137,15 @@ internal sealed class TiffDecoder
         _missesAlpha = _t.Separate && !_image.HasAlpha && _t.Samples >= FirstMetaPlane;
         // Planes that nothing is stored for stay black, or opaque.
         if (_t.Separate && (_t.Samples < used || used == 2)) Blank(0);
+        // An alpha channel does not come from the colormap.
+        if (_colormap is { Length: <= 256 } && !_t.Separate && !_image.HasAlpha && _t.Samples <= 2)
+        {
+            _indices = IndexPlane.Rent(CoderSupport.Size((long)_image.Width * _image.Height));
+            _palette = new(_colormap);
+        }
         int failed = Convert(codec);
         if (failed < total) Blank(failed);
+        else if (_indices is not null) PaletteReader.AttachIndices(_image, _indices);
         if (_t.Separate && _associated && failed == total)
         {
             // The original does this after each plane, which has no effect before the one with alpha.
@@ -205,7 +216,7 @@ internal sealed class TiffDecoder
                             }
                             else if (_t.Separate) Plane(source, target, samples, plane, columns, codec.BigEndian);
                             else if (_image.MetaChannels > 0 && _colormap is null) Multispectral(source, target, samples, x, y + r, columns, codec.BigEndian);
-                            else Row(source, target, samples, columns, codec.BigEndian);
+                            else Row(source, target, samples, columns, codec.BigEndian, _indices is null ? default : _indices.AsSpan((y + r) * _image.Width + x, columns));
                         }
                     }
                 }
@@ -244,12 +255,12 @@ internal sealed class TiffDecoder
         }
     }
 
-    private void Row(ReadOnlySpan<byte> source, Span<float> target, float[] scratch, int columns, bool big)
+    private void Row(ReadOnlySpan<byte> source, Span<float> target, float[] scratch, int columns, bool big, Span<byte> indices)
     {
         int stored = _t.Samples, channels = _image.Channels;
         bool real = _t.Format == 3;
         // The original takes the first samples of an indexed image with several extra samples for colours.
-        if (_colormap is not null && stored <= 2) { Indexed(source, target, columns, big); return; }
+        if (_colormap is not null && stored <= 2) { Indexed(source, target, columns, big, indices); return; }
         if (GrayInColor)
         {
             Span<float> samples = scratch.AsSpan(0, columns * stored);
@@ -324,10 +335,18 @@ internal sealed class TiffDecoder
         for (int x = 0, d = plane; x < samples.Length; x++, d += channels) target[d] = samples[x];
     }
 
-    private void Indexed(ReadOnlySpan<byte> source, Span<float> target, int columns, bool big)
+    private void Indexed(ReadOnlySpan<byte> source, Span<float> target, int columns, bool big, Span<byte> indices)
     {
         int channels = _image.Channels, bits = _t.Bits, step = _t.Samples;
         PixelColor[] map = _colormap!;
+        if (channels == 3 && step == 1 && bits is 1 or 2 or 4 or 8 && !indices.IsEmpty)
+        {
+            // Every index is in the colormap, which has as many entries as there are values.
+            if (bits == 8) source[..columns].CopyTo(indices);
+            else PaletteReader.Unpack(source, indices, bits);
+            _palette!.Expand(indices, target, alpha: false);
+            return;
+        }
         ulong acc = 0;
         int have = 0, p = 0, mask = (1 << bits) - 1;
         for (int x = 0, d = 0; x < columns; x++, d += channels)
@@ -350,6 +369,7 @@ internal sealed class TiffDecoder
                 }
             }
             ref readonly PixelColor c = ref map[index];
+            if (x < indices.Length) indices[x] = (byte)index;
             Span<float> t = target.Slice(d, channels);
             (t[0], t[1], t[2]) = ((float)c.Red, (float)c.Green, (float)c.Blue);
             if (channels == 4) t[3] = SampleConversion.FromLevel((uint)alpha, (uint)mask);

@@ -78,6 +78,7 @@ public static partial class Validator
                     actual = CommandLine.Apply(TestImages.Load(RawPlaceholder), tokens);
                     break;
                 }
+                case "copy": return RunCopy(c, oracle, directory);
                 case "file":
                 {
                     string path = Path.Combine(Paths.Repository, c.Input);
@@ -261,7 +262,7 @@ public static partial class Validator
     {
         string format = c.Arguments[0];
         string file = Path.Combine(directory, "reference." + format.ToLowerInvariant());
-        oracle.Send(["write", TestImages.Materialize(input ?? c.Input), $"{format}:{file}", .. c.Kind == "raw" ? c.RawOptions(false, input ?? c.Input) : c.Arguments[1..]]);
+        oracle.Send(["write", TestImages.Materialize(input ?? c.Input), $"{format}:{file}", .. c.Kind is "raw" or "copy" ? c.RawOptions(false, input ?? c.Input) : c.Arguments[1..]]);
         return file;
     }
 
@@ -269,6 +270,34 @@ public static partial class Validator
     /// Our encoder against the original's: both files are decoded by the original. Lossless formats must agree within
     /// tol; with the "lossy" flag our error and size must stay within lossy=ratio (default 1.1) of the original's.
     /// </summary>
+    /// <summary>From one file to another: the options after "--" end with the format to write.</summary>
+    internal static string[] CopyTokens(TestCase c, string file, string input, string output)
+    {
+        string[] options = c.RawOptions(true, input);
+        return [.. options[..^1], $"{c.Arguments[0]}:{file}", "-delete", "0", "-write", $"{options[^1]}:{output}"];
+    }
+
+    /// <summary>Both read the same file and write it in another format; the original reads what they wrote.</summary>
+    private static CaseResult RunCopy(TestCase c, Oracle oracle, string directory)
+    {
+        string source = EncodeWithOracle(c, oracle, directory);
+        string ours = Path.Combine(Directory.CreateDirectory(Path.Combine(directory, "ours")).FullName, "copy");
+        string theirs = Path.Combine(Directory.CreateDirectory(Path.Combine(directory, "theirs")).FullName, "copy");
+        string format = c.Arguments[^1], msf = Path.Combine(directory, "copy.msf");
+        oracle.Send(["run", TestImages.Materialize(RawPlaceholder), msf, .. CopyTokens(c, source, c.Input, theirs)]);
+        foreach (Image i in CommandLine.Apply(TestImages.Load(RawPlaceholder), CopyTokens(c, source, c.Input, ours))) i.Dispose();
+        if (c.Flags.ContainsKey("bytes")) return CompareBytes(c, ours, theirs);
+        oracle.Send("read", $"{format}:{ours}", msf);
+        List<Image> actual = MsfFile.Read(msf);
+        oracle.Send("read", $"{format}:{theirs}", msf);
+        List<Image> expected = MsfFile.Read(msf);
+        Difference d = Comparison.Compare(actual, expected);
+        long size = new FileInfo(ours).Length, limit = new FileInfo(theirs).Length;
+        bool fits = size <= c.Flag("size", 1.25) * limit + 1024;
+        foreach (Image i in actual.Concat(expected)) i.Dispose();
+        return new(c, d.Mismatch is null && d.Max <= c.Tolerance && fits, $"{d}, size {size} vs {limit}");
+    }
+
     private static CaseResult RunWrite(TestCase c, Oracle oracle, string directory)
     {
         string format = c.Arguments[0], reference = EncodeWithOracle(c, oracle, directory);

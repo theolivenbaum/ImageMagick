@@ -33,6 +33,45 @@ internal sealed class PaletteReader
         return new(map);
     }
 
+    /// <summary>The indices for <see cref="AttachIndices(Image)"/>, row by row, if they are kept.</summary>
+    private byte[]? _indices;
+
+    /// <summary>
+    /// Makes the image remember the indices that are read: <see cref="Expand(ReadOnlySpan{byte}, int, Image, int)"/> stores them,
+    /// other readers use <see cref="IndicesOf"/> and <see cref="Constrain"/>. Call <see cref="AttachIndices(Image)"/> once every row has been read.
+    /// </summary>
+    public void KeepIndices(Image image)
+    {
+        if (image.Attributes.Colormap is { Length: > 0 and <= 256 }) _indices = IndexPlane.Rent(CoderSupport.Size((long)image.Width * image.Height));
+    }
+
+    /// <summary>Where the indices of a row are kept; empty when they are not.</summary>
+    public Span<byte> IndicesOf(Image image, int y) => _indices is null ? default : _indices.AsSpan(y * image.Width, image.Width);
+
+    /// <summary>Ends <see cref="KeepIndices"/> without a result.</summary>
+    public void DropIndices()
+    {
+        if (_indices is { } indices) Zlib.Pool.Return(indices);
+        _indices = null;
+    }
+
+    public void AttachIndices(Image image)
+    {
+        if (_indices is not { } indices) return;
+        _indices = null;
+        AttachIndices(image, indices);
+    }
+
+    /// <summary>Gives the image indices, one byte per pixel from the pool, which it then owns. All must be in the colormap.</summary>
+    public static void AttachIndices(Image image, byte[] indices) => image.AttachIndexes(indices, image.Attributes.Colormap!);
+
+    /// <summary>Replaces indices that a colormap of so many entries lacks by 0. Done row by row, while these are in the cache.</summary>
+    public static void Constrain(Span<byte> indices, int count)
+    {
+        if (count >= 256 || indices.IndexOfAnyExceptInRange((byte)0, (byte)(count - 1)) is not (>= 0 and int first)) return;
+        foreach (ref byte index in indices[first..]) if (index >= count) index = 0;
+    }
+
     /// <summary>Writes an RGB or RGBA row, one index per byte.</summary>
     public void Expand(ReadOnlySpan<byte> indices, Span<float> row, bool alpha)
     {
@@ -50,6 +89,15 @@ internal sealed class PaletteReader
     public void Expand(ReadOnlySpan<byte> packed, int bits, Image image, int y)
     {
         Span<float> row = image.MutableRow(y);
+        Span<byte> kept = IndicesOf(image, y);
+        if (!kept.IsEmpty)
+        {
+            if (bits == 8) packed[..image.Width].CopyTo(kept);
+            else Unpack(packed, kept, bits);
+            Constrain(kept, image.Attributes.Colormap!.Length);
+            Expand(kept, row, image.HasAlpha);
+            return;
+        }
         if (bits == 8) { Expand(packed[..image.Width], row, image.HasAlpha); return; }
         byte[] indices = Zlib.Pool.Rent(image.Width);
         Unpack(packed, indices.AsSpan(0, image.Width), bits);
@@ -61,6 +109,14 @@ internal sealed class PaletteReader
     public static void Unpack(ReadOnlySpan<byte> source, Span<byte> target, int bits)
     {
         int per = 8 / bits, mask = (1 << bits) - 1, x = 0;
+        if (bits == 4)
+            for (; source.Length >= 16 && target.Length - x >= 32; source = source[16..], x += 32)
+            {
+                // The first index of a byte is in its high bits, and belongs in the low byte of a little-endian word.
+                (Vector128<ushort> a, Vector128<ushort> b) = Vector128.Widen(Vector128.Create(source));
+                (a >> 4 | (a & Vector128.Create((ushort)15)) << 8).AsByte().CopyTo(target[x..]);
+                (b >> 4 | (b & Vector128.Create((ushort)15)) << 8).AsByte().CopyTo(target[(x + 16)..]);
+            }
         foreach (byte b in source)
         {
             int n = Math.Min(per, target.Length - x);

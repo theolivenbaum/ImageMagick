@@ -137,6 +137,7 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
             int bits = _depth * channels;
             if (_interlaced) DecodeInterlaced(converter, bits);
             else DecodeRows(converter, bits);
+            converter.Finish();
             return image;
         }
         catch { image.Dispose(); throw; }
@@ -546,11 +547,16 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
             _colors = new(map);
             image.Attributes.Colormap = map;
             image.Attributes.StorageClass = StorageClass.Pseudo;
+            _colors.KeepIndices(image);
         }
+
+        /// <summary>To be called after the last row.</summary>
+        public void Finish() => _colors?.AttachIndices(_image);
 
         public void Convert(ReadOnlySpan<byte> row, int y)
         {
             if (_indices is null) { ConvertExpanded(row, y); return; }
+            if (_colors is not null) { _colors.Expand(row, _png._depth, _image, y); return; }
             if (_png is { _type: Gray, _depth: 1, _transparent: null })
             {
                 BitPacking.UnpackBits(row, _image.MutableRow(y), 0, Quantum.Range);
@@ -563,7 +569,7 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
         public void ConvertExpanded(ReadOnlySpan<byte> row, int y)
         {
             Span<float> t = _image.MutableRow(y);
-            if (_colors is not null) { _colors.Expand(row, t, _image.HasAlpha); return; }
+            if (_colors is not null) { _colors.Expand(row, 8, _image, y); return; }
             if (_png._transparent is not { } key)
             {
                 if (_png._depth < 8) for (int x = 0; x < t.Length; x++) t[x] = _levels![row[x]];

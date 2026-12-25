@@ -146,7 +146,7 @@ internal sealed class XwdCoder : IImageCoder
         static ReadOnlySpan<byte> Terminated(ReadOnlySpan<byte> s) => s.IndexOf((byte)0) is >= 0 and { } n ? s[..n] : s;
     }
 
-    private delegate void LineReader(ReadOnlySpan<uint> pixels, Span<float> row);
+    private delegate void LineReader(ReadOnlySpan<uint> pixels, Span<float> row, int y);
 
     private static void Store(Image image, ReadOnlyMemory<byte> source, Layout layout, LineReader convert)
         => RowParallel.ForRange(image.Height, image.Stride * 4L * (layout.Format == XYPixmap ? layout.Depth : 1), (from, to) =>
@@ -158,7 +158,7 @@ internal sealed class XwdCoder : IImageCoder
                 for (int y = from; y < to; y++)
                 {
                     layout.GetPixels(source.Span, y, line);
-                    convert(line, image.MutableRow(y));
+                    convert(line, image.MutableRow(y), y);
                 }
             }
             finally { ArrayPool<uint>.Shared.Return(pixels); }
@@ -194,7 +194,7 @@ internal sealed class XwdCoder : IImageCoder
             return;
         }
         ((int rs, uint rm), (int gs, uint gm), (int bs, uint bm)) = (Split(masks[0]), Split(masks[1]), Split(masks[2]));
-        Store(image, source, layout, (pixels, row) =>
+        Store(image, source, layout, (pixels, row, _) =>
         {
             foreach (uint v in pixels)
             {
@@ -212,7 +212,7 @@ internal sealed class XwdCoder : IImageCoder
     {
         ((int rs, uint rm), (int gs, uint gm), (int bs, uint bm)) = (Split(masks[0]), Split(masks[1]), Split(masks[2]));
         int failed = 0;
-        Store(image, source, layout, (pixels, row) =>
+        Store(image, source, layout, (pixels, row, _) =>
         {
             foreach (uint v in pixels)
             {
@@ -237,17 +237,24 @@ internal sealed class XwdCoder : IImageCoder
         image.Attributes.Colormap = colors;
         image.Attributes.StorageClass = StorageClass.Pseudo;
         int failed = 0;
-        Store(image, source, layout, (pixels, row) =>
+        byte[]? indices = colors.Length is > 0 and <= 256 ? IndexPlane.Rent(image.Width * image.Height) : null;
+        Store(image, source, layout, (pixels, row, y) =>
         {
-            foreach (uint v in pixels)
+            Span<byte> kept = indices is null ? default : indices.AsSpan(y * image.Width, image.Width);
+            for (int x = 0; x < pixels.Length; x++, row = row[3..])
             {
-                bool isInside = v < (uint)colors.Length;
-                if (!isInside) Volatile.Write(ref failed, 1);
-                PixelColor c = colors[isInside ? v : 0];
+                uint v = pixels[x];
+                if (v >= (uint)colors.Length)
+                {
+                    Volatile.Write(ref failed, 1);
+                    v = 0;
+                }
+                PixelColor c = colors[v];
                 (row[2], row[1], row[0]) = ((float)c.Blue, (float)c.Green, (float)c.Red);
-                row = row[3..];
+                if (x < kept.Length) kept[x] = (byte)v;
             }
         });
+        if (indices is not null) PaletteReader.AttachIndices(image, indices);
         if (failed != 0) ReportIndex(settings);
     }
 

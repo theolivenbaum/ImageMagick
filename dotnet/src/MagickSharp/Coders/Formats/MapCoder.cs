@@ -29,6 +29,8 @@ internal sealed class MapCoder : IImageCoder
         Image image = CoderSupport.NewImage(width, height, Colorspace.sRGB, false, data.Length, 1, clear: true);
         image.Attributes.Depth = wide ? 16 : 8;
         PaletteReader palette = FormatSupport.SetColormap(image, map);
+        bool isWhole = bytes == 1 && r.Remaining >= (long)width * height;
+        if (isWhole) palette.KeepIndices(image);
         // Rows missing at the end stay black.
         for (int y = 0; y < height && r.Remaining >= bytes * (long)width; y++)
         {
@@ -45,6 +47,7 @@ internal sealed class MapCoder : IImageCoder
                 }
             }
         }
+        if (isWhole) palette.AttachIndices(image);
         return [image];
     }
 

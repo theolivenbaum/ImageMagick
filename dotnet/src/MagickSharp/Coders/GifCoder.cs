@@ -155,7 +155,8 @@ internal sealed class GifCoder : IImageCoder
         int end = r.Position;
         Image image = CoderSupport.NewImage(width, height, space, alpha, length, 4096);
         int total = width * height;
-        byte[] codes = Zlib.Pool.Rent(length), indices = Zlib.Pool.Rent(total);
+        byte[] codes = Zlib.Pool.Rent(length);
+        byte[]? indices = Zlib.Pool.Rent(total);
         try
         {
             image.Attributes = attributes;
@@ -168,27 +169,33 @@ internal sealed class GifCoder : IImageCoder
             }
             r.Position = end;
             if (DecodeLzw(codes.AsSpan(0, length), bits, indices.AsSpan(0, total)) < total) throw CoderSupport.Truncated();
+            byte[]? inOrder = interlaced ? IndexPlane.Rent(total) : null;
             PaletteReader palette = new(attributes.Colormap);
             RowParallel.ForRange(height, image.Stride, (from, to) =>
             {
                 float[]? wide = image.ColorChannels == 1 ? ArrayPool<float>.Shared.Rent(width * 4) : null;
                 for (int i = from; i < to; i++)
                 {
-                    ReadOnlySpan<byte> s = indices.AsSpan(i * width, width);
-                    Span<float> row = image.MutableRow(interlaced ? InterlacedRow(i, height) : i);
+                    Span<byte> s = indices.AsSpan(i * width, width);
+                    int y = interlaced ? InterlacedRow(i, height) : i;
+                    Span<float> row = image.MutableRow(y);
+                    PaletteReader.Constrain(s, image.Attributes.Colormap!.Length);
+                    if (inOrder is not null) s.CopyTo(inOrder.AsSpan(y * width));
                     if (wide is null) { palette.Expand(s, row, alpha); continue; }
                     palette.Expand(s, wide.AsSpan(0, width * 4), alpha: true);
                     for (int x = 0, o = 0; x < width; x++) { row[o++] = wide[4 * x]; if (alpha) row[o++] = wide[4 * x + 3]; }
                 }
                 if (wide is not null) ArrayPool<float>.Shared.Return(wide);
             });
+            PaletteReader.AttachIndices(image, inOrder ?? indices);
+            if (inOrder is null) indices = null;
             return image;
         }
         catch { image.Dispose(); throw; }
         finally
         {
             Zlib.Pool.Return(codes);
-            Zlib.Pool.Return(indices);
+            if (indices is not null) Zlib.Pool.Return(indices);
         }
     }
 

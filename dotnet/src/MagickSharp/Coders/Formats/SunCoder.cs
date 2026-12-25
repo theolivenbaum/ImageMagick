@@ -54,7 +54,9 @@ internal sealed class SunCoder : IImageCoder
                 }
                 else if (Decode(source.Span, p) < Math.Min(total, ((long)width * depth + (depth == 1 ? 15 : 7)) / 8 * height))
                     throw CoderSupport.Corrupt("unable to read image data");
+                palette?.KeepIndices(image);
                 Store(image, pixels, row, (int)depth, type == RgbOrder, palette);
+                palette?.AttachIndices(image);
             }
             finally { Zlib.Pool.Return(pixels); }
         } while (data.Length >= 4 && U32(data.Span, 0) == Magic);

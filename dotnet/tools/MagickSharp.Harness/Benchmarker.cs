@@ -85,6 +85,15 @@ public sealed class Benchmarker(Oracle oracle, double budgetMs) : IDisposable
                     foreach (Image i in CommandLine.Apply(images.Select(i => i.Clone()), tokens)) i.Dispose();
                 };
             }
+            case "copy":
+            {
+                string[] tokens = Validator.CopyTokens(c, EncodedFile(c), c.BenchmarkInput, CopyTarget("ours"));
+                List<Image> images = Input(Validator.RawPlaceholder);
+                return () =>
+                {
+                    foreach (Image i in CommandLine.Apply(images.Select(i => i.Clone()), tokens)) i.Dispose();
+                };
+            }
             case "file" when Validator.HasOptions(c):
             {
                 string[] tokens = Validator.FileTokens(c, Path.Combine(Paths.Repository, c.Input));
@@ -117,6 +126,9 @@ public sealed class Benchmarker(Oracle oracle, double budgetMs) : IDisposable
         }
     }
 
+    /// <summary>The file that "copy" cases write again and again.</summary>
+    private string CopyTarget(string side) => Path.Combine(_directory, "copy-" + side);
+
     private double Reference(TestCase c)
     {
         string budget = budgetMs.ToString(CultureInfo.InvariantCulture);
@@ -125,6 +137,8 @@ public sealed class Benchmarker(Oracle oracle, double budgetMs) : IDisposable
             "op" => oracle.Send(["bench", TestImages.Materialize(c.BenchmarkInput), budget, .. c.Arguments]),
             "raw" => oracle.Send(["bench", TestImages.Materialize(Validator.RawPlaceholder), budget,
                 .. Validator.RawTokens(c, EncodedFile(c), c.BenchmarkInput)]),
+            "copy" => oracle.Send(["bench", TestImages.Materialize(Validator.RawPlaceholder), budget,
+                .. Validator.CopyTokens(c, EncodedFile(c), c.BenchmarkInput, CopyTarget("theirs"))]),
             "file" when Validator.HasOptions(c) => oracle.Send(["bench", TestImages.Materialize(Validator.RawPlaceholder), budget,
                 .. Validator.FileTokens(c, Path.Combine(Paths.Repository, c.Input))]),
             "write" => oracle.Send(["benchwrite", TestImages.Materialize(c.BenchmarkInput), c.Arguments[0], budget, .. c.Arguments[1..]]),
