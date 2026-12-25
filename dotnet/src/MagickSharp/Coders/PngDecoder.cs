@@ -19,8 +19,78 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
     private int _width, _height, _depth, _type;
     private bool _interlaced, _sRgb, _iccp;
     private double _gamma = 1.0 / 2.2;
+    private Chromaticity? _primaries;
+    private RenderingIntent _intent;
+    private bool _inconsistent, _hasGamma, _hasBackground;
+    private int _srgbIntent, _texts, _rawProfiles;
+    private (uint X, uint Y, int Unit)? _physical;
+    private (int X, int Y)? _offsets;
     private byte[]? _palette, _paletteAlpha;
     private (int R, int G, int B)? _transparent;
+
+    /// <summary>The "png:" properties that say what the file contains.</summary>
+    private void Report()
+    {
+        Dictionary<string, string> p = _attributes.Properties;
+        CultureInfo c = CultureInfo.InvariantCulture;
+        p["png:IHDR.width,height"] = string.Create(c, $"{_width}, {_height}");
+        p["png:IHDR.bit_depth"] = _depth.ToString(c);
+        p["png:IHDR.color_type"] = _type switch
+        {
+            Gray => "0 (Grayscale)", Rgb => "2 (Truecolor)", Palette => "3 (Indexed)", GrayAlpha => "4 (GrayAlpha)", _ => "6 (RGBA)",
+        };
+        p["png:IHDR.interlace_method"] = _interlaced ? "1 (Adam7 method)" : "0 (Not interlaced)";
+        if (_type == Palette) p["png:PLTE.number_colors"] = (_palette!.Length / 3).ToString(c);
+        if (_texts > 0) p["png:text"] = string.Create(c, $"{_texts} tEXt/zTXt/iTXt chunks were found");
+        if (_rawProfiles > 0) p["png:text-encoded profiles"] = string.Create(c, $"{_rawProfiles} were found");
+        if (_primaries is not null) p["png:cHRM"] = "chunk was found (see Chromaticity, above)";
+        if (_hasBackground) p["png:bKGD"] = "chunk was found (see Background color, above)";
+        if (_iccp) p["png:iCCP"] = "chunk was found";
+        if (_transparent is not null || _paletteAlpha is not null) p["png:tRNS"] = "chunk was found";
+        if (_sRgb) p["png:sRGB"] = $"intent={_srgbIntent switch { 1 => "1 (Relative Intent)", 2 => "2 (Saturation Intent)", 3 => "3 (Absolute Intent)", _ => "0 (Perceptual Intent)" }}";
+        if (_hasGamma) p["png:gAMA"] = $"gamma={CFormat.G(_gamma, 8)} (See Gamma, above)";
+        if (_physical is { } d) p["png:pHYs"] = string.Create(c, $"x_res={d.X}, y_res={d.Y}, units={d.Unit}");
+        if (_offsets is { } o) p["png:oFFs"] = string.Create(c, $"x_off={o.X}, y_off={o.Y}");
+        Rect g = _attributes.Page;
+        if (g.Width != 0 && g.Width != _width || g.Height != 0 && g.Height != _height || g.X != 0 || g.Y != 0)
+            p["png:caNv"] = string.Create(c, $"width={g.Width}, height={g.Height}, x_offset={g.X}, y_offset={g.Y}");
+    }
+
+    private static Chromaticity ReadPrimaries(ReadOnlySpan<byte> body)
+    {
+        Span<double> p = stackalloc double[8];
+        for (int i = 0; i < 8; i++) p[i] = BinaryPrimitives.ReadInt32BigEndian(body[(4 * i)..]) / 100000.0;
+        return new(p[2], p[3], p[4], p[5], p[6], p[7], p[0], p[1]);
+    }
+
+    /// <summary>png_colorspace_endpoints_match() with the tolerance that applies to a second description.</summary>
+    private static bool IsStandard(in Chromaticity c)
+    {
+        Chromaticity s = Chromaticity.Srgb;
+        return Near(c.RedX, s.RedX) && Near(c.RedY, s.RedY) && Near(c.GreenX, s.GreenX) && Near(c.GreenY, s.GreenY)
+            && Near(c.BlueX, s.BlueX) && Near(c.BlueY, s.BlueY) && Near(c.WhiteX, s.WhiteX) && Near(c.WhiteY, s.WhiteY);
+
+        static bool Near(double a, double b) => Math.Abs(a - b) <= 0.0010000001;
+    }
+
+    /// <summary>png_XYZ_from_xy(): whether the primaries can mix the white point.</summary>
+    private static bool IsPlausible(in Chromaticity c)
+    {
+        if (!Valid(c.RedX, c.RedY) || !Valid(c.GreenX, c.GreenY) || !Valid(c.BlueX, c.BlueY) || !Valid(c.WhiteX, c.WhiteY)) return false;
+        double determinant = (c.GreenX - c.BlueX) * (c.RedY - c.BlueY) - (c.GreenY - c.BlueY) * (c.RedX - c.BlueX);
+        double red = (c.GreenX - c.BlueX) * (c.WhiteY - c.BlueY) - (c.GreenY - c.BlueY) * (c.WhiteX - c.BlueX);
+        double green = (c.RedY - c.BlueY) * (c.WhiteX - c.BlueX) - (c.RedX - c.BlueX) * (c.WhiteY - c.BlueY);
+        double redInverse = c.WhiteY * determinant / red, greenInverse = c.WhiteY * determinant / green;
+        if (!double.IsFinite(redInverse) || !double.IsFinite(greenInverse) || redInverse <= c.WhiteY || greenInverse <= c.WhiteY) return false;
+        return 1 / c.WhiteY - 1 / redInverse - 1 / greenInverse > 0;
+
+        static bool Valid(double x, double y) => x is >= 0 and <= 1 && y >= 0 && y <= 1 - x + 1e-9;
+    }
+
+    internal static RenderingIntent IntentOf(int png) => png switch
+    {
+        0 => RenderingIntent.Perceptual, 1 => RenderingIntent.Relative, 2 => RenderingIntent.Saturation, 3 => RenderingIntent.Absolute, _ => RenderingIntent.Undefined,
+    };
 
     /// <summary>Sizes and CRCs of ICC profiles that simply say "sRGB" (sRGB_info in png.c).</summary>
     internal static bool IsStandardRgbProfile(ReadOnlySpan<byte> p)
@@ -47,7 +117,12 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
             image.Attributes = _attributes;
             _attributes.Gamma = _gamma;
             _attributes.Compression = "Zip";
+            // Gray images start without primaries and intent, and linear images lose them.
+            _attributes.RenderingIntent = linear ? RenderingIntent.Undefined : gray ? _intent : RenderingIntent.Perceptual;
+            _attributes.Chromaticity = linear ? default : _primaries ?? (gray ? default : Chromaticity.Srgb);
             _attributes.Depth = _type == Palette ? 8 : _depth;
+            Report();
+            RowConverter converter = new(this, image);
             _attributes.Type = _type switch
             {
                 Gray => image.HasAlpha ? ImageType.TrueColorAlpha : ImageType.Grayscale,
@@ -56,7 +131,6 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
                 _ => image.HasAlpha ? ImageType.TrueColorAlpha : ImageType.TrueColor,
             };
             if (linear && !gray) _attributes.Intensity = PixelIntensity.Rec709Luminance;
-            RowConverter converter = new(this, image);
             int bits = _depth * channels;
             if (_interlaced) DecodeInterlaced(converter, bits);
             else DecodeRows(converter, bits);
@@ -109,14 +183,31 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
                 case 0x49454e44: end = true; break;
                 case 0x74524e53: ReadTransparency(body); break;
                 case 0x67414d41: // gAMA
-                    if (length == 4 && !_sRgb && BinaryPrimitives.ReadUInt32BigEndian(body) is > 0 and <= int.MaxValue and uint g) _gamma = g / 100000.0;
+                    if (length == 4 && !_sRgb && !_inconsistent && BinaryPrimitives.ReadUInt32BigEndian(body) is > 0 and <= int.MaxValue and uint g) (_gamma, _hasGamma) = (g / 100000.0, true);
                     break;
                 case 0x73524742: // sRGB
-                    if (length == 1 && !_iccp) { _sRgb = true; _gamma = 0.45455; }
+                    if (length == 1 && !_iccp && !_inconsistent) { 
+                        _sRgb = true;
+                        (_gamma, _hasGamma, _srgbIntent) = (0.45455, true, body[0]);
+                        _primaries = Chromaticity.Srgb;
+                        _intent = IntentOf(body[0]);
+                    }
+                    break;
+                case 0x6348524d: // cHRM
+                    if (length != 32 || _inconsistent) break;
+                    Chromaticity found = ReadPrimaries(body);
+                    if (IsPlausible(found) && (_primaries is null || _sRgb && IsStandard(found))) _primaries = found;
+                    else
+                    {
+                        // libpng gives up on everything that describes colours when parts of it contradict each other.
+                        (_inconsistent, _sRgb, _iccp, _hasGamma, _primaries, _intent) = (true, false, false, false, null, RenderingIntent.Undefined);
+                        _attributes.Profiles.Remove("icc");
+                    }
                     break;
                 case 0x69434350: ReadProfile(body); break;
                 case 0x70485973: // pHYs
                     if (length != 9) break;
+                    _physical = (BinaryPrimitives.ReadUInt32BigEndian(body), BinaryPrimitives.ReadUInt32BigEndian(body[4..]), body[8]);
                     _attributes.ResolutionX = BinaryPrimitives.ReadUInt32BigEndian(body);
                     _attributes.ResolutionY = BinaryPrimitives.ReadUInt32BigEndian(body[4..]);
                     if (body[8] == 1)
@@ -127,8 +218,9 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
                     }
                     break;
                 case 0x6f464673: // oFFs
-                    if (length == 9 && body[8] == 0)
-                        _attributes.Page = _attributes.Page with { X = BinaryPrimitives.ReadInt32BigEndian(body), Y = BinaryPrimitives.ReadInt32BigEndian(body[4..]) };
+                    if (length != 9 || body[8] != 0) break;
+                    _offsets = (BinaryPrimitives.ReadInt32BigEndian(body), BinaryPrimitives.ReadInt32BigEndian(body[4..]));
+                    _attributes.Page = _attributes.Page with { X = _offsets.Value.X, Y = _offsets.Value.Y };
                     break;
                 case 0x76704167: // vpAg
                     if (length == 9 && body[8] == 0)
@@ -214,21 +306,26 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
         {
             if (s.Length != 1 || _palette is null || s[0] >= _palette.Length / 3) return;
             _attributes.Background = PixelColor.FromBytes(_palette[3 * s[0]], _palette[3 * s[0] + 1], _palette[3 * s[0] + 2]);
+            _hasBackground = true;
         }
         else if (_type is Gray or GrayAlpha && s.Length == 2)
         {
             double v = BinaryPrimitives.ReadUInt16BigEndian(s) * scale;
             _attributes.Background = new(v, v, v);
+            _hasBackground = true;
         }
         else if (_type is Rgb or Rgba && s.Length == 6)
+        {
             _attributes.Background = new(BinaryPrimitives.ReadUInt16BigEndian(s) * scale,
                 BinaryPrimitives.ReadUInt16BigEndian(s[2..]) * scale, BinaryPrimitives.ReadUInt16BigEndian(s[4..]) * scale);
+            _hasBackground = true;
+        }
     }
 
     private void ReadProfile(ReadOnlySpan<byte> s)
     {
         int zero = s.IndexOf((byte)0);
-        if (_iccp || _sRgb || zero is < 1 or > 79 || zero + 2 >= s.Length || s[zero + 1] != 0) return;
+        if (_iccp || _sRgb || _inconsistent || zero is < 1 or > 79 || zero + 2 >= s.Length || s[zero + 1] != 0) return;
         if (Zlib.TryInflate(s[(zero + 2)..], MaxText * 4) is not { Length: >= 132 } profile) return;
         if (BinaryPrimitives.ReadUInt32BigEndian(profile) != profile.Length) return;
         _iccp = true;
@@ -258,6 +355,7 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
 
     private void SetText(string key, string value)
     {
+        _texts++;
         if (value.IndexOf('\0') is >= 0 and int end) value = value[..end];
         if (key.Equals("density", StringComparison.OrdinalIgnoreCase) || key.Equals("units", StringComparison.OrdinalIgnoreCase))
             if (_attributes.ResolutionX != 0) return;
@@ -291,6 +389,8 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
     /// <summary>"\nname\n  length\nhex...": how ImageMagick stores profiles that PNG has no chunk for.</summary>
     private void ReadRawProfile(string name, ReadOnlySpan<byte> s)
     {
+        _texts++;
+        _rawProfiles++;
         if (s.Length < 2) return;
         s = s[1..];
         int line = s.IndexOf((byte)'\n');
@@ -413,6 +513,15 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
                 int max = (1 << png._depth) - 1;
                 // Index 0 is what the original falls back to for impossible indices; they cannot occur for gray.
                 for (int i = 0; i <= max; i++) _levels[i] = i * (Quantum.Range / max);
+                // The original keeps gray images of up to 8 bits as indices into a ramp.
+                PixelColor[] ramp = new PixelColor[max + 1];
+                for (int i = 0; i <= max; i++)
+                {
+                    ramp[i] = new(_levels[i], _levels[i], _levels[i]);
+                    if (png._transparent is { } clear && clear.R == i) ramp[i] = ramp[i] with { Alpha = 0, HasAlpha = true };
+                }
+                image.Attributes.Colormap = ramp;
+                image.Attributes.StorageClass = StorageClass.Pseudo;
             }
             if (png._type != Palette) return;
             byte[] p = png._palette!, a = png._paletteAlpha ?? [];

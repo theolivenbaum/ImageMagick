@@ -10,7 +10,11 @@ namespace MagickSharp;
 public sealed class CommandLine
 {
     private readonly PipelineContext _context = new();
-    private readonly Stack<(List<Image> Images, MagickSettings Settings)> _stack = new();
+    private readonly Stack<List<Image>> _stack = new();
+    private readonly Stack<MagickSettings> _settings = new();
+
+    /// <summary>-respect-parenthesis: parentheses then also bracket settings, as braces always do.</summary>
+    private bool BracketsSettings => (_context.Settings.Option("respect-parentheses") ?? _context.Settings.Option("respect-parenthesis")) == "true";
 
     public PipelineContext Context => _context;
 
@@ -117,14 +121,25 @@ public sealed class CommandLine
             switch (t)
             {
                 case "(":
-                    _stack.Push((_context.Images, _context.Settings.Clone()));
+                    if (_stack.Count >= 512) throw new MagickException("parenthesis nested too deeply");
+                    _stack.Push(_context.Images);
                     _context.Images = [];
+                    if (BracketsSettings) _settings.Push(_context.Settings.Clone());
                     continue;
                 case ")":
                     if (_stack.Count == 0) throw new MagickException("unbalanced parenthesis");
-                    (List<Image> outer, _) = _stack.Pop();
+                    List<Image> outer = _stack.Pop();
                     outer.AddRange(_context.Images);
                     _context.Images = outer;
+                    if (BracketsSettings && _settings.Count > 0) _context.Settings = _settings.Pop();
+                    continue;
+                case "{":
+                    if (_settings.Count >= 512) throw new MagickException("curly braces nested too deeply");
+                    _settings.Push(_context.Settings.Clone());
+                    continue;
+                case "}":
+                    if (_settings.Count == 0) throw new MagickException("unbalanced curly braces");
+                    _context.Settings = _settings.Pop();
                     continue;
             }
             if (!IsOption(t))
@@ -223,14 +238,14 @@ public sealed class CommandLine
             case "-identify": foreach (Image x in l) Print(Describe(x, l)); return true;
             case "+clone":
             {
-                List<Image> from = l.Count > 0 || _stack.Count == 0 ? l : _stack.Peek().Images;
+                List<Image> from = l.Count > 0 || _stack.Count == 0 ? l : _stack.Peek();
                 if (from.Count == 0) throw new MagickException("no images to clone");
                 l.Add(from[^1].Clone());
                 return true;
             }
             case "-clone":
             {
-                List<Image> from = _stack.Count > 0 ? _stack.Peek().Images : l;
+                List<Image> from = _stack.Count > 0 ? _stack.Peek() : l;
                 foreach (int k in SceneList(Take(tokens, ref i, 1, t)[0], from.Count)) l.Add(from[k].Clone());
                 return true;
             }

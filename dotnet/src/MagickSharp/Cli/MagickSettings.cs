@@ -48,7 +48,7 @@ public sealed class MagickSettings
     public Dictionary<string, string> Options { get; private set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Significant digits of computed numbers in text (-precision).</summary>
-    internal int Precision => Option("precision") is { } p ? Math.Clamp(OptionParser.Integer(p), 1, 20) : 6;
+    internal int Precision => Option("precision") is { } p && OptionParser.Integer(p) is > 0 and int digits ? Math.Min(digits, 20) : 6;
     /// <summary>File being written, for the %o escape.</summary>
     internal string? OutputName { get; set; }
     /// <summary>Where "-", info: and -identify write.</summary>
@@ -89,6 +89,12 @@ public sealed class MagickSettings
         if (Option("orient") is { } orient) a.Orientation = OptionParser.Enum<Orientation>(orient);
         if (Option("scene") is { } scene) a.Scene = OptionParser.Integer(scene);
         if (Option("intent") is { } intent) a.RenderingIntent = OptionParser.Enum<RenderingIntent>(intent);
+        Chromaticity c = a.Chromaticity;
+        if (Point("red-primary") is { } red) c = c with { RedX = red.X, RedY = red.Y };
+        if (Point("green-primary") is { } green) c = c with { GreenX = green.X, GreenY = green.Y };
+        if (Point("blue-primary") is { } blue) c = c with { BlueX = blue.X, BlueY = blue.Y };
+        if (Point("white-point") is { } white) c = c with { WhiteX = white.X, WhiteY = white.Y };
+        a.Chromaticity = c;
         if (PendingPage is not null)
         {
             Rect page = a.Page;
@@ -106,6 +112,13 @@ public sealed class MagickSettings
         if (Density is not null) ImageProperties.SetDensity(a, Density);
         a.MirrorOptions(Options);
         if (VirtualPixel is { } outside) Operators.Transform.UseVirtualPixel(image, outside);
+
+        (double X, double Y)? Point(string option)
+        {
+            if (Option(option) is not { } text) return null;
+            GeometryFlags f = Geometry.Parse(text, out GeometryInfo g);
+            return (g.Rho, (f & GeometryFlags.Sigma) != 0 ? g.Sigma : g.Rho);
+        }
 
         static double ToInch(double v) => Math.Floor(100.0 * 2.54 * v + 0.5) / 100.0;
     }

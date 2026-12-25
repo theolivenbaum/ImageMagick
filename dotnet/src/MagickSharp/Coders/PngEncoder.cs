@@ -544,16 +544,15 @@ internal static class PngEncoder
 
         public void WriteBeforePalette(Image image)
         {
-            bool linear = image.Colorspace is Colorspace.RGB or Colorspace.LinearGray or Colorspace.scRGB;
-            double gamma = linear ? 1.0 : a.Gamma;
+            double gamma = a.Gamma;
             bool icc = false;
             if (a.Profiles.TryGetValue("icc", out byte[]? profile) || a.Profiles.TryGetValue("icm", out profile))
             {
                 bool standard = settings.Option("png:preserve-iCCP") is null && !Excludes("sRGB") && PngDecoder.IsStandardRgbProfile(profile);
                 if (standard)
                 {
-                    Chunk(output, "gAMA"u8, [0, 0, 0xb1, 0x8f]);
-                    Chunk(output, "sRGB"u8, [0]);
+                    if (!Excludes("gAMA") && gamma > 0) WriteGamma(gamma);
+                    Chunk(output, "sRGB"u8, [a.RenderingIntent switch { RenderingIntent.Relative => 1, RenderingIntent.Saturation => 2, RenderingIntent.Absolute => 3, _ => 0 }]);
                     return;
                 }
                 if (!Excludes("iCCP"))
@@ -567,15 +566,20 @@ internal static class PngEncoder
             }
             Span<byte> t = stackalloc byte[32];
             if (!icc && !Excludes("gAMA") && (gamma < 0.45 || gamma > 0.46) && gamma > 0)
+                WriteGamma(gamma);
+            Chromaticity c = a.Chromaticity;
+            if (!Excludes("cHRM") && c.RedX != 0)
             {
-                BinaryPrimitives.WriteUInt32BigEndian(t, (uint)Math.Min(gamma * 100000 + 0.5, int.MaxValue));
-                Chunk(output, "gAMA"u8, t[..4]);
-            }
-            if (!Excludes("cHRM") && image.Colorspace == Colorspace.sRGB)
-            {
-                ReadOnlySpan<int> primaries = [31270, 32900, 64000, 33000, 30000, 60000, 15000, 6000];
-                for (int i = 0; i < 8; i++) BinaryPrimitives.WriteInt32BigEndian(t[(4 * i)..], primaries[i]);
+                ReadOnlySpan<double> primaries = [c.WhiteX, c.WhiteY, c.RedX, c.RedY, c.GreenX, c.GreenY, c.BlueX, c.BlueY];
+                for (int i = 0; i < 8; i++) BinaryPrimitives.WriteInt32BigEndian(t[(4 * i)..], (int)Math.Floor(Math.Clamp(primaries[i], -20000, 20000) * 100000 + 0.5));
                 Chunk(output, "cHRM"u8, t);
+            }
+
+            void WriteGamma(double value)
+            {
+                Span<byte> g = stackalloc byte[4];
+                BinaryPrimitives.WriteUInt32BigEndian(g, (uint)Math.Min(value * 100000 + 0.5, int.MaxValue));
+                Chunk(output, "gAMA"u8, g);
             }
         }
 
@@ -611,6 +615,14 @@ internal static class PngEncoder
                 BinaryPrimitives.WriteInt32BigEndian(t[4..], page.Y);
                 t[8] = 0;
                 Chunk(output, "oFFs"u8, t[..9]);
+            }
+            // The time in the file is that of writing, but only images that have a date get one.
+            if (!Excludes("tIME") && (a.Properties.ContainsKey("date:modify") || settings.Option("png:tIME") is not null))
+            {
+                DateTime now = DateTime.UtcNow;
+                BinaryPrimitives.WriteUInt16BigEndian(t, (ushort)now.Year);
+                (t[2], t[3], t[4], t[5], t[6]) = ((byte)now.Month, (byte)now.Day, (byte)now.Hour, (byte)now.Minute, (byte)now.Second);
+                Chunk(output, "tIME"u8, t[..7]);
             }
             if (Excludes("tEXt") && Excludes("zTXt")) return;
             foreach ((string name, byte[] profile) in a.Profiles)

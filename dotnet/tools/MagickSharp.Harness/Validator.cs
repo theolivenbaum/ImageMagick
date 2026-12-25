@@ -121,12 +121,15 @@ public static partial class Validator
         // A case that shows nothing proves nothing.
         return new(c, names.Length > 0 || actual.Length > 0, detail);
 
-        // Processing times differ from run to run.
-        static string Normalize(string text, string folder) => Timing().Replace(text.Replace(folder, "{out}"), "TIME");
+        // Processing times and file dates differ from run to run.
+        static string Normalize(string text, string folder) => Dates().Replace(Timing().Replace(text.Replace(folder, "{out}"), "TIME"), "");
     }
 
     [GeneratedRegex(@"\d+\.\d+u \d+:\d+\.\d+")]
     private static partial Regex Timing();
+
+    [GeneratedRegex(@"^(date:\w+|png:tIME)=.*\n", RegexOptions.Multiline)]
+    private static partial Regex Dates();
 
     internal static string EncodeWithOracle(TestCase c, Oracle oracle, string directory, string? input = null)
     {

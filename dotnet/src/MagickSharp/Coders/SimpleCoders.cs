@@ -560,6 +560,13 @@ internal sealed class SgiCoder : IImageCoder
                 finally { Zlib.Pool.Return(expanded); ArrayPool<float>.Shared.Return(quanta); }
             });
             if (storage == 0) r.Skip(row * count);
+            if (planes == 1 && bytes == 1)
+            {
+                // One plane is read as indices into a gray ramp. For 16 bits, that ramp is not worth its memory here.
+                PixelColor[] ramp = new PixelColor[256];
+                for (int i = 0; i < 256; i++) ramp[i] = PixelColor.FromBytes((byte)i, (byte)i, (byte)i);
+                (image.Attributes.StorageClass, image.Attributes.Colormap) = (StorageClass.Pseudo, ramp);
+            }
             return image;
         }
         catch { image.Dispose(); throw; }
@@ -732,6 +739,11 @@ internal sealed class TgaCoder : IImageCoder
         try
         {
             image.Attributes = a;
+            if (type == Monochrome)
+            {
+                a.Describe(Colorspace.Gray);
+                a.Type = ImageType.Grayscale;
+            }
             if (map is not null) (a.StorageClass, a.Colormap) = (StorageClass.Pseudo, map);
             ReadOnlyMemory<byte> pixels = data[r.Position..];
             if (runs)

@@ -380,3 +380,194 @@ cli | colorspace-YPbPr | photo:9x9:rgb | {in} -set colorspace YPbPr -format '%[c
 cli | colorspace-YUV | photo:9x9:rgb | {in} -set colorspace YUV -format '%[colorspace] %r %[channels] %[gamma]' info:
 cli | extract-pseudo-info | - | -size 30x20 'xc:red[10x10+3+3]' 'xc:red[10x10]' -format '%wx%h %g %G|' info:
 cli | animation-size | flat:9x9:rgb+flat:9x9:rgba | {in} -write {out}/a.gif -delete 0--1 {out}/a.gif -format '%b %B %s %T|' info:
+# Everything the header of a MIFF file says about an image.
+cli | header-rgb | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage MIFF:-
+cli | header-rgba | flat:9x9:rgba | {in} -crop 2x1+0+0 +repage MIFF:-
+cli | header-gray | flat:9x9:gray | {in} -crop 2x1+0+0 +repage MIFF:-
+cli | header-graya | flat:9x9:graya | {in} -crop 2x1+0+0 +repage MIFF:-
+cli | header-cmyk | flat:9x9:cmyk | {in} -crop 2x1+0+0 +repage MIFF:-
+cli | header-bilevel | flat:9x9:bilevel | {in} -crop 2x1+0+0 +repage MIFF:-
+cli | header-list | flat:9x9:rgb+flat:9x9:gray+flat:9x9:rgba | {in} -crop 2x1+0+0 +repage -set delay 5x20 -loop 3 MIFF:-
+cli | header-settings | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -set comment 'a b{c' -set zip 1 -set Alpha x -density 90x80 -units PixelsPerInch -gravity center -dispose Background -intensity Rec601Luma -orient LeftTop -depth 8 -type TrueColorAlpha -quality 50 -compress None MIFF:-
+cli | header-primaries | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -red-primary .68,.32 -green-primary .265,.69 -blue-primary .15,.06 -white-point .3127,.329 -intent Absolute -set gamma 0.6 MIFF:-
+cli | header-primary-single | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -red-primary .6 -white-point .3 MIFF:-
+cli | header-colorspace-Gray | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -colorspace Gray -evaluate set 40% MIFF:-
+cli | header-set-colorspace-Gray | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -set colorspace Gray -evaluate set 40% MIFF:-
+cli | header-colorspace-RGB | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -colorspace RGB -evaluate set 40% MIFF:-
+cli | header-set-colorspace-RGB | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -set colorspace RGB -evaluate set 40% MIFF:-
+cli | header-colorspace-LinearGray | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -colorspace LinearGray -evaluate set 40% MIFF:-
+cli | header-set-colorspace-LinearGray | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -set colorspace LinearGray -evaluate set 40% MIFF:-
+cli | header-colorspace-HSL | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -colorspace HSL -evaluate set 40% MIFF:-
+cli | header-set-colorspace-HSL | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -set colorspace HSL -evaluate set 40% MIFF:-
+cli | header-colorspace-Lab | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -colorspace Lab -evaluate set 40% MIFF:-
+cli | header-set-colorspace-Lab | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -set colorspace Lab -evaluate set 40% MIFF:-
+cli | header-colorspace-CMYK | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -colorspace CMYK -evaluate set 40% MIFF:-
+cli | header-set-colorspace-CMYK | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -set colorspace CMYK -evaluate set 40% MIFF:-
+cli | header-colorspace-scRGB | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -colorspace scRGB -evaluate set 40% MIFF:-
+cli | header-set-colorspace-scRGB | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -set colorspace scRGB -evaluate set 40% MIFF:-
+cli | header-colorspace-XYZ | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -colorspace XYZ -evaluate set 40% MIFF:-
+cli | header-set-colorspace-XYZ | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -set colorspace XYZ -evaluate set 40% MIFF:-
+cli | header-colorspace-xyY | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -colorspace xyY -evaluate set 40% MIFF:-
+cli | header-set-colorspace-xyY | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -set colorspace xyY -evaluate set 40% MIFF:-
+cli | header-png-rgb | flat:9x9:rgb | {in} -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-gray | flat:9x9:gray | {in} -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-rgba | flat:9x9:rgba | {in} -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-bilevel | flat:9x9:bilevel | {in} -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-rgb | flat:9x9:rgb | {in} -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-gray | flat:9x9:gray | {in} -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-rgba | flat:9x9:rgba | {in} -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-bilevel | flat:9x9:bilevel | {in} -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-rgb | flat:9x9:rgb | {in} -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-gray | flat:9x9:gray | {in} -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-rgba | flat:9x9:rgba | {in} -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-bilevel | flat:9x9:bilevel | {in} -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-gif-rgb | flat:9x9:rgb | {in} -write {out}/a.gif -delete 0 {out}/a.gif -crop 2x1+0+0 +repage MIFF:-
+cli | header-gif-gray | flat:9x9:gray | {in} -write {out}/a.gif -delete 0 {out}/a.gif -crop 2x1+0+0 +repage MIFF:-
+cli | header-gif-rgba | flat:9x9:rgba | {in} -write {out}/a.gif -delete 0 {out}/a.gif -crop 2x1+0+0 +repage MIFF:-
+cli | header-gif-bilevel | flat:9x9:bilevel | {in} -write {out}/a.gif -delete 0 {out}/a.gif -crop 2x1+0+0 +repage MIFF:-
+cli | header-ppm-rgb | flat:9x9:rgb | {in} -write {out}/a.ppm -delete 0 {out}/a.ppm -crop 2x1+0+0 +repage MIFF:-
+cli | header-ppm-gray | flat:9x9:gray | {in} -write {out}/a.ppm -delete 0 {out}/a.ppm -crop 2x1+0+0 +repage MIFF:-
+cli | header-ppm-rgba | flat:9x9:rgba | {in} -write {out}/a.ppm -delete 0 {out}/a.ppm -crop 2x1+0+0 +repage MIFF:-
+cli | header-ppm-bilevel | flat:9x9:bilevel | {in} -write {out}/a.ppm -delete 0 {out}/a.ppm -crop 2x1+0+0 +repage MIFF:-
+cli | header-tga-rgb | flat:9x9:rgb | {in} -write {out}/a.tga -delete 0 {out}/a.tga -crop 2x1+0+0 +repage MIFF:-
+cli | header-tga-gray | flat:9x9:gray | {in} -write {out}/a.tga -delete 0 {out}/a.tga -crop 2x1+0+0 +repage MIFF:-
+cli | header-tga-rgba | flat:9x9:rgba | {in} -write {out}/a.tga -delete 0 {out}/a.tga -crop 2x1+0+0 +repage MIFF:-
+cli | header-tga-bilevel | flat:9x9:bilevel | {in} -write {out}/a.tga -delete 0 {out}/a.tga -crop 2x1+0+0 +repage MIFF:-
+cli | header-sgi-rgb | flat:9x9:rgb | {in} -write {out}/a.sgi -delete 0 {out}/a.sgi -crop 2x1+0+0 +repage MIFF:-
+cli | header-sgi-gray | flat:9x9:gray | {in} -depth 8 -write {out}/a.sgi -delete 0 {out}/a.sgi -crop 2x1+0+0 +repage MIFF:-
+cli | header-qoi-rgb | flat:9x9:rgb | {in} -write {out}/a.qoi -delete 0 {out}/a.qoi -crop 2x1+0+0 +repage MIFF:-
+cli | header-qoi-gray | flat:9x9:gray | {in} -write {out}/a.qoi -delete 0 {out}/a.qoi -crop 2x1+0+0 +repage MIFF:-
+cli | header-qoi-rgba | flat:9x9:rgba | {in} -write {out}/a.qoi -delete 0 {out}/a.qoi -crop 2x1+0+0 +repage MIFF:-
+cli | header-qoi-bilevel | flat:9x9:bilevel | {in} -write {out}/a.qoi -delete 0 {out}/a.qoi -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-intent-Saturation | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Saturation -write {out}/a.png ')' -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-intent-Perceptual | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Perceptual -write {out}/a.png ')' -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-intent-Absolute | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Absolute -write {out}/a.png ')' -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-intent-Relative | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Relative -write {out}/a.png ')' -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-intent-Undefined | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Undefined -write {out}/a.png ')' -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-primaries | flat:9x9:rgb | -respect-parenthesis '(' {in} -red-primary .68,.32 -green-primary .265,.69 -blue-primary .15,.06 -white-point .3127,.329 -write {out}/a.png ')' -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-gamma-0 | flat:9x9:rgb | {in} -set gamma 0 -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-gamma-0.5 | flat:9x9:rgb | {in} -set gamma 0.5 -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-gamma-1 | flat:9x9:rgb | {in} -set gamma 1 -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-gamma-0.7 | flat:9x9:rgb | {in} -set gamma 0.7 -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-gamma-0.8 | flat:9x9:rgb | {in} -set gamma 0.8 -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-RGB | flat:9x9:rgb | {in} -colorspace RGB -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-LinearGray | flat:9x9:rgb | {in} -colorspace LinearGray -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-Gray | flat:9x9:rgb | {in} -colorspace Gray -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-intent-Saturation | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Saturation -write {out}/a.bmp ')' -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-intent-Perceptual | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Perceptual -write {out}/a.bmp ')' -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-intent-Absolute | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Absolute -write {out}/a.bmp ')' -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-intent-Relative | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Relative -write {out}/a.bmp ')' -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-intent-Undefined | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Undefined -write {out}/a.bmp ')' -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-primaries | flat:9x9:rgb | -respect-parenthesis '(' {in} -red-primary .68,.32 -green-primary .265,.69 -blue-primary .15,.06 -white-point .3127,.329 -write {out}/a.bmp ')' -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-gamma-0 | flat:9x9:rgb | {in} -set gamma 0 -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-gamma-0.5 | flat:9x9:rgb | {in} -set gamma 0.5 -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-gamma-1 | flat:9x9:rgb | {in} -set gamma 1 -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-gamma-0.7 | flat:9x9:rgb | {in} -set gamma 0.7 -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-gamma-0.8 | flat:9x9:rgb | {in} -set gamma 0.8 -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-RGB | flat:9x9:rgb | {in} -colorspace RGB -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-LinearGray | flat:9x9:rgb | {in} -colorspace LinearGray -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-Gray | flat:9x9:rgb | {in} -colorspace Gray -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-intent-Saturation | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Saturation -write {out}/a.miff ')' -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-intent-Perceptual | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Perceptual -write {out}/a.miff ')' -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-intent-Absolute | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Absolute -write {out}/a.miff ')' -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-intent-Relative | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Relative -write {out}/a.miff ')' -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-intent-Undefined | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Undefined -write {out}/a.miff ')' -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-primaries | flat:9x9:rgb | -respect-parenthesis '(' {in} -red-primary .68,.32 -green-primary .265,.69 -blue-primary .15,.06 -white-point .3127,.329 -write {out}/a.miff ')' -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-gamma-0 | flat:9x9:rgb | {in} -set gamma 0 -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-gamma-0.5 | flat:9x9:rgb | {in} -set gamma 0.5 -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-gamma-1 | flat:9x9:rgb | {in} -set gamma 1 -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-gamma-0.7 | flat:9x9:rgb | {in} -set gamma 0.7 -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-gamma-0.8 | flat:9x9:rgb | {in} -set gamma 0.8 -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-RGB | flat:9x9:rgb | {in} -colorspace RGB -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-LinearGray | flat:9x9:rgb | {in} -colorspace LinearGray -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-Gray | flat:9x9:rgb | {in} -colorspace Gray -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-file-input-gif | - | {repo}/PerlMagick/t/input.gif -crop 2x1+0+0 +repage MIFF:-
+cli | header-file-input-bmp | - | {repo}/PerlMagick/t/input.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-file-input-miff | - | {repo}/PerlMagick/t/input.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-file-input_16-miff | - | {repo}/PerlMagick/t/input_16.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-file-input-sgi | - | {repo}/PerlMagick/t/input.sgi -crop 2x1+0+0 +repage MIFF:-
+cli | header-file-input_p3-ppm | - | {repo}/PerlMagick/t/input_p3.ppm -crop 2x1+0+0 +repage MIFF:-
+cli | header-file-input_p1-pbm | - | {repo}/PerlMagick/t/input_p1.pbm -crop 2x1+0+0 +repage MIFF:-
+cli | header-data-gray-chrm-srgb | - | {repo}/dotnet/tests/data/png/gray-chrm-srgb.png MIFF:-
+cli | header-data-gray-chrm | - | {repo}/dotnet/tests/data/png/gray-chrm.png MIFF:-
+cli | header-data-gray-linear | - | {repo}/dotnet/tests/data/png/gray-linear.png MIFF:-
+cli | header-data-gray-meta | - | {repo}/dotnet/tests/data/png/gray-meta.png MIFF:-
+cli | header-data-gray-phys | - | {repo}/dotnet/tests/data/png/gray-phys.png MIFF:-
+cli | header-data-gray-srgb-chrm | - | {repo}/dotnet/tests/data/png/gray-srgb-chrm.png MIFF:-
+cli | header-data-gray-srgb | - | {repo}/dotnet/tests/data/png/gray-srgb.png MIFF:-
+cli | header-data-gray1 | - | {repo}/dotnet/tests/data/png/gray1.png MIFF:-
+cli | header-data-gray2-trns | - | {repo}/dotnet/tests/data/png/gray2-trns.png MIFF:-
+cli | header-data-gray4-bkgd | - | {repo}/dotnet/tests/data/png/gray4-bkgd.png MIFF:-
+cli | header-data-gray8-trns | - | {repo}/dotnet/tests/data/png/gray8-trns.png MIFF:-
+cli | header-data-graya-chrm-srgb | - | {repo}/dotnet/tests/data/png/graya-chrm-srgb.png MIFF:-
+cli | header-data-graya-chrm | - | {repo}/dotnet/tests/data/png/graya-chrm.png MIFF:-
+cli | header-data-graya-linear | - | {repo}/dotnet/tests/data/png/graya-linear.png MIFF:-
+cli | header-data-graya-meta | - | {repo}/dotnet/tests/data/png/graya-meta.png MIFF:-
+cli | header-data-graya-phys | - | {repo}/dotnet/tests/data/png/graya-phys.png MIFF:-
+cli | header-data-graya-srgb-chrm | - | {repo}/dotnet/tests/data/png/graya-srgb-chrm.png MIFF:-
+cli | header-data-graya-srgb | - | {repo}/dotnet/tests/data/png/graya-srgb.png MIFF:-
+cli | header-data-palette-chrm-srgb | - | {repo}/dotnet/tests/data/png/palette-chrm-srgb.png MIFF:-
+cli | header-data-palette-chrm | - | {repo}/dotnet/tests/data/png/palette-chrm.png MIFF:-
+cli | header-data-palette-linear | - | {repo}/dotnet/tests/data/png/palette-linear.png MIFF:-
+cli | header-data-palette-meta | - | {repo}/dotnet/tests/data/png/palette-meta.png MIFF:-
+cli | header-data-palette-phys | - | {repo}/dotnet/tests/data/png/palette-phys.png MIFF:-
+cli | header-data-palette-srgb-chrm | - | {repo}/dotnet/tests/data/png/palette-srgb-chrm.png MIFF:-
+cli | header-data-palette-srgb | - | {repo}/dotnet/tests/data/png/palette-srgb.png MIFF:-
+cli | header-data-palette-trns | - | {repo}/dotnet/tests/data/png/palette-trns.png MIFF:-
+cli | header-data-rgb-bad-chrm | - | {repo}/dotnet/tests/data/png/rgb-bad-chrm.png MIFF:-
+cli | header-data-rgb-chrm-srgb | - | {repo}/dotnet/tests/data/png/rgb-chrm-srgb.png MIFF:-
+cli | header-data-rgb-chrm | - | {repo}/dotnet/tests/data/png/rgb-chrm.png MIFF:-
+cli | header-data-rgb-linear | - | {repo}/dotnet/tests/data/png/rgb-linear.png MIFF:-
+cli | header-data-rgb-meta | - | {repo}/dotnet/tests/data/png/rgb-meta.png MIFF:-
+cli | header-data-rgb-near-chrm | - | {repo}/dotnet/tests/data/png/rgb-near-chrm.png MIFF:-
+cli | header-data-rgb-phys | - | {repo}/dotnet/tests/data/png/rgb-phys.png MIFF:-
+cli | header-data-rgb-srgb-chrm | - | {repo}/dotnet/tests/data/png/rgb-srgb-chrm.png MIFF:-
+cli | header-data-rgb-srgb | - | {repo}/dotnet/tests/data/png/rgb-srgb.png MIFF:-
+cli | header-data-rgba-chrm-srgb | - | {repo}/dotnet/tests/data/png/rgba-chrm-srgb.png MIFF:-
+cli | header-data-rgba-chrm | - | {repo}/dotnet/tests/data/png/rgba-chrm.png MIFF:-
+cli | header-data-rgba-linear | - | {repo}/dotnet/tests/data/png/rgba-linear.png MIFF:-
+cli | header-data-rgba-meta | - | {repo}/dotnet/tests/data/png/rgba-meta.png MIFF:-
+cli | header-data-rgba-phys | - | {repo}/dotnet/tests/data/png/rgba-phys.png MIFF:-
+cli | header-data-rgba-srgb-chrm | - | {repo}/dotnet/tests/data/png/rgba-srgb-chrm.png MIFF:-
+cli | header-data-rgba-srgb | - | {repo}/dotnet/tests/data/png/rgba-srgb.png MIFF:-
+# "+NAME" sets some options to a value and removes others.
+cli | plus-compress-gif | - | {repo}/PerlMagick/t/input.gif -compress Zip -format '%C %[interlace] %D %T %U %Q %[orientation] %[compress] %[type] %x|' -write info: +compress info:
+cli | plus-compress-bmp | - | {repo}/PerlMagick/t/input.bmp -compress Zip -format '%C %[interlace] %D %T %U %Q %[orientation] %[compress] %[type] %x|' -write info: +compress info:
+cli | plus-interlace-gif | - | {repo}/PerlMagick/t/input.gif -interlace Line -format '%C %[interlace] %D %T %U %Q %[orientation] %[interlace] %[type] %x|' -write info: +interlace info:
+cli | plus-interlace-bmp | - | {repo}/PerlMagick/t/input.bmp -interlace Line -format '%C %[interlace] %D %T %U %Q %[orientation] %[interlace] %[type] %x|' -write info: +interlace info:
+cli | plus-dispose-gif | - | {repo}/PerlMagick/t/input.gif -dispose Previous -format '%C %[interlace] %D %T %U %Q %[orientation] %[dispose] %[type] %x|' -write info: +dispose info:
+cli | plus-dispose-bmp | - | {repo}/PerlMagick/t/input.bmp -dispose Previous -format '%C %[interlace] %D %T %U %Q %[orientation] %[dispose] %[type] %x|' -write info: +dispose info:
+cli | plus-delay-gif | - | {repo}/PerlMagick/t/input.gif -delay 5 -format '%C %[interlace] %D %T %U %Q %[orientation] %[delay] %[type] %x|' -write info: +delay info:
+cli | plus-delay-bmp | - | {repo}/PerlMagick/t/input.bmp -delay 5 -format '%C %[interlace] %D %T %U %Q %[orientation] %[delay] %[type] %x|' -write info: +delay info:
+cli | plus-units-gif | - | {repo}/PerlMagick/t/input.gif -units PixelsPerInch -format '%C %[interlace] %D %T %U %Q %[orientation] %[units] %[type] %x|' -write info: +units info:
+cli | plus-units-bmp | - | {repo}/PerlMagick/t/input.bmp -units PixelsPerInch -format '%C %[interlace] %D %T %U %Q %[orientation] %[units] %[type] %x|' -write info: +units info:
+cli | plus-quality-gif | - | {repo}/PerlMagick/t/input.gif -quality 3 -format '%C %[interlace] %D %T %U %Q %[orientation] %[quality] %[type] %x|' -write info: +quality info:
+cli | plus-quality-bmp | - | {repo}/PerlMagick/t/input.bmp -quality 3 -format '%C %[interlace] %D %T %U %Q %[orientation] %[quality] %[type] %x|' -write info: +quality info:
+cli | plus-orient-gif | - | {repo}/PerlMagick/t/input.gif -orient LeftTop -format '%C %[interlace] %D %T %U %Q %[orientation] %[orient] %[type] %x|' -write info: +orient info:
+cli | plus-orient-bmp | - | {repo}/PerlMagick/t/input.bmp -orient LeftTop -format '%C %[interlace] %D %T %U %Q %[orientation] %[orient] %[type] %x|' -write info: +orient info:
+cli | plus-gravity-gif | - | {repo}/PerlMagick/t/input.gif -gravity Center -format '%C %[interlace] %D %T %U %Q %[orientation] %[gravity] %[type] %x|' -write info: +gravity info:
+cli | plus-gravity-bmp | - | {repo}/PerlMagick/t/input.bmp -gravity Center -format '%C %[interlace] %D %T %U %Q %[orientation] %[gravity] %[type] %x|' -write info: +gravity info:
+cli | plus-type-gif | - | {repo}/PerlMagick/t/input.gif -type Palette -format '%C %[interlace] %D %T %U %Q %[orientation] %[type] %[type] %x|' -write info: +type info:
+cli | plus-type-bmp | - | {repo}/PerlMagick/t/input.bmp -type Palette -format '%C %[interlace] %D %T %U %Q %[orientation] %[type] %[type] %x|' -write info: +type info:
+cli | plus-loop-gif | - | {repo}/PerlMagick/t/input.gif -loop 4 -format '%C %[interlace] %D %T %U %Q %[orientation] %[loop] %[type] %x|' -write info: +loop info:
+cli | plus-loop-bmp | - | {repo}/PerlMagick/t/input.bmp -loop 4 -format '%C %[interlace] %D %T %U %Q %[orientation] %[loop] %[type] %x|' -write info: +loop info:
+cli | plus-density-gif | - | {repo}/PerlMagick/t/input.gif -density 50 -format '%C %[interlace] %D %T %U %Q %[orientation] %[density] %[type] %x|' -write info: +density info:
+cli | plus-density-bmp | - | {repo}/PerlMagick/t/input.bmp -density 50 -format '%C %[interlace] %D %T %U %Q %[orientation] %[density] %[type] %x|' -write info: +density info:
+cli | plus-intensity-gif | - | {repo}/PerlMagick/t/input.gif -intensity Average -format '%C %[interlace] %D %T %U %Q %[orientation] %[intensity] %[type] %x|' -write info: +intensity info:
+cli | plus-intensity-bmp | - | {repo}/PerlMagick/t/input.bmp -intensity Average -format '%C %[interlace] %D %T %U %Q %[orientation] %[intensity] %[type] %x|' -write info: +intensity info:
+cli | plus-interpolate-gif | - | {repo}/PerlMagick/t/input.gif -interpolate Nearest -format '%C %[interlace] %D %T %U %Q %[orientation] %[interpolate] %[type] %x|' -write info: +interpolate info:
+cli | plus-interpolate-bmp | - | {repo}/PerlMagick/t/input.bmp -interpolate Nearest -format '%C %[interlace] %D %T %U %Q %[orientation] %[interpolate] %[type] %x|' -write info: +interpolate info:
+cli | plus-filter-gif | - | {repo}/PerlMagick/t/input.gif -filter Point -format '%C %[interlace] %D %T %U %Q %[orientation] %[filter] %[type] %x|' -write info: +filter info:
+cli | plus-filter-bmp | - | {repo}/PerlMagick/t/input.bmp -filter Point -format '%C %[interlace] %D %T %U %Q %[orientation] %[filter] %[type] %x|' -write info: +filter info:
+cli | plus-intent-gif | - | {repo}/PerlMagick/t/input.gif -intent Absolute -format '%C %[interlace] %D %T %U %Q %[orientation] %[intent] %[type] %x|' -write info: +intent info:
+cli | plus-intent-bmp | - | {repo}/PerlMagick/t/input.bmp -intent Absolute -format '%C %[interlace] %D %T %U %Q %[orientation] %[intent] %[type] %x|' -write info: +intent info:
+cli | plus-fuzz-gif | - | {repo}/PerlMagick/t/input.gif -fuzz 5 -format '%C %[interlace] %D %T %U %Q %[orientation] %[fuzz] %[type] %x|' -write info: +fuzz info:
+cli | plus-fuzz-bmp | - | {repo}/PerlMagick/t/input.bmp -fuzz 5 -format '%C %[interlace] %D %T %U %Q %[orientation] %[fuzz] %[type] %x|' -write info: +fuzz info:
+cli | plus-fill-gif | - | {repo}/PerlMagick/t/input.gif -fill red -format '%C %[interlace] %D %T %U %Q %[orientation] %[fill] %[type] %x|' -write info: +fill info:
+cli | plus-fill-bmp | - | {repo}/PerlMagick/t/input.bmp -fill red -format '%C %[interlace] %D %T %U %Q %[orientation] %[fill] %[type] %x|' -write info: +fill info:
+cli | plus-stroke-gif | - | {repo}/PerlMagick/t/input.gif -stroke blue -format '%C %[interlace] %D %T %U %Q %[orientation] %[stroke] %[type] %x|' -write info: +stroke info:
+cli | plus-stroke-bmp | - | {repo}/PerlMagick/t/input.bmp -stroke blue -format '%C %[interlace] %D %T %U %Q %[orientation] %[stroke] %[type] %x|' -write info: +stroke info:
+cli | plus-dither-gif | - | {repo}/PerlMagick/t/input.gif -dither Riemersma -format '%C %[interlace] %D %T %U %Q %[orientation] %[dither] %[type] %x|' -write info: +dither info:
+cli | plus-dither-bmp | - | {repo}/PerlMagick/t/input.bmp -dither Riemersma -format '%C %[interlace] %D %T %U %Q %[orientation] %[dither] %[type] %x|' -write info: +dither info:
+cli | braces | photo:9x9:rgb | {in} '{' -define b=3 -define a=1 -format '%[a] %[b] ' -write info: '}' -format '%[a] %w' info:
+cli | parenthesis-settings | photo:9x9:rgb | {in} '(' -define a=1 ')' -respect-parenthesis '(' -define b=2 ')' -format '%[a] %[b]' info:

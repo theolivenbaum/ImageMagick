@@ -245,13 +245,28 @@ internal sealed class BmpCoder : IImageCoder
             if (size >= 108)
             {
                 space = r.U32LE();
-                r.Skip(36);
+                Span<double> xyz = stackalloc double[9];
+                foreach (ref double v in xyz) v = r.U32LE() / (double)0x40000000;
                 double gamma = r.U32LE() / 65536.0 + r.U32LE() / 65536.0 + r.U32LE() / 65536.0;
-                if (space == 0) a.Gamma = gamma / 3.0;
+                if (space == 0)
+                {
+                    a.Gamma = gamma / 3.0;
+                    double redScale = Quantum.SafeReciprocal(xyz[0] + xyz[1] + xyz[2]), greenScale = Quantum.SafeReciprocal(xyz[3] + xyz[4] + xyz[5]),
+                        blueScale = Quantum.SafeReciprocal(xyz[6] + xyz[7] + xyz[8]);
+                    a.Chromaticity = a.Chromaticity with
+                    {
+                        RedX = xyz[0] * redScale, RedY = xyz[1] * redScale, GreenX = xyz[3] * greenScale, GreenY = xyz[4] * greenScale,
+                        BlueX = xyz[6] * blueScale, BlueY = xyz[7] * blueScale,
+                    };
+                }
             }
             if (size >= 124)
             {
-                r.Skip(4);
+                a.RenderingIntent = r.U32LE() switch
+                {
+                    1 => RenderingIntent.Saturation, 2 => RenderingIntent.Relative, 4 => RenderingIntent.Perceptual, 8 => RenderingIntent.Absolute,
+                    _ => a.RenderingIntent,
+                };
                 profileOffset = r.U32LE();
                 profileSize = r.U32LE();
                 r.Skip(4);
@@ -432,8 +447,9 @@ internal sealed class BmpCoder : IImageCoder
             }
         }
         byte[]? profile = type > 3 ? a.Profiles.GetValueOrDefault("icc") : null;
-        // The original adds the rendering intent (V5) whenever it is known: always, except for linear and gray images.
-        int size = type switch { 2 => 12, 3 => 40, _ => profile is not null || image.Colorspace == Colorspace.sRGB ? 124 : 108 };
+        int size = type switch { 2 => 12, 3 => 40, 
+            _ => a.RenderingIntent != RenderingIntent.Undefined || profile is not null ? 124
+                : !image.HasAlpha && a.Gamma == 0 && subtype == "" ? 40 : 108 };
         int rowBytes = WindowsBitmap.RowBytes(width, bits), offset = 14 + size + colors * entry;
         long imageSize = (long)rowBytes * height;
         if (imageSize > int.MaxValue - 65536) throw new MagickException("width or height exceeds limit");
@@ -479,9 +495,16 @@ internal sealed class BmpCoder : IImageCoder
             if (size > 40)
             {
                 foreach (uint v in (ReadOnlySpan<uint>)[masks.R, masks.G, masks.B, masks.A, profile is null ? 0x73524742u : 0x4D424544u]) output.WriteU32LE(v);
-                foreach (double v in (ReadOnlySpan<double>)[0.64, 0.33, 0.03, 0.30, 0.60, 0.10, 0.15, 0.06, 0.79, 0, 0, 0]) output.WriteU32LE((uint)(v * 0x40000000));
+                Chromaticity c = a.Chromaticity;
+                foreach ((double px, double py) in (ReadOnlySpan<(double, double)>)[(c.RedX, c.RedY), (c.GreenX, c.GreenY), (c.BlueX, c.BlueY)])
+                {
+                    double cx = Math.Clamp(px, 0, 1), cy = Math.Clamp(py, 0, 1), cz = Math.Max(0, 1.0 - (cx + cy));
+                    foreach (double v in (ReadOnlySpan<double>)[cx, cy, cz]) output.WriteU32LE((uint)(v * 0x40000000));
+                }
+                // The original writes no gamma.
+                for (int i = 0; i < 3; i++) output.WriteU32LE(0);
                 if (size == 124)
-                    foreach (uint v in (ReadOnlySpan<uint>)[4, profile is null ? 0 : (uint)(offset + imageSize - 14), (uint)((profile?.Length ?? 0) + pad), 0]) output.WriteU32LE(v);
+                    foreach (uint v in (ReadOnlySpan<uint>)[Intent(a.RenderingIntent), profile is null ? 0 : (uint)(offset + imageSize - 14), (uint)((profile?.Length ?? 0) + pad), 0]) output.WriteU32LE(v);
             }
             if (indexed is not null)
             {
@@ -498,6 +521,11 @@ internal sealed class BmpCoder : IImageCoder
         }
         finally { if (pixels is not null) Zlib.Pool.Return(pixels); }
     }
+
+    private static uint Intent(RenderingIntent intent) => intent switch
+    {
+        RenderingIntent.Saturation => 1, RenderingIntent.Relative => 2, RenderingIntent.Perceptual => 4, RenderingIntent.Absolute => 8, _ => 0,
+    };
 
     private static void PackFields(Image image, IBufferWriter<byte> output, int rowBytes, string subtype)
     {
