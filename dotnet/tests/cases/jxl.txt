@@ -22,3 +22,14 @@ read | jxl-lossless-palette | photo:500x300:rgb | JXL -colors 40 -depth 8 -quali
 read | jxl-lossless-float | photo:200x111:rgb | JXL -define quantum:format=floating-point -depth 32 -quality 100 | tol=0
 read | jxl-lossless-orientation | photo:60x41:rgb | JXL -orient RightTop -quality 100 | tol=0
 read | jxl-lossless-animation | photo:60x41:rgba+noise:60x41:rgba+flat:60x41:rgba | JXL -set delay 20 -quality 100 | tol=0
+
+read | jxl-lossy-90 | photo:311x203:rgb | JXL -quality 90
+read | jxl-lossy-90-effort3 | photo:311x203:rgb | JXL -quality 90 -define jxl:effort=3
+read | jxl-lossy-50 | photo:311x203:rgb | JXL -quality 50
+read | jxl-lossy-10 | photo:311x203:rgb | JXL -quality 10
+read | jxl-lossy-gray | photo:311x203:gray | JXL -quality 80
+read | jxl-lossy-rgba | photo:311x203:rgba | JXL -quality 80
+read | jxl-lossy-large | photo:1100x700:rgb | JXL -quality 85
+read | jxl-lossy-noise | noise:311x203:rgb | JXL -quality 95
+read | jxl-lossy-flat | flat:311x203:rgb | JXL -quality 75
+read | jxl-lossy-16 | photo:311x203:rgb | JXL -quality 90 -depth 16

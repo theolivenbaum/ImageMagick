@@ -115,6 +115,7 @@ internal static class JxlColor
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static Vector512<float> Pow(Vector512<float> x, float e) => Pow2(Log2(x) * V(e));
+    internal static Vector512<float> Pow(Vector512<float> x, Vector512<float> e) => Pow2(Log2(x) * e);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Vector512<float> Rational(Vector512<float> x, float p0, float p1, float p2, float p3, float p4, float q0, float q1, float q2, float q3, float q4)
