@@ -139,5 +139,7 @@ op | subimage-virtual-tile | photo:31x23:rgb+flat:10x11:rgb | -virtual-pixel til
 op | subimage-virtual-mirror | photo:31x23:rgb+flat:10x11:rgb | -virtual-pixel mirror -metric mae -subimage
 op | subimage-no-virtual | photo:31x23:rgb+flat:10x11:rgb | -define compare:virtual-pixels=false -subimage
 op | subimage-blocks | photo:301x203:rgb+photo:9x8:rgb | -subimage
+op | subimage-large-template | photo:301x203:rgba+photo:97x61:rgba | -metric MSE -subimage
+op | subimage-large-gray | photo:211x203:gray+photo:131x77:gray | -metric NCC -subimage
 op | subimage-bench-mae | photo:61x43:rgb+photo:17x11:rgb | -metric MAE -subimage | bench=160x100
 op | subimage-bench-rgba | photo:61x43:rgba+photo:17x11:rgba | -metric MSE -subimage | bench=160x100

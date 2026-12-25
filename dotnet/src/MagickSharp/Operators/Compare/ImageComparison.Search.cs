@@ -1,6 +1,5 @@
 using System.Buffers;
 using System.Numerics.Tensors;
-using System.Runtime.Intrinsics;
 
 namespace MagickSharp.Operators;
 
@@ -361,86 +360,56 @@ public static partial class ImageComparison
         private void CrossCorrelate(double[] map, double[] shift)
         {
             (int bw, int bh) = (BlockSize(_tw, _paddedWidth), BlockSize(_th, _paddedHeight));
-            PlaneTransform transform = new(bw, bh);
-            int n = transform.Length, pairs = (_channels.Length + 1) / 2, stepX = bw - _tw + 1, stepY = bh - _th + 1;
+            Fft rowPlan = new(bw), columnPlan = bh == bw ? rowPlan : new(bh);
+            int count = _channels.Length, stepX = bw - _tw + 1, stepY = bh - _th + 1;
             int across = (_width + stepX - 1) / stepX, down = (_height + stepY - 1) / stepY;
             bool parallelBlocks = across * down >= RowParallel.MaxThreads;
-            double[][] rentals = new double[2 * pairs][];
-            double[] sr = ArrayPool<double>.Shared.Rent(n), si = ArrayPool<double>.Shared.Rent(n);
-            for (int p = 0; p < pairs; p++)
+            RealFft2D[] templates = new RealFft2D[count];
+            for (int i = 0; i < count; i++)
             {
-                double[] re = rentals[2 * p] = ArrayPool<double>.Shared.Rent(n), im = rentals[2 * p + 1] = ArrayPool<double>.Shared.Rent(n);
-                Fill(re, _templates, 2 * p, 0, 0, _tw, _th, _tw);
-                Fill(im, _templates, 2 * p + 1, 0, 0, _tw, _th, _tw);
-                transform.Forward(re, im, sr, si, parallel: true);
+                int c = i;
+                templates[c] = new(rowPlan, columnPlan, parallel: true);
+                templates[c].Forward((y, d) => TensorPrimitives.Subtract(_templates[c].AsSpan(y * _tw, _tw), shift[c], d[.._tw]), _th);
             }
-            ArrayPool<double>.Shared.Return(sr);
-            ArrayPool<double>.Shared.Return(si);
-            double scale = Quantum.Scale * Quantum.Scale / n;
-            if (parallelBlocks) RowParallel.ForRange(across * down, 40L * n, Blocks);
+            double scale = Quantum.Scale * Quantum.Scale / ((double)bw * bh);
+            if (parallelBlocks) RowParallel.ForRange(across * down, 20L * count * bw * bh, Blocks);
             else Blocks(0, across * down);
-            foreach (double[] r in rentals) ArrayPool<double>.Shared.Return(r);
+            foreach (RealFft2D t in templates) t.Dispose();
 
             void Blocks(int from, int to)
             {
-                double[][] w = [.. Enumerable.Range(0, 6).Select(_ => ArrayPool<double>.Shared.Rent(n))];
-                (double[] re, double[] im, double[] workRe, double[] workIm, double[] sumRe, double[] sumIm) = (w[0], w[1], w[2], w[3], w[4], w[5]);
+                using RealFft2D plane = new(rowPlan, columnPlan, !parallelBlocks), sum = new(rowPlan, columnPlan, !parallelBlocks);
                 for (int b = from; b < to; b++)
                 {
                     int x0 = b % across * stepX, y0 = b / across * stepY;
                     int usedX = Math.Min(bw, _paddedWidth - x0), usedY = Math.Min(bh, _paddedHeight - y0);
-                    sumRe.AsSpan(0, n).Clear();
-                    sumIm.AsSpan(0, n).Clear();
-                    for (int p = 0; p < pairs; p++)
+                    sum.Clear();
+                    for (int i = 0; i < count; i++)
                     {
-                        // Two real planes travel as one complex plane; the wanted sum of both products is the real part.
-                        Fill(re, _planes, 2 * p, x0, y0, usedX, usedY, _paddedWidth);
-                        Fill(im, _planes, 2 * p + 1, x0, y0, usedX, usedY, _paddedWidth);
-                        transform.Forward(re, im, workRe, workIm, !parallelBlocks);
-                        AddProduct(re.AsSpan(0, n), im.AsSpan(0, n), rentals[2 * p].AsSpan(0, n), rentals[2 * p + 1].AsSpan(0, n),
-                            sumRe.AsSpan(0, n), sumIm.AsSpan(0, n));
+                        int c = i;
+                        plane.Forward((y, d) => TensorPrimitives.Subtract(_planes[c].AsSpan((y0 + y) * _paddedWidth + x0, usedX), shift[c], d[..usedX]), usedY);
+                        templates[c].Correlate(plane, sum);
                     }
-                    transform.Inverse(sumRe, sumIm, workRe, workIm, !parallelBlocks);
                     int columns = Math.Min(stepX, _width - x0), rows = Math.Min(stepY, _height - y0);
-                    for (int y = 0; y < rows; y++)
-                        TensorPrimitives.Multiply(sumRe.AsSpan(y * bw, columns), scale, map.AsSpan((y0 + y) * _width + x0, columns));
+                    sum.Inverse((y, s) => TensorPrimitives.Multiply(s[..columns], scale, map.AsSpan((y0 + y) * _width + x0, columns)), rows);
                 }
-                foreach (double[] r in w) ArrayPool<double>.Shared.Return(r);
-            }
-
-            void Fill(double[] target, double[][] planes, int c, int x0, int y0, int w, int h, int stride)
-            {
-                target.AsSpan(0, n).Clear();
-                if (c >= planes.Length) return;
-                for (int y = 0; y < h; y++)
-                    TensorPrimitives.Subtract(planes[c].AsSpan((y0 + y) * stride + x0, w), shift[c], target.AsSpan(y * bw, w));
             }
         }
 
-        /// <summary>A power of two that makes the transforms cheap: a few times the template, or all of the image.</summary>
+        /// <summary>A length that makes the transforms cheap: a few times the template, or all of the image.</summary>
         private static int BlockSize(int template, int padded)
         {
             double best = double.MaxValue;
             int choice = 0;
-            for (int size = (int)System.Numerics.BitOperations.RoundUpToPowerOf2((uint)Math.Max(template, 16)); ; size *= 2)
-            {
-                int step = size - template + 1;
-                double cost = Math.Ceiling((padded - template + 1.0) / step) * size * (Math.Log2(size) + 4);
-                if (cost < best) (best, choice) = (cost, size);
-                if (size >= padded) return choice;
-            }
-        }
-
-        /// <summary>s += p * conj(q)</summary>
-        private static void AddProduct(ReadOnlySpan<double> pr, ReadOnlySpan<double> pi, ReadOnlySpan<double> qr, ReadOnlySpan<double> qi,
-            Span<double> sr, Span<double> si)
-        {
-            for (; sr.Length >= 8; pr = pr[8..], pi = pi[8..], qr = qr[8..], qi = qi[8..], sr = sr[8..], si = si[8..])
-            {
-                Vector512<double> a = Vector512.Create(pr), b = Vector512.Create(pi), c = Vector512.Create(qr), d = Vector512.Create(qi);
-                (Vector512.Create<double>(sr) + a * c + b * d).CopyTo(sr);
-                (Vector512.Create<double>(si) + b * c - a * d).CopyTo(si);
-            }
+            for (int power = 16; ; power *= 2)
+                foreach (int size in (ReadOnlySpan<int>)[power, power / 4 * 5, power / 2 * 3])
+                {
+                    if (size < template) continue;
+                    int step = size - template + 1;
+                    double cost = Math.Ceiling((padded - template + 1.0) / step) * size * (Math.Log2(size) + 4);
+                    if (cost < best) (best, choice) = (cost, size);
+                    if (size >= padded) return choice;
+                }
         }
     }
 
