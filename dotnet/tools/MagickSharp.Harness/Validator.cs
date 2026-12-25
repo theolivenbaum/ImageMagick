@@ -81,6 +81,14 @@ public static partial class Validator
                 case "file":
                 {
                     string path = Path.Combine(Paths.Repository, c.Input);
+                    if (HasOptions(c))
+                    {
+                        string[] tokens = FileTokens(c, path);
+                        oracle.Send(["run", TestImages.Materialize(RawPlaceholder), reference, .. tokens]);
+                        expected = MsfFile.Read(reference);
+                        actual = CommandLine.Apply(TestImages.Load(RawPlaceholder), tokens);
+                        break;
+                    }
                     oracle.Send("read", path, reference);
                     expected = MsfFile.Read(reference);
                     actual = ImageFile.ReadFile(c.Arguments.Length > 0 ? c.Arguments[0] + path : path);
@@ -106,6 +114,11 @@ public static partial class Validator
 
     internal static string[] RawTokens(TestCase c, string file, string input)
         => [.. c.RawOptions(true, input), $"{c.Arguments[0]}:{file}", "-delete", "0"];
+
+    /// <summary>Whether the arguments of a "file" case are options with {file} for the name, instead of a prefix.</summary>
+    internal static bool HasOptions(TestCase c) => c.Kind == "file" && c.Arguments.Any(static a => a.Contains("{file}"));
+
+    internal static string[] FileTokens(TestCase c, string path) => [.. c.Arguments.Select(a => a.Replace("{file}", path)), "-delete", "0"];
 
     private static CaseResult RunCommandLine(TestCase c, Oracle oracle, string directory)
     {
@@ -169,10 +182,18 @@ public static partial class Validator
 
     private static CaseResult CompareBytes(TestCase c, string ours, string theirs)
     {
-        ReadOnlySpan<byte> x = File.ReadAllBytes(ours), y = File.ReadAllBytes(theirs);
+        ReadOnlySpan<byte> x = Undated(File.ReadAllBytes(ours)), y = Undated(File.ReadAllBytes(theirs));
         int at = x.CommonPrefixLength(y);
         return new(c, x.SequenceEqual(y), at == x.Length && at == y.Length ? "identical" : $"differs at byte {at}, size {x.Length} vs {y.Length}");
     }
+
+    /// <summary>PDF and PostScript files contain the time when they were made.</summary>
+    private static byte[] Undated(byte[] file)
+        => file.AsSpan().StartsWith("%PDF-"u8) || file.AsSpan().StartsWith("%!PS"u8)
+            ? Encoding.Latin1.GetBytes(Moments().Replace(Encoding.Latin1.GetString(file), "DATE").Replace("/ours/reference.", "/reference.")) : file;
+
+    [GeneratedRegex(@"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00|\(D:\d{14}\)")]
+    private static partial Regex Moments();
 
     /// <summary>Two different texts, from the line on where they part.</summary>
     private static string Mismatch(string actual, string expected)
@@ -227,7 +248,8 @@ public static partial class Validator
     private static CaseResult RunWrite(TestCase c, Oracle oracle, string directory)
     {
         string format = c.Arguments[0], reference = EncodeWithOracle(c, oracle, directory);
-        string ours = Path.Combine(directory, "ours." + format.ToLowerInvariant());
+        // The same name in another directory: some formats write their file name as the title.
+        string ours = Path.Combine(Directory.CreateDirectory(Path.Combine(directory, "ours")).FullName, Path.GetFileName(reference));
         MagickSettings settings = new();
         List<Image> images = CommandLine.Apply(TestImages.Load(c.Input), c.Arguments.AsSpan(1), settings);
         ImageFile.WriteFile(images, $"{format}:{ours}", settings);

@@ -1,0 +1,64 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R  >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 1 /Kids [ 7 0 R ] >>
+endobj
+3 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 60 60] /Group << /S /Transparency /I true /K true >> /Length 49 >>
+stream
+1 0 0 rg 0 0 40 40 re f 0 0 1 rg 20 20 40 40 re f
+endstream
+endobj
+4 0 obj
+<< /ShadingType 2 /ColorSpace /DeviceGray /Coords [0 0 60 0] /Function << /FunctionType 2 /Domain [0 1] /C0 [0] /C1 [1] /N 1 >> /Extend [true true] >>
+endobj
+5 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 200 160] /Group << /S /Transparency /CS /DeviceGray >> /Resources << /Shading << /S 4 0 R >> >> /Length 23 >>
+stream
+1 0 0 1 130 10 cm /S sh
+endstream
+endobj
+6 0 obj
+<<  /Length 1323 >>
+stream
+0.2 0.7 0.3 rg 0 0 100 60 re f q /A gs 1 0 0 rg 10 10 40 40 re f 0 0 0 RG 6 w 5 5 m 60 55 l S Q q /A gs 1 0 0 1 62 8 cm /G Do Q
+q /M gs 0.8 0 0.6 rg 130 10 60 50 re f Q
+q 0.9 0.5 0.2 rg 5 128 20 24 re f /B0 gs 0.3 0.4 0.8 rg 15 133 20 14 re f Q
+q 0.9 0.5 0.2 rg 43 128 20 24 re f /B1 gs 0.3 0.4 0.8 rg 53 133 20 14 re f Q
+q 0.9 0.5 0.2 rg 81 128 20 24 re f /B2 gs 0.3 0.4 0.8 rg 91 133 20 14 re f Q
+q 0.9 0.5 0.2 rg 119 128 20 24 re f /B3 gs 0.3 0.4 0.8 rg 129 133 20 14 re f Q
+q 0.9 0.5 0.2 rg 157 128 20 24 re f /B4 gs 0.3 0.4 0.8 rg 167 133 20 14 re f Q
+q 0.9 0.5 0.2 rg 5 98 20 24 re f /B5 gs 0.3 0.4 0.8 rg 15 103 20 14 re f Q
+q 0.9 0.5 0.2 rg 43 98 20 24 re f /B6 gs 0.3 0.4 0.8 rg 53 103 20 14 re f Q
+q 0.9 0.5 0.2 rg 81 98 20 24 re f /B7 gs 0.3 0.4 0.8 rg 91 103 20 14 re f Q
+q 0.9 0.5 0.2 rg 119 98 20 24 re f /B8 gs 0.3 0.4 0.8 rg 129 103 20 14 re f Q
+q 0.9 0.5 0.2 rg 157 98 20 24 re f /B9 gs 0.3 0.4 0.8 rg 167 103 20 14 re f Q
+q 0.9 0.5 0.2 rg 5 68 20 24 re f /B10 gs 0.3 0.4 0.8 rg 15 73 20 14 re f Q
+q 0.9 0.5 0.2 rg 43 68 20 24 re f /B11 gs 0.3 0.4 0.8 rg 53 73 20 14 re f Q
+q 0.9 0.5 0.2 rg 81 68 20 24 re f /B12 gs 0.3 0.4 0.8 rg 91 73 20 14 re f Q
+q 0.9 0.5 0.2 rg 119 68 20 24 re f /B13 gs 0.3 0.4 0.8 rg 129 73 20 14 re f Q
+q 0.9 0.5 0.2 rg 157 68 20 24 re f /B14 gs 0.3 0.4 0.8 rg 167 73 20 14 re f Q
+
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 160]  /Resources << /ExtGState << /A << /ca 0.5 /CA 0.4 >> /M << /SMask << /S /Luminosity /G 5 0 R >> >> /B0 << /BM /Multiply >> /B1 << /BM /Screen >> /B2 << /BM /Overlay >> /B3 << /BM /Darken >> /B4 << /BM /Lighten >> /B5 << /BM /ColorDodge >> /B6 << /BM /ColorBurn >> /B7 << /BM /HardLight >> /B8 << /BM /SoftLight >> /B9 << /BM /Difference >> /B10 << /BM /Exclusion >> /B11 << /BM /Hue >> /B12 << /BM /Saturation >> /B13 << /BM /Color >> /B14 << /BM /Luminosity >> >> /XObject << /G 3 0 R >> >> /Contents 6 0 R >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000015 00000 n 
+0000000065 00000 n 
+0000000124 00000 n 
+0000000317 00000 n 
+0000000483 00000 n 
+0000000693 00000 n 
+0000002069 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+2649
+%%EOF

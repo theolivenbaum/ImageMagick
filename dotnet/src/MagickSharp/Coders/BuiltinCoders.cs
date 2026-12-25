@@ -19,6 +19,7 @@ internal static partial class BuiltinCoders
         RegisterListings(coders);
         RegisterPseudo(coders);
         RegisterFormats(coders);
+        RegisterDocuments(coders);
     }
 
     static partial void RegisterPnm(List<IImageCoder> coders);
@@ -35,4 +36,6 @@ internal static partial class BuiltinCoders
     static partial void RegisterPseudo(List<IImageCoder> coders);
     /// <summary>Less common formats, in Coders/Formats.</summary>
     static partial void RegisterFormats(List<IImageCoder> coders);
+    /// <summary>PDF and PostScript, in Coders/Documents.</summary>
+    static partial void RegisterDocuments(List<IImageCoder> coders);
 }
