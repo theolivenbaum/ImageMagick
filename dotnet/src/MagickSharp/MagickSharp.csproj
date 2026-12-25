@@ -5,7 +5,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="HarfBuzz.Net" Version="26.12.9901" />
+    <PackageReference Include="HarfBuzz.Net" Version="26.12.9916" />
     <PackageReference Include="System.IO.Hashing" Version="11.0.1" />
     <PackageReference Include="System.Numerics.Tensors" Version="11.0.1" />
     <EmbeddedResource Include="Coders/BuiltIn/*" LogicalName="%(Filename)" />
