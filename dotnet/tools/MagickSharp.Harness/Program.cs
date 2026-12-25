@@ -4,6 +4,7 @@ using MagickSharp.Harness;
 
 // harness sysinfo
 // harness validate [area[,area]|all] [name-filter] [-v]
+// MAGICKSHARP_CHECK_POOLS=1 fills rented buffers with NaN and reports misuse of the pools (see PoolCheck)
 // harness bench    [area[,area]|all] [name-filter] [--threads N] [--ms BUDGET]
 List<string> positional = [];
 int? threads = null;
@@ -35,8 +36,11 @@ if (command == "validate")
         if (!r.Passed || verbose) Console.WriteLine($"{(r.Passed ? "ok  " : "FAIL")} {r.Case.Area}/{r.Case.Name}: {r.Detail}");
     foreach (var g in results.GroupBy(r => r.Case.Area)) Console.WriteLine($"{g.Key,-12} {g.Count(r => r.Passed)}/{g.Count()}");
     int failed = results.Count(r => !r.Passed);
+    string[] problems = PoolCheck.Enabled ? PoolCheck.Collect() : [];
+    foreach (var g in problems.GroupBy(static p => p)) Console.WriteLine($"POOL {g.Count()} times: {g.Key}");
+    if (PoolCheck.Enabled) Console.WriteLine($"{problems.Length} pool problems, {PoolCheck.Rented} buffers rented");
     Console.WriteLine($"{results.Count - failed} passed, {failed} failed");
-    return failed == 0 ? 0 : 1;
+    return failed + problems.Length == 0 ? 0 : 1;
 }
 if (command == "bench")
 {
