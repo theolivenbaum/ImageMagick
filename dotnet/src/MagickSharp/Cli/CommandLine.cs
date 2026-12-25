@@ -183,12 +183,15 @@ public sealed class CommandLine
         if (arguments.Length == 0) throw new MagickException("missing required argument ");
         List<string> operators = [];
         Dictionary<string, string> own = [];
-        bool failed = false;
+        // Without operators only the header counts, and a region after the file name means nothing.
+        bool failed = false, ping = true;
         for (int i = 0; i < arguments.Length;)
         {
             string t = arguments[i++];
             if (IsOption(t))
             {
+                if (t is "-ping") ping = true;
+                else if (Operates(t) || t[1..].ToLowerInvariant() is "verbose" or "ping" or "format" or "channel" or "depth" or "moments" or "unique" or "features") ping = false;
                 // Here these belong to the images, which keep whatever follows as the value.
                 if (t[0] == '-' && t[1..].ToLowerInvariant() is "moments" or "unique" or "features")
                 {
@@ -214,7 +217,19 @@ public sealed class CommandLine
                 continue;
             }
             List<Image> images = [];
-            try { images = ImageFile.ReadFile(t, Quietly()); }
+            string file = t, region = ping ? new PathParts(t).Modifier : "";
+            if (Geometry.Parse(region, out _) == 0) region = "";
+            if (region.Length > 0) file = t[..^(region.Length + 2)];
+            try
+            {
+                images = ImageFile.ReadFile(file, Quietly());
+                foreach (Image image in images)
+                {
+                    image.Attributes.SourceName = t;
+                    // The PNG reader takes the type of colour images from the pixels.
+                    if (ping && image.Attributes is { FormatName: "PNG", Type: ImageType.TrueColor or ImageType.TrueColorAlpha or ImageType.Palette or ImageType.PaletteAlpha }) image.Attributes.Type = ImageType.Undefined;
+                }
+            }
             catch (Exception e) when (e is MagickException or IOException or UnauthorizedAccessException)
             {
                 _context.Settings.Session.Error(e.Message);

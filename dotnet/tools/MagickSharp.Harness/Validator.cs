@@ -133,7 +133,7 @@ public static partial class Validator
         return new(c, names.Length > 0 || actual.Length > 0, detail);
 
         // The original ends its messages with the place in its sources.
-        static string Messages(string text, string folder) => string.Join('\n', text.Replace(folder, "{out}").Split('\n', StringSplitOptions.RemoveEmptyEntries)
+        static string Messages(string text, string folder) => string.Join('\n', Timing().Replace(text.Replace(folder, "{out}"), "TIME").Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Select(static l => l.LastIndexOf(" @ ", StringComparison.Ordinal) is >= 0 and int at
                 && l.AsSpan(at + 3).IndexOfAnyInRange('a', 'z') == 0 ? l[..at] + "." : l));
 
