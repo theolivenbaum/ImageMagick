@@ -247,3 +247,6 @@ op | liquid-overshoot | photo:61x47:rgba | -resize 90x31! -liquid-rescale 60x25!
 op | liquid-page | photo:61x47:rgb | -repage 100x90+5+7 -liquid-rescale 40x40!
 op | liquid-bench | photo:61x47:rgb | -liquid-rescale 80%x100%! | bench=640x480
 op | liquid-bench-large | photo:61x47:rgb | -liquid-rescale 95%x105%! | bench
+# The residue of the cubic at the end of its support colours pixels whose other neighbours are transparent.
+op | same-width-rgba | photo:53x37:rgba | -resize 53x60!
+op | same-height-graya | photo:53x37:graya | -resize 70x37!
