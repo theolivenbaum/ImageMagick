@@ -14,11 +14,12 @@ public static class ImageFile
 
     /// <summary>Formats that hold one image, so that a list is written to several files.</summary>
     private static readonly FrozenSet<string> SingleImage = FrozenSet.ToFrozenSet(
-        ["ART", "BIE", "BMP", "BMP2", "BMP3", "CIN", "CUR", "DIB", "DPX", "EPI", "EPS", "EPSF", "EPSI", "FARBFELD", "FF", "FL32",
+        ["AI", "ART", "BIE", "BMP", "BMP2", "BMP3", "CIN", "CUR", "DIB", "DPX", "EPDF", "EPI", "EPS", "EPS2", "EPSF", "EPSI", "EPT", "EPT2", "EPT3",
+            "FARBFELD", "FF", "FL32",
             "GIF87", "GROUP4", "HRZ", "ICB", "ICODIB", "ICON", "J2C", "J2K", "JBG", "JBIG", "JNG", "JP2", "JPC", "JPE", "JPEG",
             "JPG", "JPM", "JPS", "JPT", "MAP", "MONO", "MPR", "MPRI", "NULL", "OTB", "PAL", "PCD", "PCDS", "PCT", "PCX", "PICON",
             "PICT", "PJPEG", "PM", "PNG", "PNG00", "PNG24", "PNG32", "PNG48", "PNG64", "PNG8", "QOI", "RGF", "RLA", "RLE", "SCR", "TGA",
-            "UYVY", "VDA", "VICAR", "VST", "WBMP", "XBM", "XPM", "XWD", "YUV"], StringComparer.OrdinalIgnoreCase);
+            "UYVY", "VDA", "VICAR", "VST", "WBMP", "XBM", "XPM", "XPS", "XWD", "YUV"], StringComparer.OrdinalIgnoreCase);
 
     private static List<IImageCoder> Build()
     {
