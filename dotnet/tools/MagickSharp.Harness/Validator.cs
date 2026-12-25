@@ -190,7 +190,7 @@ public static partial class Validator
     /// <summary>PDF and PostScript files contain the time when they were made.</summary>
     private static byte[] Undated(byte[] file)
         => file.AsSpan().StartsWith("%PDF-"u8) || file.AsSpan().StartsWith("%!PS"u8)
-            ? Encoding.Latin1.GetBytes(Moments().Replace(Encoding.Latin1.GetString(file), "DATE")) : file;
+            ? Encoding.Latin1.GetBytes(Moments().Replace(Encoding.Latin1.GetString(file), "DATE").Replace("/ours/reference.", "/reference.")) : file;
 
     [GeneratedRegex(@"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00|\(D:\d{14}\)")]
     private static partial Regex Moments();
@@ -248,7 +248,8 @@ public static partial class Validator
     private static CaseResult RunWrite(TestCase c, Oracle oracle, string directory)
     {
         string format = c.Arguments[0], reference = EncodeWithOracle(c, oracle, directory);
-        string ours = Path.Combine(directory, "ours." + format.ToLowerInvariant());
+        // The same name in another directory: some formats write their file name as the title.
+        string ours = Path.Combine(Directory.CreateDirectory(Path.Combine(directory, "ours")).FullName, Path.GetFileName(reference));
         MagickSettings settings = new();
         List<Image> images = CommandLine.Apply(TestImages.Load(c.Input), c.Arguments.AsSpan(1), settings);
         ImageFile.WriteFile(images, $"{format}:{ours}", settings);

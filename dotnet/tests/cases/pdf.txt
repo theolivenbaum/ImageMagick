@@ -1,0 +1,102 @@
+# PDF, PostScript and EPS, read. The original lets Ghostscript draw the pages, we let X-Ray: sizes, pages, colour spaces and
+# frames must agree exactly, pixels cannot. The limits (rmse, of 65535) are the measured difference plus a tenth; every picture was
+# compared by eye. The documents are made by tests/data/documents/make-documents.py.
+
+# Fills, transparency, images and form XObjects: colours differ by one or two of 255 (rounding of colours to 8 bits), and
+# pixels that an edge crosses by the two coverage computations.
+file | transparency | dotnet/tests/data/documents/transparency.pdf | {file} -background white -alpha remove | tol=65535 rmse=220
+file | density-uneven | dotnet/tests/data/documents/transparency.pdf | -density 150x70 {file} -background white -alpha remove | tol=65535 rmse=1500
+file | alpha | dotnet/tests/data/documents/pages.pdf | {file} | tol=65535 rmse=460
+file | alpha-off | dotnet/tests/data/documents/transparency.pdf | {file} -alpha off | tol=65535 rmse=460
+file | alpha-group | dotnet/tests/data/documents/transparency.pdf | {file} | tol=65535 rmse=400
+file | pages | dotnet/tests/data/documents/pages.pdf | {file} -background white -alpha remove | tol=65535 rmse=630
+file | object-streams | dotnet/tests/data/documents/object-streams.pdf | {file} -background white -alpha remove | tol=65535 rmse=620
+file | rotate-90 | dotnet/tests/data/documents/rotate-90.pdf | {file} -background white -alpha remove | tol=65535 rmse=92
+file | rotate-180 | dotnet/tests/data/documents/rotate-180.pdf | {file} -background white -alpha remove | tol=65535 rmse=92
+file | rotate-270 | dotnet/tests/data/documents/rotate-270.pdf | {file} -background white -alpha remove | tol=65535 rmse=92
+file | boxes | dotnet/tests/data/documents/boxes.pdf | {file} -background white -alpha remove | tol=65535 rmse=1800
+file | page-2 | dotnet/tests/data/documents/pages.pdf | {file}[1] -background white -alpha remove | tol=65535 rmse=88
+file | page-range | dotnet/tests/data/documents/object-streams.pdf | {file}[1-3] -background white -alpha remove | tol=65535 rmse=810
+file | page-list | dotnet/tests/data/documents/pages.pdf | {file}[3,1] -background white -alpha remove | tol=65535 rmse=89
+file | page-last | dotnet/tests/data/documents/pages.pdf | {file}[-1] -background white -alpha remove | tol=65535 rmse=140
+file | crop-box | dotnet/tests/data/documents/boxes.pdf | -define pdf:use-cropbox=true {file} -background white -alpha remove | tol=65535 rmse=2700
+file | trim-box | dotnet/tests/data/documents/boxes.pdf | -define pdf:use-trimbox=true {file} -background white -alpha remove | tol=65535 rmse=3300
+file | trim-box-missing | dotnet/tests/data/documents/rotate-90.pdf | -define pdf:use-trimbox=true {file} -background white -alpha remove | tol=65535 rmse=92
+file | page-size | dotnet/tests/data/documents/boxes.pdf | -page 150x130+4+5 {file} -background white -alpha remove | tol=65535 rmse=1400
+file | page-size-small | dotnet/tests/data/documents/rotate-270.pdf | -density 100 -page 40x33 {file} -background white -alpha remove | tol=65535 rmse=900
+file | fit-page | dotnet/tests/data/documents/boxes.pdf | -define pdf:fit-page=300x200 {file} -background white -alpha remove | tol=65535 rmse=1700
+file | fit-page-turns | dotnet/tests/data/documents/pages.pdf | -define pdf:fit-page=150x100 {file} -background white -alpha remove | tol=65535 rmse=1200
+file | fit-page-density | dotnet/tests/data/documents/pages.pdf | -density 100x130 -define pdf:fit-page=A6 {file} -background white -alpha remove | tol=65535 rmse=720
+file | images | dotnet/tests/data/documents/images.pdf | {file} -background white -alpha remove | tol=65535 rmse=550
+file | images-200-dpi | dotnet/tests/data/documents/images.pdf | -density 200 {file} -background white -alpha remove | tol=65535 rmse=1500
+file | interpolate | dotnet/tests/data/documents/images.pdf | -density 200 -define pdf:interpolate=true {file} -background white -alpha remove | tol=65535 rmse=2300
+file | soft-mask | dotnet/tests/data/documents/soft-mask.pdf | {file} -background white -alpha remove | tol=65535 rmse=67
+
+# Lines: Ghostscript widens strokes by up to a quarter of a pixel and draws lines of width 0 as solid pixels, X-Ray draws the
+# exact width.
+file | paths | dotnet/tests/data/documents/paths.pdf | {file} -background white -alpha remove | tol=65535 rmse=6200
+file | density | dotnet/tests/data/documents/paths.pdf | -density 200 {file} -background white -alpha remove | tol=65535 rmse=2800
+file | no-antialias | dotnet/tests/data/documents/paths.pdf | +antialias {file} -background white -alpha remove | tol=65535 rmse=9700
+file | eps-density | dotnet/tests/data/documents/drawing.eps | -density 150x100 {file} -background white -alpha remove | tol=65535 rmse=3500
+file | eps-page | dotnet/tests/data/documents/drawing.eps | -define eps:use-cropbox=false -page 90x80 {file} -background white -alpha remove | tol=65535 rmse=1400
+file | no-box | dotnet/tests/data/documents/no-box.ps | {file} -background white -alpha remove | tol=65535 rmse=420
+file | sizes-ps | dotnet/tests/data/documents/sizes.ps | {file} -background white -alpha remove | tol=65535 rmse=420
+file | pages-ps | dotnet/tests/data/documents/pages.ps | {file} -background white -alpha remove | tol=65535 rmse=2200
+file | ps-page-2 | dotnet/tests/data/documents/pages.ps | {file}[1] -background white -alpha remove | tol=65535 rmse=2200
+file | hide-annotations | dotnet/tests/data/documents/form.pdf | -define pdf:hide-annotations=true {file} -background white -alpha remove | tol=0
+file | printed | dotnet/tests/data/documents/form.pdf | -define pdf:printed=true {file} -background white -alpha remove | tol=65535 rmse=2500
+file | form | dotnet/tests/data/documents/form.pdf | {file} -background white -alpha remove | tol=65535 rmse=2500
+
+# Text: Ghostscript hints glyphs to the pixel grid and has the URW versions of the standard 14 fonts, X-Ray draws outlines
+# unhinted and has the Liberation ones. Every glyph edge differs; places and widths agree.
+file | text-standard | dotnet/tests/data/documents/text-standard.pdf | {file} -background white -alpha remove | tol=65535 rmse=8100
+file | text-embedded | dotnet/tests/data/documents/text-embedded.pdf | {file} -background white -alpha remove | tol=65535 rmse=8700
+file | text-200-dpi | dotnet/tests/data/documents/text-standard.pdf | -density 200 {file} -background white -alpha remove | tol=65535 rmse=11000
+file | embedded-200-dpi | dotnet/tests/data/documents/text-embedded.pdf | -density 200 {file} -background white -alpha remove | tol=65535 rmse=6000
+file | encrypted-owner | dotnet/tests/data/documents/encrypted-owner.pdf | {file} -background white -alpha remove | tol=65535 rmse=6500
+file | password | dotnet/tests/data/documents/encrypted-rc4.pdf | -authenticate user {file} -background white -alpha remove | tol=65535 rmse=6500
+file | password-owner | dotnet/tests/data/documents/encrypted-rc4.pdf | -authenticate owner {file} -background white -alpha remove | tol=65535 rmse=6500
+file | authenticate-pages | dotnet/tests/data/documents/encrypted-owner.pdf | -authenticate owner -density 50 {file}[0] -background white -alpha remove | tol=65535 rmse=8200
+file | drawing-eps | dotnet/tests/data/documents/drawing.eps | {file} -background white -alpha remove | tol=65535 rmse=5200
+file | no-showpage | dotnet/tests/data/documents/no-showpage.eps | {file} -background white -alpha remove | tol=65535 rmse=5200
+file | eps-fit | dotnet/tests/data/documents/drawing.eps | -define eps:use-cropbox=false -define eps:fit-page=300x200 {file} -background white -alpha remove | tol=65535 rmse=4400
+file | ps-prefix | dotnet/tests/data/documents/drawing.eps | PS:{file} -background white -alpha remove | tol=65535 rmse=5300
+file | perl-eps | PerlMagick/t/ps/input.eps | {file} -background white -alpha remove | tol=65535 rmse=7300
+file | tutorial | www/magick++/tutorial/Magick++_tutorial.pdf | -density 150 {file}[3-4] -background white -alpha remove | tol=65535 rmse=7700
+
+# Shadings and pattern cells at 72 dpi: Ghostscript paints every pixel that the area touches, X-Ray the covered part.
+file | shadings | dotnet/tests/data/documents/shadings.pdf | {file} -background white -alpha remove | tol=65535 rmse=13000
+
+# Colour: Ghostscript converts between RGB and CMYK with its ICC profiles, which we may not copy; we use the formulas of
+# ImageMagick. process-colors: X-Ray.PS turns setcmykcolor into RGB, so that the black part moves into the three inks.
+file | cmyk | dotnet/tests/data/documents/cmyk.pdf | {file} -background white -alpha remove | tol=65535 rmse=6200
+file | to-cmyk | dotnet/tests/data/documents/paths.pdf | -colorspace CMYK {file} | tol=65535 rmse=11000
+file | cmyk-to-srgb | dotnet/tests/data/documents/cmyk.pdf | -colorspace sRGB {file} -background white -alpha remove | tol=65535 rmse=4400
+file | process-colors | dotnet/tests/data/documents/process-colors.eps | {file} -background white -alpha remove | tol=65535 rmse=12000
+
+# The hat and the wand are plain: X-Ray.PS rejects a shading whose /Function is an array of functions.
+file | wizard | logo/logo.eps | {file} -background white -alpha remove | tol=65535 rmse=5500
+
+# The halftone screens differ: ours has the same frequency and angle, other cells.
+file | monochrome | dotnet/tests/data/documents/paths.pdf | -monochrome -density 200 {file} | tol=65535 rmse=22000
+
+# Files made by the original from images: the page is the image, pixel for pixel.
+read | made-pdf-cmyk | photo:61x43:cmyk | PDF -compress RLE | tol=0
+read | made-ps | photo:61x43:rgb | PS | tol=0
+read | made-ps2 | photo:61x43:gray | PS2 | tol=0
+read | made-ps3 | photo:61x43:rgb | PS3 -compress LZW | tol=0
+read | made-ps-cmyk | photo:61x43:cmyk | PS3 -compress None | tol=0
+read | made-eps | photo:61x43:bilevel | EPS | tol=0
+read | made-epsi | photo:61x43:rgb | EPSI | tol=0
+read | made-ept | photo:61x43:rgb | EPT | tol=0
+read | made-ps3-mask | photo:61x43:rgba | EPS3 | tol=0
+read | made-pdf | photo:61x43:rgb+photo:40x30:gray+photo:50x20:bilevel | PDF | tol=0
+file | image-ps | dotnet/tests/data/documents/image.ps | {file} -background white -alpha remove | tol=0
+
+# Speed
+file | bench-pdf | www/magick++/tutorial/Magick++_tutorial.pdf | -density 150 {file}[0-7] -background white -alpha remove | tol=65535 rmse=9000 bench
+file | bench-pdf-vector | dotnet/tests/data/documents/shadings.pdf | -density 600 {file} | tol=65535 rmse=20000 bench
+file | bench-eps | logo/logo.eps | -density 200 {file} | tol=65535 rmse=20000 bench
+file | bench-ps | dotnet/tests/data/documents/pages.ps | -density 150 {file} | tol=65535 rmse=9000 bench
+read | bench-image-pdf | photo:61x43:rgb | PDF | tol=0 bench
+read | bench-image-ps | photo:61x43:rgb | PS | tol=0 bench

@@ -17,7 +17,7 @@ namespace MagickSharp.Pdf;
 /// </summary>
 internal sealed class XRayRenderer : IDocumentRenderer
 {
-    private const long MaxPixels = 400_000_000;
+    private const long MaxPixels = 1L << 28;
     /// <summary>Pixels below which a page is not split among threads.</summary>
     private const int PixelsPerBand = 1 << 18;
     private const int MaxPages = 100_000;
@@ -43,7 +43,7 @@ internal sealed class XRayRenderer : IDocumentRenderer
     /// <summary>Runs the program and has its pages as a PDF.</summary>
     private static byte[] ToPdf(DocumentRequest request)
     {
-        XRay.PS.PdfSaveOptions options = new() { SuppressErrors = true, Limits = new() { MaxOperators = 50_000_000, MaxMemoryBytes = 1L << 29 } };
+        XRay.PS.PdfSaveOptions options = new() { SuppressErrors = true, Limits = new() { MaxOperators = 20_000_000, MaxMemoryBytes = 1L << 29 } };
         byte[] data = request.CropToBoundingBox ? request.Data.ToArray() : [.. Encoding.ASCII.GetBytes(Control(request)), .. request.Data.Span];
         PsDocument document = PsDocument.FromBytes(data);
         byte[] pdf = document.ToPdf(options);
@@ -159,7 +159,7 @@ internal sealed class XRayRenderer : IDocumentRenderer
                 270 => new(0, -sy, -sx, 0, x + box.Top * sx, h + box.Left * sy),
                 _ => new(sx, 0, 0, -sy, x - box.Left * sx, h + box.Bottom * sy),
             };
-            _blackens = request.Colors == DocumentColors.Rgba && page.UsesTransparency();
+            _blackens = request.Colors == DocumentColors.Rgba && !request.IsPostScript && page.UsesTransparency();
             (_right, _bottom) = (Width, Height);
             // Without a crop box the drawing may leave the page where the image is larger.
             if (crop == media) return;
