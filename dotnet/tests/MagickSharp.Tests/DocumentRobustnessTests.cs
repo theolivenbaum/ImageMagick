@@ -37,6 +37,7 @@ public class DocumentRobustnessTests
     {
         long time = Stopwatch.GetTimestamp(), allocated = GC.GetTotalAllocatedBytes();
         int count = 0;
+        bool limited = false;
         try
         {
             foreach (Image i in ImageFile.Find(Format(name))!.Read(data, Format(name), Settings()))
@@ -47,13 +48,13 @@ public class DocumentRobustnessTests
                 i.Dispose();
             }
         }
-        catch (MagickException) { }
+        catch (MagickException e) { limited = e.Message.Contains("limitcheck", StringComparison.Ordinal); }
         catch (Exception e) { Assert.Fail($"{name}, {what}: {e}"); }
         allocated = GC.GetTotalAllocatedBytes() - allocated;
         // PostScript is a programming language: damage can make an endless loop, which only the memory limit of the interpreter
-        // (512 MB, as large scans need) ends, after 15 seconds of one processor. Ghostscript never ends there.
-        Assert.True(Stopwatch.GetElapsedTime(time).TotalSeconds < 90, $"{name}, {what}: took {Stopwatch.GetElapsedTime(time)}");
-        Assert.True(PoolCheck.Enabled || allocated < 768L << 20, $"{name}, {what}: allocated {allocated >> 20} MB for {data.Length} bytes");
+        // (256 MB alive, as large scans need) ends, after some seconds and much garbage. Ghostscript never ends there.
+        Assert.True(Stopwatch.GetElapsedTime(time).TotalSeconds < 60, $"{name}, {what}: took {Stopwatch.GetElapsedTime(time)}");
+        Assert.True(PoolCheck.Enabled || limited || allocated < 768L << 20, $"{name}, {what}: allocated {allocated >> 20} MB for {data.Length} bytes");
         return count;
     }
 

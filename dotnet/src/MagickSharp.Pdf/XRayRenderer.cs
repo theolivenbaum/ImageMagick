@@ -43,7 +43,7 @@ internal sealed class XRayRenderer : IDocumentRenderer
     /// <summary>Runs the program and has its pages as a PDF.</summary>
     private static byte[] ToPdf(DocumentRequest request)
     {
-        XRay.PS.PdfSaveOptions options = new() { SuppressErrors = true, Limits = new() { MaxOperators = 20_000_000, MaxMemoryBytes = 1L << 29 } };
+        XRay.PS.PdfSaveOptions options = new() { SuppressErrors = true, Limits = new() { MaxOperators = 20_000_000, MaxMemoryBytes = 1L << 28 } };
         byte[] data = request.CropToBoundingBox ? request.Data.ToArray() : [.. Encoding.ASCII.GetBytes(Control(request)), .. request.Data.Span];
         PsDocument document = PsDocument.FromBytes(data);
         byte[] pdf = document.ToPdf(options);
