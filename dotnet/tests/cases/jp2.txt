@@ -181,6 +181,8 @@ write | cinema-sampling | photo:700x1080:rgb | JP2 -depth 12 -sampling-factor 2x
 write | cinema-extract | photo:700x1080:rgb | JP2 -depth 12 -extract 100x100 | bytes
 
 # Codestreams of other encoders: tests/data/make-jp2.sh and make-jp2.py.
+# Not compared: HT files with a window or a reduce factor. OpenJPEG 2.5.0 then leaves the decoded blocks in the wrong
+# buffer (opj_t1_ht_decode_cblk ignores cblk->decoded_data) and the picture is flat gray; ours is right.
 file | file-input-jp2 | PerlMagick/t/openjp2/input.jp2 |  | tol=0
 file | file-input-j2k | PerlMagick/t/openjp2/input.j2k |  | tol=0
 file | file-input-jpc | PerlMagick/t/openjp2/input.jpc |  | tol=0
