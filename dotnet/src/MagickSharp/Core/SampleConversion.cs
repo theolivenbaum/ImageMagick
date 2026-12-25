@@ -1,0 +1,407 @@
+using System.Buffers.Binary;
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
+
+namespace MagickSharp;
+
+/// <summary>Channel order of packed samples.</summary>
+public enum SampleLayout { Gray, GrayAlpha, Rgb, Rgba, Bgr, Bgra, Cmyk, Cmyka }
+
+/// <summary>Encoding of one packed sample. Integers scale 0..max to 0..QuantumRange; floats scale 0..1.</summary>
+public enum SampleFormat { UInt8, UInt16BigEndian, UInt16LittleEndian }
+
+/// <summary>
+/// Vectorised conversion between quantum floats and packed samples, bit-exact with MagickCore's ScaleQuantumTo* and
+/// Scale*ToQuantum. The To*/From* kernels work on contiguous samples whatever the channel count; PackRow/UnpackRow
+/// also translate between an image's channel layout and the packed one.
+/// </summary>
+public static class SampleConversion
+{
+    /// <summary>ScaleQuantumToChar for every sample.</summary>
+    public static void ToBytes(ReadOnlySpan<float> source, Span<byte> target)
+    {
+        target = target[..source.Length];
+        int n = Vector<float>.Count, i = 0;
+        for (; i + 4 * n <= source.Length; i += 4 * n)
+        {
+            ReadOnlySpan<float> s = source.Slice(i, 4 * n);
+            Vector<ushort> a = Vector.Narrow(Round8(new Vector<float>(s)), Round8(new Vector<float>(s[n..])));
+            Vector<ushort> b = Vector.Narrow(Round8(new Vector<float>(s[(2 * n)..])), Round8(new Vector<float>(s[(3 * n)..])));
+            Vector.Narrow(a, b).CopyTo(target.Slice(i, 4 * n));
+        }
+        for (; i < source.Length; i++) target[i] = Quantum.ToByte(source[i]);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector<uint> Round8(Vector<float> v)
+        => Vector.AsVectorUInt32(Vector.ConvertToInt32Native(Vector.MinNative(
+            Vector.MaxNative(v, Vector<float>.Zero) / new Vector<float>(257f), new Vector<float>(255f)) + new Vector<float>(0.5f)));
+
+    /// <summary>ScaleCharToQuantum for every sample.</summary>
+    public static void FromBytes(ReadOnlySpan<byte> source, Span<float> target)
+    {
+        target = target[..source.Length];
+        int n = Vector<float>.Count, i = 0;
+        for (; i + 4 * n <= source.Length; i += 4 * n)
+        {
+            Vector.Widen(new Vector<byte>(source.Slice(i, 4 * n)), out Vector<ushort> lo, out Vector<ushort> hi);
+            Vector.Widen(lo * 257, out Vector<uint> a, out Vector<uint> b);
+            Vector.Widen(hi * 257, out Vector<uint> c, out Vector<uint> d);
+            Span<float> t = target.Slice(i, 4 * n);
+            Vector.ConvertToSingle(Vector.AsVectorInt32(a)).CopyTo(t);
+            Vector.ConvertToSingle(Vector.AsVectorInt32(b)).CopyTo(t[n..]);
+            Vector.ConvertToSingle(Vector.AsVectorInt32(c)).CopyTo(t[(2 * n)..]);
+            Vector.ConvertToSingle(Vector.AsVectorInt32(d)).CopyTo(t[(3 * n)..]);
+        }
+        for (; i < source.Length; i++) target[i] = source[i] * 257f;
+    }
+
+    /// <summary>ScaleQuantumToShort for every sample, in host order.</summary>
+    public static void ToUInt16(ReadOnlySpan<float> source, Span<ushort> target)
+    {
+        target = target[..source.Length];
+        int n = Vector<float>.Count, i = 0;
+        for (; i + 2 * n <= source.Length; i += 2 * n)
+            Vector.Narrow(Round16(new Vector<float>(source.Slice(i, n))), Round16(new Vector<float>(source.Slice(i + n, n))))
+                .CopyTo(target.Slice(i, 2 * n));
+        for (; i < source.Length; i++) target[i] = Quantum.ToUInt16(source[i]);
+    }
+
+    /// <summary>ScaleQuantumToShort for every sample, two bytes each.</summary>
+    public static void ToUInt16(ReadOnlySpan<float> source, Span<byte> target, bool bigEndian)
+    {
+        Span<ushort> t = MemoryMarshal.Cast<byte, ushort>(target[..(source.Length * 2)]);
+        if (bigEndian != BitConverter.IsLittleEndian) { ToUInt16(source, t); return; }
+        int n = Vector<float>.Count, i = 0;
+        for (; i + 2 * n <= source.Length; i += 2 * n)
+            Swap(Vector.Narrow(Round16(new Vector<float>(source.Slice(i, n))), Round16(new Vector<float>(source.Slice(i + n, n)))))
+                .CopyTo(t.Slice(i, 2 * n));
+        for (; i < source.Length; i++) t[i] = BinaryPrimitives.ReverseEndianness(Quantum.ToUInt16(source[i]));
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector<uint> Round16(Vector<float> v)
+        => Vector.AsVectorUInt32(Vector.ConvertToInt32Native(Vector.MinNative(
+            Vector.MaxNative(v, Vector<float>.Zero) + new Vector<float>(0.5f), new Vector<float>(65535f))));
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector<ushort> Swap(Vector<ushort> v) => (v << 8) | (v >>> 8);
+
+    /// <summary>Host-order 16-bit samples to quanta (exact).</summary>
+    public static void FromUInt16(ReadOnlySpan<ushort> source, Span<float> target) => FromUInt16(source, target, false);
+
+    /// <summary>ScaleShortToQuantum for every two-byte sample.</summary>
+    public static void FromUInt16(ReadOnlySpan<byte> source, Span<float> target, bool bigEndian)
+        => FromUInt16(MemoryMarshal.Cast<byte, ushort>(source), target, bigEndian == BitConverter.IsLittleEndian);
+
+    private static void FromUInt16(ReadOnlySpan<ushort> source, Span<float> target, bool swap)
+    {
+        target = target[..source.Length];
+        int n = Vector<float>.Count, i = 0;
+        for (; i + 2 * n <= source.Length; i += 2 * n)
+        {
+            Vector<ushort> v = new(source.Slice(i, 2 * n));
+            if (swap) v = Swap(v);
+            Vector.Widen(v, out Vector<uint> a, out Vector<uint> b);
+            Vector.ConvertToSingle(Vector.AsVectorInt32(a)).CopyTo(target.Slice(i, n));
+            Vector.ConvertToSingle(Vector.AsVectorInt32(b)).CopyTo(target.Slice(i + n, n));
+        }
+        for (; i < source.Length; i++) target[i] = swap ? BinaryPrimitives.ReverseEndianness(source[i]) : source[i];
+    }
+
+    /// <summary>ScaleQuantumToLong for every sample.</summary>
+    public static void ToUInt32(ReadOnlySpan<float> source, Span<byte> target, bool bigEndian)
+    {
+        Span<uint> t = MemoryMarshal.Cast<byte, uint>(target[..(source.Length * 4)]);
+        for (int i = 0; i < t.Length; i++)
+        {
+            float q = source[i];
+            double d = 65537.0 * q;
+            uint v = !(q > 0f) ? 0 : d >= uint.MaxValue ? uint.MaxValue : (uint)(d + 0.5);
+            t[i] = bigEndian == BitConverter.IsLittleEndian ? BinaryPrimitives.ReverseEndianness(v) : v;
+        }
+    }
+
+    /// <summary>ScaleLongToQuantum for every four-byte sample.</summary>
+    public static void FromUInt32(ReadOnlySpan<byte> source, Span<float> target, bool bigEndian)
+    {
+        ReadOnlySpan<uint> s = MemoryMarshal.Cast<byte, uint>(source);
+        target = target[..s.Length];
+        for (int i = 0; i < s.Length; i++)
+            target[i] = (float)((bigEndian == BitConverter.IsLittleEndian ? BinaryPrimitives.ReverseEndianness(s[i]) : s[i]) / 65537.0);
+    }
+
+    /// <summary>
+    /// Quanta to IEEE single samples: value * <paramref name="scale"/> in double precision, as PopQuantumFloatPixel does.
+    /// </summary>
+    public static void ToSingle(ReadOnlySpan<float> source, Span<byte> target, bool bigEndian, double scale = Quantum.Scale)
+    {
+        Span<float> t = MemoryMarshal.Cast<byte, float>(target[..(source.Length * 4)]);
+        Scale(source, t, scale);
+        if (bigEndian == BitConverter.IsLittleEndian)
+        {
+            Span<uint> u = MemoryMarshal.Cast<float, uint>(t);
+            BinaryPrimitives.ReverseEndianness(u, u);
+        }
+    }
+
+    /// <summary>IEEE single samples to quanta: value * <paramref name="scale"/> in double precision; NaN becomes 0.</summary>
+    public static void FromSingle(ReadOnlySpan<byte> source, Span<float> target, bool bigEndian, double scale = Quantum.Range)
+    {
+        ReadOnlySpan<float> s = MemoryMarshal.Cast<byte, float>(source);
+        target = target[..s.Length];
+        if (bigEndian == BitConverter.IsLittleEndian)
+        {
+            BinaryPrimitives.ReverseEndianness(MemoryMarshal.Cast<byte, uint>(source), MemoryMarshal.Cast<float, uint>(target));
+            Scale(target, target, scale);
+        }
+        else Scale(s, target, scale);
+        int n = Vector<float>.Count, i = 0;
+        for (; i + n <= target.Length; i += n)
+        {
+            Span<float> t = target.Slice(i, n);
+            Vector<float> v = new(t);
+            Vector.ConditionalSelect(Vector.Equals(v, v), v, Vector<float>.Zero).CopyTo(t);
+        }
+        for (; i < target.Length; i++) if (float.IsNaN(target[i])) target[i] = 0;
+    }
+
+    private static void Scale(ReadOnlySpan<float> source, Span<float> target, double scale)
+    {
+        target = target[..source.Length];
+        int n = Vector<float>.Count, i = 0;
+        Vector<double> k = new(scale);
+        for (; i + n <= source.Length; i += n)
+        {
+            Vector.Widen(new Vector<float>(source.Slice(i, n)), out Vector<double> a, out Vector<double> b);
+            Vector.Narrow(a * k, b * k).CopyTo(target.Slice(i, n));
+        }
+        for (; i < source.Length; i++) target[i] = (float)(source[i] * scale);
+    }
+
+    /// <summary>ScaleQuantumToAny: rounds to integers 0..<paramref name="max"/> (at most 255).</summary>
+    public static void ToLevels(ReadOnlySpan<float> source, Span<byte> target, int max)
+    {
+        for (int i = 0; i < source.Length; i++) target[i] = (byte)ToLevel(source[i], max);
+    }
+
+    /// <summary>ScaleQuantumToAny.</summary>
+    public static uint ToLevel(float q, uint max)
+    {
+        if (!(q > 0f)) return 0;
+        if (q >= Quantum.Range) return max;
+        double v = (double)max * q / Quantum.Range + 0.5;
+        return v >= max ? max : (uint)v;
+    }
+
+    /// <summary>ScaleQuantumToAny.</summary>
+    public static int ToLevel(float q, int max) => (int)ToLevel(q, (uint)max);
+
+    /// <summary>ScaleAnyToQuantum: an integer 0..<paramref name="max"/> to a quantum; larger values saturate.</summary>
+    public static float FromLevel(uint value, uint max)
+        => value > max ? Quantum.Range : (float)((double)Quantum.Range * (value * Quantum.SafeReciprocal(max)));
+
+    /// <summary>GetPixelLuma for RGB samples with <paramref name="stride"/> floats per pixel.</summary>
+    public static void ToLuma(ReadOnlySpan<float> source, Span<float> target, int stride)
+    {
+        for (int x = 0, i = 0; x < target.Length; x++, i += stride)
+        {
+            ReadOnlySpan<float> p = source.Slice(i, 3);
+            float r = p[0], g = p[1], b = p[2];
+            target[x] = r == g && g == b ? r : (float)(0.212656 * r + 0.715158 * g + 0.072186 * b);
+        }
+    }
+
+    public static int ChannelCount(SampleLayout layout) => layout switch
+    {
+        SampleLayout.Gray => 1,
+        SampleLayout.GrayAlpha => 2,
+        SampleLayout.Rgb or SampleLayout.Bgr => 3,
+        SampleLayout.Cmyka => 5,
+        _ => 4,
+    };
+
+    /// <summary>The packed layout that matches an image's own channel order.</summary>
+    public static SampleLayout LayoutOf(Image image) => (image.ColorChannels, image.HasAlpha) switch
+    {
+        (1, false) => SampleLayout.Gray,
+        (1, true) => SampleLayout.GrayAlpha,
+        (3, false) => SampleLayout.Rgb,
+        (3, true) => SampleLayout.Rgba,
+        (_, false) => SampleLayout.Cmyk,
+        _ => SampleLayout.Cmyka,
+    };
+
+    public static int BytesPerSample(SampleFormat format) => format == SampleFormat.UInt8 ? 1 : 2;
+
+    /// <summary>Bytes in a packed row.</summary>
+    public static int RowBytes(int width, SampleLayout layout, SampleFormat format)
+        => checked(width * ChannelCount(layout) * BytesPerSample(format));
+
+    private const int ChunkPixels = 256;
+    private const byte Opaque = 0x80;
+
+    /// <summary>
+    /// Encodes one image row. Missing alpha is written opaque, surplus alpha is dropped, gray is replicated into colour
+    /// layouts and colour is reduced to luma for gray layouts.
+    /// </summary>
+    public static void PackRow(Image image, int y, Span<byte> target, SampleLayout layout, SampleFormat format)
+        => PackRow(image.Row(y), LayoutOf(image), target, layout, format);
+
+    /// <summary>As <see cref="PackRow(Image, int, Span{byte}, SampleLayout, SampleFormat)"/>, for a bare row.</summary>
+    public static void PackRow(ReadOnlySpan<float> row, SampleLayout source, Span<byte> target, SampleLayout layout, SampleFormat format)
+    {
+        int sc = ChannelCount(source), dc = ChannelCount(layout), bytes = BytesPerSample(format);
+        int width = row.Length / sc;
+        target = target[..(width * dc * bytes)];
+        if (source == layout) { Convert(row, target, format); return; }
+        Span<byte> packed = stackalloc byte[ChunkPixels * 5 * 2];
+        if (dc <= 2 && sc >= 3)
+        {
+            Span<float> gray = stackalloc float[ChunkPixels * 2], luma = stackalloc float[ChunkPixels];
+            for (int x = 0; x < width; x += ChunkPixels)
+            {
+                int n = Math.Min(ChunkPixels, width - x);
+                ReadOnlySpan<float> s = row.Slice(x * sc, n * sc);
+                ToLuma(s, luma[..n], sc);
+                if (dc == 1) { Convert(luma[..n], target.Slice(x * bytes), format); continue; }
+                int alpha = source is SampleLayout.Rgba ? 3 : source is SampleLayout.Cmyka ? 4 : -1;
+                for (int i = 0; i < n; i++)
+                {
+                    gray[2 * i] = luma[i];
+                    gray[2 * i + 1] = alpha < 0 ? Quantum.Opaque : s[i * sc + alpha];
+                }
+                Convert(gray[..(2 * n)], target.Slice(x * 2 * bytes), format);
+            }
+            return;
+        }
+        Span<byte> map = stackalloc byte[5];
+        BuildMap(source, layout, map);
+        Swizzler z = new(map[..dc], sc, bytes);
+        for (int x = 0; x < width; x += ChunkPixels)
+        {
+            int n = Math.Min(ChunkPixels, width - x);
+            Span<byte> p = packed[..(n * sc * bytes)];
+            Convert(row.Slice(x * sc, n * sc), p, format);
+            z.Run(p, target.Slice(x * dc * bytes, n * dc * bytes));
+        }
+    }
+
+    /// <summary>
+    /// Decodes one packed row into an image row. The reverse of PackRow: gray is replicated into colour images, surplus
+    /// alpha dropped, missing alpha set opaque.
+    /// </summary>
+    public static void UnpackRow(ReadOnlySpan<byte> source, SampleLayout layout, SampleFormat format, Image image, int y)
+        => UnpackRow(source, layout, format, image.MutableRow(y), LayoutOf(image));
+
+    /// <summary>As <see cref="UnpackRow(ReadOnlySpan{byte}, SampleLayout, SampleFormat, Image, int)"/>, for a bare row.</summary>
+    public static void UnpackRow(ReadOnlySpan<byte> source, SampleLayout layout, SampleFormat format, Span<float> row, SampleLayout target)
+    {
+        int sc = ChannelCount(layout), dc = ChannelCount(target), bytes = BytesPerSample(format);
+        int width = row.Length / dc;
+        source = source[..(width * sc * bytes)];
+        if (layout == target) { Convert(source, row, format); return; }
+        Span<byte> map = stackalloc byte[5];
+        BuildMap(layout, target, map);
+        Swizzler z = new(map[..dc], sc, bytes);
+        Span<byte> packed = stackalloc byte[ChunkPixels * 5 * 2];
+        for (int x = 0; x < width; x += ChunkPixels)
+        {
+            int n = Math.Min(ChunkPixels, width - x);
+            Span<byte> p = packed[..(n * dc * bytes)];
+            z.Run(source.Slice(x * sc * bytes, n * sc * bytes), p);
+            Convert(p, row.Slice(x * dc, n * dc), format);
+        }
+    }
+
+    private static void Convert(ReadOnlySpan<float> s, Span<byte> t, SampleFormat format)
+    {
+        if (format == SampleFormat.UInt8) ToBytes(s, t);
+        else ToUInt16(s, t, format == SampleFormat.UInt16BigEndian);
+    }
+
+    private static void Convert(ReadOnlySpan<byte> s, Span<float> t, SampleFormat format)
+    {
+        if (format == SampleFormat.UInt8) FromBytes(s, t);
+        else FromUInt16(s, t, format == SampleFormat.UInt16BigEndian);
+    }
+
+    /// <summary>Rearranges packed 8-bit samples between two layouts (no luma conversion: gray takes the first channel).</summary>
+    public static void Swizzle(ReadOnlySpan<byte> source, SampleLayout from, Span<byte> target, SampleLayout to, int bytesPerSample = 1)
+    {
+        Span<byte> map = stackalloc byte[5];
+        BuildMap(from, to, map);
+        new Swizzler(map[..ChannelCount(to)], ChannelCount(from), bytesPerSample).Run(source, target);
+    }
+
+    private static void BuildMap(SampleLayout from, SampleLayout to, Span<byte> map)
+    {
+        Span<byte> s = stackalloc byte[4];
+        Components(from, s, out byte sa);
+        Span<byte> d = stackalloc byte[4];
+        int colors = Components(to, d, out byte da);
+        for (int c = 0; c < colors; c++) map[d[c]] = s[c];
+        if (da != Opaque) map[da] = sa;
+    }
+
+    /// <summary>Positions of R, G, B, K and alpha inside a pixel.</summary>
+    private static int Components(SampleLayout l, Span<byte> p, out byte alpha)
+    {
+        (p[0], p[1], p[2], p[3], alpha, int colors) = l switch
+        {
+            SampleLayout.Gray => ((byte)0, (byte)0, (byte)0, Opaque, Opaque, 1),
+            SampleLayout.GrayAlpha => ((byte)0, (byte)0, (byte)0, Opaque, (byte)1, 1),
+            SampleLayout.Rgb => ((byte)0, (byte)1, (byte)2, Opaque, Opaque, 3),
+            SampleLayout.Rgba => ((byte)0, (byte)1, (byte)2, Opaque, (byte)3, 3),
+            SampleLayout.Bgr => ((byte)2, (byte)1, (byte)0, Opaque, Opaque, 3),
+            SampleLayout.Bgra => ((byte)2, (byte)1, (byte)0, Opaque, (byte)3, 3),
+            SampleLayout.Cmyk => ((byte)0, (byte)1, (byte)2, (byte)3, Opaque, 4),
+            _ => ((byte)0, (byte)1, (byte)2, (byte)3, (byte)4, 4),
+        };
+        return colors;
+    }
+
+    /// <summary>Byte shuffle over whole pixels; map entries with the <see cref="Opaque"/> bit produce 0xff bytes.</summary>
+    private readonly ref struct Swizzler
+    {
+        private readonly ReadOnlySpan<byte> _map;
+        private readonly int _sourceChannels, _bytes, _step;
+        private readonly Vector128<byte> _shuffle, _fill;
+
+        public Swizzler(ReadOnlySpan<byte> map, int sourceChannels, int bytes)
+        {
+            _map = map;
+            _sourceChannels = sourceChannels;
+            _bytes = bytes;
+            int sp = sourceChannels * bytes, dp = map.Length * bytes;
+            _step = 16 / Math.Max(sp, dp);
+            Span<byte> shuffle = stackalloc byte[16], fill = stackalloc byte[16];
+            shuffle.Fill(0xff);
+            for (int i = 0; i < _step; i++)
+                for (int c = 0; c < map.Length; c++)
+                    for (int b = 0; b < bytes; b++)
+                    {
+                        int o = i * dp + c * bytes + b;
+                        if (map[c] == Opaque) fill[o] = 0xff;
+                        else shuffle[o] = (byte)(i * sp + map[c] * bytes + b);
+                    }
+            _shuffle = Vector128.Create(shuffle);
+            _fill = Vector128.Create(fill);
+        }
+
+        public void Run(ReadOnlySpan<byte> source, Span<byte> target)
+        {
+            int sp = _sourceChannels * _bytes, dp = _map.Length * _bytes, s = 0, d = 0;
+            int ss = _step * sp, ds = _step * dp;
+            Vector128<byte> shuffle = _shuffle, fill = _fill;
+            for (; s + 16 <= source.Length && d + 16 <= target.Length; s += ss, d += ds)
+                (Vector128.Shuffle(Vector128.Create(source.Slice(s, 16)), shuffle) | fill).CopyTo(target.Slice(d, 16));
+            for (; s + sp <= source.Length && d + dp <= target.Length; s += sp, d += dp)
+                for (int c = 0; c < _map.Length; c++)
+                    for (int b = 0; b < _bytes; b++)
+                        target[d + c * _bytes + b] = _map[c] == Opaque ? (byte)0xff : source[s + _map[c] * _bytes + b];
+        }
+    }
+}
