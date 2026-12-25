@@ -1,0 +1,82 @@
+# PALM, SIXEL, IPL and JNX (files: tests/data/make-readonly.py).
+file | ipl-double.ipl | dotnet/tests/data/readonly/double.ipl | IPL: | tol=0
+file | ipl-float.ipl | dotnet/tests/data/readonly/float.ipl | IPL: | tol=0
+file | ipl-gray32.ipl | dotnet/tests/data/readonly/gray32.ipl | IPL: | tol=0
+file | ipl-gray8.ipl | dotnet/tests/data/readonly/gray8.ipl | IPL: | tol=0
+file | ipl-rgb16-big.ipl | dotnet/tests/data/readonly/rgb16-big.ipl | IPL: | tol=0
+file | jnx-four.jnx | dotnet/tests/data/readonly/four.jnx | JNX: | tol=0
+file | jnx-three.jnx | dotnet/tests/data/readonly/three.jnx | JNX: | tol=0
+file | palm-1.palm | dotnet/tests/data/readonly/1.palm | PALM: | tol=0
+file | palm-16.palm | dotnet/tests/data/readonly/16.palm | PALM: | tol=0
+file | palm-2-rle.palm | dotnet/tests/data/readonly/2-rle.palm | PALM: | tol=0
+file | palm-4-scan.palm | dotnet/tests/data/readonly/4-scan.palm | PALM: | tol=0
+file | palm-8-map.palm | dotnet/tests/data/readonly/8-map.palm | PALM: | tol=0
+file | palm-8.palm | dotnet/tests/data/readonly/8.palm | PALM: | tol=0
+file | palm-chain.palm | dotnet/tests/data/readonly/chain.palm | PALM: | tol=0
+file | six-canvas.six | dotnet/tests/data/readonly/canvas.six | SIX: | tol=0
+file | six-transparent.six | dotnet/tests/data/readonly/transparent.six | SIX: | tol=0
+write | palm-write-rgb | photo:71x47:rgb | PALM | bytes
+write | palm-write-flat-rgb | flat:71x47:rgb | PALM | bytes
+write | palm-write-rgba | photo:71x47:rgba | PALM | bytes
+write | palm-write-flat-rgba | flat:71x47:rgba | PALM | bytes
+write | palm-write-gray | photo:71x47:gray | PALM | bytes
+write | palm-write-flat-gray | flat:71x47:gray | PALM | bytes
+write | palm-write-graya | photo:71x47:graya | PALM | bytes
+write | palm-write-flat-graya | flat:71x47:graya | PALM | bytes
+write | palm-write-cmyk | photo:71x47:cmyk | PALM | bytes
+write | palm-write-flat-cmyk | flat:71x47:cmyk | PALM | bytes
+write | palm-write-bilevel | photo:71x47:bilevel | PALM | bytes
+write | palm-write-flat-bilevel | flat:71x47:bilevel | PALM | bytes
+write | sixel-write-rgb | photo:71x47:rgb | SIXEL | bytes
+write | sixel-write-flat-rgb | flat:71x47:rgb | SIXEL | bytes
+write | sixel-write-rgba | photo:71x47:rgba | SIXEL | bytes
+write | sixel-write-flat-rgba | flat:71x47:rgba | SIXEL | bytes
+write | sixel-write-gray | photo:71x47:gray | SIXEL | bytes
+write | sixel-write-flat-gray | flat:71x47:gray | SIXEL | bytes
+write | sixel-write-graya | photo:71x47:graya | SIXEL | bytes
+write | sixel-write-flat-graya | flat:71x47:graya | SIXEL | bytes
+write | sixel-write-cmyk | photo:71x47:cmyk | SIXEL | bytes
+write | sixel-write-flat-cmyk | flat:71x47:cmyk | SIXEL | bytes
+write | sixel-write-bilevel | photo:71x47:bilevel | SIXEL | bytes
+write | sixel-write-flat-bilevel | flat:71x47:bilevel | SIXEL | bytes
+# Not compared: CMYK to IPL. The original writes half floats when samples are not whole numbers, and reads them as integers.
+write | ipl-write-rgb | photo:71x47:rgb | IPL | bytes
+write | ipl-write-flat-rgb | flat:71x47:rgb | IPL | bytes
+write | ipl-write-rgba | photo:71x47:rgba | IPL | bytes
+write | ipl-write-flat-rgba | flat:71x47:rgba | IPL | bytes
+write | ipl-write-gray | photo:71x47:gray | IPL | bytes
+write | ipl-write-flat-gray | flat:71x47:gray | IPL | bytes
+write | ipl-write-graya | photo:71x47:graya | IPL | bytes
+write | ipl-write-flat-graya | flat:71x47:graya | IPL | bytes
+write | ipl-write-bilevel | photo:71x47:bilevel | IPL | bytes
+write | ipl-write-flat-bilevel | flat:71x47:bilevel | IPL | bytes
+write | palm-write-2-colors | photo:71x47:rgb | PALM -colors 2 | bytes
+write | palm-write-3-colors | photo:71x47:rgb | PALM -colors 3 | bytes
+write | palm-write-4-colors | photo:71x47:rgb | PALM -colors 4 | bytes
+write | palm-write-7-colors | photo:71x47:rgb | PALM -colors 7 | bytes
+write | palm-write-16-colors | photo:71x47:rgb | PALM -colors 16 | bytes
+write | palm-write-40-colors | photo:71x47:rgb | PALM -colors 40 | bytes
+write | palm-write-256-colors | photo:71x47:rgb | PALM -colors 256 | bytes
+write | palm-write-rle | photo:71x47:rgb | PALM -colors 12 -compress RLE | bytes
+write | palm-write-fax | photo:71x47:rgb | PALM -colors 12 -compress Fax | bytes
+write | palm-write-16-rle | flat:71x47:rgb | PALM -compress RLE | bytes
+write | palm-write-16-fax | photo:71x47:rgb | PALM -compress Fax | bytes
+cli | palm-write-direct-8 | flat:71x47:rgb | {in} -level 0,99% palm:{out}/a.palm | bytes
+cli | palm-write-list | flat:71x47:rgb | {in} {repo}/PerlMagick/t/input_p4.pbm {in} palm:{out}/a.palm | bytes
+write | sixel-write-3-colors | photo:71x47:rgb | SIXEL -colors 3 | bytes
+write | sixel-write-600-colors | noise:71x47:rgb | SIXEL -colors 600 | bytes
+write | sixel-write-dither | photo:71x47:rgb | SIXEL -dither None | bytes
+write | ipl-write-8 | photo:71x47:rgb | IPL -depth 8 | bytes
+write | ipl-write-big | photo:71x47:rgb | IPL -endian MSB | bytes
+cli | ipl-write-list | photo:71x47:rgb | {in} {in} ipl:{out}/a.ipl | bytes
+raw | palm-read | flat:71x47:rgb | PALM -- | bench
+raw | sixel-read | photo:71x47:rgb | SIXEL -- | bench
+raw | ipl-read | photo:71x47:rgb | IPL -- | bench
+write | palm-write | photo:71x47:rgb | PALM | bytes bench
+write | sixel-write | photo:71x47:rgb | SIXEL | bytes bench
+write | ipl-write | photo:71x47:rgb | IPL | bytes bench
+# Each file by itself: the original carries the compression of one input over to the next.
+cli | palm-info | - | palm:{repo}/dotnet/tests/data/readonly/8-map.palm -format '%m %wx%h %z %[type] %[colorspace] [%c] %C\n' info:
+cli | sixel-info | - | sixel:{repo}/dotnet/tests/data/readonly/transparent.six -format '%m %wx%h %z %[type] %[colorspace] [%c] %C\n' info:
+cli | ipl-info | - | ipl:{repo}/dotnet/tests/data/readonly/float.ipl -format '%m %wx%h %z %[type] %[colorspace] [%c] %C\n' info:
+cli | jnx-info | - | jnx:{repo}/dotnet/tests/data/readonly/three.jnx -format '%m %wx%h %z %[type] %[colorspace] [%c] %C %[jnx:northeast] %[jnx:southwest]\n' info:

@@ -91,6 +91,9 @@ public class CoderRobustnessTests
             yield return FromFile("dotnet/tests/data/science/" + f, Path.GetExtension(f)[1..].ToUpperInvariant());
         foreach (string f in Directory.EnumerateFiles(Path.Combine(Paths.Repository, "dotnet/tests/data/readonly")).Order())
             if (new FileInfo(f).Length < 5000) yield return FromFile("dotnet/tests/data/readonly/" + Path.GetFileName(f), Path.GetExtension(f)[1..].ToUpperInvariant());
+        yield return Encode("sixel", "SIXEL", Rgba);
+        yield return Encode("palm-fax", "PALM", Flat, "-compress Fax");
+        yield return Encode("ipl", "IPL", Rgb);
         yield return Encode("fl32", "FL32", Rgba);
         yield return new("inline", "INLINE", "data:image/gif;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQBADs="u8.ToArray(), new());
         yield return Encode("viff", "VIFF", Rgba);

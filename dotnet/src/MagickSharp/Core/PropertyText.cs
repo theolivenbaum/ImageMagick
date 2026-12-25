@@ -182,7 +182,7 @@ public static class PropertyText
         return -1;
     }
 
-    private static int CountColors(Image image)
+    internal static int CountColors(Image image)
     {
         using ColorSet colors = new(image);
         return colors.Count;

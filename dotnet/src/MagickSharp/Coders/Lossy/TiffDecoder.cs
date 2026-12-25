@@ -50,6 +50,19 @@ internal sealed class TiffDecoder
         {
             ImageAttributes a = image.Attributes;
             a.Depth = t.Bits;
+            a.Compression = t.Compression switch
+            {
+                TiffCompression.None => "None",
+                TiffCompression.Group3 => "Fax",
+                TiffCompression.Group4 => "Group4",
+                TiffCompression.OldJpeg or TiffCompression.Jpeg => "JPEG",
+                TiffCompression.Lzma => "LZMA",
+                TiffCompression.Lzw => "LZW",
+                TiffCompression.Deflate or TiffCompression.AdobeDeflate => "Zip",
+                TiffCompression.WebP => "WebP",
+                TiffCompression.Zstd => "Zstd",
+                _ => "RLE",
+            };
             if (alpha) a.Properties["tiff:alpha"] = kind ?? "unspecified";
             if (t.HasRowsPerStrip) a.Properties["tiff:rows-per-strip"] = ((uint)t.RowsPerStrip).ToString();
             if (photometric == TiffPhotometric.Palette && t.Bits <= 16) ReadColormap(directory, t, a);

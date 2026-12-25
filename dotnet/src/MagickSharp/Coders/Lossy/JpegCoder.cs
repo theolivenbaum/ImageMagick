@@ -126,6 +126,7 @@ namespace MagickSharp.Coders.Lossy
         private static void SetAttributes(JpegDecoder d, ReadOnlySpan<byte> data, ImageAttributes a, MagickSettings settings)
         {
             a.Depth = 8;
+            a.Compression = "JPEG";
             a.Interlace = d.Progressive ? Interlace.JPEG : Interlace.None;
             if (d.SawJfif)
             {

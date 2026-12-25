@@ -74,7 +74,8 @@ internal sealed partial class TiffCoder
     private static void WritePage(Image source, TiffWriter writer, string format, MagickSettings settings, int index, int count)
     {
         string type = settings.Type?.ToLowerInvariant() ?? "";
-        TiffCompression compression = settings.Compression?.ToLowerInvariant() switch
+        string? name = settings.Option("tiff:preserve-compression")?.ToLowerInvariant() is "true" or "on" or "yes" or "1" ? source.Attributes.Compression : settings.Compression;
+        TiffCompression compression = name?.ToLowerInvariant() switch
         {
             null or "" or "none" or "undefined" => TiffCompression.None,
             "lzw" => TiffCompression.Lzw,
@@ -85,7 +86,7 @@ internal sealed partial class TiffCoder
             "group4" => TiffCompression.Group4,
             "zstd" => TiffCompression.Zstd,
             // ImageMagick has these: say so instead of silently writing something else.
-            "lzma" or "webp" or "jbig1" or "lerc" => throw new MagickException($"TIFF compression {settings.Compression} is not supported"),
+            "lzma" or "webp" or "jbig1" or "lerc" => throw new MagickException($"TIFF compression {name} is not supported"),
             _ => TiffCompression.None,
         };
         Image image = source;

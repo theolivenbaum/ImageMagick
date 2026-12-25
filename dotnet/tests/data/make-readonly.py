@@ -155,3 +155,86 @@ cut("8.cut", 45, 13, 8, 18)
 cut("4.cut", 46, 13, 4, 19)
 cut("1.cut", 48, 13, 1, 20)
 cut("8-binary.cut", 45, 13, 8, 21, 2)
+
+
+def ipl(name, w, h, kind, planes, seed, big=False, frames=1):
+    rnd, order = Random(seed), ">" if big else "<"
+    size = {0: 1, 1: 2, 3: 4, 4: 4, 10: 8}[kind]
+    n = w * h * planes * frames
+    if kind in (4, 10):
+        data = struct.pack(f"{order}{n}{'f' if kind == 4 else 'd'}", *[rnd.below(65536) / 65536 for _ in range(n)])
+    else:
+        data = noise(rnd, n * size)
+    save(name, (b"mmmm" if big else b"iiii") + struct.pack(order + "I", 4) + b"100fdata",
+         struct.pack(order + "7I", 28 + len(data), w, h, planes, frames, 1, kind), data, b"fini\0\0\0\0")
+
+
+ipl("gray8.ipl", 23, 9, 0, 1, 30)
+ipl("rgb16-big.ipl", 23, 9, 1, 3, 31, True)
+ipl("gray32.ipl", 23, 9, 3, 1, 32)
+ipl("float.ipl", 23, 9, 4, 3, 33, False, 2)
+ipl("double.ipl", 23, 9, 10, 1, 34, True)
+
+
+def jnx(name, version, tiles):
+    """tiles: per level, JPEG files."""
+    head = struct.pack("<11iI", version, 1, 1 << 30, 1 << 29, 1 << 28, 1 << 27, len(tiles), 0, 0, 0, 0, 0)
+    head += struct.pack("<i", 30) if version > 3 else b""
+    level_size = 12 + (4 + 4 if version > 3 else 0)
+    at = len(head) + level_size * len(tiles)
+    levels, entries, data = b"", b"", b""
+    table_end = at + 28 * sum(len(t) for t in tiles)
+    for level in tiles:
+        levels += struct.pack("<iiI", len(level), at, 100) + (struct.pack("<I2sH", 2, b"ab", 0) if version > 3 else b"")
+        for jpeg in level:
+            entries += struct.pack("<iiiiHHIi", 1 << 30, 3 << 28, 1 << 28, -(1 << 28), 0, 0, len(jpeg) - 2, table_end + len(data))
+            data += jpeg[2:]
+            at += 28
+    save(name, head, levels, entries, data)
+
+
+DATA = os.path.dirname(os.path.abspath(__file__))
+with open(os.path.join(DATA, "metadata-le.jpg"), "rb") as f:
+    JPEG = f.read()
+jnx("three.jnx", 3, [[JPEG], [JPEG, JPEG]])
+jnx("four.jnx", 4, [[JPEG]])
+
+
+def palm(name, w, h, bits, flags, compression, seed, transparent=0, extra=b"", chain=b""):
+    rnd = Random(seed)
+    row = (w * bits + 15) // 16 * 2
+    out = b""
+    if bits == 16:
+        out += bytes([5, 6, 5, 0, 0]) + noise(rnd, 3)
+    out += extra
+    if flags & 0x8000:
+        out += b"\0\0"
+    rows = [bytes(rnd.below(4) * 17 for _ in range(row)) for _ in range(h)]
+    for y, r in enumerate(rows):
+        if not flags & 0x8000:
+            out += r
+        elif compression == 1:
+            out += b"".join(bytes([1, b]) for b in r[:-1]) + bytes([9, r[-1]])
+        else:
+            for i in range(0, row, 8):
+                part, above = r[i:i + 8], rows[y - 1][i:i + 8] if y else None
+                keep = [above is None or a != b for a, b in zip(part, above or part)]
+                out += bytes([sum(128 >> k for k, v in enumerate(keep) if v)]) + bytes(b for b, v in zip(part, keep) if v)
+    size = 16 + len(out)
+    out += bytes(-size % 4)
+    save(name, struct.pack(">4HBBHBBH", w, h, row, flags, bits, 1, (16 + len(out)) // 4 if chain else 0, transparent, compression, 0), out, chain)
+    return size
+
+
+palm("1.palm", 23, 9, 1, 0, 255, 40)
+palm("2-rle.palm", 23, 9, 2, 0x8000, 1, 41)
+palm("4-scan.palm", 23, 9, 4, 0x8000, 0, 42)
+palm("8.palm", 23, 9, 8, 0, 255, 43)
+palm("8-map.palm", 23, 9, 8, 0x4000 | 0x2000, 255, 44, 17, struct.pack(">H", 200) + noise(Random(45), 800))
+palm("16.palm", 23, 9, 16, 0x0400, 255, 46)
+with open(os.path.join(FOLDER, "1.palm"), "rb") as f:
+    FIRST = f.read()
+palm("chain.palm", 24, 9, 4, 0x2000, 255, 47, 2, b"", FIRST)
+
+save("canvas.six", b"\x1bPq\"1;1;40;20#1;1;120;50;80#2;2;10;60;90#1~~@@vv@@~~$#2??}}GG}}??-!14@#3!300~-???~\x1b\\")
+save("transparent.six", b"\x90;1q#0;2;0;0;0#5;1;300;20;100!9~$#7!20N\r\n--A B~\x9c")

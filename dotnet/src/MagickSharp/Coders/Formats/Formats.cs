@@ -36,6 +36,10 @@ namespace MagickSharp.Coders
             coders.Add(new RleCoder());
             coders.Add(new CutCoder());
             coders.Add(new InlineCoder());
+            coders.Add(new PalmCoder());
+            coders.Add(new SixelCoder());
+            coders.Add(new IplCoder());
+            coders.Add(new JnxCoder());
         }
     }
 }
