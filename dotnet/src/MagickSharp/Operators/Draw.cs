@@ -1,0 +1,63 @@
+using MagickSharp.Operators.Drawing;
+
+namespace MagickSharp.Operators;
+
+internal static partial class BuiltinOperators
+{
+    static partial void RegisterDraw(OperatorTable table)
+    {
+        table.Each("-draw", 1, (image, args) =>
+        {
+            DrawInfo info = CreateDrawInfo(args.Settings);
+            info.Primitive = args[0];
+            MvgInterpreter.Draw(image, info);
+        });
+    }
+
+    /// <summary>The command line's drawing settings as a graphic context.</summary>
+    internal static DrawInfo CreateDrawInfo(MagickSettings s)
+    {
+        DrawInfo info = new()
+        {
+            Gravity = s.Gravity ?? Gravity.Undefined,
+            Font = s.Option("font"),
+            Density = s.Density,
+            StrokeAntialias = s.Option("antialias") != "false",
+            TextAntialias = s.Option("antialias") != "false",
+        };
+        if (s.Fill is { } fill) info.Fill = fill;
+        if (s.Stroke is { } stroke) info.Stroke = stroke;
+        if (s.BorderColor is { } border) info.BorderColor = border;
+        if (s.Option("undercolor") is { } under) info.Undercolor = ColorParser.Parse(under);
+        info.StrokeWidth = Number("strokewidth", 1.0);
+        info.PointSize = Number("pointsize", 12.0);
+        info.Kerning = Number("kerning", 0.0);
+        info.InterlineSpacing = Number("interline-spacing", 0.0);
+        info.InterwordSpacing = Number("interword-spacing", 0.0);
+        if (s.Option("direction") is { } direction) info.Direction = OptionParser.Enum<TextDirection>(direction);
+        if (s.Option("affine") is { } affine) info.Affine = ParseAffine(affine);
+        if (s.Option("tile") is { } tile)
+        {
+            info.FillPattern = ImagePainter.LoadPattern(tile);
+            if (s.Option("tile-offset") is { } offset)
+            {
+                Rect r = default;
+                Geometry.ParseRect(offset, ref r);
+                info.FillPatternOffset = (r.X, r.Y);
+            }
+        }
+        return info;
+
+        double Number(string key, double fallback) => s.Option(key) is { } v ? OptionParser.Number(v) : fallback;
+    }
+
+    /// <summary>ParseAffineGeometry(): sx,rx,ry,sy[,tx,ty].</summary>
+    private static Affine ParseAffine(string text)
+    {
+        MvgReader r = new(text);
+        Span<double> v = [1, 0, 0, 1, 0, 0];
+        for (int i = 0; i < 6 && !r.AtEnd; i++) v[i] = r.ListNumber();
+        if (Math.Abs(v[0] * v[3] - v[1] * v[2]) < Quantum.Epsilon) throw new MagickException($"invalid argument for option -affine `{text}'");
+        return new(v[0], v[1], v[2], v[3], v[4], v[5]);
+    }
+}
