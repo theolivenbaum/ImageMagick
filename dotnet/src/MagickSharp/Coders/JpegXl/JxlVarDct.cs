@@ -46,6 +46,17 @@ internal sealed class JxlBlockContexts
         return b;
     }
 
+    /// <summary>EncodeBlockCtxMap(). There are no contexts by lowest frequencies.</summary>
+    internal void Write(JxlBitWriter w)
+    {
+        w.Write(ReferenceEquals(Map, s_default));
+        if (ReferenceEquals(Map, s_default)) return;
+        w.Write(12, 0);
+        w.Write(4, (uint)QuantThresholds.Length);
+        foreach (uint t in QuantThresholds) w.U32(t - 1, 0, 2, 4, 3, 12, 5, 44, 8);
+        JxlEntropyCode.StoreContextMap(Map, Count, w);
+    }
+
     internal int Context(int dc, int quant, int order, int channel)
     {
         int q = 0;
@@ -576,7 +587,7 @@ internal sealed class JxlGroupDecoder : IDisposable
 
     /// <summary>AdjustQuantBias().</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static Vector512<float> Unbias(Vector512<int> q, float one, float other)
+    internal static Vector512<float> Unbias(Vector512<int> q, float one, float other)
     {
         Vector512<float> quant = Vector512.ConvertToSingle(q), sign = quant & Vector512.Create(-0f), abs = Vector512.AndNot(quant, Vector512.Create(-0f));
         Vector512<float> small = Vector512.GreaterThan(abs, Vector512<float>.Zero) & (Vector512.Create(one) ^ sign);

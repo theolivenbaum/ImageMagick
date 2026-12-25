@@ -78,3 +78,28 @@ write | jxl-write-lossless-one-pixel | photo:1x1:rgba | JXL -depth 8 -quality 10
 write | jxl-write-lossless-column | photo:1x300:rgb | JXL -depth 8 -quality 100 | tol=0 size=1.05
 write | jxl-write-lossless-large | photo:2100x300:rgb | JXL -depth 8 -quality 100 | tol=0 size=1.03
 write | jxl-write-lossless-orientation | photo:70x50:rgb | JXL -depth 8 -quality 100 -orient LeftTop | tol=0 size=1.05
+write | jxl-write-lossy | photo:301x207:rgb | JXL -depth 8 -quality 90 | lossy=1.05 size=1.05 bench
+write | jxl-write-lossy-e1 | photo:301x207:rgb | JXL -depth 8 -quality 90 -define jxl:effort=1 | lossy=1.05 size=1.05
+write | jxl-write-lossy-e4 | photo:301x207:rgb | JXL -depth 8 -quality 90 -define jxl:effort=4 | lossy=1.05 size=1.05
+write | jxl-write-lossy-e5 | photo:301x207:rgb | JXL -depth 8 -quality 90 -define jxl:effort=5 | lossy=1.05 size=1.05
+write | jxl-write-lossy-e6 | photo:301x207:rgb | JXL -depth 8 -quality 90 -define jxl:effort=6 | lossy=1.05 size=1.05
+write | jxl-write-lossy-e8 | photo:301x207:rgb | JXL -depth 8 -quality 90 -define jxl:effort=8 | lossy=1.05 size=1.05
+write | jxl-write-lossy-e9 | photo:301x207:rgb | JXL -depth 8 -quality 90 -define jxl:effort=9 | lossy=1.05 size=1.05
+write | jxl-write-lossy-98 | photo:301x207:rgb | JXL -quality 98 | lossy=1.05 size=1.05
+write | jxl-write-lossy-75 | photo:301x207:rgb | JXL -quality 75 | lossy=1.05 size=1.05
+write | jxl-write-lossy-40 | photo:301x207:rgb | JXL -quality 40 | lossy=1.05 size=1.05
+write | jxl-write-lossy-10 | photo:301x207:rgb | JXL -quality 10 | lossy=1.05 size=1.05
+write | jxl-write-lossy-alpha | photo:283x211:rgba | JXL -quality 85 | lossy=1.05 size=1.05
+write | jxl-write-lossy-gray | photo:257x130:gray | JXL -depth 8 -quality 80 | lossy=1.05 size=1.05
+write | jxl-write-lossy-gray-alpha | photo:131x97:graya | JXL -quality 80 | lossy=1.05 size=1.05
+write | jxl-write-lossy-distance | photo:140x301:rgb | JXL -define jxl:distance=0.25 | lossy=1.05 size=1.05
+write | jxl-write-lossy-flat | flat:200x100:rgb | JXL -quality 90 | lossy=1.05 size=1.05
+write | jxl-write-lossy-noise | noise:99x150:rgb | JXL -quality 90 | lossy=1.05 size=1.05
+write | jxl-write-lossy-small | photo:7x5:rgb | JXL -quality 90 | lossy=1.05 size=1.05
+write | jxl-write-lossy-pixel | photo:1x1:rgb | JXL -quality 90 | lossy=1.05 size=1.2
+write | jxl-write-lossy-speed1 | photo:301x207:rgb | JXL -quality 90 -define jxl:decoding-speed=1 | lossy=1.05 size=1.05
+write | jxl-write-lossy-speed4 | photo:301x207:rgb | JXL -quality 90 -define jxl:decoding-speed=4 | lossy=1.05 size=1.05
+write | jxl-write-lossy-cmyk | photo:101x77:cmyk | JXL -quality 90 | lossy=1.05 size=1.05
+write | jxl-write-lossy-float | photo:101x77:rgb | JXL -define quantum:format=floating-point -depth 32 -quality 90 | lossy=1.05 size=1.05
+write | jxl-write-lossy-linear | photo:101x77:rgb | JXL -colorspace RGB -quality 90 | lossy=1.05 size=1.05
+write | jxl-write-lossy-large | photo:2301x300:rgb | JXL -depth 8 -quality 90 | lossy=1.05 size=1.05

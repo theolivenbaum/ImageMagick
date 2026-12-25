@@ -120,7 +120,7 @@ internal sealed partial class JxlFrame
 
     // ---- Permutations ----
 
-    private static int OrderContext(uint value) => Math.Min(BitOperations.Log2(value) + (value == 0 ? 0 : 1), 7);
+    internal static int OrderContext(uint value) => Math.Min(BitOperations.Log2(value) + (value == 0 ? 0 : 1), 7);
 
     internal static void DecodePermutation(ref JxlBitReader br, int skip, int size, int[] order)
     {

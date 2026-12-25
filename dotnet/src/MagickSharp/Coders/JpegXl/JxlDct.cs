@@ -7,10 +7,10 @@ using System.Runtime.Intrinsics.X86;
 namespace MagickSharp.Coders.JpegXl;
 
 /// <summary>Working memory of the transforms, one per task.</summary>
-internal sealed class JxlDctScratch
+internal sealed class JxlDctScratch(int size = 256)
 {
     internal readonly Vector512<float>[] Lines = new Vector512<float>[3 * 256];
-    internal readonly float[] Block = new float[256 * 256];
+    internal readonly float[] Block = new float[size * size];
 }
 
 /// <summary>

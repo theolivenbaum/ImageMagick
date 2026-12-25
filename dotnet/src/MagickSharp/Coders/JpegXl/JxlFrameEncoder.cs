@@ -18,7 +18,7 @@ internal static class JxlFrameEncoder
             h.Filter.Gaborish = false;
             h.Filter.EpfIterations = 0;
         }
-        else lossy!.Analyze(image, profile);
+        else lossy!.Analyze(image, profile, m);
         int depth = m.Depth.Bits, colors = h.IsModular ? image.ColorChannels : 0;
         if (colors > 0 || image.HasAlpha) modular.AddPicture(Samples(image, colors, m.Depth), colors, depth, m.Depth.IsFloat);
         modular.Prepare();
