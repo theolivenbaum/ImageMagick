@@ -1,16 +1,89 @@
 namespace MagickSharp.Operators;
 
-/// <summary>Port of the pixel-moving parts of MagickCore/transform.c.</summary>
+/// <summary>Port of the pixel-moving parts of MagickCore/transform.c, plus IntegralRotateImage() from shear.c.</summary>
 internal static partial class BuiltinOperators
 {
     static partial void RegisterTransform(OperatorTable table)
     {
         table.Each("-flip", 0, static (image, _) => Transform.Flip(image));
+        table.Each("-flop", 0, static (image, _) => Transform.Flop(image));
+        table.Each("-transpose", 0, static (image, _) => Transform.Transpose(image));
+        table.Each("-transverse", 0, static (image, _) => Transform.Transverse(image));
+        table.Each("-auto-orient", 0, static (image, args) =>
+        {
+            if (args.Settings.Option("orient") is { } orient)
+                image.Attributes.Orientation = OptionParser.Enum<Orientation>(orient);
+            Transform.AutoOrient(image);
+        });
+        table.Each("-roll", 1, static (image, args) =>
+        {
+            GeometryFlags flags = ImageGeometry.ParsePage(image, args[0], out Rect r);
+            if ((flags & GeometryFlags.Percent) != 0)
+            {
+                r.X = (int)((double)r.X * image.Width / 100.0);
+                r.Y = (int)((double)r.Y * image.Height / 100.0);
+            }
+            Transform.Roll(image, r.X, r.Y);
+        });
+        table.Each("-chop", 1, static (image, args) =>
+        {
+            ImageGeometry.ParseGravity(image, args[0], out Rect r);
+            Transform.Chop(image, r);
+        });
+        table.Each("-shave", 1, static (image, args) =>
+        {
+            ImageGeometry.ParsePage(image, args[0], out Rect r);
+            Transform.Shave(image, r.Width, r.Height);
+        });
+        table.Each("-splice", 1, static (image, args) =>
+        {
+            ImageGeometry.ParseGravity(image, args[0], out Rect r);
+            Transform.Splice(image, r);
+        });
+        table.Each("-extent", 1, static (image, args) =>
+        {
+            ImageGeometry.ParseGravity(image, args[0], out Rect r);
+            if (r.Width == 0) r.Width = image.Width;
+            if (r.Height == 0) r.Height = image.Height;
+            Transform.Extent(image, r);
+        });
+        table.Each("-trim", 0, static (image, args) => Transform.Trim(image, args.Settings.Background));
+        table.List("-crop", 1, static (context, args) =>
+        {
+            List<Image> result = [];
+            foreach (Image image in context.Images)
+            {
+                List<Image> tiles = Transform.CropToTiles(image, args[0]);
+                if (tiles.Count == 0) result.Add(image);
+                else result.AddRange(tiles);
+            }
+            context.ReplaceImages(result);
+        });
     }
 }
 
-public static class Transform
+/// <summary>
+/// Operators that move pixels without resampling. Each edits the image in place; those that take a rectangle return
+/// false, leaving the image alone, when the rectangle does not fit (a warning in the original).
+/// </summary>
+public static partial class Transform
 {
+    /// <summary>An uninitialised image of another size carrying everything CloneImage() copies, the scaled page included.</summary>
+    internal static Image NewCanvas(Image image, int width, int height, Colorspace? colorspace = null, bool? hasAlpha = null)
+    {
+        Image canvas = image.CloneEmpty(width, height, colorspace, hasAlpha);
+        canvas.Attributes.Page = ImageGeometry.ScalePage(image, width, height);
+        return canvas;
+    }
+
+    /// <summary>Moves the pixels and page of <paramref name="result"/> into <paramref name="image"/>.</summary>
+    internal static void Adopt(Image image, Image result)
+    {
+        Rect page = result.Attributes.Page;
+        image.ReplacePixels(result);
+        image.Attributes.Page = page;
+    }
+
     /// <summary>FlipImage(): mirrors rows vertically.</summary>
     public static void Flip(Image image)
     {
@@ -23,5 +96,221 @@ public static class Transform
         Rect page = image.Attributes.Page;
         if (page.Height != 0) page.Y = page.Height - image.Height - page.Y;
         image.Attributes.Page = page;
+    }
+
+    /// <summary>FlopImage(): mirrors columns horizontally.</summary>
+    public static void Flop(Image image)
+    {
+        MirrorRows(image, flip: false);
+        Rect page = image.Attributes.Page;
+        if (page.Width != 0) page.X = page.Width - image.Width - page.X;
+        image.Attributes.Page = page;
+    }
+
+    private static void MirrorRows(Image image, bool flip)
+    {
+        Image result = image.CloneEmpty(image.Width, image.Height);
+        PackedPixel.Dispatch(image.Channels, new MirrorAction(image, result, flip));
+        image.ReplacePixels(result);
+    }
+
+    private readonly struct MirrorAction(Image source, Image result, bool flip) : IPackedPixelAction
+    {
+        public void Run<T>() where T : struct
+        {
+            Image s = source, d = result;
+            bool upsideDown = flip;
+            RowParallel.ForRange(s.Height, s.Stride, (from, to) =>
+            {
+                for (int y = from; y < to; y++)
+                {
+                    ReadOnlySpan<T> p = s.Row(upsideDown ? s.Height - 1 - y : y).Pack<T>();
+                    Span<T> q = d.MutableRow(y).Pack<T>()[..p.Length];
+                    for (int x = 0, r = p.Length - 1; x < q.Length && (uint)r < (uint)p.Length; x++, r--) q[x] = p[r];
+                }
+            });
+        }
+    }
+
+    /// <summary>TransposeImage(): mirrors along the top-left to bottom-right diagonal.</summary>
+    public static void Transpose(Image image)
+    {
+        Image result = NewCanvas(image, image.Height, image.Width);
+        SwapAxes(image, result, flipColumns: false, flipRows: false);
+        result.Attributes.Page = Swap(result.Attributes.Page);
+        Adopt(image, result);
+    }
+
+    /// <summary>TransverseImage(): mirrors along the bottom-left to top-right diagonal.</summary>
+    public static void Transverse(Image image)
+    {
+        Image result = NewCanvas(image, image.Height, image.Width);
+        SwapAxes(image, result, flipColumns: true, flipRows: true);
+        Rect page = Swap(result.Attributes.Page);
+        if (page.Width != 0) page.X = page.Width - result.Width - page.X;
+        if (page.Height != 0) page.Y = page.Height - result.Height - page.Y;
+        result.Attributes.Page = page;
+        Adopt(image, result);
+    }
+
+    /// <summary>IntegralRotateImage(): rotates clockwise by <paramref name="rotations"/> quarter turns.</summary>
+    public static void RotateQuarterTurns(Image image, int rotations)
+    {
+        rotations &= 3;
+        Rect page = image.Attributes.Page;
+        switch (rotations)
+        {
+            case 0: return;
+            case 2:
+                MirrorRows(image, flip: true);
+                if (page.Width != 0) page.X = page.Width - image.Width - page.X;
+                if (page.Height != 0) page.Y = page.Height - image.Height - page.Y;
+                break;
+            default:
+            {
+                Image result = image.CloneEmpty(image.Height, image.Width);
+                SwapAxes(image, result, flipColumns: rotations == 3, flipRows: rotations == 1);
+                image.ReplacePixels(result);
+                page = Swap(page);
+                if (rotations == 1 && page.Width != 0) page.X = page.Width - image.Width - page.X;
+                if (rotations == 3 && page.Height != 0) page.Y = page.Height - image.Height - page.Y;
+                break;
+            }
+        }
+        image.Attributes.Page = page;
+    }
+
+    private static Rect Swap(Rect r) => new(r.Y, r.X, r.Height, r.Width);
+
+    /// <summary>
+    /// result(x, y) = source(column y, row x), each source axis optionally reversed. Works on tiles, because one of
+    /// the two images is always walked across its rows.
+    /// </summary>
+    private static void SwapAxes(Image source, Image result, bool flipColumns, bool flipRows)
+        => PackedPixel.Dispatch(source.Channels, new SwapAxesAction(source, result, flipColumns, flipRows));
+
+    private readonly struct SwapAxesAction(Image source, Image result, bool flipColumns, bool flipRows) : IPackedPixelAction
+    {
+        private const int TileRows = 16, TileColumns = 64;
+
+        public void Run<T>() where T : struct
+        {
+            Image s = source, d = result;
+            bool reverseColumns = flipColumns, reverseRows = flipRows;
+            // Whole tiles per range, so no tile is split between threads.
+            int bands = (d.Height + TileRows - 1) / TileRows;
+            RowParallel.ForRange(bands, (long)d.Stride * TileRows, (from, to) =>
+            {
+                int width = d.Width;
+                for (int band = from; band < to; band++)
+                {
+                    int top = band * TileRows, height = Math.Min(TileRows, d.Height - top);
+                    int column = reverseColumns ? s.Width - top - height : top;
+                    Span<T> target = Rows<T>(d, top, height);
+                    for (int left = 0; left < width; left += TileColumns)
+                    {
+                        int right = Math.Min(left + TileColumns, width);
+                        for (int x = left; x < right; x++)
+                        {
+                            ReadOnlySpan<T> p = s.Row(reverseRows ? s.Height - 1 - x : x).Pack<T>().Slice(column, height);
+                            if (reverseColumns)
+                                for (int i = p.Length - 1, o = x; i >= 0; i--, o += width) target[o] = p[i];
+                            else
+                                for (int i = 0, o = x; i < p.Length; i++, o += width) target[o] = p[i];
+                        }
+                    }
+                }
+            });
+        }
+
+        private static Span<T> Rows<T>(Image image, int top, int count) where T : struct
+            => image.MutablePixels.Slice(top * image.Stride, count * image.Stride).Pack<T>();
+    }
+
+    /// <summary>AutoOrientImage(): undoes the orientation recorded by the camera.</summary>
+    public static void AutoOrient(Image image)
+    {
+        switch (image.Attributes.Orientation)
+        {
+            case Orientation.TopRight: Flop(image); break;
+            case Orientation.BottomRight: RotateQuarterTurns(image, 2); break;
+            case Orientation.BottomLeft: Flip(image); break;
+            case Orientation.LeftTop: Transpose(image); break;
+            case Orientation.RightTop: RotateQuarterTurns(image, 1); break;
+            case Orientation.RightBottom: Transverse(image); break;
+            case Orientation.LeftBottom: RotateQuarterTurns(image, 3); break;
+        }
+        image.Attributes.Orientation = Orientation.TopLeft;
+    }
+
+    /// <summary>RollImage(): shifts pixels cyclically.</summary>
+    public static void Roll(Image image, int dx, int dy)
+    {
+        int w = image.Width, h = image.Height, ch = image.Channels;
+        dx = ((dx % w) + w) % w;
+        dy = ((dy % h) + h) % h;
+        if (dx == 0 && dy == 0) return;
+        Image result = image.CloneEmpty(w, h);
+        RowParallel.ForRange(h, image.Stride, (from, to) =>
+        {
+            for (int y = from; y < to; y++)
+            {
+                ReadOnlySpan<float> s = image.Row(y >= dy ? y - dy : y - dy + h);
+                Span<float> d = result.MutableRow(y);
+                int split = (w - dx) * ch;
+                s[split..].CopyTo(d);
+                s[..split].CopyTo(d[(dx * ch)..]);
+            }
+        });
+        image.ReplacePixels(result);
+    }
+
+    /// <summary>ExcerptImage(): any rectangle, resolving pixels outside the image with the virtual-pixel method.</summary>
+    public static void Excerpt(Image image, Rect r)
+    {
+        Image result = NewCanvas(image, r.Width, r.Height);
+        RowParallel.ForRange(r.Height, result.Stride, (from, to) =>
+        {
+            for (int y = from; y < to; y++) VirtualPixels.CopyRow(image, r.X, r.Y + y, r.Width, result.MutableRow(y));
+        });
+        Adopt(image, result);
+    }
+
+    /// <summary>ChopImage(): removes a rectangle's columns and rows.</summary>
+    public static bool Chop(Image image, Rect r)
+    {
+        long x = r.X, y = r.Y, w = r.Width, h = r.Height;
+        if (x < 0) { w += x; x = 0; }
+        if (y < 0) { h += y; y = 0; }
+        if ((r.X < 0 && w <= 0) || (r.Y < 0 && h <= 0) || x > image.Width || y > image.Height) return false;
+        w = Math.Min(w, image.Width - x);
+        h = Math.Min(h, image.Height - y);
+        if (w >= image.Width || h >= image.Height) return false;
+        int ch = image.Channels, before = (int)x * ch, after = (int)(x + w) * ch, top = (int)y, gap = (int)h;
+        Image result = NewCanvas(image, image.Width - (int)w, image.Height - gap);
+        RowParallel.ForRange(result.Height, result.Stride, (from, to) =>
+        {
+            for (int i = from; i < to; i++)
+            {
+                ReadOnlySpan<float> s = image.Row(i < top ? i : i + gap);
+                Span<float> d = result.MutableRow(i);
+                s[..before].CopyTo(d);
+                s[after..].CopyTo(d[before..]);
+            }
+        });
+        Adopt(image, result);
+        return true;
+    }
+
+    /// <summary>ShaveImage(): removes a border from all four sides.</summary>
+    public static bool Shave(Image image, int width, int height)
+    {
+        if (2L * width >= image.Width || 2L * height >= image.Height) return false;
+        Rect page = image.Attributes.Page;
+        if (!Crop(image, new(width + page.X, height + page.Y, image.Width - 2 * width, image.Height - 2 * height)))
+            return false;
+        page = image.Attributes.Page;
+        image.Attributes.Page = new(page.X - width, page.Y - height, page.Width - 2 * width, page.Height - 2 * height);
+        return true;
     }
 }
