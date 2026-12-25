@@ -57,3 +57,8 @@ cli | write-svg-draw2 | photo:40x30:rgb | {in} -draw 'push graphic-context rotat
 cli | write-svg-stop | photo:40x30:rgb | {in} -draw 'push graphic-context fill red interline-spacing 3 line 0,0 20,10 pop graphic-context' {out}/a.svg | bytes
 cli | write-svg-define | photo:4x3:rgb | -define SVG=<svg/> {in} {out}/a.svg | bytes
 cli | write-keeps-format | - | {repo}/dotnet/tests/data/svg/shapes.svg {out}/a.mvg | bytes
+
+# Benchmarks: parsing, translation to MVG and drawing together.
+op | bench-wand | photo:1x1:rgb | -delete 0 -density 288 {repo}/logo/wand.svg | tol=0 bench=1x1
+op | bench-shapes | photo:1x1:rgb | -delete 0 -density 600 {repo}/dotnet/tests/data/svg/shapes.svg | tol=0 bench=1x1
+op | bench-paint | photo:1x1:rgb | -delete 0 -density 600 {repo}/dotnet/tests/data/svg/paint.svg | tol=0 bench=1x1

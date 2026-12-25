@@ -90,3 +90,5 @@ cli | canvas-g-gray50 | - | -size 5x3 'xc:gray50' {out}/a.miff
 cli | canvas-g-Gray-30 | - | -size 5x3 'xc:Gray(30%)' {out}/a.miff
 cli | canvas-g-gray | - | -size 5x3 'xc:gray' {out}/a.miff
 cli | canvas-g-graya-20 | - | -size 5x3 'xc:graya(20%)' {out}/a.miff
+op | caption-bench | photo:1x1:rgb | -delete 0 -font {repo}/PerlMagick/t/Generic.ttf -size 900x500 'caption:The quick brown fox jumps over the lazy dog and runs away from it' | tol=0 bench=1x1
+op | label-bench | photo:1x1:rgb | -delete 0 -font {repo}/PerlMagick/t/Generic.ttf -pointsize 72 'label:The quick brown fox' | tol=0 bench=1x1
