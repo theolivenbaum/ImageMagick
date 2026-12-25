@@ -788,3 +788,8 @@ cli | identify-dashes | photo:24x18:rgb | identify -format %wx%h\n -- {in} | err
 cli | compare-profile-missing | photo:24x18:rgb | compare -profile zz {in} {in} {out}/o.miff | errors
 cli | compare-highlight-wrong | photo:24x18:rgb | compare -highlight-color zz {in} {in} {out}/o.miff | errors
 cli | composite-swap-missing | photo:24x18:rgb | composite -swap 3 rose: {in} {out}/o.miff | errors
+cli | compare-over-range | photo:24x18:rgb | compare {in} {in} -rotate 2 {out}/o.miff | errors
+cli | compare-over-range-brightness | photo:24x18:rgb | compare {in} {in} -brightness-contrast 2 {out}/o.miff | errors
+cli | compare-over-range-clamp | photo:24x18:rgb | compare -define compose:clamp=true {in} {in} -rotate 2 {out}/o.miff | errors
+cli | composite-unsharp-args | photo:24x18:rgb | composite -unsharp 0x2 -size 24x18 gradient: {in} {out}/o.miff | errors tol=1
+cli | composite-unsharp-amount | photo:24x18:rgb | composite -unsharp 2 -size 24x18 gradient: {in} {out}/o.miff | errors tol=1

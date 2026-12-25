@@ -108,13 +108,16 @@ public static partial class ImageComparison
         Span<bool> update = stackalloc bool[5];
         image.GetUpdateFlags(update);
         if (compose == ComposeOperator.Over && !image.HasAlpha && image.Width == width && image.Height == height
-            && !update[..image.Channels].Contains(false)) result = image.Clone();
+            && !update[..image.Channels].Contains(false)
+            && !(image.Attributes.Artifacts.TryGetValue("compose:clamp", out string? clamp) && Compositor.IsTrue(clamp))) result = image.Clone();
         else
         {
             result = Canvas.Create(image, width, height, image.Attributes.Background);
             result.Attributes.Artifacts.TryAdd("compose:clamp", "off");
             Compositor.Composite(result, image, compose, true, 0, 0);
         }
+        // ExtentImage() leaves this on its result, so that the marks do not clamp the picture under them.
+        result.Attributes.Artifacts.TryAdd("compose:clamp", "off");
         result.Attributes.Page = default;
         if (!result.HasAlpha) result.AddAlpha();
         else

@@ -315,6 +315,10 @@ internal static class Tools
                     case "blur":
                         With(ComposeOperator.Blur);
                         break;
+                    case "unsharp":
+                        // Like -blur, it counts for the images as well.
+                        With(ComposeOperator.Threshold);
+                        break;
                     case "compose": compose = value is null ? ComposeOperator.Over : ComposeOperators.Parse(value); break;
                     case "geometry": geometry = value; break;
                     case "gravity": gravity = value is null ? Gravity.Undefined : OptionParser.Enum<Gravity>(value); break;
