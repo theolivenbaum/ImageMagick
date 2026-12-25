@@ -1,0 +1,36 @@
+# Neighbourhood statistics (StatisticImage).
+op | median | photo:131x77:rgb | -statistic Median 5x5 | bench
+op | median-3 | noise:131x77:rgba | -statistic Median 3x3 | bench
+op | median-wide | photo:61x47:gray | -statistic Median 17x4
+op | median-large | photo:31x27:rgb | -statistic Median 40x40
+op | median-noise | noise:61x47:gray | -statistic Median 1x9
+op | median-option | photo:61x47:cmyk | -median 3
+op | median-1 | photo:61x47:rgb | -statistic Median 1
+op | median-channel | photo:61x47:rgba | -channel RA -statistic Median 7x3
+op | mode | photo:131x77:rgb | -statistic Mode 5x5 | bench
+op | mode-flat | flat:61x47:rgb | -statistic Mode 9x7
+op | mode-bilevel | flat:61x47:bilevel | -mode 4
+op | mode-noise | noise:61x47:rgba | -statistic Mode 3x3
+op | nonpeak | photo:131x77:rgb | -statistic NonPeak 5x5 | bench
+op | nonpeak-option | noise:61x47:rgb | -noise 3
+op | nonpeak-flat | flat:61x47:rgb | -statistic NonPeak 2x2
+op | nonpeak-bilevel | flat:61x47:bilevel | -statistic NonPeak 5x5
+op | nonpeak-2x1 | photo:61x47:rgb | -statistic NonPeak 2x1
+op | maximum | photo:131x77:rgb | -statistic Maximum 5x5 | bench
+op | maximum-large | photo:61x47:rgba | -statistic Maximum 31x20
+op | minimum | photo:131x77:rgba | -statistic Minimum 5x5 | bench
+op | minimum-row | photo:61x47:gray | -statistic Minimum 8x1
+op | gradient | photo:131x77:rgb | -statistic Gradient 3x3 | bench
+op | gradient-channel | photo:61x47:cmyk | -channel MK -statistic Gradient 4x2
+op | contrast | photo:131x77:rgb | -statistic Contrast 3x3 | bench
+op | contrast-flat | flat:61x47:bilevel | -statistic Contrast 5x5
+op | contrast-rgba | noise:61x47:rgba | -statistic Contrast 2x7
+op | mean | photo:131x77:rgb | -statistic Mean 5x5 | bench
+op | mean-rgba | photo:61x47:rgba | -statistic Mean 1x12
+op | mean-large | photo:31x27:gray | -statistic Mean 64x64
+op | rms | photo:131x77:rgb | -statistic RMS 5x5 | bench
+op | rms-channel | photo:61x47:rgba | -channel GA -statistic RootMeanSquare 3x4
+op | deviation | photo:131x77:rgb | -statistic StandardDeviation 5x5 | bench
+op | deviation-flat | flat:61x47:rgb | -statistic StandardDeviation 7x7
+op | deviation-gray | noise:61x47:graya | -statistic StandardDeviation 2x3
+op | statistic-tiny | noise:2x1:rgb | -statistic Median 5x5
