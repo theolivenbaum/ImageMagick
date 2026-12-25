@@ -195,22 +195,26 @@ internal static class LzmaDecoder
             Span<ushort> p = model.AsSpan(0, LzmaModel.Size);
             int state = _state, lc = _lc, literalMask = (1 << _lp) - 1, positionMask = (1 << _pb) - 1;
             (uint rep0, uint rep1, uint rep2, uint rep3) = (_rep0, _rep1, _rep2, _rep3);
+            (uint range, uint code) = rc.State;
             while (position < window.Length)
             {
                 int ps = position & positionMask;
-                if (rc.Bit(ref p[LzmaModel.IsMatch + state * LzmaModel.PositionStates + ps]) == 0)
+                if (Bit(ref rc, ref range, ref code, ref p[LzmaModel.IsMatch + state * LzmaModel.PositionStates + ps]) == 0)
                 {
                     int before = position > 0 ? window[position - 1] : 0;
                     Span<ushort> literal = p.Slice(LzmaModel.Literals + 0x300 * (((position & literalMask) << lc) + (before >> (8 - lc))), 0x300);
+                    rc.Put(range, code);
                     window[position] = (byte)(state >= 7 ? rc.Literal(literal, window[position - (int)rep0 - 1]) : rc.Literal(literal));
+                    (range, code) = rc.State;
                     position++;
                     state = LzmaModel.AfterLiteral(state);
                     continue;
                 }
                 int length;
-                if (rc.Bit(ref p[LzmaModel.IsRep + state]) == 0)
+                if (Bit(ref rc, ref range, ref code, ref p[LzmaModel.IsRep + state]) == 0)
                 {
                     (rep3, rep2, rep1) = (rep2, rep1, rep0);
+                    rc.Put(range, code);
                     length = Length(ref rc, p.Slice(LzmaModel.MatchLength, LzmaModel.LengthSize), ps);
                     state = LzmaModel.AfterMatch(state);
                     int slot = rc.Tree(p.Slice(LzmaModel.Slots + 64 * Math.Min(length - LzmaModel.MinMatch, 3), 64), 6);
@@ -226,13 +230,14 @@ internal static class LzmaDecoder
                             rep0 += (uint)rc.ReverseTree(p.Slice(LzmaModel.Align, 16), 4);
                         }
                     }
+                    (range, code) = rc.State;
                 }
                 else
                 {
                     if (position == 0) return false;
-                    if (rc.Bit(ref p[LzmaModel.IsRep0 + state]) == 0)
+                    if (Bit(ref rc, ref range, ref code, ref p[LzmaModel.IsRep0 + state]) == 0)
                     {
-                        if (rc.Bit(ref p[LzmaModel.IsLongRep + state * LzmaModel.PositionStates + ps]) == 0)
+                        if (Bit(ref rc, ref range, ref code, ref p[LzmaModel.IsLongRep + state * LzmaModel.PositionStates + ps]) == 0)
                         {
                             if (rep0 >= (uint)position) return false;
                             window[position] = window[position - (int)rep0 - 1];
@@ -241,10 +246,12 @@ internal static class LzmaDecoder
                             continue;
                         }
                     }
-                    else if (rc.Bit(ref p[LzmaModel.IsRep1 + state]) == 0) (rep0, rep1) = (rep1, rep0);
-                    else if (rc.Bit(ref p[LzmaModel.IsRep2 + state]) == 0) (rep0, rep1, rep2) = (rep2, rep0, rep1);
+                    else if (Bit(ref rc, ref range, ref code, ref p[LzmaModel.IsRep1 + state]) == 0) (rep0, rep1) = (rep1, rep0);
+                    else if (Bit(ref rc, ref range, ref code, ref p[LzmaModel.IsRep2 + state]) == 0) (rep0, rep1, rep2) = (rep2, rep0, rep1);
                     else (rep0, rep1, rep2, rep3) = (rep3, rep0, rep1, rep2);
+                    rc.Put(range, code);
                     length = Length(ref rc, p.Slice(LzmaModel.RepLength, LzmaModel.LengthSize), ps);
+                    (range, code) = rc.State;
                     state = LzmaModel.AfterRep(state);
                 }
                 if (rep0 >= (uint)position) return false;
@@ -258,8 +265,27 @@ internal static class LzmaDecoder
                 else for (int i = 0; i < length; i++) window[position + i] = window[position + i - distance];
                 position += length;
             }
+            rc.Put(range, code);
             (_state, _rep0, _rep1, _rep2, _rep3) = (state, rep0, rep1, rep2, rep3);
             return rc.Finish(whole);
+        }
+
+        /// <summary>A bit that decides what comes next.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static int Bit(ref RangeDecoder rc, ref uint range, ref uint code, ref ushort p)
+        {
+            if (range < 1u << 24) (range, code) = (range << 8, code << 8 | rc.Next());
+            uint probability = p, bound = (range >> 11) * probability;
+            if (code < bound)
+            {
+                range = bound;
+                p = (ushort)(probability + ((2048 - probability) >> 5));
+                return 0;
+            }
+            range -= bound;
+            code -= bound;
+            p = (ushort)(probability - (probability >> 5));
+            return 1;
         }
 
         private static int Length(ref RangeDecoder rc, Span<ushort> p, int ps)
@@ -338,7 +364,10 @@ internal static class LzmaDecoder
             return symbol;
         }
 
-        private uint Next()
+        internal readonly (uint Range, uint Code) State => (_range, _code);
+        internal void Put(uint range, uint code) => (_range, _code) = (range, code);
+
+        internal uint Next()
         {
             int at = _at++;
             return (uint)at < (uint)_s.Length ? _s[at] : 0u;
@@ -360,8 +389,14 @@ internal static class LzmaDecoder
 
         internal int Tree(Span<ushort> p, int bits)
         {
+            uint range = _range, code = _code;
             int m = 1;
-            for (int i = 0; i < bits; i++) m = m << 1 | Bit(ref p[m]);
+            for (int i = 0; i < bits; i++)
+            {
+                if (range < 1u << 24) (range, code) = (range << 8, code << 8 | Next());
+                m = m << 1 | Step(ref p[m], ref range, ref code) + 1;
+            }
+            (_range, _code) = (range, code);
             return m - (1 << bits);
         }
 
