@@ -27,6 +27,8 @@ if [[ "${1:-}" != --imref-only ]]; then
   make -j"$(nproc)" LIBS=-lfftw3 >> patch.out 2>&1
   if [[ "${1:-}" == --patch-only && -n "${IMREF_NO_INSTALL:-}" ]]; then exit 0; fi
   make LIBS=-lfftw3 install > install.out 2>&1
+  # DejaVu only: configure lists the fonts of Ghostscript too when they are installed, and the default font would depend on that.
+  sed -i -E 's:<include file="type-(ghostscript|urw-base35|urw-base35-type1)\.xml" />::g' "$home"/install/etc/ImageMagick-7/type.xml
 fi
 export PKG_CONFIG_PATH="$home/install/lib/pkgconfig"
 # The private wand headers live in the source tree; generated config headers in the build tree.
