@@ -46,6 +46,9 @@ public sealed partial class CommandLine
     /// <paramref name="errors"/> after <paramref name="name"/>, worded as the original words them.
     /// </summary>
     public static int Main(ReadOnlySpan<string> arguments, Stream output, TextWriter errors, string name = "magick")
+        => FindBenchmark(arguments) is { } benchmark ? RunBenchmark(arguments, benchmark, output, errors, name) : RunOnce(arguments, output, errors, name);
+
+    private static int RunOnce(ReadOnlySpan<string> arguments, Stream output, TextWriter errors, string name)
     {
         MagickSettings settings = new() { Session = new() { CollectsErrors = true, Log = errors.Write }, StandardOutput = output };
         CommandLine c = new(errors) { _name = name };
@@ -66,7 +69,12 @@ public sealed partial class CommandLine
                 c.List(name2, what => $"{what} '-list' '{name2}' Initializing");
                 return 0;
             }
-            c.Execute(arguments);
+            if (arguments[0].Equals("-script", StringComparison.OrdinalIgnoreCase))
+            {
+                c._where = "Initializing";
+                c.RunScript(arguments[1]);
+            }
+            else c.Execute(arguments);
             return 0;
         }
         catch (StopException) { return c._failure; }
@@ -206,8 +214,8 @@ public sealed partial class CommandLine
         if (option.ToLowerInvariant() is "+clone" or "+delete" or "+duplicate" or "+insert" or "+swap" or "-identify" or "+identify" or "-reverse" or "+reverse") return 0;
         return OperatorTable.Default.TryGet(option, out OperatorTable.Entry entry) ? entry.ArgumentCount
             : SettingParser.IsKnown(option) || OperatorTable.Default.TryGet("-" + option[1..], out _) ? SettingParser.CountArguments(option)
-            : option.ToLowerInvariant() is "-monitor" or "-noop" or "-synchronize" or "-taint" or "-help" ? 0
-            : option.ToLowerInvariant() is "-concurrent" or "-path" or "-blend" or "-displace" or "-dissolve" or "-watermark" or "-stegano" or "-stereo"
+            : option.ToLowerInvariant() is "-concurrent" or "-monitor" or "-noop" or "-synchronize" or "-taint" or "-help" ? 0
+            : option.ToLowerInvariant() is "-bench" or "-duration" or "-path" or "-blend" or "-displace" or "-dissolve" or "-watermark" or "-stegano" or "-stereo"
                 or "-dissimilarity-threshold" or "-similarity-threshold" or "-storage-type" or "-map" ? 1
             : option.ToLowerInvariant() is "+path" or "+blend" or "+displace" or "+dissolve" or "+watermark" or "+stegano" or "+stereo"
                 or "+dissimilarity-threshold" or "+similarity-threshold" or "-subimage-search" or "+subimage-search" ? 0 : -1;
@@ -267,6 +275,7 @@ public sealed partial class CommandLine
     private void Execute(ReadOnlySpan<string> arguments)
     {
         string target = arguments[^1];
+        _last = target;
         Run(arguments[..^1]);
         _position = arguments.Length;
         if (_exit) return;
@@ -280,7 +289,7 @@ public sealed partial class CommandLine
     }
 
     /// <summary>An error about the option at hand, which the original locates by its number.</summary>
-    private MagickException Error(string message) => new($"{message} at CLI arg {_position}");
+    private MagickException Error(string message) => new(_where is null ? $"{message} at CLI arg {_position}" : $"{message} {_where}");
 
     private void Say(string message) => _errors?.WriteLine($"{_name}: {message}.");
 
@@ -510,7 +519,8 @@ public sealed partial class CommandLine
             }
             if (IsMagick && (t == "--" || IsOption(t)))
             {
-                RunOption(t, tokens, ref i);
+                if (_where is null && t.Equals("-script", StringComparison.OrdinalIgnoreCase)) RunScript(i < tokens.Length ? tokens[i] : _last);
+                else RunOption(t, tokens, ref i);
                 if (_exit) return;
                 continue;
             }

@@ -1158,3 +1158,31 @@ op | cdl-large-rgba | photo:320x210:rgba | -cdl {repo}/dotnet/tests/data/cdl/war
 op | preview-resized | photo:140x100:rgb | -preview Rotate | bench=1024x768
 op | shear-border | photo:41x31:rgb | -shear 5x5 -border 3
 op | shear-border-red | photo:41x31:rgb | -background red -shear 5x9 -background blue -border 3
+
+cli | script | photo:24x18:rgb | -script '{text:#!/usr/bin/env magick-script\n# a comment\n: ignored\n@ ignored\n{in} -resize 50% \\n  -print "%w %h " ( rose: -crop 20x10+3+4 +repage ) # rest\n-write {out}/o.miff\n}'
+cli | script-quotes | photo:24x18:rgb | -script '{text:{in} -set my:key "x \\"y\\" \\z \\\\ q" -print "%[my:key]\\n" -set my:key pre"in side"post -print %[my:key]\\\\n -set my:key "two\nlines" -print "%[my:key]\\n" -set my:key ab\\ cd\\#e -print "[%[my:key]]\\n"\n}'
+cli | script-crlf | photo:24x18:rgb | -script '{text:{in} -negate -print %w}'
+cli | script-after-image | photo:24x18:rgb | {in} -negate -script '{text:-flip -write {out}/o.miff}'
+cli | script-exit | photo:24x18:rgb | -script '{text:{in} -write {out}/a.miff -exit -write {out}/b.miff}'
+cli | script-braces | photo:24x18:rgb | -script '{text:{in} { -fuzz 20% -trim } -write {out}/a.miff}'
+cli | script-unknown | photo:24x18:rgb | -script '{text:{in}\n -zz info:}' | errors
+cli | script-unclosed | photo:24x18:rgb | -script '{text:( {in}\n -negate}' | errors
+cli | script-unopened | photo:24x18:rgb | -script '{text:{in}\n -negate ) info:}' | errors
+cli | script-unclosed-brace | photo:24x18:rgb | -script '{text:{ {in}\n -negate -exit}' | errors
+cli | script-missing-argument | photo:24x18:rgb | -script '{text:{in}\n  -evaluate add}' | errors
+cli | script-wrong-argument | photo:24x18:rgb | -script '{text:{in}\n  -resize zz\n info:}' | errors
+cli | script-bench | photo:24x18:rgb | -script '{text:{in}\n  -bench 3 -exit}' | errors
+cli | script-nested | photo:24x18:rgb | -script '{text:{in}\n  -script x -exit}' | errors
+cli | script-quote-open | photo:24x18:rgb | -script '{text:{in}\n  "abc }' | errors
+cli | script-quote-long | photo:24x18:rgb | -script '{text:{in}\n  "abc 0123456789012345678901234567890123456789012345678901234567890123456789}' | errors
+cli | script-removed | photo:24x18:rgb | -script '{text:{in} -maximum -print hi}' | errors
+cli | script-warning | photo:24x18:rgb | -script '{text:{in} -matte\n-contrast -write {out}/o.miff}' | errors
+cli | script-no-file | photo:24x18:rgb | -script zz | errors
+cli | script-no-file-later | photo:24x18:rgb | {in} -script zz info: | errors
+cli | script-no-image | photo:24x18:rgb | -script '{text:-negate}' | errors
+cli | script-list | photo:24x18:rgb | -script '{text:-list Shuffle}'
+cli | script-version | photo:24x18:rgb | {in} -script '{text:-format %w -identify}' | errors
+cli | script-missing-name | photo:24x18:rgb | {in} -script | errors
+cli | bench | photo:24x18:rgb | {in} -bench 2 -negate {out}/o.miff
+cli | bench-one | photo:24x18:rgb | {in} -bench 1 -negate {out}/o.miff | errors
+cli | bench-convert | photo:24x18:rgb | convert {in} -negate -bench 2 {out}/o.miff

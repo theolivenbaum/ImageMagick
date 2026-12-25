@@ -134,7 +134,7 @@ public static partial class Validator
             if (argument.StartsWith("{text:", StringComparison.Ordinal) && argument.EndsWith('}'))
             {
                 string content = argument[6..^1].Replace("\\n", "\n").Replace("{in}", input).Replace("{out}", output);
-                string name = Path.Combine(Directory.CreateDirectory(output + "-script").FullName, $"text{(uint)string.GetHashCode(content):x}");
+                string name = Path.Combine(Directory.CreateDirectory(output + "-script").FullName, $"text{(uint)string.GetHashCode(argument):x}");
                 File.WriteAllText(name, content);
                 return name;
             }
