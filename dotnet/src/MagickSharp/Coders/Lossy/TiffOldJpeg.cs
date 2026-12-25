@@ -42,6 +42,7 @@ internal sealed class TiffOldJpeg : IDisposable
             for (int p = 0; p < _planes.Length; p++)
             {
                 if (p > 0) FindScan(p);
+                if ((double)_frameWidth * _frameHeight * layout.SamplesPerPlane > MaxSamples(file.Length)) throw CoderSupport.Truncated();
                 JpegDecoder d = _planes[p] = new(Assemble(p));
                 d.ReadHeader();
                 if (d.Width != layout.ChunkWidth) throw new MagickException($"jpeg_start_decompress() returned image_width = {d.Width}, expected {layout.ChunkWidth}");
@@ -57,6 +58,12 @@ internal sealed class TiffOldJpeg : IDisposable
             throw;
         }
     }
+
+    /// <summary>
+    /// The most samples that a file can sensibly hold, with some to spare for small damaged ones. A block takes two bits at
+    /// least, and with 4x4 subsampling 18 blocks make 3072 samples: 683 to the byte.
+    /// </summary>
+    internal static double MaxSamples(int length) => 1024.0 * length + (1 << 23);
 
     public void Dispose()
     {

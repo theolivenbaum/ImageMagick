@@ -73,6 +73,11 @@ public class CoderRobustnessTests
         yield return Encode("psd-palette-alpha", "PSD", "flat:23x17:rgba", "-colors 8 -depth 8");
         yield return Encode("psb-cmyk", "PSB", "photo:23x17:cmyk", "-depth 16 -compress RLE");
         yield return Encode("psd-bilevel", "PSD", Bilevel, "-depth 1");
+        yield return Encode("heic", "HEIC", Rgba, "-depth 8");
+        yield return Encode("heic-lossless", "HEIC", Rgb, "-depth 8 -quality 100");
+        yield return Encode("heic-gray", "HEIC", Gray, "-depth 10");
+        foreach (string f in (string[])["grid-alpha", "overlay", "identity", "transform-1", "exif", "item-offset", "in-band-sets", "slices", "transform-skip", "scaling-lists-422", "color-identity"])
+            yield return FromFile($"dotnet/tests/data/heif/{f}.heic", "HEIC") with { Name = "heic-" + f };
         yield return Encode("tiff-lzma", "TIFF", Rgb, "-compress LZMA");
         yield return Encode("tiff-lzma-flat", "TIFF", "flat:101x57:rgb", "-compress LZMA");
         yield return Encode("tiff-webp", "TIFF", Rgba, "-depth 8 -compress WebP");
@@ -228,6 +233,23 @@ public class CoderRobustnessTests
             if (name.Contains("lerc0") && round % 4 != 0) RepairLercChecksums(data);
             Decode(s, data, string.Join(' ', what));
         }
+    }
+
+    /// <summary>Damaged sizes of old-style JPEG data, of which the first once took 256 MB: a few bytes too much, or not, by what the pool held.</summary>
+    [Theory]
+    [InlineData("jif-scan", 1258, 8, 105, 242, 51, 15)]
+    [InlineData("tiles-narrow-411", 130, 255, 1550, 4)]
+    [InlineData("jif-422", 1348, 4, 1234, 0)]
+    [InlineData("tiles-jif-422", 1456, 2)]
+    public void OldJpegSizesAreBounded(string name, params int[] damage)
+    {
+        byte[] data = File.ReadAllBytes(Path.Combine(Paths.Repository, $"dotnet/tests/data/ojpeg/{name}.tif"));
+        for (int i = 0; i < damage.Length; i += 2) data[damage[i]] = (byte)damage[i + 1];
+        long allocated = GC.GetTotalAllocatedBytes();
+        try { foreach (Image i in ImageFile.Find("TIFF")!.Read(data, "TIFF", new())) i.Dispose(); }
+        catch (MagickException) { }
+        allocated = GC.GetTotalAllocatedBytes() - allocated;
+        Assert.True(PoolCheck.Enabled || allocated < 100 << 20, $"allocated {allocated >> 20} MB");
     }
 
     /// <summary>Recomputes the CRC of every chunk, so that damage gets past that check.</summary>

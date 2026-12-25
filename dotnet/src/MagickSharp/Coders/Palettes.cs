@@ -118,40 +118,90 @@ internal sealed class IndexedImage : IDisposable
     private bool Fill(Image image)
     {
         int width = image.Width, failed = 0;
-        RowParallel.ForRange(image.Height, image.Stride * 3L, (from, to) =>
+        byte[] table = Zlib.Pool.Rent(TableSize);
+        Vector128<int> factors = FindFactors(table);
+        S[] keys = _keys;
+        RowParallel.ForRange(image.Height, image.Stride * 2L, (from, to) =>
         {
             S[] rented = ArrayPool<S>.Shared.Rent(width);
             ReadOnlySpan<S> pixels = rented.AsSpan(0, width);
-            bool direct = image.ColorChannels == 3 && image.Channels == (image.HasAlpha ? 4 : 3);
+            bool rgba = image.ColorChannels == 3 && image.HasAlpha && image.Channels == 4, alpha = !image.Attributes.ColormapAlphaIsStale;
+            ReadOnlySpan<byte> numbers = table.AsSpan(0, TableSize);
             for (int y = from; y < to && Volatile.Read(ref failed) == 0; y++)
             {
                 Span<byte> t = Indices.AsSpan(y * width, width);
-                if (direct)
+                if (image.Channels == 3)
                 {
-                    if (!Fill(image.Row(y), t, image.HasAlpha && !image.Attributes.ColormapAlphaIsStale, image.Channels)) Volatile.Write(ref failed, 1);
+                    ReadOnlySpan<float> row = image.Row(y)[..(width * 3)];
+                    for (int x = 0, next; x < width; x = next)
+                    {
+                        S pixel = (x < width - 1 ? Vector128.Create(row.Slice(x * 3, 4)).WithElement(3, Quantum.Opaque)
+                            : Vector128.Create(row[x * 3], row[x * 3 + 1], row[x * 3 + 2], Quantum.Opaque)) + S.Zero;
+                        int index = numbers[Hash(pixel, factors)];
+                        if (keys[index] != pixel && (index = Find(pixel, out _)) < 0) { Volatile.Write(ref failed, 1); break; }
+                        t[x] = (byte)index;
+                        next = x + 1;
+                        // Runs of one colour.
+                        for (; next < width - 7 && Vector512.EqualsAll(Vector512.Create(row.Slice(next * 3 - 3, 16)), Vector512.Create(row.Slice(next * 3, 16))); next += 5)
+                            Vector64.Create((byte)index).CopyTo(t[next..]);
+                    }
+                    continue;
+                }
+                if (rgba)
+                {
+                    if (!Fill(image.Row(y), t, alpha)) Volatile.Write(ref failed, 1);
                     continue;
                 }
                 Quantization.LoadKeys(image, y, rented);
                 for (int x = 0; x < pixels.Length && x < t.Length; x++)
                 {
-                    int index = Find(pixels[x], out _);
-                    if (index < 0) { Volatile.Write(ref failed, 1); break; }
+                    S pixel = pixels[x] + S.Zero;
+                    int index = numbers[Hash(pixel, factors)];
+                    if (keys[index] != pixel && (index = Find(pixel, out _)) < 0) { Volatile.Write(ref failed, 1); break; }
                     t[x] = (byte)index;
                 }
             }
             ArrayPool<S>.Shared.Return(rented);
         });
+        Zlib.Pool.Return(table);
         return failed == 0;
     }
 
-    /// <summary>One row of RGB or RGBA pixels.</summary>
-    private bool Fill(ReadOnlySpan<float> row, Span<byte> target, bool alpha, int step)
+    private const int TableBits = 14, TableSize = 1 << TableBits;
+
+    private static int Hash(S key, Vector128<int> factors) => (int)((uint)Vector128.Sum(key.AsInt32() * factors) >> 32 - TableBits);
+
+    /// <summary>Looks for a hash without collisions, so that nearly every pixel needs one look into the table.</summary>
+    private Vector128<int> FindFactors(Span<byte> table)
+    {
+        table = table[..TableSize];
+        uint random = 1;
+        for (int attempt = 0; ; attempt++)
+        {
+            Vector128<int> factors = Vector128.Create(Next(), Next(), Next(), Next());
+            table.Clear();
+            bool collision = false;
+            for (int i = _keys.Length - 1; i >= 0; i--)
+            {
+                // Entry 0 is also what an empty slot says.
+                ref byte slot = ref table[Hash(_keys[i] + S.Zero, factors)];
+                collision |= slot != 0 && _keys[slot] != _keys[i];
+                slot = (byte)i;
+            }
+            if (!collision || attempt == 32) return factors;
+        }
+
+        int Next() => (int)((random = random * 1664525 + 1013904223) | 1);
+    }
+
+    /// <summary>One row of RGBA pixels.</summary>
+    private bool Fill(ReadOnlySpan<float> row, Span<byte> target, bool alpha)
     {
         short[] slots = _slots;
         S[] keys = _keys;
         S keep = alpha ? S.AllBitsSet : Vector128.Create(-1, -1, -1, 0).AsSingle(), opaque = alpha ? S.Zero : Vector128.Create(0, 0, 0, Quantum.Opaque);
         int x = 0;
-        for (; x < target.Length && row.Length >= 4; x++, row = row[step..])
+        for (; x < target.Length && row.Length >= 4; x++, row = row[4..])
         {
             S key = (Vector128.Create(row) + S.Zero) & keep | opaque;
             Vector128<ulong> v = key.AsUInt64();
@@ -164,10 +214,7 @@ internal sealed class IndexedImage : IDisposable
             }
             target[x] = (byte)entry;
         }
-        if (x == target.Length) return true;
-        int last = Find(Vector128.Create(row[0], row[1], row[2], Quantum.Opaque), out _);
-        target[x] = (byte)last;
-        return last >= 0;
+        return true;
     }
 
     /// <summary>Position of a colour in the colormap, or -1 and the slot where it belongs.</summary>
