@@ -9,7 +9,7 @@ internal enum JxlTransformKind { Colors, Palette, Squeeze }
 internal readonly record struct JxlSqueeze(bool Horizontal, bool InPlace, int First, int Count);
 
 /// <summary>A reversible transform of the channels of a modular image.</summary>
-internal sealed class JxlTransform
+internal sealed partial class JxlTransform
 {
     private const int MaxPreviewSize = 8;
 

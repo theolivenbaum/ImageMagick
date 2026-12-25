@@ -53,3 +53,28 @@ file | jxl-progressive-dc | dotnet/tests/data/jxl/progressive-dc.jxl | JXL:
 file | jxl-quant-tables | dotnet/tests/data/jxl/quant-tables.jxl | JXL:
 file | jxl-splines | dotnet/tests/data/jxl/splines.jxl | JXL:
 file | jxl-upsampled8 | dotnet/tests/data/jxl/upsampled8.jxl | JXL:
+
+# Without loss the file must decode to exactly the same samples.
+write | jxl-write-lossless | photo:301x207:rgb | JXL -depth 8 -quality 100 | tol=0 size=1.03 bench
+write | jxl-write-lossless-16 | photo:301x207:rgb | JXL -quality 100 | tol=0 size=1.03
+write | jxl-write-lossless-alpha | photo:283x211:rgba | JXL -depth 8 -quality 100 | tol=0 size=1.03
+write | jxl-write-lossless-gray | photo:257x130:gray | JXL -depth 8 -quality 100 | tol=0 size=1.03
+write | jxl-write-lossless-gray-alpha | photo:131x97:graya | JXL -quality 100 | tol=0 size=1.03
+write | jxl-write-lossless-flat | flat:300x280:rgba | JXL -depth 8 -quality 100 | tol=0 size=1.05
+write | jxl-write-lossless-bilevel | photo:300x280:bilevel | JXL -depth 8 -quality 100 | tol=0 size=1.05
+write | jxl-write-lossless-noise | noise:160x120:rgb | JXL -depth 8 -quality 100 | tol=0 size=1.03
+write | jxl-write-lossless-cmyk | photo:120x80:cmyk | JXL -depth 8 -quality 100 | tol=1 size=1.03
+write | jxl-write-lossless-effort1 | photo:301x207:rgb | JXL -depth 8 -quality 100 -define jxl:effort=1 | tol=0 size=1.03
+write | jxl-write-lossless-effort2 | photo:301x207:rgb | JXL -depth 8 -quality 100 -define jxl:effort=2 | tol=0 size=1.03
+write | jxl-write-lossless-effort3 | photo:301x207:rgb | JXL -depth 8 -quality 100 -define jxl:effort=3 | tol=0 size=1.03
+write | jxl-write-lossless-effort4 | photo:301x207:rgb | JXL -depth 8 -quality 100 -define jxl:effort=4 | tol=0 size=1.03
+write | jxl-write-lossless-effort5 | photo:301x207:rgb | JXL -depth 8 -quality 100 -define jxl:effort=5 | tol=0 size=1.03
+write | jxl-write-lossless-effort8 | photo:301x207:rgb | JXL -depth 8 -quality 100 -define jxl:effort=8 | tol=0 size=1.03
+write | jxl-write-lossless-effort9 | photo:130x90:rgba | JXL -depth 8 -quality 100 -define jxl:effort=9 | tol=0 size=1.03
+write | jxl-write-lossless-speed1 | photo:301x207:rgb | JXL -depth 8 -quality 100 -define jxl:decoding-speed=1 | tol=0 size=1.03
+write | jxl-write-lossless-speed4 | photo:301x207:rgb | JXL -depth 8 -quality 100 -define jxl:decoding-speed=4 | tol=0 size=1.05
+write | jxl-write-lossless-float | photo:120x80:rgb | JXL -depth 32 -quality 100 | tol=0 size=1.03
+write | jxl-write-lossless-one-pixel | photo:1x1:rgba | JXL -depth 8 -quality 100 | tol=0 size=1.1
+write | jxl-write-lossless-column | photo:1x300:rgb | JXL -depth 8 -quality 100 | tol=0 size=1.05
+write | jxl-write-lossless-large | photo:2100x300:rgb | JXL -depth 8 -quality 100 | tol=0 size=1.03
+write | jxl-write-lossless-orientation | photo:70x50:rgb | JXL -depth 8 -quality 100 -orient LeftTop | tol=0 size=1.05

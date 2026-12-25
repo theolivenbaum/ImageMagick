@@ -7,7 +7,7 @@ using System.Text;
 namespace MagickSharp.Coders.JpegXl;
 
 /// <summary>The compact coding of ICC profiles in a codestream.</summary>
-internal static class JxlIcc
+internal static partial class JxlIcc
 {
     private const int HeaderSize = 128;
     internal const int Contexts = 41;

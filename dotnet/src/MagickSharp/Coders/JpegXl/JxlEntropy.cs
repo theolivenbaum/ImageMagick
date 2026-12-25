@@ -63,7 +63,8 @@ internal sealed class JxlHistograms
     internal const int LogTableSize = 12, TableSize = 1 << LogTableSize;
     internal const uint Signature = 0x13;
     internal const int HuffmanBits = 8;
-    private const int MaxPrefixBits = 15, MaxClusters = 256;
+    internal const int MaxPrefixBits = 15;
+    private const int MaxClusters = 256;
 
     internal byte[] ContextMap = [];
     internal bool UsesPrefixCodes, UsesLz77;

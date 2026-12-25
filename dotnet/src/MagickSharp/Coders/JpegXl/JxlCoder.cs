@@ -15,11 +15,9 @@ namespace MagickSharp.Coders.JpegXl
     internal sealed partial class JxlCoder : IImageCoder
     {
         public IReadOnlyList<string> Formats { get; } = ["JXL"];
-        public bool CanWrite => false;
+        public bool CanWrite => true;
 
         public bool Matches(ReadOnlySpan<byte> header) => header is [0xFF, 0x0A, ..] || header.StartsWith(JxlContainer.Signature);
-
-        public void Write(IReadOnlyList<Image> images, System.Buffers.IBufferWriter<byte> output, string format, MagickSettings settings) => throw new NotSupportedException();
 
         public List<Image> Read(ReadOnlyMemory<byte> data, string format, MagickSettings settings)
         {

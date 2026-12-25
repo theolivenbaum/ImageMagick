@@ -54,13 +54,14 @@ internal struct JxlFlatNode
 }
 
 /// <summary>A tree with the entropy code of its leaves.</summary>
-internal sealed class JxlTree(JxlTreeNode[] nodes, JxlHistograms code)
+internal sealed class JxlTree(JxlTreeNode[] nodes, JxlHistograms? code)
 {
     internal const int StaticProperties = 2, WeightedProperty = 15, FixedProperties = 16, GradientProperty = 9, PropertiesPerReference = 4;
     private const int Contexts = 6, MaxSize = 1 << 22;
 
     internal readonly JxlTreeNode[] Nodes = nodes;
-    internal readonly JxlHistograms Code = code;
+    /// <summary>Missing while encoding: then leaves name contexts, not histograms.</summary>
+    internal JxlHistograms Code => code!;
 
     internal static JxlTree Decode(ref JxlBitReader br, long sizeLimit)
     {
@@ -149,7 +150,7 @@ internal sealed class JxlTree(JxlTreeNode[] nodes, JxlHistograms code)
             JxlFlatNode flat = default;
             if (n.Property < 0)
             {
-                (flat.Property, flat.Child, flat.Predictor, flat.Offset, flat.Multiplier) = (-1, Code.ContextMap[n.Left], n.Predictor, n.Offset, n.Multiplier);
+                (flat.Property, flat.Child, flat.Predictor, flat.Offset, flat.Multiplier) = (-1, code is null ? n.Left : code.ContextMap[n.Left], n.Predictor, n.Offset, n.Multiplier);
                 gradient &= n.Predictor == JxlPredictor.Gradient;
                 if (n.Predictor == JxlPredictor.Weighted) weighted = true;
                 else other = true;
@@ -217,12 +218,31 @@ internal sealed class JxlTree(JxlTreeNode[] nodes, JxlHistograms code)
 }
 
 /// <summary>Parameters of the predictor that weighs four others by their past errors.</summary>
-internal struct JxlWeightedHeader
+internal record struct JxlWeightedHeader
 {
     internal int P1, P2, P3A, P3B, P3C, P3D, P3E;
     internal uint W0, W1, W2, W3;
 
     internal static readonly JxlWeightedHeader Default = new() { P1 = 16, P2 = 10, P3A = 7, P3B = 7, P3C = 7, W0 = 13, W1 = 12, W2 = 12, W3 = 12 };
+
+    /// <summary>PredictorMode(): settings that suit other pictures.</summary>
+    internal static JxlWeightedHeader Mode(int mode) => mode switch
+    {
+        1 => new() { P1 = 8, P2 = 8, P3A = 4, P3B = 0, P3C = 3, P3D = 23, P3E = 2, W0 = 13, W1 = 12, W2 = 12, W3 = 11 },
+        2 => new() { P1 = 10, P2 = 9, P3A = 7, P3B = 0, P3C = 0, P3D = 16, P3E = 9, W0 = 13, W1 = 12, W2 = 13, W3 = 12 },
+        3 => new() { P1 = 16, P2 = 8, P3A = 0, P3B = 16, P3C = 0, P3D = 23, P3E = 0, W0 = 13, W1 = 13, W2 = 12, W3 = 12 },
+        4 => new() { P1 = 10, P2 = 10, P3A = 5, P3B = 5, P3C = 5, P3D = 12, P3E = 4, W0 = 13, W1 = 12, W2 = 12, W3 = 12 },
+        _ => Default,
+    };
+
+    internal readonly void Write(JxlBitWriter w)
+    {
+        bool isDefault = Equals(Default);
+        w.Write(isDefault);
+        if (isDefault) return;
+        foreach (int p in (ReadOnlySpan<int>)[P1, P2, P3A, P3B, P3C, P3D, P3E]) w.Write(5, (uint)p);
+        foreach (uint v in (ReadOnlySpan<uint>)[W0, W1, W2, W3]) w.Write(4, v);
+    }
 
     internal static JxlWeightedHeader Read(ref JxlBitReader br)
     {
@@ -350,7 +370,7 @@ internal ref struct JxlWeighted
 /// <summary>A set of integer channels, coded with trees, predictors and reversible transforms.</summary>
 internal sealed class JxlModularImage(int bitDepth)
 {
-    private const int LookupRange = 512;
+    internal const int LookupRange = 512;
 
     internal int BitDepth = bitDepth;
     internal List<JxlChannel> Channels = [];
@@ -478,7 +498,7 @@ internal sealed class JxlModularImage(int bitDepth)
     }
 
     /// <summary>One leaf for each value of the only property, if that is possible.</summary>
-    private static JxlFlatNode[]? MakeLookup(JxlFlatNode[] tree, int property, int size)
+    internal static JxlFlatNode[]? MakeLookup(JxlFlatNode[] tree, int property, int size)
     {
         foreach (JxlFlatNode n in tree)
         {
@@ -564,7 +584,7 @@ internal sealed class JxlModularImage(int bitDepth)
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Neighbours(JxlChannel c, ReadOnlySpan<int> row, int x, int y, out long left, out long top, out long topLeft, out long topRight, out long topTop)
+    internal static void Neighbours(JxlChannel c, ReadOnlySpan<int> row, int x, int y, out long left, out long top, out long topLeft, out long topRight, out long topTop)
     {
         if (y == 0)
         {
