@@ -5,6 +5,8 @@ namespace MagickSharp.Harness;
 
 /// <summary>
 /// One line of tests/cases/&lt;area&gt;.txt: "kind | name | input | arguments | flags". See CLAUDE.md for the grammar.
+/// In arguments, {repo} stands for the repository folder. The "bytes" flag on a write case requires a file identical to
+/// the original's, for headerless formats.
 /// </summary>
 public sealed record TestCase(string Area, string Kind, string Name, string Input, string[] Arguments,
     Dictionary<string, string> Flags)
