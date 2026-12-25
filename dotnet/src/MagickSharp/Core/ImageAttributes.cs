@@ -3,6 +3,10 @@ namespace MagickSharp;
 /// <summary>Per-image metadata that is not pixel data (the non-pixel part of MagickCore's Image struct).</summary>
 public sealed class ImageAttributes
 {
+    /// <summary>
+    /// What is known about the pixels, or was asked for with -type; often Undefined. See <see cref="Operators.ImageTypes"/>.
+    /// </summary>
+    public ImageType Type { get; set; }
     public StorageClass StorageClass { get; set; } = StorageClass.Direct;
     /// <summary>Palette, when the image came from or is destined for an indexed format. Pixels are always direct.</summary>
     public PixelColor[]? Colormap { get; set; }

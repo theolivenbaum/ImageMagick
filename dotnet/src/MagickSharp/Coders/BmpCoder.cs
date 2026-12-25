@@ -111,7 +111,7 @@ internal static class WindowsBitmap
         return pixels;
     }
 
-    public static void WriteColormap(IBufferWriter<byte> output, IndexedImage indexed, int entries, int entrySize)
+    public static void WriteColormap(IBufferWriter<byte> output, IndexedImage indexed, int entries, int entrySize, bool alpha = false)
     {
         Span<byte> t = output.GetSpan(entries * entrySize)[..(entries * entrySize)];
         t.Clear();
@@ -119,6 +119,7 @@ internal static class WindowsBitmap
         {
             uint c = indexed.Colors[i];
             (t[i * entrySize], t[i * entrySize + 1], t[i * entrySize + 2]) = ((byte)(c >> 16), (byte)(c >> 8), (byte)c);
+            if (alpha) t[i * entrySize + 3] = (byte)(c >> 24);
         }
         output.Advance(t.Length);
     }
@@ -400,7 +401,7 @@ internal sealed class BmpCoder : IImageCoder
         int type = (settings.Option("bmp:format") ?? format).ToLowerInvariant() switch { "bmp2" => 2, "bmp3" => 3, "bmp4" => 4, _ => format switch { "BMP2" => 2, "BMP3" => 3, _ => 4 } };
         if (type == 2 && (width > 32767 || height > 32767)) throw new MagickException("width or height exceeds limit");
         bool runs = string.Equals(settings.Compression, "RLE", StringComparison.OrdinalIgnoreCase);
-        using IndexedImage? indexed = IndexedImage.ForWriter(image, settings);
+        using IndexedImage? indexed = image.HasAlpha ? null : IndexedImage.ForWriter(image);
         int bits, compression = WindowsBitmap.Rgb, colors = 0, entry = type > 2 ? 4 : 3;
         (uint R, uint G, uint B, uint A) masks = (0xff0000, 0xff00, 0xff, 0xff000000);
         string subtype = "";
@@ -602,7 +603,7 @@ internal sealed class DibCoder : IImageCoder
     public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings)
     {
         using Image image = CoderSupport.ToRgbCompatible(images[0]);
-        using IndexedImage? indexed = IndexedImage.ForWriter(image, settings);
+        using IndexedImage? indexed = image.HasAlpha ? null : IndexedImage.ForWriter(image);
         int width = image.Width, height = image.Height;
         int bits = indexed is not null ? CoderSupport.IdentifyGray(image) == GrayKind.Bilevel ? 1 : 8 : image.HasAlpha ? 32 : 24;
         int colors = indexed is null ? 0 : 1 << bits, rowBytes = WindowsBitmap.RowBytes(width, bits), length = CoderSupport.Size((long)rowBytes * height);

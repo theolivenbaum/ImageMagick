@@ -5,6 +5,7 @@ using System.IO.Compression;
 using System.IO.Hashing;
 using System.Numerics;
 using System.Text;
+using MagickSharp.Operators;
 
 namespace MagickSharp.Coders;
 
@@ -70,19 +71,34 @@ internal static class PngEncoder
         bool fixedLayout = kind is "PNG8" or "PNG24" or "PNG32" or "PNG48" or "PNG64";
         if (Define("png:bit-depth") is "1" or "2" or "4" or "8" or "16") depth = OptionParser.Integer(Define("png:bit-depth")!);
         if (Define("png:color-type") is "0" or "2" or "3" or "4" or "6") type = OptionParser.Integer(Define("png:color-type")!);
-        if (type < 0)
-            type = settings.Type?.ToLowerInvariant() switch { "truecolor" => Rgb, "truecoloralpha" => Rgba, "palette" or "palettealpha" => Palette, _ => -1 };
+        bool byType = type < 0;
+        if (byType)
+            type = settings.ImageType switch { ImageType.TrueColor => Rgb, ImageType.TrueColorAlpha => Rgba, ImageType.Palette or ImageType.PaletteAlpha => Palette, _ => -1 };
 
         using Image image = CoderSupport.ToRgbCompatible(source);
+        if (kind == "PNG8") ImageTypes.SetType(image, image.HasAlpha ? ImageType.PaletteAlpha : ImageType.Palette, settings);
         int samples = a.Depth > 8 || fixedLayout && depth == 16 ? 16 : 8;
         if (fixedLayout) samples = depth;
         else if (samples == 16 && depth != 16 && FitsInBytes(image)) samples = 8;
+        // The original rounds to 8 bits with SetImageDepth(), which diffuses errors if -dither asks for it. For PNG8 that
+        // would undo the quantisation just made; there the original doubles the error and ours does not.
+        if (samples == 8 && type != Rgba && "FloydSteinberg".Equals(settings.Dither, StringComparison.OrdinalIgnoreCase) && kind != "PNG8" && !FitsInBytes(image))
+            ImageTypes.SetDepth(image, 8, settings.Dither);
         int size = samples / 8;
         SampleLayout layout = SampleConversion.LayoutOf(image);
         SampleFormat sampleFormat = samples == 8 ? SampleFormat.UInt8 : SampleFormat.UInt16BigEndian;
         using PooledBufferWriter packed = new(CoderSupport.Size((long)SampleConversion.RowBytes(image.Width, layout, sampleFormat) * image.Height));
         CoderSupport.PackRows(image, packed, SampleConversion.RowBytes(image.Width, layout, sampleFormat), layout, sampleFormat);
         Census census = Scan(packed.WrittenSpan, layout, size);
+        if (kind == "PNG8" && (census.Semitransparent > 0 || census.Transparent > 1))
+        {
+            HideTransparentPixels(image);
+            packed.Clear();
+            CoderSupport.PackRows(image, packed, SampleConversion.RowBytes(image.Width, layout, sampleFormat), layout, sampleFormat);
+            census = Scan(packed.WrittenSpan, layout, size);
+        }
+        // -type only decides when there is no palette; an explicit color type always does.
+        if (byType && census.Exact && (!census.HasColor || samples == 8 && type != Palette)) type = -1;
         Plan plan = Decide(census, layout, samples, type, depth, fixedLayout, image.HasAlpha);
 
         output.Write(PngCoder.Signature);
@@ -105,6 +121,20 @@ internal static class PngEncoder
         Chunk(output, "IEND"u8, default);
     }
 
+    /// <summary>PNG8 has one transparent colour: everything below half becomes transparent background colour, the rest opaque.</summary>
+    private static void HideTransparentPixels(Image image)
+    {
+        PixelColor background = image.Attributes.Background with { Alpha = Quantum.Transparent };
+        int n = image.Channels;
+        for (int y = 0; y < image.Height; y++)
+        {
+            Span<float> row = image.MutableRow(y);
+            for (int i = 0; i < row.Length; i += n)
+                if (row[i + n - 1] < Quantum.Opaque / 2) image.SetPixel(row.Slice(i, n), background);
+                else row[i + n - 1] = Quantum.Opaque;
+        }
+    }
+
     private readonly record struct Plan(int Type, int Depth, ulong? TransparentKey);
 
     /// <summary>The colour type decisions of WriteOnePNGImage(), without the libpng plumbing.</summary>
@@ -113,10 +143,7 @@ internal static class PngEncoder
         bool translucent = c.Transparent + c.Semitransparent > 0;
         if (type == Palette)
         {
-            if (!c.Exact || samples == 16 && !fixedLayout)
-                throw new MagickException("cannot write a palette PNG: the image has more than 256 colors and quantisation is not available");
-            if (fixedLayout && (c.Semitransparent > 0 || c.Transparent > 1))
-                throw new MagickException("cannot write PNG8: more than one transparent color and quantisation is not available");
+            if (!c.Exact) throw new MagickException("cannot write PNG8 or color-type 3: the image has more than 256 colors");
             return new(Palette, Math.Max(depth, PaletteDepth(c.Count)), null);
         }
         if (type >= 0)
@@ -217,16 +244,7 @@ internal static class PngEncoder
                     _ => (ulong)p[0] << 48 | (ulong)p[1] << 32 | (uint)p[2] << 16 | p[3],
                 };
             else
-            {
-                ulong r = BinaryPrimitives.ReadUInt16BigEndian(p);
-                key = channels switch
-                {
-                    1 => r * 0x0001000100010000ul | 0xffff,
-                    2 => r * 0x0001000100010000ul | BinaryPrimitives.ReadUInt16BigEndian(p[2..]),
-                    3 => r << 48 | (ulong)BinaryPrimitives.ReadUInt16BigEndian(p[2..]) << 32 | (uint)BinaryPrimitives.ReadUInt16BigEndian(p[4..]) << 16 | 0xffff,
-                    _ => BinaryPrimitives.ReadUInt64BigEndian(p),
-                };
-            }
+                key = Key16(p, channels);
             if (any && key == previous) continue;
             any = true;
             previous = key;
@@ -252,17 +270,31 @@ internal static class PngEncoder
         return c;
     }
 
+    /// <summary>A pixel of 16-bit samples as R, G, B, A.</summary>
+    private static ulong Key16(ReadOnlySpan<byte> p, int channels)
+    {
+        ulong r = BinaryPrimitives.ReadUInt16BigEndian(p);
+        return channels switch
+        {
+            1 => r * 0x0001000100010000ul | 0xffff,
+            2 => r * 0x0001000100010000ul | BinaryPrimitives.ReadUInt16BigEndian(p[2..]),
+            3 => r << 48 | (ulong)BinaryPrimitives.ReadUInt16BigEndian(p[2..]) << 32 | (uint)BinaryPrimitives.ReadUInt16BigEndian(p[4..]) << 16 | 0xffff,
+            _ => BinaryPrimitives.ReadUInt64BigEndian(p),
+        };
+    }
+
     private static void WritePalette(IBufferWriter<byte> output, Census c, Plan plan, int size, bool excludeAlpha)
     {
         Span<byte> palette = stackalloc byte[768], alpha = stackalloc byte[256];
-        int shift = size == 1 ? 0 : 8, translucent = c.Transparent + c.Semitransparent;
+        byte Level(ulong sample) => size == 1 ? (byte)sample : Quantum.ToByte((ushort)sample);
+        int translucent = c.Transparent + c.Semitransparent;
         for (int i = 0; i < c.Count; i++)
         {
             ulong k = c.Colors[i];
-            palette[3 * i] = (byte)(k >> 48 + shift);
-            palette[3 * i + 1] = (byte)(k >> 32 + shift);
-            palette[3 * i + 2] = (byte)(k >> 16 + shift);
-            alpha[i] = (byte)(k >> shift);
+            palette[3 * i] = Level(k >> 48);
+            palette[3 * i + 1] = Level(k >> 32);
+            palette[3 * i + 2] = Level(k >> 16);
+            alpha[i] = Level(k);
         }
         Chunk(output, "PLTE"u8, palette[..(3 * c.Count)]);
         if (translucent > 0 && !excludeAlpha) Chunk(output, "tRNS"u8, alpha[..translucent]);
@@ -473,7 +505,7 @@ internal static class PngEncoder
                         3 => (ulong)s[0] << 48 | (ulong)s[1] << 32 | (uint)s[2] << 16 | 0xff,
                         _ => (ulong)s[0] << 48 | (ulong)s[1] << 32 | (uint)s[2] << 16 | s[3],
                     };
-                else throw new MagickException("palette images need 8-bit samples");
+                else key = Key16(s, channels);
                 if (index < 0 || key != previous) { index = _palette!.Add(key); previous = key; }
                 if (_depth == 8) { target[x] = (byte)index; continue; }
                 b = b << _depth | index;

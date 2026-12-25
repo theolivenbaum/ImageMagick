@@ -14,7 +14,8 @@ internal sealed class ColorSet : IDisposable
 
     public int Count { get; private set; }
 
-    public ColorSet(Image image)
+    /// <param name="limit">Stop looking once there are more colours than this.</param>
+    public ColorSet(Image image, int limit = int.MaxValue)
     {
         _image = image;
         _slots = ArrayPool<int>.Shared.Rent(1 << 16);
@@ -23,7 +24,7 @@ internal sealed class ColorSet : IDisposable
         _first = ArrayPool<int>.Shared.Rent(1 << 15);
         ReadOnlySpan<float> pixels = image.Pixels;
         int n = image.Channels, total = image.Width * image.Height;
-        for (int i = 0; i < total; i++)
+        for (int i = 0; i < total && Count <= limit; i++)
         {
             ReadOnlySpan<float> p = pixels.Slice(i * n, n);
             if (i > 0 && p.SequenceEqual(pixels.Slice((i - 1) * n, n))) continue;

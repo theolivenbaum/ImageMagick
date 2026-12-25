@@ -33,6 +33,7 @@ public sealed class MagickSettings
     public int? Loop { get; set; }
     public string? Page { get; set; }
     public string? Type { get; set; }
+    internal ImageType ImageType => Type is null ? ImageType.Undefined : OptionParser.Enum<ImageType>(Type);
     /// <summary>-dither method; "" after +dither.</summary>
     public string? Dither { get; set; }
 
@@ -67,7 +68,7 @@ public sealed class MagickSettings
         a.Intensity = Intensity ?? a.Intensity;
         a.Gravity = Gravity ?? a.Gravity;
         a.Compose = Compose ?? a.Compose;
-        a.Depth = Depth ?? a.Depth;
+        a.Type = Type is null ? a.Type : ImageType;
         a.Quality = Quality ?? a.Quality;
         a.Units = Units ?? a.Units;
         a.Interlace = Interlace ?? a.Interlace;
