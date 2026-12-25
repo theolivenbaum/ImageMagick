@@ -15,11 +15,11 @@ public static partial class Compositor
         (double iterations, double threshold) = RelaxArguments(args);
         using Image mapped = MatchColors(source, image);
         using Image crop = CropForRelax(image, source, x, y);
-        using Image divergent = Divergence(crop, mapped);
+        using Image divergent = Divergence(crop, mapped, source.ColorChannels == 4);
         using Image relax = FillMaskedWithMean(crop, source);
         MaskAlpha(crop, source);
         Relax(relax, crop, iterations, threshold, divergent);
-        CompositeOver(image, relax, true, x, y, ClampOf(image));
+        Overlay(image, relax, x, y);
     }
 
     private static void SeamlessBlend(Image image, Image source, int x, int y, string? args)
@@ -27,14 +27,26 @@ public static partial class Compositor
         (double iterations, double threshold) = RelaxArguments(args);
         using Image mapped = MatchColors(source, image);
         using Image crop = CropForRelax(image, source, x, y);
-        Combine(crop, mapped, -1.0);
+        bool black = source.ColorChannels == 4;
+        Combine(crop, mapped, -1.0, black);
         using Image mean = FillMaskedWithMean(crop, source);
         using Image relax = mean.Clone();
         MaskAlpha(mean, source);
         Relax(relax, mean, iterations, threshold, null);
         using Image foreground = mapped.Clone();
-        Combine(foreground, relax, 1.0);
-        CompositeOver(image, foreground, true, x, y, ClampOf(image));
+        Combine(foreground, relax, 1.0, black);
+        if (foreground.Masks is { } masks) foreground.Masks = masks with { Read = null, Active = false };
+        // Without black of its own the source leaves that of the canvas alone.
+        ChannelMask selected = image.Attributes.ChannelMask;
+        if (!black && image.ColorChannels == 4) image.Attributes.ChannelMask &= ~ChannelMask.Black;
+        Overlay(image, foreground, x, y);
+        image.Attributes.ChannelMask = selected;
+    }
+
+    private static void Overlay(Image image, Image source, int x, int y)
+    {
+        if (image.IsMasked) Composite(image, source, ComposeOperator.Over, true, x, y);
+        else CompositeOver(image, source, true, x, y, ClampOf(image));
     }
 
     private static bool ClampOf(Image image)
@@ -58,8 +70,8 @@ public static partial class Compositor
         return crop;
     }
 
-    /// <summary>BlendSumImage(): a += sign * b, for the channels both have.</summary>
-    private static void Combine(Image a, Image b, double sign)
+    /// <summary>BlendSumImage(): a += sign * b, for the channels both have; the layout of an image without black may have it.</summary>
+    private static void Combine(Image a, Image b, double sign, bool black = true)
     {
         bool[] update = new bool[5];
         a.GetUpdateFlags(update);
@@ -73,23 +85,30 @@ public static partial class Compositor
                 ReadOnlySpan<float> s = b.Row(y);
                 for (int c = 0; c < ac; c++)
                 {
-                    if (!update[c] || (c == colors && !b.HasAlpha)) continue;
-                    for (int i = c, j = c, n = width; n > 0; n--, i += ac, j += bc) d[i] = Quantum.FromDouble(d[i] + sign * s[j]);
+                    if (!update[c] || (c == colors && !b.HasAlpha) || c == 3 && c < colors && !black) continue;
+                    for (int i = c, j = c == colors ? b.ColorChannels : c, n = width; n > 0; n--, i += ac, j += bc) d[i] = Quantum.FromDouble(d[i] + sign * s[j]);
                 }
             }
         });
+        a.Synchronize();
     }
 
     /// <summary>
     /// BlendDivergentImage(): per sample, takes the gradient of whichever image has the larger one there, then a quarter of
     /// the divergence of that field. The result has colour channels only.
     /// </summary>
-    private static Image Divergence(Image alpha, Image beta)
+    private static Image Divergence(Image alpha, Image beta, bool black)
     {
         int colors = alpha.ColorChannels;
         using Image ax = Gradient(alpha, horizontal: true), ay = Gradient(alpha, horizontal: false);
         using Image bx = Gradient(beta, horizontal: true), by = Gradient(beta, horizontal: false);
         int width = Math.Min(ax.Width, bx.Width) * colors;
+        bool plain = black || colors != 4;
+        if (alpha.IsMasked || beta.IsMasked || !plain)
+        {
+            using Image x = SelectSteeper(ax, ay, bx, by, vertical: false, plain ? colors : 3), y = SelectSteeper(ax, ay, bx, by, vertical: true, plain ? colors : 3);
+            return Divergence(x, y);
+        }
         RowParallel.ForRange(Math.Min(ax.Height, bx.Height), ax.Stride * 8L, (from, to) =>
         {
             for (int y = from; y < to; y++)
@@ -104,8 +123,13 @@ public static partial class Compositor
                 }
             }
         });
-        Image dx = Gradient(ax, horizontal: true);
-        using Image dy = Gradient(ay, horizontal: false);
+        return Divergence(ax, ay);
+    }
+
+    private static Image Divergence(Image horizontal, Image vertical)
+    {
+        Image dx = Gradient(horizontal, horizontal: true);
+        using Image dy = Gradient(vertical, horizontal: false);
         RowParallel.ForRange(dx.Height, dx.Stride, (from, to) =>
         {
             for (int y = from; y < to; y++)
@@ -115,14 +139,52 @@ public static partial class Compositor
                 for (int i = 0; i < d.Length; i++) d[i] = Quantum.FromDouble(0.25 * ((double)d[i] + s[i]));
             }
         });
+        dx.Synchronize();
         return dx;
+    }
+
+    /// <summary>
+    /// The same choice step by step, as every step blends under masks: the magnitudes (BlendMagnitudeImage()) start out as
+    /// horizontal gradients, the results (BlendMaxMagnitudeImage()) as magnitudes. Channels that the second image lacks stay
+    /// at the magnitude.
+    /// </summary>
+    private static Image SelectSteeper(Image ax, Image ay, Image bx, Image by, bool vertical, int compared)
+    {
+        using Image a = Magnitude(ax, ay), b = Magnitude(bx, by);
+        Image first = vertical ? ay : ax, second = vertical ? by : bx, result = a.Clone();
+        for (int row = 0; row < Math.Min(result.Height, second.Height); row++)
+        {
+            Span<float> d = result.MutableRow(row);
+            ReadOnlySpan<float> p = a.Row(row), q = b.Row(row), r = first.Row(row), s = second.Row(row);
+            for (int i = 0; i < d.Length && i < q.Length; i++)
+                if (i % result.Channels < compared) d[i] = p[i] > q[i] ? r[i] : s[i];
+        }
+        result.Synchronize();
+        return result;
+
+        static Image Magnitude(Image dx, Image dy)
+        {
+            Image r = dx.Clone();
+            Span<float> d = r.MutablePixels;
+            ReadOnlySpan<float> p = dx.Pixels, q = dy.Pixels;
+            for (int i = 0; i < d.Length; i++) d[i] = (float)double.Hypot(p[i], q[i]);
+            r.Synchronize();
+            return r;
+        }
     }
 
     /// <summary>Half the difference between the previous and the next neighbour, without alpha.</summary>
     private static Image Gradient(Image image, bool horizontal)
     {
         int ch = image.Channels, colors = image.ColorChannels;
-        Image r = image.CloneEmpty(image.Width, image.Height, hasAlpha: false);
+        Image r;
+        if (!image.IsMasked) r = image.CloneEmpty(image.Width, image.Height, hasAlpha: false);
+        else
+        {
+            r = image.Clone();
+            r.RemoveAlphaChannel();
+            r.Synchronize();
+        }
         RowParallel.ForRange(image.Height, image.Stride * 2L, (from, to) =>
         {
             float[] before = new float[image.Stride], after = new float[image.Stride];
@@ -136,13 +198,17 @@ public static partial class Compositor
                         o[j] = Quantum.FromDouble(0.5 * before[i] - 0.5 * after[i]);
             }
         });
+        r.Synchronize();
         return r;
     }
 
     private static float MaskAt(Image mask, ReadOnlySpan<float> row, int x)
         => mask.HasAlpha ? row[x * mask.Channels + mask.ColorChannels] : Quantum.Opaque;
 
-    /// <summary>BlendMeanImage(): pixels where the mask is not transparent become the image's mean colour.</summary>
+    /// <summary>
+    /// BlendMeanImage(): pixels where the mask is not transparent become the image's mean colour, those that its read mask
+    /// hides black. The same happens to the image's own masks, which are channels to the original.
+    /// </summary>
     private static Image FillMaskedWithMean(Image image, Image mask)
     {
         int ch = image.Channels;
@@ -158,24 +224,48 @@ public static partial class Compositor
             ReadOnlySpan<float> m = mask.Row(y);
             for (int x = 0; x < r.Width; x++)
             {
+                if (!PixelMasks.IsReadable(mask.Masks?.Read, y * mask.Width + x))
+                {
+                    d.Slice(x * ch, ch).Clear();
+                    continue;
+                }
                 if (Math.Abs(MaskAt(mask, m, x)) < Quantum.Epsilon) continue;
                 for (int c = 0; c < ch; c++) d[x * ch + c] = Quantum.FromDouble(mean[c]);
             }
         }
+        r.Synchronize();
+        if (r.Masks is { } masks) r.Masks = masks with { Read = Fill(masks.Read), Write = Fill(masks.Write), Composite = Fill(masks.Composite) };
         return r;
+
+        float[]? Fill(float[]? samples)
+        {
+            if (samples is null) return null;
+            double sum = 0;
+            foreach (float v in samples) sum += Quantum.Scale * v;
+            float average = Quantum.FromDouble(Quantum.Range * sum / image.Width / image.Height);
+            float[] filled = [.. samples];
+            for (int y = 0; y < r.Height; y++)
+                for (int x = 0; x < r.Width; x++)
+                {
+                    if (!PixelMasks.IsReadable(mask.Masks?.Read, y * mask.Width + x)) filled[y * r.Width + x] = 0f;
+                    else if (Math.Abs(MaskAt(mask, mask.Row(y), x)) >= Quantum.Epsilon) filled[y * r.Width + x] = average;
+                }
+            return filled;
+        }
     }
 
     /// <summary>BlendMaskAlphaChannel(): opaque where the mask is transparent, else transparent.</summary>
     private static void MaskAlpha(Image image, Image mask)
     {
-        image.AddAlpha();
+        AlphaChannel.Set(image, Quantum.Opaque);
         for (int y = 0; y < image.Height; y++)
         {
             Span<float> d = image.MutableRow(y);
             ReadOnlySpan<float> m = mask.Row(y);
             for (int x = 0; x < image.Width; x++)
-                d[x * image.Channels + image.ColorChannels] = Math.Abs(MaskAt(mask, m, x)) >= Quantum.Epsilon ? 0f : Quantum.Opaque;
+                d[x * image.Channels + image.ColorChannels] = Math.Abs(MaskAt(mask, m, x)) >= Quantum.Epsilon ? 0f : d[x * image.Channels + image.ColorChannels];
         }
+        image.Synchronize();
     }
 
     /// <summary>
@@ -192,7 +282,8 @@ public static partial class Compositor
             {
                 AverageNeighbours(relax);
                 if (guide is not null) Combine(relax, guide, -1.0);
-                CompositeOver(relax, fixedPixels, true, 0, 0, clamp);
+                if (relax.IsMasked) Overlay(relax, fixedPixels, 0, 0);
+                else CompositeOver(relax, fixedPixels, true, 0, 0, clamp);
                 if (Residual(relax, previous) < threshold) break;
                 previous.Dispose();
                 previous = relax.Clone();
@@ -242,6 +333,7 @@ public static partial class Compositor
             }
         });
         image.ReplacePixels(r);
+        image.Synchronize();
     }
 
     /// <summary>BlendRMSEResidual() for images of the same layout.</summary>
@@ -251,28 +343,42 @@ public static partial class Compositor
         bool[] update = new bool[5];
         a.GetUpdateFlags(update);
         double[] rows = new double[a.Height];
+        // Both images are steps of one relaxation and share their masks.
+        float[]? read = a.Masks?.Read;
         RowParallel.ForRange(a.Height, a.Stride * 2L, (from, to) =>
         {
             for (int y = from; y < to; y++)
             {
                 ReadOnlySpan<float> p = a.Row(y), q = b.Row(y);
                 double sum = 0;
-                for (; p.Length >= ch && q.Length >= ch; p = p[ch..], q = q[ch..])
+                if (read is not null)
                 {
-                    double sa = a.HasAlpha ? Quantum.Scale * p[colors] : 1.0, da = b.HasAlpha ? Quantum.Scale * q[colors] : 1.0;
-                    for (int c = 0; c < ch; c++)
-                    {
-                        if (!update[c]) continue;
-                        double e = Quantum.Scale * (c == colors ? (double)p[c] - q[c] : sa * p[c] - da * q[c]);
-                        sum += e * e;
-                    }
+                    for (int x = 0; x < a.Width; x++)
+                        if (PixelMasks.IsReadable(read, y * a.Width + x)) sum += Difference(p.Slice(x * ch, ch), q.Slice(x * ch, ch));
+                    rows[y] = sum;
+                    continue;
                 }
+                for (; p.Length >= ch && q.Length >= ch; p = p[ch..], q = q[ch..])
+                    sum += Difference(p[..ch], q[..ch]);
                 rows[y] = sum;
             }
         });
         double total = 0;
         foreach (double v in rows) total += v;
         int channels = update.AsSpan(0, ch).Count(true);
-        return Math.Sqrt(total / ((double)a.Width * a.Height) / Math.Max(channels, 1));
+        double area = read is null ? (double)a.Width * a.Height : Enumerable.Range(0, read.Length).Count(i => PixelMasks.IsReadable(read, i));
+        return Math.Sqrt(total * Quantum.SafeReciprocal(area) / Math.Max(channels, 1));
+
+        double Difference(ReadOnlySpan<float> p, ReadOnlySpan<float> q)
+        {
+            double sum = 0, sa = a.HasAlpha ? Quantum.Scale * p[colors] : 1.0, da = b.HasAlpha ? Quantum.Scale * q[colors] : 1.0;
+            for (int c = 0; c < ch; c++)
+            {
+                if (!update[c]) continue;
+                double e = Quantum.Scale * (c == colors ? (double)p[c] - q[c] : sa * p[c] - da * q[c]);
+                sum += e * e;
+            }
+            return sum;
+        }
     }
 }

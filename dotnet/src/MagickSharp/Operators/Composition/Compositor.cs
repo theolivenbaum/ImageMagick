@@ -16,7 +16,9 @@ public static partial class Compositor
         x = Math.Clamp(x, -source.Width, image.Width);
         y = Math.Clamp(y, -source.Height, image.Height);
         bool inside = compose is (ComposeOperator.Copy or ComposeOperator.Intensity) && Contains(image, source, x, y);
-        if (image.IsMasked || inside && source.Masks is not null)
+        // The relaxing operators blend at each of their many steps.
+        bool relaxes = compose is ComposeOperator.SaliencyBlend or ComposeOperator.SeamlessBlend;
+        if (image.IsMasked && !relaxes || inside && source.Masks is not null)
         {
             CompositeMasked(image, source, compose, clipToSelf, x, y, inside);
             return;
