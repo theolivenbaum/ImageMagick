@@ -8,6 +8,30 @@ namespace MagickSharp.Coders;
 /// <summary>The five PNG row filters, both directions. "bpp" is the distance in bytes to the pixel on the left (1..8).</summary>
 internal static class PngFilters
 {
+    /// <summary>Undoes the subtraction of green from red and blue (filter method 64, only in MNG files).</summary>
+    public static void AddGreen(Span<byte> row, int bpp, int depth) => Difference(row, bpp, depth, 1);
+
+    /// <summary>Subtracts green from red and blue before filtering.</summary>
+    public static void SubtractGreen(Span<byte> row, int bpp, int depth) => Difference(row, bpp, depth, -1);
+
+    private static void Difference(Span<byte> row, int bpp, int depth, int sign)
+    {
+        if (depth == 8)
+            for (; row.Length >= bpp && row.Length > 2; row = row[bpp..])
+            {
+                int green = sign * row[1];
+                row[0] = (byte)(row[0] + green);
+                row[2] = (byte)(row[2] + green);
+            }
+        else
+            for (; row.Length >= bpp && row.Length > 5; row = row[bpp..])
+            {
+                int green = sign * BinaryPrimitives.ReadUInt16BigEndian(row[2..]);
+                BinaryPrimitives.WriteUInt16BigEndian(row, (ushort)(BinaryPrimitives.ReadUInt16BigEndian(row) + green));
+                BinaryPrimitives.WriteUInt16BigEndian(row[4..], (ushort)(BinaryPrimitives.ReadUInt16BigEndian(row[4..]) + green));
+            }
+    }
+
     /// <summary>Bytes that must exist after a destination row, because kernels store whole vectors.</summary>
     public const int Padding = 16;
 

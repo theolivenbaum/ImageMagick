@@ -15,6 +15,9 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
     private const int BlockBytes = 1 << 17;
 
     private readonly ImageAttributes _attributes = new();
+    /// <summary>Whether this is part of an MNG file, where green may have been subtracted from red and blue.</summary>
+    public bool IsEmbedded { get; init; }
+    private bool _isDifference;
     private readonly List<(int Offset, int Length)> _data = [];
     private int _width, _height, _depth, _type;
     private bool _interlaced, _sRgb, _iccp;
@@ -119,7 +122,7 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
             _attributes.Compression = "Zip";
             // Gray images start without primaries and intent, and linear images lose them.
             _attributes.RenderingIntent = linear ? RenderingIntent.Undefined : gray ? _intent : RenderingIntent.Perceptual;
-            _attributes.Chromaticity = linear ? default : _primaries ?? (gray ? default : Chromaticity.Srgb);
+            _attributes.Chromaticity = linear ? default : _primaries is { } p ? p with { IsWithoutZ = gray } : gray ? default : Chromaticity.Srgb;
             _attributes.Depth = _type == Palette ? 8 : _depth;
             Report();
             RowConverter converter = new(this, image);
@@ -267,10 +270,11 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
             Rgb or GrayAlpha or Rgba => _depth is 8 or 16,
             _ => false,
         };
-        if (w is 0 or > int.MaxValue || h is 0 or > int.MaxValue || !valid || s[10] != 0 || s[11] != 0 || s[12] > 1)
+        if (w is 0 or > int.MaxValue || h is 0 or > int.MaxValue || !valid || s[10] != 0 || s[11] != 0 && !(IsEmbedded && s[11] == 64 && _type is Rgb or Rgba) || s[12] > 1)
             throw CoderSupport.Corrupt("invalid IHDR data");
         _width = (int)w;
         _height = (int)h;
+        _isDifference = s[11] != 0;
         _interlaced = s[12] == 1;
         _attributes.Interlace = _interlaced ? Interlace.PNG : Interlace.None;
         _attributes.Properties["png:IHDR.color-type-orig"] = _type.ToString(CultureInfo.InvariantCulture);
@@ -429,6 +433,12 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
                     ReadOnlySpan<byte> s = raw.AsSpan(i * (row + 1), row + 1);
                     Span<byte> t = rows.AsSpan((i + 1) * stride, stride);
                     PngFilters.Unfilter(s[0], s[1..], rows.AsSpan(i * stride, stride), t, bpp);
+                    if (_isDifference)
+                    {
+                        t[..row].CopyTo(raw.AsSpan(i * (row + 1)));
+                        t = raw.AsSpan(i * (row + 1), row);
+                        PngFilters.AddGreen(t, bpp, _depth);
+                    }
                     converter.Convert(t[..row], y);
                 }
                 rows.AsSpan(n * stride, row).CopyTo(rows);
@@ -469,7 +479,12 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
                 {
                     reader.ReadExactly(raw[..(row + 1)]);
                     PngFilters.Unfilter(raw[0], raw.Slice(1, row), prior, current, bpp);
-                    ReadOnlySpan<byte> pixels = current[..row];
+                    if (_isDifference)
+                    {
+                        current[..row].CopyTo(raw);
+                        PngFilters.AddGreen(raw[..row], bpp, _depth);
+                    }
+                    ReadOnlySpan<byte> pixels = _isDifference ? raw[..row] : current[..row];
                     if (bits < 8) { PaletteReader.Unpack(pixels, expanded[..w], bits); pixels = expanded[..w]; }
                     Span<byte> t = full.AsSpan(y * stride, stride);
                     for (int x = 0, o = PassX[pass] * size; x < pixels.Length; x += size, o += dx * size)

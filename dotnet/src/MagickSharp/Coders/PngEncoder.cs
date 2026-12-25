@@ -55,7 +55,14 @@ internal static class PngEncoder
         }
     }
 
-    public static void Write(Image source, IBufferWriter<byte> output, string format, MagickSettings settings)
+    /// <summary>For the images of an MNG file: the chunks to leave out, and the colour type that transparency has forced upon the file.</summary>
+    public sealed class Embedding(IReadOnlyCollection<string> without)
+    {
+        public IReadOnlyCollection<string> Without { get; } = without;
+        public int ColorType { get; set; } = -1;
+    }
+
+    public static void Write(Image source, IBufferWriter<byte> output, string format, MagickSettings settings, Embedding? embedding = null)
     {
         string kind = settings.Option("png:format")?.ToUpperInvariant() ?? format;
         ImageAttributes a = source.Attributes;
@@ -105,25 +112,34 @@ internal static class PngEncoder
         }
         // -type only decides when there is no palette; an explicit color type always does.
         if (byType && census.Exact && (!census.HasColor || samples == 8 && type != Palette)) type = -1;
+        Metadata metadata = new(output, settings, a, embedding?.Without);
+        // Without a colour key, transparency needs a channel.
+        if (!fixedLayout && census.Transparent + census.Semitransparent > 0 && metadata.Excludes("tRNS")) type = census.HasColor ? Rgba : GrayAlpha;
+        if (embedding is not null)
+        {
+            if (type >= GrayAlpha) embedding.ColorType = type;
+            else if (embedding.ColorType >= 0) type = embedding.ColorType;
+        }
         Plan plan = Decide(census, layout, samples, type, depth, fixedLayout, image.HasAlpha);
 
-        output.Write(PngCoder.Signature);
+        if (embedding is null) output.Write(PngCoder.Signature);
+        bool difference = embedding is not null && plan.Type is Rgb or Rgba && FilterOf(settings, Define) == 7;
         bool interlaced = settings.Interlace is not (null or Interlace.None or Interlace.Undefined);
         Span<byte> header = stackalloc byte[13];
         BinaryPrimitives.WriteInt32BigEndian(header, image.Width);
         BinaryPrimitives.WriteInt32BigEndian(header[4..], image.Height);
         header[8] = (byte)plan.Depth;
         header[9] = (byte)plan.Type;
-        header[10] = header[11] = 0;
+        header[10] = 0;
+        header[11] = difference ? (byte)64 : (byte)0;
         header[12] = interlaced ? (byte)1 : (byte)0;
         Chunk(output, "IHDR"u8, header);
-        Metadata metadata = new(output, settings, a);
         metadata.WriteBeforePalette(image);
         if (plan.Type == Palette) WritePalette(output, census, plan, size, metadata.Excludes("tRNS"));
         else if (plan.TransparentKey is { } key && !metadata.Excludes("tRNS")) WriteTransparentKey(output, key, plan, size);
         metadata.WriteAfterPalette(image, plan.Type, plan.Depth, plan.Type == Palette ? census.Colors : null, size);
 
-        WritePixels(output, image.Width, image.Height, packed.WrittenMemory, layout, size, plan, census, interlaced, settings, Define);
+        WritePixels(output, image.Width, image.Height, packed.WrittenMemory, layout, size, plan, census, interlaced, settings, Define, difference);
         Chunk(output, "IEND"u8, default);
     }
 
@@ -364,6 +380,10 @@ internal static class PngEncoder
         output.Advance(body.Length + 12);
     }
 
+    private static int FilterOf(MagickSettings settings, Func<string, string?> define)
+        => define("png:compression-filter") is { } v && int.TryParse(v, NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n
+            : (settings.Quality is > 0 and { } q ? q : 75) % 10;
+
     /// <summary>-quality and png:compression-* as WriteOnePNGImage() reads them. Filter 5 is adaptive.</summary>
     private static (int Level, ZLibCompressionStrategy Strategy, int Filter) Compression(MagickSettings settings, Func<string, string?> define, int type, int depth)
     {
@@ -392,11 +412,11 @@ internal static class PngEncoder
     }
 
     private static void WritePixels(IBufferWriter<byte> output, int width, int height, ReadOnlyMemory<byte> packed, SampleLayout layout, int size,
-        Plan plan, Census census, bool interlaced, MagickSettings settings, Func<string, string?> define)
+        Plan plan, Census census, bool interlaced, MagickSettings settings, Func<string, string?> define, bool difference)
     {
         (int level, ZLibCompressionStrategy strategy, int filter) = Compression(settings, define, plan.Type, plan.Depth);
         int channels = plan.Type switch { Gray or Palette => 1, GrayAlpha => 2, Rgb => 3, _ => 4 };
-        RowPacker packer = new(packed, layout, size, plan, census, width);
+        RowPacker packer = new(packed, layout, size, plan, census, width) { IsDifference = difference };
         int bits = channels * plan.Depth;
         List<(int X, int Y, int Dx, int Dy, int Width, int Height)> passes = [];
         if (!interlaced) passes.Add((0, 0, 1, 1, width, height));
@@ -478,6 +498,7 @@ internal static class PngEncoder
         private readonly int _size, _depth, _rowBytes, _pixelBytes;
         private readonly bool _widen;
         private readonly ColorTable? _palette;
+        public bool IsDifference { get; init; }
 
         public RowPacker(ReadOnlyMemory<byte> packed, SampleLayout from, int size, Plan plan, Census census, int width)
         {
@@ -493,6 +514,14 @@ internal static class PngEncoder
 
         /// <param name="wide">Scratch of 8 bytes per pixel.</param>
         public void Pack(int y, int x0, int dx, int width, Span<byte> target, Span<byte> wide)
+        {
+            PackPlain(y, x0, dx, width, target, wide);
+            if (!IsDifference) return;
+            int bpp = SampleConversion.ChannelCount(_to) * _depth / 8;
+            PngFilters.SubtractGreen(target[..(width * bpp)], bpp, _depth);
+        }
+
+        private void PackPlain(int y, int x0, int dx, int width, Span<byte> target, Span<byte> wide)
         {
             ReadOnlySpan<byte> s = _packed.Span.Slice(y * _rowBytes, _rowBytes);
             if (dx > 1)
@@ -556,9 +585,9 @@ internal static class PngEncoder
     }
 
     /// <summary>Everything that is not pixels, in the order the original writes it.</summary>
-    private sealed class Metadata(IBufferWriter<byte> output, MagickSettings settings, ImageAttributes a)
+    private sealed class Metadata(IBufferWriter<byte> output, MagickSettings settings, ImageAttributes a, IReadOnlyCollection<string>? without)
     {
-        private readonly HashSet<string> _excluded = Exclusions(settings, a);
+        private readonly HashSet<string> _excluded = without is null ? Exclusions(settings, a) : new(without, StringComparer.OrdinalIgnoreCase);
 
         public bool Excludes(string chunk) => _excluded.Contains(chunk);
 

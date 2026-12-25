@@ -1172,7 +1172,43 @@ cli | icon-resize-sizes | photo:100x70:rgba | {in} -define icon:auto-resize=64,4
 cli | icon-resize-compression | photo:100x70:rgba | {in} -define icon:auto-resize=300 {out}/d.ico | errors tol=257
 cli | icon-resize-png | photo:100x70:rgba | {in} -define icon:auto-resize=256,20 -define icon:png-compression-size=100 {out}/d.ico | errors tol=257
 cli | icon-resize-default | photo:100x70:rgba | {in} -define icon:auto-resize {out}/d.ico | errors tol=257
-cli | icon-resize-word | photo:100x70:rgba | {in} -define icon:auto-resize=true {out}/d.ico | errors tol=257
-cli | icon-resize-small | photo:100x70:rgba | {in} -define icon:auto-resize=8 {out}/d.ico | errors tol=257
-cli | icon-resize-large | photo:100x70:rgba | {in} -define icon:auto-resize=16,513 {out}/d.ico | errors tol=257
+cli | icon-resize-word | photo:100x70:rgba | {in} -write info: -define icon:auto-resize=true ico:- | tol=257
+cli | icon-resize-small | photo:100x70:rgba | {in} -write info: -define icon:auto-resize=8 ico:- | tol=257
+cli | icon-resize-large | photo:100x70:rgba | {in} -write info: -define icon:auto-resize=16,513 ico:- | tol=257
 cli | icon-resize-spaces | photo:100x70:rgba | {in} -define 'icon:auto-resize=32, 16 ,24' {out}/d.ico | errors tol=257
+
+# MNG and JNG: descriptions, messages, and geometry that only the command line sets.
+cli | mng-verbose-srgb | - | identify -verbose {repo}/dotnet/tests/data/mng/s_srgb.mng
+cli | mng-verbose-loop | - | identify -verbose {repo}/dotnet/tests/data/mng/s_loop.mng
+cli | mng-verbose-obj | - | identify -verbose {repo}/dotnet/tests/data/mng/s_obj.mng
+cli | mng-verbose-bg | - | identify -verbose {repo}/dotnet/tests/data/mng/s_bg.mng
+cli | mng-verbose-jng | - | identify -verbose {repo}/dotnet/tests/data/mng/s_jng.mng
+cli | mng-verbose-difference | - | identify -verbose {repo}/dotnet/tests/data/mng/s_difference.mng
+cli | mng-identify-fram | - | identify {repo}/dotnet/tests/data/mng/s_fram.mng
+cli | mng-identify-jng | - | identify {repo}/dotnet/tests/data/mng/s_jng.mng
+cli | jng-verbose | - | identify -verbose {repo}/dotnet/tests/data/mng/j_offs.jng
+cli | verbose-rgb-chrm | - | {repo}/dotnet/tests/data/png/rgb-chrm.png -verbose info:
+cli | verbose-gray-chrm | - | {repo}/dotnet/tests/data/png/gray-chrm.png -verbose info:
+cli | mng-error-clon | - | {repo}/dotnet/tests/data/mng/s_clon.mng info: | errors
+cli | mng-error-dhdr | - | {repo}/dotnet/tests/data/mng/s_dhdr.mng info: | errors
+cli | mng-error-gp0 | - | {repo}/dotnet/tests/data/mng/s_gp0.mng info: | errors
+cli | mng-error-m23 | - | {repo}/dotnet/tests/data/mng/s_m23.mng info: | errors
+cli | mng-error-none1 | - | {repo}/dotnet/tests/data/mng/s_none1.mng info: | errors
+cli | mng-error-defi3 | - | {repo}/dotnet/tests/data/mng/s_defi3.mng info: | errors
+cli | jng-error-size | - | {repo}/dotnet/tests/data/mng/j_size.jng info: | errors
+cli | jng-error-meth | - | {repo}/dotnet/tests/data/mng/j_meth.jng info: | errors
+cli | mng-write-offsets | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -delay 10 -loop 0 {out}/a.mng | errors
+cli | mng-write-delay-1 | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -delay 1 {out}/a.mng | errors
+cli | mng-write-delay-60 | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -delay 60 {out}/a.mng | errors
+cli | mng-write-delay-200 | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -delay 200 {out}/a.mng | errors
+cli | mng-write-delay-7 | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -delay 7 {out}/a.mng | errors
+cli | mng-write-background | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -set dispose background -set delay 5 {out}/a.mng | errors
+cli | mng-write-zero | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -set delay 0 -loop 4 {out}/a.mng | errors
+cli | mng-write-mixed | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -set delay %[fx:t*10+5] {out}/a.mng | errors
+cli | mng-write-jpeg | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -set dispose background -compress JPEG {out}/a.mng | errors
+cli | mng-write-cacheoff | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -define mng:need-cacheoff=1 {out}/a.mng | errors
+cli | mng-write-previous | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -set dispose previous -delay 3 {out}/a.mng | errors
+cli | mng-write-density | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -density 30x40 -units PixelsPerInch {out}/a.mng | errors
+cli | mng-write-intent | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -intent absolute -gamma 1.2 -set gamma 0.6 {out}/a.mng | errors
+cli | mng-write-page | - | -page 40x40+2+2 -size 30x20 gradient:red-blue -page 20x20 -size 12x9 gradient: -set dispose background -depth 8 {out}/a.mng
+cli | jng-write-offset | - | -size 30x20 gradient:red-blue -repage 50x40+5+6 -density 100 {out}/a.jng

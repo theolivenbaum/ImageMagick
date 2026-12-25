@@ -44,6 +44,11 @@ public class CoderRobustnessTests
         yield return Encode("png-palette", "PNG8", Flat);
         yield return Encode("png-interlace", "PNG", Rgb, "-depth 8 -interlace PNG");
         yield return Encode("png-interlace-gray", "PNG", Bilevel, "-depth 1 -interlace PNG");
+        yield return Encode("jng", "JNG", Rgba);
+        yield return Encode("jng-alpha-jpeg", "JNG", Rgba, "-compress JPEG");
+        yield return Encode("mng", "MNG", "photo:23x17:rgb+photo:9x7:rgba");
+        yield return Encode("mng-jng", "MNG", "photo:23x17:rgb+photo:9x7:rgba", "-compress JPEG");
+        foreach (string name in (string[])["fram", "clip", "loop", "obj", "back", "gp", "m4r"]) yield return FromFile($"dotnet/tests/data/mng/s_{name}.mng", "MNG") with { Name = "mng-" + name };
         yield return Encode("bmp-rgb", "BMP", Rgb);
         yield return Encode("bmp-rgba", "BMP", Rgba);
         yield return Encode("bmp3-palette", "BMP3", Flat, "-type Palette");
