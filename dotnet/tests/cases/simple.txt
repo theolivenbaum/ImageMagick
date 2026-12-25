@@ -15,11 +15,12 @@ read | farbfeld-rgba | photo:123x77:rgba | FARBFELD | tol=0 bench
 write | farbfeld-rgb | photo:123x77:rgb | FARBFELD | bytes
 write | farbfeld-rgba | photo:123x77:rgba | FARBFELD | bytes bench
 write | farbfeld-gray | photo:123x77:gray | FF | bytes
-read | tga-rgb | photo:123x77:rgb | TGA | tol=0 bench
+# TGA has no signature, and the reference decoder cannot be told the format, so reading cannot be benchmarked.
+read | tga-rgb | photo:123x77:rgb | TGA | tol=0
 read | tga-rgba | photo:123x77:rgba | TGA | tol=0
 read | tga-gray | photo:123x77:gray | TGA | tol=0
 read | tga-palette | flat:123x77:rgb | TGA -type Palette | tol=0
-read | tga-rle | flat:123x77:rgb | TGA -compress RLE | tol=0 bench
+read | tga-rle | flat:123x77:rgb | TGA -compress RLE | tol=0
 read | tga-rle-photo | photo:123x77:rgba | TGA -compress RLE | tol=0
 read | tga-rle-gray | photo:123x77:gray | TGA -compress RLE | tol=0
 read | tga-rle-palette | flat:123x77:rgb | TGA -compress RLE -type Palette | tol=0

@@ -196,6 +196,17 @@ internal sealed class FarbfeldCoder : IImageCoder
 /// <summary>Conversion between separate sample planes and interleaved rows.</summary>
 internal static class Planes
 {
+    /// <summary>Copies one plane into every <paramref name="count"/>-th quantum of an interleaved row.</summary>
+    public static void Insert(ReadOnlySpan<float> plane, Span<float> row, int channel, int count)
+    {
+        for (int x = 0, o = channel; x < plane.Length && o < row.Length; x++, o += count) row[o] = plane[x];
+    }
+
+    public static void Extract(ReadOnlySpan<float> row, Span<float> plane, int channel, int count)
+    {
+        for (int x = 0, o = channel; x < plane.Length && o < row.Length; x++, o += count) plane[x] = row[o];
+    }
+
     /// <summary>Copies one plane into every <paramref name="count"/>-th sample of an interleaved row.</summary>
     public static void Insert(ReadOnlySpan<byte> plane, Span<byte> row, int channel, int count, int bytes)
     {
@@ -521,26 +532,31 @@ internal sealed class SgiCoder : IImageCoder
             }
             // One and two planes are gray; the original ignores the second.
             int used = planes < 3 ? 1 : planes;
-            SampleLayout layout = used switch { 1 => SampleLayout.Gray, 3 => SampleLayout.Rgb, _ => SampleLayout.Rgba };
-            SampleFormat samples = bytes == 1 ? SampleFormat.UInt8 : SampleFormat.UInt16BigEndian;
             RowParallel.ForRange(height, image.Stride * 2L, (from, to) =>
             {
-                byte[] pixels = Zlib.Pool.Rent(row * used), plane = Zlib.Pool.Rent(row);
+                byte[] expanded = Zlib.Pool.Rent(row);
+                float[] quanta = ArrayPool<float>.Shared.Rent(width);
                 try
                 {
+                    Span<float> plane = quanta.AsSpan(0, width);
                     for (int y = from; y < to; y++)
                     {
+                        Span<float> t = image.MutableRow(height - 1 - y);
                         for (int p = 0; p < used; p++)
                         {
                             int i = y + p * height;
-                            ReadOnlySpan<byte> s = storage == 0 ? data.Span.Slice(start + i * row, row) : plane.AsSpan(0, row);
-                            if (storage == 1) Expand(data.Span.Slice(offsets![i], lengths![i]), plane.AsSpan(0, row), bytes);
-                            Planes.Insert(s, pixels.AsSpan(0, row * used), p, used, bytes);
+                            ReadOnlySpan<byte> s = storage == 0 ? data.Span.Slice(start + i * row, row) : expanded.AsSpan(0, row);
+                            if (storage == 1) Expand(data.Span.Slice(offsets![i], lengths![i]), expanded.AsSpan(0, row), bytes);
+                            if (bytes == 1) SampleConversion.FromBytes(s, plane);
+                            else SampleConversion.FromUInt16(s, plane, bigEndian: true);
+                            Planes.Insert(plane, t, p, image.Channels);
+                            if (used > 1) continue;
+                            Planes.Insert(plane, t, 1, image.Channels);
+                            Planes.Insert(plane, t, 2, image.Channels);
                         }
-                        SampleConversion.UnpackRow(pixels, layout, samples, image, height - 1 - y);
                     }
                 }
-                finally { Zlib.Pool.Return(pixels); Zlib.Pool.Return(plane); }
+                finally { Zlib.Pool.Return(expanded); ArrayPool<float>.Shared.Return(quanta); }
             });
             if (storage == 0) r.Skip(row * count);
             return image;
@@ -592,18 +608,21 @@ internal sealed class SgiCoder : IImageCoder
             if (source.Attributes.Properties.TryGetValue("label", out string? label))
                 for (int i = 0; i < Math.Min(79, label.Length); i++) rest[i] = (byte)label[i];
             output.Advance(488);
-            SampleLayout layout = planes switch { 1 => SampleLayout.Gray, 3 => SampleLayout.Rgb, _ => SampleLayout.Rgba };
             int size = CoderSupport.Size((long)row * planes * height);
             byte[] pixels = Zlib.Pool.Rent(size);
             RowParallel.ForRange(height, image.Stride * 2L, (from, to) =>
             {
-                byte[] interleaved = Zlib.Pool.Rent(row * planes);
+                float[] quanta = ArrayPool<float>.Shared.Rent(width);
+                Span<float> plane = quanta.AsSpan(0, width);
                 for (int y = from; y < to; y++)
-                {
-                    SampleConversion.PackRow(image, height - 1 - y, interleaved, layout, bytes == 1 ? SampleFormat.UInt8 : SampleFormat.UInt16BigEndian);
-                    for (int p = 0; p < planes; p++) Planes.Extract(interleaved, pixels.AsSpan((y + p * height) * row, row), p, planes, bytes);
-                }
-                Zlib.Pool.Return(interleaved);
+                    for (int p = 0; p < planes; p++)
+                    {
+                        Planes.Extract(image.Row(height - 1 - y), plane, p == 3 ? image.AlphaIndex : image.IsGray ? 0 : p, image.Channels);
+                        Span<byte> t = pixels.AsSpan((y + p * height) * row, row);
+                        if (bytes == 1) SampleConversion.ToBytes(plane, t);
+                        else SampleConversion.ToUInt16(plane, t, bigEndian: true);
+                    }
+                ArrayPool<float>.Shared.Return(quanta);
             });
             if (!runs) output.Write(pixels.AsSpan(0, size));
             else
@@ -913,8 +932,16 @@ internal sealed class TgaCoder : IImageCoder
         while (x < width)
         {
             int n = 1;
-            while (n < 128 && count + n < 128 && x + n < width && (pixels.IsEmpty ? s[x + n] == s[x + n - 1]
-                : pixels.Slice((x + n) * channels, channels).SequenceEqual(pixels.Slice((x + n - 1) * channels, channels)))) n++;
+            int limit = Math.Min(Math.Min(128, 128 - count), width - x);
+            if (pixels.IsEmpty) while (n < limit && s[x + n] == s[x + n - 1]) n++;
+            else
+            {
+                // Equal pixels are equal samples at a distance of one pixel.
+                ReadOnlySpan<float> p = pixels.Slice(x * channels, limit * channels);
+                int i = channels;
+                while (i < p.Length && p[i] == p[i - channels]) i++;
+                n = i / channels;
+            }
             if (n < 3) count += n;
             if (n >= 3 || count == 128 || x + n == width)
             {
