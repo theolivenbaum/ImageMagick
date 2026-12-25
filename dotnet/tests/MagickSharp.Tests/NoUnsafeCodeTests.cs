@@ -5,12 +5,12 @@ using Xunit;
 namespace MagickSharp.Tests;
 
 /// <summary>
-/// The compiler already rejects unsafe blocks. This also rejects the APIs that bypass bounds checks without one, and
-/// native interop.
+/// Backstop for the compiler settings in Directory.Build.props: catches someone relaxing them, the escape hatches they do
+/// not cover (GCHandle, native memory), and native interop.
 /// </summary>
 public partial class NoUnsafeCodeTests
 {
-    [GeneratedRegex(@"\bunsafe\b\s*(\{|class|struct|static|void|partial|ref|public|private|internal)|\bUnsafe\.|MemoryMarshal\.(GetReference|GetArrayDataReference|CreateSpan|CreateReadOnlySpan)|\b(Load|Store)(Aligned\w*|NonTemporal|Unsafe|Vector\d+)?\s*\(\s*(ref\b|in\b|&)|\bDllImport|\bLibraryImport|GCHandle|\bAllocHGlobal|NativeMemory|AllowUnsafeBlocks>true")]
+    [GeneratedRegex(@"\bunsafe\b\s*(\{|class|struct|static|void|partial|ref|public|private|internal)|\bUnsafe\.|MemoryMarshal\.(GetReference|GetArrayDataReference|CreateSpan|CreateReadOnlySpan)|\b(Load|Store)(Aligned\w*|NonTemporal|Unsafe|Vector\d+)?\s*\(\s*(ref\b|in\b|&)|\bDllImport|\bLibraryImport|GCHandle|\bAllocHGlobal|NativeMemory|AllowUnsafeBlocks>true|\bsafe extern")]
     private static partial Regex Forbidden { get; }
 
     [Fact]

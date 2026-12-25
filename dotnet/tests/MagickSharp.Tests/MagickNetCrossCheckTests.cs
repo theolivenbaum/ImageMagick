@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using ImageMagick;
 using MagickSharp.Harness;
 using Xunit;
@@ -13,7 +12,9 @@ public class MagickNetCrossCheckTests
     {
         using Image image = TestImages.Generate("photo:61x37:rgb");
         using MagickImage native = new();
-        native.ReadPixels(MemoryMarshal.AsBytes(image.Pixels),
+        byte[] bytes = new byte[image.Pixels.Length * sizeof(float)];
+        MsfFile.ToBytes(image.Pixels, bytes);
+        native.ReadPixels(bytes,
             new PixelReadSettings(61, 37, StorageType.Quantum, PixelMapping.RGB));
         native.Flip();
         Image[] result = [.. CommandLine.Apply([image.Clone()], ["-flip"])];
