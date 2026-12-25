@@ -272,7 +272,7 @@ public static class PropertyText
         return Array.Find(Compressions, c => c.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? name;
     }
 
-    private static string? MimeType(string format) => format switch
+    internal static string? MimeType(string format) => format switch
     {
         "PNG" or "PNG8" or "PNG24" or "PNG32" or "PNG48" or "PNG64" or "PNG00" => "image/png",
         "JPEG" or "JPG" or "JPE" or "PJPEG" => "image/jpeg",
@@ -281,6 +281,7 @@ public static class PropertyText
         "TIFF" or "TIF" or "TIFF64" or "PTIF" => "image/tiff",
         "WEBP" => "image/webp",
         "QOI" => "image/qoi",
+        "WBMP" => "image/vnd.wap.wbmp",
         "PAM" => "image/x-portable-anymap",
         "PBM" => "image/x-portable-bitmap",
         "PGM" => "image/x-portable-greymap",

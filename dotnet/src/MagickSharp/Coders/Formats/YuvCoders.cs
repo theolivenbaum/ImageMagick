@@ -15,20 +15,14 @@ internal sealed class UyvyCoder : IImageCoder
         if ((width & 1) != 0) width++;
         data = data[Math.Min(offset, data.Length)..];
         int row = CoderSupport.Size(2L * width);
-        Image image = CoderSupport.NewImage(width, height, Colorspace.YCbCr, false, data.Length, 4, clear: true);
+        if ((long)row * height > data.Length) throw CoderSupport.Truncated();
+        Image image = CoderSupport.NewImage(width, height, Colorspace.YCbCr, false, data.Length, 4);
         image.Attributes.Depth = 8;
-        // A row that ends early reads as 255, as the original's -1 at the end of a file does; later rows are black.
-        int available = (int)Math.Min(height, (data.Length + (long)row) / row);
-        RowParallel.ForRange(available, image.Stride, (from, to) =>
+        RowParallel.ForRange(height, image.Stride, (from, to) =>
         {
-            byte[] bytes = Zlib.Pool.Rent(row);
             for (int y = from; y < to; y++)
             {
-                ReadOnlySpan<byte> rest = data.Span[(int)Math.Min((long)y * row, data.Length)..];
-                Span<byte> s = bytes.AsSpan(0, row);
-                rest = rest[..Math.Min(row, rest.Length)];
-                rest.CopyTo(s);
-                s[rest.Length..].Fill(255);
+                ReadOnlySpan<byte> s = data.Span.Slice(y * row, row);
                 Span<float> t = image.MutableRow(y);
                 for (; s.Length >= 4; s = s[4..], t = t[6..])
                 {
@@ -36,7 +30,6 @@ internal sealed class UyvyCoder : IImageCoder
                     (t[0], t[1], t[2], t[3], t[4], t[5]) = (257f * s[1], u, v, 257f * s[3], u, v);
                 }
             }
-            Zlib.Pool.Return(bytes);
         });
         return [image];
     }

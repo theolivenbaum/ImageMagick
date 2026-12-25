@@ -23,15 +23,15 @@ internal sealed class VicarCoder : IImageCoder
         int at = ReadLabels(data.Span, labels, ref width, ref height);
         string type = labels.GetValueOrDefault("vicar:format", "byte").ToLowerInvariant();
         int depth = type switch { "byte" => 8, "half" => 16, "full" or "real" => 32, "doub" => 64, _ => throw new MagickException($"image type not supported '{type}'") };
-        Image image = CoderSupport.NewImage(width, height, Colorspace.Gray, false, data.Length, 1, clear: true);
+        int row = CoderSupport.Size(Math.Min(width, int.MaxValue / 8) * depth / 8);
+        if ((Int128)row * height > data.Length - at) throw CoderSupport.Truncated();
+        Image image = CoderSupport.NewImage(width, height, Colorspace.Gray, false, data.Length, 1);
         foreach ((string key, string value) in labels) image.Attributes.Properties[key] = value;
         image.Attributes.Depth = depth;
         ReadOnlyMemory<byte> source = data[at..];
         bool big = type is "half" or "full" ? !IsValue("vicar:intfmt", "low") : !IsValue("vicar:realfmt", "rieee");
-        int row = CoderSupport.Size(width * depth / 8);
         SamplePacker packer = new(depth, SamplePacking.Stream, big);
-        // Rows after the end of the data stay black, as in the original.
-        RowParallel.ForRange(Math.Min(image.Height, source.Length / row), image.Stride, (from, to) =>
+        RowParallel.ForRange(image.Height, image.Stride, (from, to) =>
         {
             for (int y = from; y < to; y++)
             {

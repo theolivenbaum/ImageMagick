@@ -89,6 +89,10 @@ public class CoderRobustnessTests
         yield return Encode("yuv-422", "YUV", "photo:24x18:rgb", "-size 24x18 -depth 16 -sampling-factor 2x1");
         foreach (string f in (string[])["bit.viff", "f64-rgb.viff", "i16-map.viff", "i16.fits", "f32-planes.fits", "real.vicar", "doub.vicar"])
             yield return FromFile("dotnet/tests/data/science/" + f, Path.GetExtension(f)[1..].ToUpperInvariant());
+        foreach (string f in Directory.EnumerateFiles(Path.Combine(Paths.Repository, "dotnet/tests/data/readonly")).Order())
+            if (new FileInfo(f).Length < 5000) yield return FromFile("dotnet/tests/data/readonly/" + Path.GetFileName(f), Path.GetExtension(f)[1..].ToUpperInvariant());
+        yield return Encode("fl32", "FL32", Rgba);
+        yield return new("inline", "INLINE", "data:image/gif;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQBADs="u8.ToArray(), new());
         yield return Encode("viff", "VIFF", Rgba);
         yield return Encode("qoi", "QOI", Rgba);
         yield return Encode("farbfeld", "FARBFELD", Rgba);

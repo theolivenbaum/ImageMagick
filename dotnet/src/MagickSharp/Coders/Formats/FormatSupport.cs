@@ -183,4 +183,10 @@ internal static class FormatSupport
         int p = 0;
         return Geometry.ReadDouble(s, ref p);
     }
+
+    /// <summary>Fills RGB pixels with one colour.</summary>
+    public static void Fill(Span<float> pixels, float red, float green, float blue)
+    {
+        for (; pixels.Length >= 3; pixels = pixels[3..]) (pixels[0], pixels[1], pixels[2]) = (red, green, blue);
+    }
 }

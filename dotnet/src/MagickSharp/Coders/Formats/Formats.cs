@@ -27,6 +27,15 @@ namespace MagickSharp.Coders
             coders.Add(new ViffCoder());
             coders.Add(new VicarCoder());
             coders.Add(new FitsCoder());
+            coders.Add(new Fl32Coder());
+            coders.Add(new MacPaintCoder());
+            coders.Add(new PixCoder());
+            coders.Add(new TimCoder());
+            coders.Add(new ScrCoder());
+            coders.Add(new RlaCoder());
+            coders.Add(new RleCoder());
+            coders.Add(new CutCoder());
+            coders.Add(new InlineCoder());
         }
     }
 }

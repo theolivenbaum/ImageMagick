@@ -17,7 +17,7 @@ public static class ImageFile
         ["ART", "BIE", "BMP", "BMP2", "BMP3", "CIN", "CUR", "DIB", "DPX", "EPI", "EPS", "EPSF", "EPSI", "FARBFELD", "FF", "FL32",
             "GIF87", "GROUP4", "HRZ", "ICB", "ICODIB", "ICON", "J2C", "J2K", "JBG", "JBIG", "JNG", "JP2", "JPC", "JPE", "JPEG",
             "JPG", "JPM", "JPS", "JPT", "MAP", "MONO", "MPR", "MPRI", "NULL", "OTB", "PAL", "PCD", "PCDS", "PCT", "PCX", "PICON",
-            "PICT", "PJPEG", "PM", "PNG", "PNG00", "PNG24", "PNG32", "PNG48", "PNG64", "PNG8", "QOI", "RGF", "RLE", "SCR", "TGA",
+            "PICT", "PJPEG", "PM", "PNG", "PNG00", "PNG24", "PNG32", "PNG48", "PNG64", "PNG8", "QOI", "RGF", "RLA", "RLE", "SCR", "TGA",
             "UYVY", "VDA", "VICAR", "VST", "WBMP", "XBM", "XPM", "XWD", "YUV"], StringComparer.OrdinalIgnoreCase);
 
     private static List<IImageCoder> Build()
@@ -32,7 +32,7 @@ public static class ImageFile
     public static IImageCoder? Find(string format)
         => Coders.Find(c => c.Formats.Contains(format, StringComparer.OrdinalIgnoreCase));
 
-    private static IImageCoder? Sniff(ReadOnlySpan<byte> data)
+    internal static IImageCoder? Sniff(ReadOnlySpan<byte> data)
     {
         data = data[..Math.Min(data.Length, 512)];
         foreach (IImageCoder c in Coders) if (c.Matches(data)) return c;
@@ -171,7 +171,7 @@ public static class ImageFile
         static string Format(DateTime t) => t.ToString("yyyy-MM-ddTHH:mm:ss+00:00", CultureInfo.InvariantCulture);
     }
 
-    private static byte[] ReadBytes(string path)
+    internal static byte[] ReadBytes(string path)
     {
         try { return File.ReadAllBytes(path); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new MagickException($"unable to open image '{path}': {e.Message}"); }
