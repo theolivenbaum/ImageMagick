@@ -3,6 +3,7 @@ using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Numerics.Tensors;
 using System.Runtime.Intrinsics;
+using MagickSharp.Coders.Formats;
 
 namespace MagickSharp.Coders.Lossy;
 
@@ -26,8 +27,8 @@ internal sealed class TiffCodec
         {
             case TiffCompression.None or TiffCompression.PackBits or TiffCompression.Lzw or TiffCompression.AdobeDeflate or TiffCompression.Deflate
                 or TiffCompression.Zstd: break;
-            case TiffCompression.Rle or TiffCompression.RleWord or TiffCompression.Group3 or TiffCompression.Group4:
-                if (layout.Bits != 1) throw new MagickException("bits per sample must be 1 for Group 3/4 decoding");
+            case TiffCompression.Rle or TiffCompression.RleWord or TiffCompression.Group3 or TiffCompression.Group4 or TiffCompression.Jbig:
+                if (layout.Bits != 1) throw new MagickException("bits per sample must be 1 for bilevel compression");
                 break;
             case TiffCompression.Jpeg:
                 if (layout.Bits != 8) throw new MagickException("JPEG in TIFF needs 8 bits per sample");
@@ -47,6 +48,20 @@ internal sealed class TiffCodec
 
     /// <summary>Whether decoded samples of more than one byte are big-endian. Predictors leave them little-endian.</summary>
     internal bool BigEndian => _layout.Directory.BigEndian && !(HasPredictor && _layout.Predictor != 1);
+
+    private bool DecodeJbig(ReadOnlySpan<byte> source, Span<byte> target)
+    {
+        using JbigBitmap bitmap = JbigCodec.Decode(source);
+        int rowBytes = (bitmap.Width + 7) / 8;
+        if ((long)rowBytes * bitmap.Height > target.Length || rowBytes != _layout.RowBytes) return false;
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            ReadOnlySpan<byte> s = bitmap.Row(y);
+            Span<byte> t = target.Slice(y * rowBytes, rowBytes);
+            for (int x = 0; x < s.Length; x++) t[x >> 3] |= (byte)(s[x] << (7 - (x & 7)));
+        }
+        return true;
+    }
 
     /// <summary>The stored bytes when they need no decoding.</summary>
     internal bool TryGetRaw(int index, int length, out ReadOnlyMemory<byte> raw)
@@ -80,7 +95,8 @@ internal sealed class TiffCodec
         try
         {
             ReadOnlySpan<byte> source = encoded.Span;
-            if (_layout.FillOrder == 2)
+            // libtiff has it the wrong way round for JBIG, in its encoder too.
+            if (_layout.FillOrder == 2 != (_layout.Compression == TiffCompression.Jbig))
             {
                 reversed = ArrayPool<byte>.Shared.Rent(source.Length);
                 for (int i = 0; i < source.Length; i++) reversed[i] = TiffFax.Reverse(source[i]);
@@ -95,6 +111,7 @@ internal sealed class TiffCodec
                     break;
                 case TiffCompression.PackBits: good = UnpackBits(source, target); break;
                 case TiffCompression.Lzw: good = TiffLzw.Decode(source, target); break;
+                case TiffCompression.Jbig: good = DecodeJbig(source, target); break;
                 case TiffCompression.Zstd:
                 {
                     using ZstandardDecoder z = new();

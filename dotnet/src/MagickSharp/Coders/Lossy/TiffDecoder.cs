@@ -55,6 +55,7 @@ internal sealed class TiffDecoder
                 TiffCompression.None => "None",
                 TiffCompression.Group3 => "Fax",
                 TiffCompression.Group4 => "Group4",
+                TiffCompression.Jbig => "RLE",
                 TiffCompression.OldJpeg or TiffCompression.Jpeg => "JPEG",
                 TiffCompression.Lzma => "LZMA",
                 TiffCompression.Lzw => "LZW",
@@ -67,6 +68,7 @@ internal sealed class TiffDecoder
             if (t.HasRowsPerStrip) a.Properties["tiff:rows-per-strip"] = ((uint)t.RowsPerStrip).ToString();
             if (photometric == TiffPhotometric.Palette && t.Bits <= 16) ReadColormap(directory, t, a);
             new TiffDecoder(file, t, image, associated).Run(photometric);
+            if (photometric is TiffPhotometric.MinIsBlack or TiffPhotometric.MinIsWhite) a.Type = t.Bits == 1 ? ImageType.Bilevel : ImageType.Grayscale;
             return image;
         }
         catch { image.Dispose(); throw; }

@@ -77,3 +77,19 @@ encode("length", (2,), 0, ILEAVE | SMID, TPB | VLENGTH, 70, edit=shorter)
 encode("private", (1,), 2, ILEAVE | SMID, TPD | TPB, edit=lambda b: b[:19] + bytes([b[19] | DP | 2]) + b"\xaa" * 1728 + b[20:])
 encode("trailing", (1,), 1, ILEAVE | SMID, TPD | TPB | DP, edit=lambda b: b + b"\n\0garbage")
 encode("announced", (2,), 1, ILEAVE | SMID, TPD | TPB | DP | VLENGTH, 10, edit=announced)
+
+
+def tiff(photometric, order=1):
+    """A TIFF file with a JBIG strip in place of the bare data. For libtiff, FillOrder has the opposite meaning in these."""
+    def edit(b):
+        if order == 1:
+            b = bytes(int(f"{v:08b}"[::-1], 2) for v in b)
+        tags = [(256, 3, WIDTH), (257, 3, HEIGHT), (258, 3, 1), (259, 3, 34661), (262, 3, photometric), (266, 3, order), (273, 4, 8), (277, 3, 1), (278, 3, HEIGHT), (279, 4, len(b))]
+        directory = struct.pack("<H", len(tags)) + b"".join(struct.pack("<HHII", t, k, 1, v) for t, k, v in tags) + bytes(4)
+        return b"II*\0" + struct.pack("<I", 8 + len(b) + len(b) % 2) + b + bytes(len(b) % 2) + directory
+    return edit
+
+
+for name, arguments in (("tiff-white", (0,)), ("tiff-black", (1,)), ("tiff-lsb", (0, 2))):
+    encode(name, (2,), 0, ILEAVE | SMID, TPD | TPB | DP, edit=tiff(*arguments))
+    os.replace(f"jbig-{name}.jbg", f"jbig-{name}.tif")

@@ -38,3 +38,7 @@ file | reset | dotnet/tests/data/readonly/jbig-reset.jbg | JBIG: | tol=0
 file | template | dotnet/tests/data/readonly/jbig-template.jbg | JBIG: | tol=0
 file | two-lines | dotnet/tests/data/readonly/jbig-two-lines.jbg | JBIG: | tol=0
 file | two-lines-layers | dotnet/tests/data/readonly/jbig-two-lines-layers.jbg | JBIG: | tol=0
+file | tiff-white | dotnet/tests/data/readonly/jbig-tiff-white.tif | TIFF: | tol=0
+file | tiff-black | dotnet/tests/data/readonly/jbig-tiff-black.tif | TIFF: | tol=0
+file | tiff-lsb | dotnet/tests/data/readonly/jbig-tiff-lsb.tif | TIFF: | tol=0
+cli | tiff-info | - | {repo}/dotnet/tests/data/readonly/jbig-tiff-lsb.tif -format '%m %C %z %[type] %[tiff:photometric]' info:

@@ -20,7 +20,7 @@ internal enum TiffType { Byte = 1, Ascii, Short, Long, Rational, SByte, Undefine
 
 internal enum TiffCompression
 {
-    None = 1, Rle = 2, Group3 = 3, Group4 = 4, OldJpeg = 6, Lzw = 5, Jpeg = 7, AdobeDeflate = 8, RleWord = 32771, PackBits = 32773,
+    None = 1, Rle = 2, Group3 = 3, Group4 = 4, OldJpeg = 6, Lzw = 5, Jpeg = 7, AdobeDeflate = 8, RleWord = 32771, PackBits = 32773, Jbig = 34661,
     Deflate = 32946, Lzma = 34925, Zstd = 50000, WebP = 50001,
 }
 
