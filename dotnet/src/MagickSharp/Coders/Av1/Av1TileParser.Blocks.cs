@@ -283,7 +283,7 @@ internal sealed partial class Av1TileParser
     }
 
     /// <summary>Probability of a split when the lower half is outside, from the kinds that divide the block vertically.</summary>
-    private static uint TopHalfProbability(ReadOnlySpan<ushort> c, int level)
+    internal static uint TopHalfProbability(ReadOnlySpan<ushort> c, int level)
     {
         int p = c[PartitionV - 1] - c[PartitionTopSplit] + c[PartitionLeftSplit - 1];
         if (level != 0) p += c[PartitionV4 - 1] - c[PartitionRightSplit];
@@ -291,7 +291,7 @@ internal sealed partial class Av1TileParser
     }
 
     /// <summary>Probability of a split when the right half is outside.</summary>
-    private static uint LeftHalfProbability(ReadOnlySpan<ushort> c, int level)
+    internal static uint LeftHalfProbability(ReadOnlySpan<ushort> c, int level)
     {
         int p = c[PartitionH - 1] - c[PartitionH] + c[PartitionSplit - 1] - c[PartitionLeftSplit];
         if (level != 0) p += c[PartitionH4 - 1] - c[PartitionH4];

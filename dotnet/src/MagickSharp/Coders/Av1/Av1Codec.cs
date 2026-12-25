@@ -41,5 +41,14 @@ internal sealed class Av1Codec : IHeifCodec
         return y;
     }
 
-    public EncodedPicture Encode(YuvPicture picture, HeifEncodeOptions options) => throw new MagickException("AV1: writing is not supported yet");
+    public EncodedPicture Encode(YuvPicture picture, HeifEncodeOptions options) 
+    {
+        int quality = options.Quality == 0 ? 50 : Math.Clamp(options.Quality, 1, 100), speed = 6;
+        if (options.Speed is { } text && (!int.TryParse(text, out speed) || speed is < 0 or > 9)) throw new MagickException($"AV1: bad speed '{text}'");
+        int q = options.Lossless ? 0 : (int)(((100 - quality) * 63 + 50L) / 100);
+        // The quantiser steps of libaom's command line: multiples of four up to 249.
+        int baseQ = q switch { 63 => 255, 62 => 249, _ => q * 4 };
+        NclxColor? color = options.IsAlpha ? null : options.Color;
+        return Av1Encoder.Encode(picture, baseQ, 9 - speed, color, options.IsAlpha || options.Color.FullRange);
+    }
 }
