@@ -195,3 +195,103 @@ op | cs-back-cat02lms | noise:67x41:rgba | -colorspace CAT02LMS -colorspace sRGB
 op | cs-gray-cat02lms | photo:45x33:graya | -colorspace CAT02LMS
 op | cs-cmyk-cat02lms | photo:45x33:cmyk | -colorspace CAT02LMS
 op | cs-raw-cat02lms | noise:67x41:rgb | -set colorspace CAT02LMS -colorspace sRGB
+
+# -alpha
+op | alpha-activate | photo:41x23:rgb | -alpha activate
+op | alpha-activate-rgba | photo:41x23:rgba | -alpha activate
+op | alpha-associate | photo:41x23:rgba | -alpha associate | bench
+op | alpha-associate-rgb | photo:41x23:rgb | -alpha associate
+op | alpha-associate-chan | photo:41x23:rgba | -colorspace CMYK -channel CK -alpha associate
+op | alpha-disassociate | photo:41x23:rgba | -alpha disassociate | bench
+op | alpha-assoc-disassoc | noise:41x23:graya | -alpha associate -alpha disassociate
+op | alpha-background | photo:41x23:rgba | -channel A -evaluate threshold 50% +channel -background coral -alpha background
+op | alpha-background-gray | photo:41x23:graya | -channel A -evaluate threshold 50% +channel -background gray40 -alpha background
+op | alpha-copy | photo:41x23:rgb | -alpha copy | bench
+op | alpha-copy-rgba | noise:41x23:rgba | -alpha copy
+op | alpha-copy-gray | photo:41x23:gray | -alpha copy
+op | alpha-copy-cmyk | photo:41x23:cmyk | -alpha copy
+op | alpha-copy-linear | photo:41x23:gray | -colorspace LinearGray -alpha copy
+op | alpha-copy-on | photo:41x23:rgb | -alpha copy -alpha on
+op | alpha-copy-intensity | photo:41x23:rgb | -intensity RMS -alpha copy
+op | alpha-deactivate | photo:41x23:rgba | -alpha deactivate -negate
+op | alpha-deactivate-rgb | photo:41x23:rgb | -alpha deactivate -negate
+op | alpha-discrete | photo:41x23:rgba | -alpha discrete -negate
+op | alpha-extract | photo:41x23:rgba | -alpha extract | bench
+op | alpha-extract-rgb | photo:41x23:rgb | -alpha extract
+op | alpha-extract-graya | photo:41x23:graya | -alpha extract
+op | alpha-extract-chan | photo:41x23:rgba | -channel G -alpha extract
+op | alpha-off | photo:41x23:rgba | -alpha off | bench
+op | alpha-offifopaque | photo:41x23:rgba | -alpha OffIfOpaque
+op | alpha-offifopaque2 | photo:41x23:rgba | -alpha opaque -alpha OffIfOpaque
+op | alpha-on | photo:41x23:rgb | -alpha on | bench
+op | alpha-opaque | photo:41x23:rgba | -alpha opaque
+op | alpha-remove | photo:41x23:rgba | -background coral -alpha remove | bench
+op | alpha-remove-graya | photo:41x23:graya | -alpha remove
+op | alpha-remove-graya-color | photo:41x23:graya | -background coral -alpha remove
+op | alpha-remove-cmyka | photo:41x23:rgba | -colorspace CMYK -background coral -alpha remove
+op | alpha-remove-semi | photo:41x23:rgba | -background rgba(10,200,30,0.3) -alpha remove
+op | alpha-remove-none | photo:41x23:rgba | -background none -alpha remove
+op | alpha-remove-lab | photo:41x23:rgba | -colorspace Lab -background coral -alpha remove
+op | alpha-set | photo:41x23:gray | -alpha set
+op | alpha-shape | photo:41x23:rgb | -background coral -alpha shape
+op | alpha-shape-gray | photo:41x23:gray | -background coral -alpha shape
+op | alpha-shape-gray2 | photo:41x23:graya | -background gray30 -alpha shape
+op | alpha-transparent | photo:41x23:rgb | -alpha transparent
+
+# channels
+op | separate-rgb | photo:41x23:rgb | -separate | bench
+op | separate-rgba | photo:41x23:rgba | -separate
+op | separate-cmyka | photo:41x23:rgba | -colorspace CMYK -separate
+op | separate-chan | photo:41x23:rgba | -channel BA -separate
+op | separate-none | photo:41x23:rgb | -channel K -separate
+op | separate-gray | photo:41x23:graya | -separate
+op | combine-rgb | photo:41x23:gray+noise:41x23:gray+flat:41x23:gray | -combine | bench
+op | combine-two | photo:41x23:gray+noise:41x23:gray | -combine
+op | combine-rgba | photo:41x23:gray+noise:41x23:gray+photo:41x23:gray+noise:41x23:gray | -combine
+op | combine-mixed | photo:41x23:rgb+noise:33x17:rgba+photo:51x40:cmyk | -combine
+op | combine-lab | photo:41x23:gray+noise:41x23:gray+photo:41x23:gray | +combine Lab
+op | combine-cmyk | photo:41x23:gray+noise:41x23:gray+photo:41x23:gray+noise:41x23:gray+photo:41x23:gray | +combine CMYK
+op | combine-gray | photo:41x23:gray+noise:41x23:gray | +combine Gray
+op | separate-combine | photo:41x23:rgb | -separate -combine
+
+# negate, modulate, grayscale, color-matrix
+op | negate | photo:123x77:rgb | -negate | tol=0 bench
+op | negate-rgba | photo:123x77:rgba | -negate | tol=0 bench
+op | negate-chan | photo:123x77:rgb | -channel RB -negate | tol=0 bench
+op | negate-chan5 | photo:123x77:rgba | -colorspace CMYK -channel MA -negate | tol=0
+op | negate-gray | noise:123x77:graya | -negate | tol=0
+op | negate-plus | flat:123x77:rgb | +negate | tol=0
+op | negate-plus-graya | photo:123x77:graya | +negate | tol=0
+op | negate-plus-mixed | photo:123x77:rgb | -channel B -evaluate set 40% +channel +negate | tol=0
+op | modulate | photo:123x77:rgb | -modulate 120,80,130 | bench
+op | modulate-one | photo:123x77:rgba | -modulate 70
+op | modulate-gray | photo:123x77:graya | -modulate 70,20,30
+op | modulate-cmyk | photo:123x77:cmyk | -modulate 110,50,10
+op | modulate-neg | noise:123x77:rgb | -modulate 300,250,-450
+op | modulate-hcl | photo:123x77:rgb | -define modulate:colorspace=HCL -modulate 120,80,130
+op | modulate-hclp | photo:123x77:rgb | -define modulate:colorspace=HCLp -modulate 120,130,130
+op | modulate-hsb | photo:123x77:rgb | -define modulate:colorspace=HSB -modulate 120,80,130 | bench
+op | modulate-hsi | photo:123x77:rgb | -define modulate:colorspace=HSI -modulate 120,80,130 | bench
+op | modulate-hsv | photo:123x77:rgb | -define modulate:colorspace=HSV -modulate 120,80,130
+op | modulate-hwb | photo:123x77:rgb | -define modulate:colorspace=HWB -modulate 120,80,130
+op | modulate-lch | photo:123x77:rgb | -define modulate:colorspace=LCH -modulate 120,80,130 | bench
+op | modulate-lch-d50 | photo:123x77:rgb | -define modulate:colorspace=LCHab -define color:illuminant=D50 -modulate 120,80,130
+op | modulate-lchuv | photo:123x77:rgb | -define modulate:colorspace=LCHuv -modulate 120,80,130
+op | grayscale-luma | photo:123x77:rgb | -grayscale Rec709Luma | bench
+op | grayscale-luminance | photo:123x77:rgba | -grayscale Rec709Luminance | bench
+op | grayscale-601 | photo:123x77:rgb | -grayscale Rec601Luma
+op | grayscale-601l | photo:123x77:rgb | -grayscale Rec601Luminance
+op | grayscale-601rgb | photo:123x77:rgb | -colorspace RGB -grayscale Rec601Luma
+op | grayscale-average | photo:123x77:rgb | -grayscale Average
+op | grayscale-brightness | photo:123x77:cmyk | -grayscale Brightness
+op | grayscale-lightness | photo:123x77:rgb | -grayscale Lightness
+# MS stays squared (up to 4.3e9): floats of that size are 256 apart.
+op | grayscale-ms | photo:123x77:rgb | -grayscale MS | tol=256
+op | grayscale-rms | photo:123x77:rgb | -grayscale RMS
+op | grayscale-gray | photo:123x77:graya | -grayscale Rec709Luminance
+op | color-matrix-3 | photo:123x77:rgb | -color-matrix '1.1,-0.1,0.2 0.3,0.5,0.2 0,0.1,0.9' | bench
+op | color-matrix-3d | photo:123x77:rgba | -color-matrix '3x3: 1.1,-0.1,0.2 0.3,0.5,0.2 0,0.1,0.9'
+op | color-matrix-6x3 | photo:123x77:rgba | -color-matrix '6x3: 1 0 0 0 0.2 -0.1 0 1 0 0 0 0.3 0 0 1.5 0 0 0'
+op | color-matrix-6x6 | photo:123x77:rgba | -colorspace CMYK -color-matrix '6x6: 1 0 0 0.1 0.2 -0.1 0 1 0 0 0 0.3 0 0 1.5 0 0 0 0.1 0 0 0.9 0 0 0 0 0.2 0 0.7 0.05 0 0 0 0 0 1'
+op | color-matrix-gray | photo:123x77:gray | -color-matrix '1.1,-0.1,0.2 0.3,0.5,0.2 0,0.1,0.8'
+op | recolor | photo:123x77:rgb | -recolor '1.1,-0.1,0.2 0.3,0.5,0.2 0,0.1,0.9'

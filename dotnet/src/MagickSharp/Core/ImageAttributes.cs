@@ -16,6 +16,8 @@ public sealed class ImageAttributes
     public Gravity Gravity { get; set; }
     public string? Compose { get; set; }
     public ChannelMask ChannelMask { get; set; } = ChannelMask.Default;
+    /// <summary>What the alpha channel means, when there is one.</summary>
+    public AlphaTrait AlphaTrait { get; set; }
     /// <summary>Colour distance treated as equal, in quantum units.</summary>
     public double Fuzz { get; set; }
     public PixelColor Background { get; set; } = PixelColor.FromBytes(255, 255, 255);
