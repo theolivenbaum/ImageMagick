@@ -224,6 +224,7 @@ public static partial class ImageLayers
         Image canvas = Canvas.Create(first, width, height, first.Attributes.Background with { HasAlpha = true });
         canvas.Attributes.Page = page;
         canvas.Attributes.Dispose = DisposeMethod.Undefined;
+        canvas.Attributes.Type = ImageType.Undefined;
         foreach (Image next in images)
         {
             Rect p = next.Attributes.Page;

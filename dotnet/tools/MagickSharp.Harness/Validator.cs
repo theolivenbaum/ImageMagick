@@ -134,7 +134,8 @@ public static partial class Validator
 
         // The original ends its messages with the place in its sources.
         static string Messages(string text, string folder) => string.Join('\n', text.Replace(folder, "{out}").Split('\n', StringSplitOptions.RemoveEmptyEntries)
-            .Select(static l => l.LastIndexOf(" @ ", StringComparison.Ordinal) is >= 0 and int at ? l[..at] + "." : l));
+            .Select(static l => l.LastIndexOf(" @ ", StringComparison.Ordinal) is >= 0 and int at
+                && l.AsSpan(at + 3).IndexOfAnyInRange('a', 'z') == 0 ? l[..at] + "." : l));
 
         // Processing times and file dates differ from run to run.
         static string Normalize(string text, string folder) => Dates().Replace(Timing().Replace(Version().Replace(text.Replace(folder, "{out}"), "VERSION"), "TIME"), "");

@@ -52,6 +52,7 @@ public static class ColorOperations
     {
         Image gray = image.CloneEmpty(image.Width, image.Height, Colorspace.Gray, hasAlpha: false, clear: channel < 0);
         gray.Attributes.ChannelMask = ChannelMask.Default;
+        gray.Attributes.Type = ImageType.Grayscale;
         if (channel < 0) return gray;
         int n = image.Channels;
         RowParallel.ForRange(image.Height, image.Stride, (from, to) =>
