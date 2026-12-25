@@ -6,7 +6,7 @@ internal static class FilterIntensity
     /// <summary>
     /// Intensity of each pixel of an interleaved row. <paramref name="method"/> Undefined means Rec709Luma.
     /// </summary>
-    /// <param name="hidden">Whether the image has mask channels: those count as well.</param>
+    /// <param name="hidden">Whether the image has mask or meta channels: those count as well.</param>
     public static void Row(ReadOnlySpan<float> row, int channels, int colorChannels, Colorspace colorspace,
         PixelIntensity method, Span<double> target, bool hidden = false)
     {
@@ -34,7 +34,7 @@ internal static class FilterIntensity
 
     public static void Row(Image image, int y, Span<double> target)
         => Row(image.Row(y), image.Channels, image.ColorChannels, image.Colorspace, image.Attributes.Intensity,
-            target[..image.Width], image.Masks is not null);
+            target[..image.Width], image.ChannelsWithMasks > image.Channels);
 
     public static double Pixel(double r, double g, double b, Colorspace colorspace, PixelIntensity method)
     {

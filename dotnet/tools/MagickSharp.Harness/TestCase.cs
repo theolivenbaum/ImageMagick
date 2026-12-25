@@ -51,6 +51,12 @@ public sealed record TestCase(string Area, string Kind, string Name, string Inpu
     public double Flag(string name, double fallback)
         => Flags.TryGetValue(name, out string? v) ? double.Parse(v, CultureInfo.InvariantCulture) : fallback;
 
+    /// <summary>The same case on generated inputs with <paramref name="count"/> meta channels more.</summary>
+    public TestCase WithMeta(int count) => this with
+    {
+        Input = string.Join('+', Input.Split('+').Select(i => i.StartsWith("file:", StringComparison.Ordinal) ? i : $"{i}/{count}")),
+    };
+
     public static IEnumerable<string> Areas()
         => Directory.EnumerateFiles(Paths.Cases, "*.txt").Select(f => Path.GetFileNameWithoutExtension(f)).Order();
 

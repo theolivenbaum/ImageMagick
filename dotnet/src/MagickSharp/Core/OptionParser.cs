@@ -47,7 +47,7 @@ public static class OptionParser
 
     /// <summary>
     /// ParseChannelOption(): named channels ("RGB" shorthand, "Red,Green", "All" ...). As in the original, shorthand
-    /// letters may be followed by a comma and names. "All" selects every channel without the sync flag.
+    /// letters may be followed by a comma and names. "All" selects colour and alpha, without meta channels and the sync flag.
     /// </summary>
     public static ChannelMask Channels(string text)
     {
@@ -77,8 +77,11 @@ public static class OptionParser
         {
             switch (part.ToLowerInvariant())
             {
-                case "all": mask |= ChannelMask.All & ~ChannelMask.Sync; break;
+                case "all": mask |= ChannelMask.CMYKA; break;
                 case "default": mask |= ChannelMask.Default; break;
+                case "readmask": mask |= (ChannelMask)0x40; break;
+                case "writemask": mask |= (ChannelMask)0x80; break;
+                case "compositemask": mask |= (ChannelMask)0x200; break;
                 case "sync": mask |= ChannelMask.Sync; break;
                 case "alpha" or "a" or "opacity" or "matte" or "transparency": mask |= ChannelMask.Alpha; break;
                 case "red" or "r" or "cyan" or "c" or "gray" or "hue" or "h" or "0": mask |= ChannelMask.Red; break;
@@ -88,6 +91,15 @@ public static class OptionParser
                     break;
                 case "black" or "k" or "3": mask |= ChannelMask.Black; break;
                 case "index": mask |= ChannelMask.Index; break;
+                // Neither a channel nor an error.
+                case "meta": mask |= (ChannelMask)0x100; break;
+                case ['m', 'e', 't', 'a', .. var number] when int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n < 22:
+                    mask |= (ChannelMask)((int)ChannelMask.Meta0 << n);
+                    break;
+                // The number of a channel is the place of its bit.
+                case var number when int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n < 32:
+                    mask |= (ChannelMask)(1 << n);
+                    break;
                 default: return false;
             }
         }
