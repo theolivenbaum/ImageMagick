@@ -50,6 +50,16 @@ public static class Magnify
             }
         }
 
+        /// <summary>A weighted mean of the centre and two neighbours; weights are fractions of 16, so sums stay exact.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void Weigh(int to, double centre, int a, double wa, int b, double wb)
+        {
+            ReadOnlySpan<float> e = Pixel(4), p = Pixel(a), q = Pixel(b);
+            Span<float> d = _result.Slice(to * _channels, _channels);
+            for (int c = 0; c < d.Length && c < e.Length && c < p.Length && c < q.Length; c++)
+                d[c] = (float)(e[c] * centre + p[c] * wa + q[c] * wb);
+        }
+
         public float Intensity(int i)
         {
             ReadOnlySpan<float> p = Pixel(i);
@@ -76,8 +86,8 @@ public static class Magnify
             "xbr2x" => (Xbr2X, 2, 5),
             _ => (Scale2X, 2, 3),
         };
-        if (image.Colorspace is not (Colorspace.sRGB or Colorspace.RGB or Colorspace.scRGB or Colorspace.Adobe98 or Colorspace.ProPhoto or Colorspace.DisplayP3 or Colorspace.Transparent
-            or Colorspace.Gray or Colorspace.LinearGray))
+        if (image.Colorspace is not (Colorspace.sRGB or Colorspace.RGB or Colorspace.scRGB or Colorspace.Adobe98
+            or Colorspace.ProPhoto or Colorspace.DisplayP3 or Colorspace.Transparent or Colorspace.Gray or Colorspace.LinearGray))
             ColorspaceTransform.Convert(image, Colorspace.sRGB);
         Image result = Transform.NewCanvas(image, image.Width * factor, image.Height * factor);
         int ch = image.Channels, border = size / 2, padded = (image.Width + 2 * border) * ch;
@@ -266,26 +276,39 @@ public static class Magnify
         4, 4, 6, 2, 4, 4, 6, 2, 5, 3, 1, 12, 5, 3, 1, 14,
     ];
 
-    private static void Hq2X(in Neighborhood n)
+    /// <summary>
+    /// The rule for each quadrant (times 256) and set of neighbours that differ from the centre, where neighbour i in
+    /// reading order, without the centre, is bit i.
+    /// </summary>
+    private static readonly byte[] Hq2XLookup = CreateHq2XLookup();
+
+    private static byte[] CreateHq2XLookup()
     {
+        byte[] table = new byte[4 * 256];
         // Neighbours in the order the pattern bits are assigned for the top left quadrant, highest bit first.
-        Span<int> order = [8, 7, 6, 5, 3, 2, 1, 0], turned = stackalloc int[8];
-        ReadOnlySpan<int> turn = [2, 4, 7, 1, 6, 0, 3, 5];
+        int[] order = [7, 6, 5, 4, 3, 2, 1, 0], turn = [2, 4, 7, 1, 6, 0, 3, 5];
         for (int quadrant = 0; quadrant < 4; quadrant++)
         {
-            int pattern = 0;
-            foreach (int i in order) pattern = pattern * 2 + (n.Same(4, i) ? 0 : 1);
-            int rule = Hq2XRules[pattern];
-            switch (quadrant)
+            for (int set = 0; set < 256; set++)
             {
-                case 0: Hq2XRule(n, rule, 0, 0, 1, 3, 5, 7); break;
-                case 1: Hq2XRule(n, rule, 1, 2, 5, 1, 7, 3); break;
-                case 2: Hq2XRule(n, rule, 3, 8, 7, 5, 3, 1); break;
-                default: Hq2XRule(n, rule, 2, 6, 3, 7, 1, 5); break;
+                int pattern = 0;
+                foreach (int i in order) pattern = pattern * 2 + (set >> i & 1);
+                table[quadrant * 256 + set] = Hq2XRules[pattern];
             }
-            for (int i = 0; i < 8; i++) turned[i] = order[turn[i]];
-            turned.CopyTo(order);
+            order = Array.ConvertAll(turn, i => order[i]);
         }
+        return table;
+    }
+
+    private static void Hq2X(in Neighborhood n)
+    {
+        int set = 0;
+        for (int i = 0; i < 8; i++) if (!n.Same(4, i < 4 ? i : i + 1)) set |= 1 << i;
+        ReadOnlySpan<byte> rules = Hq2XLookup;
+        Hq2XRule(n, rules[set], 0, 0, 1, 3, 5, 7);
+        Hq2XRule(n, rules[256 + set], 1, 2, 5, 1, 7, 3);
+        Hq2XRule(n, rules[512 + set], 3, 8, 7, 5, 3, 1);
+        Hq2XRule(n, rules[768 + set], 2, 6, 3, 7, 1, 5);
     }
 
     private static void Hq2XRule(in Neighborhood n, int rule, int to, int a, int b, int d, int f, int h)
@@ -295,25 +318,25 @@ public static class Magnify
         switch (rule)
         {
             case 0: n.Copy(e, to); break;
-            case 1: n.Mix(to, e, e, e, a); break;
-            case 2: n.Mix(to, e, e, e, d); break;
-            case 3: n.Mix(to, e, e, e, b); break;
-            case 4: n.Mix(to, e, e, d, b); break;
-            case 5: n.Mix(to, e, e, a, b); break;
-            case 6: n.Mix(to, e, e, a, d); break;
-            case 7: n.Mix(to, e, e, e, e, e, b, b, d); break;
-            case 8: n.Mix(to, e, e, e, e, e, d, d, b); break;
-            case 9: n.Mix(to, e, e, e, e, e, e, d, b); break;
-            case 10: n.Mix(to, e, e, d, d, d, b, b, b); break;
-            case 11: n.Mix(to, e, e, e, e, e, e, e, e, e, e, e, e, e, e, d, b); break;
-            case 12: if (corner) n.Mix(to, e, e, d, b); else n.Copy(e, to); break;
-            case 13: if (corner) n.Mix(to, e, e, d, d, d, b, b, b); else n.Copy(e, to); break;
-            case 14: if (corner) n.Mix(to, e, e, e, e, e, e, e, e, e, e, e, e, e, e, d, b); else n.Copy(e, to); break;
-            case 15: if (corner) n.Mix(to, e, e, d, b); else n.Mix(to, e, e, e, a); break;
-            case 16: if (corner) n.Mix(to, e, e, e, e, e, e, d, b); else n.Mix(to, e, e, e, a); break;
-            case 17: if (corner) n.Mix(to, e, e, d, d, d, b, b, b); else n.Mix(to, e, e, e, a); break;
-            case 18: if (n.Same(b, f)) n.Mix(to, e, e, e, e, e, b, b, d); else n.Mix(to, e, e, e, d); break;
-            default: if (n.Same(d, h)) n.Mix(to, e, e, e, e, e, d, d, b); else n.Mix(to, e, e, e, b); break;
+            case 1: n.Weigh(to, 0.75, a, 0.25, a, 0.0); break;
+            case 2: n.Weigh(to, 0.75, d, 0.25, d, 0.0); break;
+            case 3: n.Weigh(to, 0.75, b, 0.25, b, 0.0); break;
+            case 4: n.Weigh(to, 0.5, d, 0.25, b, 0.25); break;
+            case 5: n.Weigh(to, 0.5, a, 0.25, b, 0.25); break;
+            case 6: n.Weigh(to, 0.5, a, 0.25, d, 0.25); break;
+            case 7: n.Weigh(to, 0.625, b, 0.25, d, 0.125); break;
+            case 8: n.Weigh(to, 0.625, d, 0.25, b, 0.125); break;
+            case 9: n.Weigh(to, 0.75, d, 0.125, b, 0.125); break;
+            case 10: n.Weigh(to, 0.25, d, 0.375, b, 0.375); break;
+            case 11: n.Weigh(to, 0.875, d, 0.0625, b, 0.0625); break;
+            case 12: if (corner) n.Weigh(to, 0.5, d, 0.25, b, 0.25); else n.Copy(e, to); break;
+            case 13: if (corner) n.Weigh(to, 0.25, d, 0.375, b, 0.375); else n.Copy(e, to); break;
+            case 14: if (corner) n.Weigh(to, 0.875, d, 0.0625, b, 0.0625); else n.Copy(e, to); break;
+            case 15: if (corner) n.Weigh(to, 0.5, d, 0.25, b, 0.25); else n.Weigh(to, 0.75, a, 0.25, a, 0.0); break;
+            case 16: if (corner) n.Weigh(to, 0.75, d, 0.125, b, 0.125); else n.Weigh(to, 0.75, a, 0.25, a, 0.0); break;
+            case 17: if (corner) n.Weigh(to, 0.25, d, 0.375, b, 0.375); else n.Weigh(to, 0.75, a, 0.25, a, 0.0); break;
+            case 18: if (n.Same(b, f)) n.Weigh(to, 0.625, b, 0.25, d, 0.125); else n.Weigh(to, 0.75, d, 0.25, d, 0.0); break;
+            default: if (n.Same(d, h)) n.Weigh(to, 0.625, d, 0.25, b, 0.125); else n.Weigh(to, 0.75, b, 0.25, b, 0.0); break;
         }
     }
 }
