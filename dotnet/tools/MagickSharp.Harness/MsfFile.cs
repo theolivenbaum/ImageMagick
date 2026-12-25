@@ -15,12 +15,19 @@ public static class MsfFile
         {
             Rect p = i.Attributes.Page;
             f.Write(Encoding.ASCII.GetBytes(
-                $"MSF1 {i.Width} {i.Height} {i.Colorspace} {(i.HasAlpha ? 1 : 0)} {p.Width} {p.Height} {p.X} {p.Y}\n"));
-            byte[] bytes = ArrayPool<byte>.Shared.Rent(i.Stride * sizeof(float));
+                $"MSF1 {i.Width} {i.Height} {i.Colorspace} {(i.HasAlpha ? 1 : 0)} {p.Width} {p.Height} {p.X} {p.Y}{(i.MetaChannels > 0 ? $" {i.MetaChannels}" : "")}\n"));
+            int n = i.Channels + i.MetaChannels;
+            float[] row = new float[i.Width * n];
+            byte[] bytes = ArrayPool<byte>.Shared.Rent(row.Length * sizeof(float));
             for (int y = 0; y < i.Height; y++)
             {
-                ToBytes(i.Row(y), bytes);
-                f.Write(bytes, 0, i.Stride * sizeof(float));
+                for (int c = 0; c < n; c++)
+                {
+                    ReadOnlySpan<float> s = c < i.Channels ? i.Row(y)[c..] : i.MetaRow(c - i.Channels, y);
+                    for (int x = 0, step = c < i.Channels ? i.Channels : 1; x < i.Width; x++) row[x * n + c] = s[x * step];
+                }
+                ToBytes(row, bytes);
+                f.Write(bytes, 0, row.Length * sizeof(float));
             }
             ArrayPool<byte>.Shared.Return(bytes);
         }
@@ -33,17 +40,22 @@ public static class MsfFile
         while (ReadLine(f) is { } line)
         {
             string[] t = line.Split(' ');
-            if (t.Length != 9 || t[0] != "MSF1") throw new InvalidDataException($"bad MSF header in {path}: {line}");
+            if (t.Length is < 9 or > 10 || t[0] != "MSF1") throw new InvalidDataException($"bad MSF header in {path}: {line}");
             int N(int i) => int.Parse(t[i], CultureInfo.InvariantCulture);
             Image image = new(N(1), N(2), OptionParser.Enum<Colorspace>(t[3]), t[4] == "1", clear: false);
             image.Attributes.Page = new(N(7), N(8), N(5), N(6));
-            byte[] bytes = ArrayPool<byte>.Shared.Rent(image.Stride * sizeof(float));
+            int meta = t.Length > 9 ? N(9) : 0, n = image.Channels + meta;
+            if (meta > 0) image.SetMetaChannels(meta);
+            byte[] bytes = ArrayPool<byte>.Shared.Rent(image.Width * n * sizeof(float));
             for (int y = 0; y < image.Height; y++)
             {
-                f.ReadExactly(bytes, 0, image.Stride * sizeof(float));
-                Span<float> row = image.MutableRow(y);
-                for (int x = 0; x < row.Length; x++)
-                    row[x] = BinaryPrimitives.ReadSingleLittleEndian(bytes.AsSpan(x * sizeof(float)));
+                f.ReadExactly(bytes, 0, image.Width * n * sizeof(float));
+                for (int c = 0; c < n; c++)
+                {
+                    Span<float> d = c < image.Channels ? image.MutableRow(y)[c..] : image.MutableMetaRow(c - image.Channels, y);
+                    for (int x = 0, step = c < image.Channels ? image.Channels : 1; x < image.Width; x++)
+                        d[x * step] = BinaryPrimitives.ReadSingleLittleEndian(bytes.AsSpan((x * n + c) * sizeof(float)));
+                }
             }
             ArrayPool<byte>.Shared.Return(bytes);
             images.Add(image);

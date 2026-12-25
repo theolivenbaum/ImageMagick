@@ -85,6 +85,7 @@ public sealed class OperatorTable
     public void List(string signedName, int argumentCount, Action<PipelineContext, OperatorArguments> run)
     {
         if (signedName[0] is not ('-' or '+')) throw new ArgumentException("name must include its sign", nameof(signedName));
+        run = MetaPlanes.Wrap(signedName[1..], run);
         if (MakesNew.Contains(signedName[1..]))
         {
             Action<PipelineContext, OperatorArguments> inner = run;

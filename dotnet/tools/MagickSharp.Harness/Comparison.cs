@@ -22,6 +22,7 @@ public static class Comparison
             if (a.ColorChannels != e.ColorChannels || a.Colorspace != e.Colorspace)
                 return Bad($"frame {k}: colorspace {a.Colorspace}, expected {e.Colorspace}");
             if (a.HasAlpha != e.HasAlpha) return Bad($"frame {k}: alpha {a.HasAlpha}, expected {e.HasAlpha}");
+            if (a.MetaChannels != e.MetaChannels) return Bad($"frame {k}: {a.MetaChannels} meta channels, expected {e.MetaChannels}");
             if (Offset(a) != Offset(e)) return Bad($"frame {k}: page {a.Attributes.Page}, expected {e.Attributes.Page}");
             ReadOnlySpan<float> x = a.Pixels, y = e.Pixels;
             for (int i = 0; i < x.Length; i++)
@@ -36,6 +37,22 @@ public static class Comparison
                 sum += d * d;
             }
             count += x.Length;
+            for (int m = 0; m < a.MetaChannels; m++)
+            {
+                x = a.MetaPixels(m);
+                y = e.MetaPixels(m);
+                for (int i = 0; i < x.Length; i++)
+                {
+                    double d = x[i].Equals(y[i]) ? 0 : Math.Abs((double)x[i] - y[i]);
+                    if (!(d <= max))
+                    {
+                        max = double.IsNaN(d) ? double.PositiveInfinity : d;
+                        where = $"frame {k} x={i % a.Width} y={i / a.Width} channel meta{m}: {x[i]}, expected {y[i]}";
+                    }
+                    sum += d * d;
+                }
+                count += x.Length;
+            }
         }
         return new(max, Math.Sqrt(sum / Math.Max(count, 1)), null, where);
 

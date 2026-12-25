@@ -29,7 +29,7 @@ public static partial class Validator
             Parallel.ForEach(cases.Select((c, i) => (c, i)).ToList(),
                 new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 1, 4) }, item =>
             {
-                Oracle? oracle = oracles.TryTake(out Oracle? o) ? o : new Oracle(1);
+                Oracle? oracle = oracles.TryTake(out Oracle? o) ? o : new Oracle(1, clean: true);
                 CaseResult r;
                 running[item.c] = Stopwatch.GetTimestamp();
                 try { r = RunOne(item.c, oracle); }
