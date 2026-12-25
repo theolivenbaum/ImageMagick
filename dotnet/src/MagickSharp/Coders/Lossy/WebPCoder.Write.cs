@@ -12,7 +12,8 @@ internal sealed class WebPConfig
     internal float TargetPsnr;
     internal int TargetSize, Method = 4, Segments = 4, NoiseShaping = 50, FilterStrength = 60, FilterSharpness, FilterType = 1, Pass = 1;
     internal int Partitions, PartitionLimit, Preprocessing, AlphaCompression = 1, AlphaFiltering = 1, AlphaQuality = 100, NearLossless = 100;
-    internal bool Lossless, AutoFilter, Exact, SharpYuv;
+    internal float QMin = 0, QMax = 100;
+    internal bool Lossless, AutoFilter, Exact, SharpYuv, LowMemory, EmulateJpegSize;
 
     internal static WebPConfig Create(Image image, MagickSettings settings)
     {
@@ -23,6 +24,8 @@ internal sealed class WebPConfig
         c.AutoFilter = Flag("auto-filter", false);
         c.Exact = Flag("exact", false);
         c.SharpYuv = Flag("use-sharp-yuv", false);
+        c.LowMemory = Flag("low-memory", false);
+        c.EmulateJpegSize = Flag("emulate-jpeg-size", false);
         if (settings.Option("webp:target-psnr") is { } psnr)
         {
             int p = 0;
@@ -238,7 +241,13 @@ internal sealed partial class WebPCoder
     }
 
     private static Encoded EncodeLossy(uint[] argb, int width, int height, bool alpha, WebPConfig config)
-        => throw new MagickException("lossy WebP encoding is not implemented");
+    {
+        using Vp8Picture picture = new(argb, width, height, alpha, config);
+        byte[]? alphaData = null;
+        // The planes do not depend on each other, but the alpha plane has threads of its own.
+        if (picture.Alpha != null) alphaData = WebPAlphaEncoder.Encode(picture.Alpha, width, height, config);
+        return new Encoded(Vp8Encoder.Encode(picture, config), alphaData, false, alpha);
+    }
 
     // ---- Animation ----
 

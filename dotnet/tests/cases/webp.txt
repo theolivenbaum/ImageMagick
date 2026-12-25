@@ -65,3 +65,52 @@ write | webp-write-near-lossless-90 | photo:201x133:rgb | WEBP -quality 90 -defi
 write | webp-write-near-lossless-50 | photo:201x133:rgb | WEBP -quality 50 -define webp:lossless=true | lossy size=1.02
 write | webp-write-near-lossless-10 | photo:201x133:rgba | WEBP -quality 10 -define webp:lossless=true | lossy size=1.02
 write | webp-write-near-lossless-gray | photo:201x133:gray | WEBP -quality 30 -define webp:lossless=true | lossy size=1.02
+
+# The lossy encoder takes the same decisions as libwebp, so files have the same size and decode to the same pixels.
+write | webp-write-q75 | photo:123x77:rgb | WEBP -quality 75 | lossy=1.001 size=1 bench
+write | webp-write-q92 | photo:123x77:rgb | WEBP -quality 92 | lossy=1.001 size=1 bench
+write | webp-write-rgba | photo:123x77:rgba | WEBP -quality 75 | lossy=1.001 size=1 bench
+write | webp-write-default | photo:123x77:rgb | WEBP | lossy=1.001 size=1
+write | webp-write-q1 | photo:123x77:rgb | WEBP -quality 1 | lossy=1.001 size=1
+write | webp-write-q10 | photo:123x77:rgb | WEBP -quality 10 | lossy=1.001 size=1
+write | webp-write-q50 | photo:123x77:rgb | WEBP -quality 50 | lossy=1.001 size=1
+write | webp-write-q99 | photo:123x77:rgb | WEBP -quality 99 | lossy=1.001 size=1
+write | webp-write-q100-lossy | photo:123x77:rgb | WEBP -quality 100 -define webp:lossless=false | lossy=1.001 size=1
+write | webp-write-gray | photo:75x91:gray | WEBP -quality 80 | lossy=1.001 size=1
+write | webp-write-noise | noise:131x67:rgb | WEBP -quality 80 | lossy=1.001 size=1
+write | webp-write-flat | flat:200x120:rgb | WEBP -quality 30 | lossy=1.001 size=1
+write | webp-write-large | photo:1201x803:rgb | WEBP -quality 85 | lossy=1.001 size=1
+write | webp-write-large-rgba | photo:701x503:rgba | WEBP -quality 85 | lossy=1.001 size=1
+write | webp-write-1x1 | photo:1x1:rgb | WEBP -quality 80 | lossy=1.001 size=1
+write | webp-write-2x3 | photo:2x3:rgba | WEBP -quality 80 | lossy=1.001 size=1
+write | webp-write-16x16 | photo:16x16:rgb | WEBP -quality 80 | lossy=1.001 size=1
+write | webp-write-17x1 | photo:17x1:rgb | WEBP -quality 80 | lossy=1.001 size=1
+write | webp-write-1x17 | photo:1x17:rgb | WEBP -quality 80 | lossy=1.001 size=1
+write | webp-write-method0 | photo:323x277:rgb | WEBP -quality 60 -define webp:method=0 | lossy=1.001 size=1
+write | webp-write-method1 | photo:323x277:rgb | WEBP -quality 60 -define webp:method=1 | lossy=1.001 size=1
+write | webp-write-method2 | photo:323x277:rgb | WEBP -quality 60 -define webp:method=2 | lossy=1.001 size=1
+write | webp-write-method3 | photo:323x277:rgb | WEBP -quality 60 -define webp:method=3 | lossy=1.001 size=1
+write | webp-write-method5 | photo:323x277:rgb | WEBP -quality 60 -define webp:method=5 | lossy=1.001 size=1
+write | webp-write-method6 | photo:323x277:rgb | WEBP -quality 60 -define webp:method=6 | lossy=1.001 size=1
+write | webp-write-low-memory | photo:323x277:rgb | WEBP -quality 60 -define webp:low-memory=true | lossy=1.001 size=1
+write | webp-write-partitions | photo:323x277:rgb | WEBP -quality 60 -define webp:method=1 -define webp:partitions=3 | lossy=1.001 size=1
+write | webp-write-partition-limit | photo:323x277:rgb | WEBP -quality 60 -define webp:partition-limit=90 | lossy=1.001 size=1
+write | webp-write-one-segment | photo:323x277:rgb | WEBP -quality 60 -define webp:segments=1 | lossy=1.001 size=1
+write | webp-write-smooth-segments | photo:323x277:rgb | WEBP -quality 60 -define webp:preprocessing=1 | lossy=1.001 size=1
+write | webp-write-dither | photo:323x277:rgb | WEBP -quality 60 -define webp:preprocessing=2 | lossy=1.001 size=1
+write | webp-write-sharp-yuv | photo:323x277:rgb | WEBP -quality 60 -define webp:use-sharp-yuv=true | lossy=1.001 size=1
+write | webp-write-sns | photo:323x277:rgb | WEBP -quality 60 -define webp:sns-strength=100 | lossy=1.001 size=1
+write | webp-write-no-sns | photo:323x277:rgb | WEBP -quality 60 -define webp:sns-strength=0 | lossy=1.001 size=1
+write | webp-write-simple-filter | photo:123x77:rgb | WEBP -quality 40 -define webp:filter-type=0 -define webp:filter-strength=80 | lossy=1.001 size=1
+write | webp-write-sharpness | photo:123x77:rgb | WEBP -quality 20 -define webp:filter-sharpness=5 | lossy=1.001 size=1
+write | webp-write-no-filter | photo:123x77:rgb | WEBP -quality 20 -define webp:filter-strength=0 | lossy=1.001 size=1
+write | webp-write-auto-filter | photo:123x77:rgb | WEBP -quality 20 -define webp:auto-filter=true | lossy=1.001 size=1
+write | webp-write-target-size | photo:323x277:rgb | WEBP -define webp:target-size=9000 | lossy=1.001 size=1
+write | webp-write-target-size-method1 | photo:323x277:rgb | WEBP -define webp:target-size=9000 -define webp:method=1 | lossy=1.001 size=1
+write | webp-write-target-psnr | photo:323x277:rgb | WEBP -define webp:target-psnr=38 | lossy=1.001 size=1
+write | webp-write-pass | photo:323x277:rgb | WEBP -quality 70 -define webp:pass=4 | lossy=1.001 size=1
+write | webp-write-emulate-jpeg | photo:323x277:rgb | WEBP -quality 70 -define webp:emulate-jpeg-size=true | lossy=1.001 size=1
+write | webp-write-alpha-quality | photo:123x77:rgba | WEBP -quality 75 -define webp:alpha-quality=40 | lossy=1.001 size=1.02
+write | webp-write-alpha-raw | photo:123x77:rgba | WEBP -quality 75 -define webp:alpha-compression=0 | lossy=1.001 size=1
+write | webp-write-alpha-filters | photo:123x77:rgba | WEBP -quality 75 -define webp:alpha-filtering=2 | lossy=1.001 size=1.02
+write | webp-write-exact-rgba | photo:123x77:rgba | WEBP -quality 75 -define webp:exact=true | lossy=1.001 size=1.02
