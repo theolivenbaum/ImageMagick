@@ -7,7 +7,7 @@ internal static class SettingParser
     private static readonly HashSet<string> Stored = new(StringComparer.OrdinalIgnoreCase)
     {
         "font", "family", "style", "weight", "stretch", "pointsize", "strokewidth", "linewidth", "kerning",
-        "interline-spacing", "interword-spacing", "undercolor", "box", "tile", "tile-offset", "seed", "metric",
+        "interline-spacing", "interword-spacing", "undercolor", "box", "tile-offset", "seed", "metric",
         "geometry", "bias", "blue-primary", "red-primary", "green-primary", "white-point", "intent", "orient",
         "extract", "format", "label", "caption", "comment", "scene", "treedepth", "authenticate", "attenuate",
         "direction", "encoding", "affine", "endian", "title", "texture", "highlight-color", "lowlight-color",
@@ -19,15 +19,22 @@ internal static class SettingParser
 
     /// <summary>
     /// -fill and -stroke take a colour or else an image to tile, which leaves the colour as it was. The plus form means
-    /// "none". Image names are stored as "fill-pattern" and "stroke-pattern".
+    /// "none". Image names are stored as "fill-pattern" and "stroke-pattern"; -tile also sets the former.
     /// </summary>
     private static PixelColor? Paint(MagickSettings s, string name, string value, PixelColor? current)
     {
         s.Options.Remove(name + "-pattern");
         if (ColorParser.TryParse(value, out PixelColor color)) return color;
         if (!File.Exists(value)) throw new MagickException($"unrecognized color `{value}'");
-        s.Options[name + "-pattern"] = value;
+        SetPattern(s, name + "-pattern", value);
         return current;
+    }
+
+    /// <summary>The -tile-offset in force now belongs to the pattern; a later one does not move it.</summary>
+    private static void SetPattern(MagickSettings s, string key, string file)
+    {
+        s.Options[key] = file;
+        s.Options[key + "-offset"] = s.Option("tile-offset") ?? "0";
     }
 
     /// <summary>Returns the number of arguments consumed, or -1 when the option is unknown.</summary>
@@ -79,6 +86,16 @@ internal static class SettingParser
                 else s.Options[v[..eq]] = v[(eq + 1)..];
                 break;
             }
+            case "tile":
+                // Also montage's grid ("4x3"), which is not a file name.
+                s.Options.Remove("fill-pattern");
+                if (plus) s.Options.Remove(name);
+                else
+                {
+                    s.Options[name] = v;
+                    if (File.Exists(v) || Geometry.Parse(v, out _) == 0) SetPattern(s, "fill-pattern", v);
+                }
+                break;
             default:
                 if (!Stored.Contains(name)) return -1;
                 if (plus) s.Options.Remove(name); else s.Options[name] = v;
