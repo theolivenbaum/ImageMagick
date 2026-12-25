@@ -46,6 +46,14 @@ internal static class OptionNames
         ["virtual-pixel"] = ("VirtualPixel", "unrecognized virtual pixel method"),
     };
 
+    /// <summary>Names that the original accepts without listing them.</summary>
+    private static readonly HashSet<string> Hidden = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Alpha Reset", "Compose Add", "Compose CopyOpacity", "Compose Divide", "Compose Minus", "Compose Subtract", "Compose Threshold",
+        "Distort Bilinear", "Distort Cylinder2Plane", "Distort Plane2Cylinder", "Filter Hanning", "Filter Welsh",
+        "Interpolate NearestNeighbor", "Morphology Voronoi", "VirtualPixel Constant",
+    };
+
     /// <summary>What "montage" knows.</summary>
     public static readonly HashSet<string> Montage = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -84,6 +92,8 @@ internal static class OptionNames
         "vignette", "watermark", "wave", "wavelet-denoise", "white-point", "white-threshold",
     };
 
+    public static bool TryGet(string name, out (string List, string Wrong) set) => Options.TryGetValue(name, out set);
+
     /// <summary>Of these, the ones that the "magick" program does not check.</summary>
     private static readonly HashSet<string> Unchecked = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -121,10 +131,12 @@ internal static class OptionNames
         throw new MagickException(program == "magick" ? $"{wrong} '{option}' '{value}'" : $"{wrong} `{value}'");
     }
 
-    private static bool Names(string list, string value)
+    /// <summary>ParseCommandOption(): whether a list has a name. Some lists have numbers, too, and names that they do not show.</summary>
+    public static bool Names(string list, string value)
     {
         if (value.Equals("undefined", StringComparison.OrdinalIgnoreCase)) return true;
         if (list == "Resource") return value.ToLowerInvariant() is "area" or "disk" or "file" or "height" or "list-length" or "listlength" or "map" or "memory" or "thread" or "throttle" or "time" or "width";
+        if (value.Length > 0 && Hidden.Contains(list + " " + value.Replace("-", "").Replace("_", ""))) return true;
         if (list != "Channel") return Listings.Knows(list, value);
         try { OptionParser.Channels(value); return true; }
         catch (MagickException) { return false; }

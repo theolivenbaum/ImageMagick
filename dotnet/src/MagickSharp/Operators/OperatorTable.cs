@@ -53,7 +53,7 @@ public sealed class OperatorTable
     /// <summary>Operators that change the entries of a colormap in the same way as the pixels.</summary>
     private static readonly FrozenSet<string> ChangesColormap = FrozenSet.ToFrozenSet(
     [
-        "cdl", "contrast", "contrast-stretch", "normalize", "auto-gamma", "auto-level", "linear-stretch", "equalize", "level",
+        "contrast", "contrast-stretch", "normalize", "auto-gamma", "auto-level", "linear-stretch", "equalize", "level",
         "level-colors", "modulate", "negate", "sigmoidal-contrast", "clamp", "perceptible", "solarize",
     ], StringComparer.OrdinalIgnoreCase);
 

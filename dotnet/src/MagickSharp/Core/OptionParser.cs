@@ -9,8 +9,10 @@ public static class OptionParser
         => TryEnum(text, out T v) ? v : throw new MagickException($"unrecognized {typeof(T).Name} '{text}'");
 
     public static bool TryEnum<T>(string text, out T value) where T : struct, System.Enum
-        => System.Enum.TryParse(Canonical<T>(text.Replace("-", "").Replace("_", "")), ignoreCase: true, out value)
-            && !char.IsAsciiDigit(text.Length > 0 ? text[0] : '0');
+    {
+        string name = Canonical<T>(text.Replace("-", "").Replace("_", ""));
+        return System.Enum.TryParse(name, ignoreCase: true, out value) && name.Length > 0 && !char.IsAsciiDigit(name[0]);
+    }
 
     /// <summary>Second names that option.c accepts for some values.</summary>
     private static string Canonical<T>(string name) => (default(T), name.ToLowerInvariant()) switch
@@ -21,6 +23,12 @@ public static class OptionParser
         (InterpolateMethod, "nearestneighbor") => nameof(InterpolateMethod.Nearest),
         (FilterType, "hanning") => nameof(FilterType.Hann),
         (Colorspace, "cielab") => nameof(Colorspace.Lab),
+        (ResolutionUnits, "1") or (DisposeMethod, "0") => "Undefined",
+        (ResolutionUnits, "2") => nameof(ResolutionUnits.PixelsPerInch),
+        (ResolutionUnits, "3") => nameof(ResolutionUnits.PixelsPerCentimeter),
+        (DisposeMethod, "1") => nameof(DisposeMethod.None),
+        (DisposeMethod, "2") => nameof(DisposeMethod.Background),
+        (DisposeMethod, "3") => nameof(DisposeMethod.Previous),
         (FilterType, "welsh") => nameof(FilterType.Welch),
         _ => name,
     };
@@ -38,11 +46,30 @@ public static class OptionParser
 
     public static int Integer(string text) => (int)Number(text);
 
-    /// <summary>Splits "1,2 3" style argument lists.</summary>
+    /// <summary>StringToArrayOfDoubles(): numbers with blanks or a comma between them.</summary>
     public static double[] Numbers(string text)
+        => TryNumbers(text, out double[] values) ? values : throw new MagickException($"invalid list of numbers '{text}'");
+
+    internal static bool TryNumbers(string text, out double[] values)
     {
-        string[] parts = text.Split([',', ' ', '\t', '\n'], StringSplitOptions.RemoveEmptyEntries);
-        return Array.ConvertAll(parts, x => double.Parse(x.TrimEnd('%'), CultureInfo.InvariantCulture));
+        List<double> list = [];
+        ReadOnlySpan<char> t = text;
+        for (int p = 0; p < t.Length;)
+        {
+            while (p < t.Length && char.IsWhiteSpace(t[p])) p++;
+            int start = p;
+            list.Add(Geometry.ReadDouble(t, ref p));
+            if (p == start)
+            {
+                values = [];
+                return false;
+            }
+            while (p < t.Length && char.IsWhiteSpace(t[p])) p++;
+            if (p < t.Length && t[p] == ',') p++;
+            while (p < t.Length && char.IsWhiteSpace(t[p])) p++;
+        }
+        values = [.. list];
+        return true;
     }
 
     /// <summary>

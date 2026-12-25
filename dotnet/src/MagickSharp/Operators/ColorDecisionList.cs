@@ -1,0 +1,97 @@
+namespace MagickSharp.Operators;
+
+/// <summary>-cdl: ColorDecisionListImage() of MagickCore/enhance.c.</summary>
+internal static class ColorDecisionList
+{
+    private const int Levels = 65535;
+
+    public static void Apply(Image image, string path)
+    {
+        byte[] text = BuiltinOperators.ReadWholeFile(path);
+        XmlTree tree = XmlTree.Parse(text);
+        if (tree.Problem is { } problem) Session.Notify(problem);
+        if (tree.Root?.Child("ColorCorrection") is not { } correction) return;
+        double[] slope = [1, 1, 1], offset = [0, 0, 0], power = [1, 1, 1], saturation = [0];
+        if (correction.Child("SOPNode") is { } node)
+        {
+            Read(node.Child("Slope"), slope);
+            Read(node.Child("Offset"), offset);
+            Read(node.Child("Power"), power);
+        }
+        Read(correction.Child("SATNode")?.Child("Saturation"), saturation);
+        float[][] maps = new float[3][];
+        RowParallel.For(3, Levels * 20L, c =>
+        {
+            float[] map = maps[c] = new float[Levels + 1];
+            for (int i = 0; i < map.Length; i++) map[i] = Clip(Levels * Math.Pow(slope[c] * i / Levels + offset[c], power[c]));
+        });
+        Apply(image, maps[0], maps[1], maps[2], saturation[0]);
+        if (image.Attributes is { StorageClass: StorageClass.Pseudo, Colormap: { } colormap })
+        {
+            // Another formula than for the pixels.
+            PixelColor[] changed = new PixelColor[colormap.Length];
+            for (int i = 0; i < changed.Length; i++)
+            {
+                PixelColor c = colormap[i];
+                double luma = Luma(c.Red, c.Green, c.Blue);
+                changed[i] = c with
+                {
+                    Red = luma + saturation[0] * maps[0][Level((float)c.Red)] - luma,
+                    Green = luma + saturation[0] * maps[1][Level((float)c.Green)] - luma,
+                    Blue = luma + saturation[0] * maps[2][Level((float)c.Blue)] - luma,
+                };
+            }
+            image.Attributes.Colormap = changed;
+        }
+    }
+
+    private static void Read(XmlTree.Node? node, double[] values)
+    {
+        if (node is null) return;
+        string[] parts = node.Content.Split([' ', '\t', '\n', '\r', ','], StringSplitOptions.RemoveEmptyEntries);
+        for (int i = 0; i < Math.Min(parts.Length, values.Length); i++) values[i] = OptionParser.Number(parts[i]);
+    }
+
+    private static void Apply(Image image, float[] red, float[] green, float[] blue, double saturation)
+    {
+        int ch = image.Channels;
+        bool gray = image.IsGray;
+        RowParallel.ForRange(image.Height, image.Stride * 6L, (from, to) =>
+        {
+            ReadOnlySpan<float> r = red.AsSpan(0, Levels + 1), g = green.AsSpan(0, Levels + 1), b = blue.AsSpan(0, Levels + 1);
+            for (int y = from; y < to; y++)
+            {
+                Span<float> d = image.MutableRow(y);
+                if (gray)
+                {
+                    // The three channels are one, so that each step sees the result of the one before.
+                    for (int i = 0; i < d.Length; i += ch)
+                    {
+                        double luma = Luma(d[i], d[i], d[i]);
+                        d[i] = Mix(r[Level(d[i])]);
+                        d[i] = Mix(g[Level(d[i])]);
+                        d[i] = Mix(b[Level(d[i])]);
+
+                        float Mix(float v) => (float)(luma + saturation * (v - luma));
+                    }
+                    continue;
+                }
+                for (; d.Length >= 3; d = d[Math.Min(ch, d.Length)..])
+                {
+                    double luma = Luma(d[0], d[1], d[2]);
+                    d[0] = (float)(luma + saturation * (r[Level(d[0])] - luma));
+                    d[1] = (float)(luma + saturation * (g[Level(d[1])] - luma));
+                    d[2] = (float)(luma + saturation * (b[Level(d[2])] - luma));
+                }
+            }
+        });
+    }
+
+    private static double Luma(double r, double g, double b) => 0.21267 * r + 0.71526 * g + 0.07217 * b;
+
+    /// <summary>ScaleMapToQuantum()</summary>
+    private static float Clip(double v) => double.IsNaN(v) || v <= 0 ? 0 : v >= Levels ? (float)Quantum.Range : (float)v;
+
+    /// <summary>ScaleQuantumToMap()</summary>
+    private static int Level(float v) => v >= Levels ? Levels : v > 0 ? (int)(v + 0.5f) : 0;
+}

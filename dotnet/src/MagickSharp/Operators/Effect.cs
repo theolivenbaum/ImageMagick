@@ -39,7 +39,8 @@ internal static partial class BuiltinOperators
         });
         table.Each("-motion-blur", 1, static (image, a) =>
         {
-            GeometryInfo g = RadiusSigma(a[0], out _);
+            GeometryInfo g = RadiusSigma(a[0], out GeometryFlags f);
+            if ((f & GeometryFlags.Sigma) == 0) g.Sigma = 1.0;
             Effect.MotionBlur(image, g.Rho, g.Sigma, g.Xi);
         });
         table.Each("-rotational-blur", 1, static (image, a) => RotationalBlur.Apply(image, Angle(a[0])));

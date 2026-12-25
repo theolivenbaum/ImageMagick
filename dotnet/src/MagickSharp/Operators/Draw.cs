@@ -60,13 +60,19 @@ internal static partial class BuiltinOperators
         double Number(string key, double fallback) => s.Option(key) is { } v ? OptionParser.Number(v) : fallback;
     }
 
-    /// <summary>ParseAffineGeometry(): sx,rx,ry,sy[,tx,ty].</summary>
+    /// <summary>ParseAffineGeometry(): sx,rx,ry,sy[,tx,ty]. What is missing stays as it is in the unit matrix.</summary>
     private static Affine ParseAffine(string text)
     {
-        MvgReader r = new(text);
         Span<double> v = [1, 0, 0, 1, 0, 0];
-        for (int i = 0; i < 6 && !r.AtEnd; i++) v[i] = r.ListNumber();
-        if (Math.Abs(v[0] * v[3] - v[1] * v[2]) < Quantum.Epsilon) throw new MagickException($"invalid argument for option -affine `{text}'");
+        string[] parts = text.Split([',', ' ', '\t', '\n'], StringSplitOptions.RemoveEmptyEntries);
+        for (int i = 0; i < Math.Min(parts.Length, 6); i++) v[i] = OptionParser.Number(parts[i]);
         return new(v[0], v[1], v[2], v[3], v[4], v[5]);
+    }
+
+    /// <summary>Whether -affine names a transformation that can be inverted.</summary>
+    internal static bool IsAffine(string text)
+    {
+        Affine a = ParseAffine(text);
+        return Math.Abs(a.Sx * a.Sy - a.Rx * a.Ry) >= Quantum.Epsilon;
     }
 }

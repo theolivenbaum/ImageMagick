@@ -29,6 +29,7 @@ internal static partial class BuiltinOperators
         RegisterDraw(table);
         RegisterProperty(table);
         RegisterMask(table);
+        RegisterRearrange(table);
     }
 
     static partial void RegisterTransform(OperatorTable table);
@@ -52,4 +53,5 @@ internal static partial class BuiltinOperators
     static partial void RegisterDraw(OperatorTable table);
     static partial void RegisterProperty(OperatorTable table);
     static partial void RegisterMask(OperatorTable table);
+    static partial void RegisterRearrange(OperatorTable table);
 }

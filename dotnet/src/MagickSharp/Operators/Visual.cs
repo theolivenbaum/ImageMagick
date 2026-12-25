@@ -13,6 +13,8 @@ internal static partial class BuiltinOperators
         RegisterFourier(table);
         RegisterVision(table);
         table.Each("-blue-shift", 1, static (image, a) => Visual.BlueShift(image, Angle(a[0])));
+        // The argument is not looked at.
+        table.Each("+blue-shift", 1, static (image, _) => Visual.BlueShift(image, 1.5));
         table.Each("-charcoal", 1, static (image, a) =>
         {
             GeometryInfo g = RadiusSigma(a[0], out _);
@@ -20,6 +22,7 @@ internal static partial class BuiltinOperators
         });
         table.Each("-colorize", 1, static (image, a) => Visual.Colorize(image, a[0], a.Settings.Fill ?? DefaultFill));
         table.Each("-tint", 1, static (image, a) => Visual.Tint(image, a[0], a.Settings.Fill ?? new PixelColor(0, 0, 0)));
+        table.Each("+tint", 1, static (image, a) => Visual.Tint(image, a[0], a.Settings.Fill ?? new PixelColor(0, 0, 0)));
         table.Each("-sepia-tone", 1, static (image, a) =>
             Visual.SepiaTone(image, OptionParser.NumberOrPercent(a[0], Quantum.Range + 1.0)));
         table.Each("-solarize", 1, static (image, a) =>

@@ -20,6 +20,8 @@ internal static partial class BuiltinOperators
         table.Each("-modulate", 1, static (image, args) => ColorOperations.Modulate(image, args[0]));
         table.Each("-grayscale", 1, static (image, args) => ColorOperations.Grayscale(image,
             args[0].Equals("Mean", StringComparison.OrdinalIgnoreCase) ? PixelIntensity.Average : OptionParser.Enum<PixelIntensity>(args[0])));
+        table.Each("+grayscale", 1, static (image, args) => ColorOperations.Grayscale(image,
+            args[0].Equals("Mean", StringComparison.OrdinalIgnoreCase) ? PixelIntensity.Average : OptionParser.Enum<PixelIntensity>(args[0])));
         table.Each("-color-matrix", 1, static (image, args) => ColorOperations.ColorMatrix(image, args[0]));
         table.Each("-recolor", 1, static (image, args) => ColorOperations.ColorMatrix(image, args[0]));
     }

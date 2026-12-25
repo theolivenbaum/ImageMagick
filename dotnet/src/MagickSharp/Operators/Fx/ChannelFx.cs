@@ -8,6 +8,8 @@ internal static partial class BuiltinOperators
     {
         table.List("-fx", 1, static (context, a) =>
             context.ReplaceImages([new FxExpression(context.Images, 0, a[0], a.Settings).Apply()]));
+        // One image at a time.
+        table.Each("+fx", 1, static (image, a) => image.ReplacePixels(new FxExpression([image], 0, a[0], a.Settings).Apply()));
         table.List("-channel-fx", 1, static (context, a) => context.ReplaceImages(ChannelFx.Apply(context.Images, a[0])));
     }
 }

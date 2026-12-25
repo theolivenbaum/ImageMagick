@@ -28,6 +28,7 @@ internal static partial class BuiltinOperators
             foreach (Image image in context.Images) image.Attributes.Type = ImageType.Undefined;
         });
         table.Each("-monochrome", 0, static (image, args) => ImageTypes.SetType(image, ImageType.Bilevel, args.Settings));
+        table.Each("+monochrome", 0, static (image, args) => ImageTypes.SetType(image, ImageType.Bilevel, args.Settings));
         table.List("-depth", 1, static (context, args) => SetDepth(context, OptionParser.Integer(args[0])));
         table.List("+depth", 0, static (context, _) => SetDepth(context, 16));
     }

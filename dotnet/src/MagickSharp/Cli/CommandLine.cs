@@ -269,8 +269,10 @@ public sealed partial class CommandLine
         string target = arguments[^1];
         Run(arguments[..^1]);
         _position = arguments.Length;
+        if (_exit) return;
         if (_stack.Count > 0) throw Error("unbalanced parenthesis `(end of cli)'");
         if (_settings.Count > 0) throw Error("unbalanced braces `(end of cli)'");
+        if (target.Equals("-exit", StringComparison.OrdinalIgnoreCase)) return;
         if (IsOption(target)) throw Error($"missing output filename `{target}'");
         Synchronize();
         Write(target);
@@ -505,6 +507,12 @@ public sealed partial class CommandLine
                     _context.Settings = _settings.Pop();
                     continue;
             }
+            if (IsMagick && (t == "--" || IsOption(t)))
+            {
+                RunOption(t, tokens, ref i);
+                if (_exit) return;
+                continue;
+            }
             if (!IsOption(t))
             {
                 _context.Images.AddRange(ImageFile.ReadFile(t, _context.Settings));
@@ -513,30 +521,11 @@ public sealed partial class CommandLine
             if (_older && t.Equals("-verbose", StringComparison.OrdinalIgnoreCase))
                 foreach (Image image in _context.Images) image.Attributes.SetArtifact("verbose", "true");
             if (_older && Removed.Contains(t)) { i += CountArguments(t); continue; }
-            if (Removed.Contains(t)) throw Error($"option deprecated, unable to execute `{t}'");
-            if (!_older && t == "-version")
-            {
-                Print(Listings.Version);
-                continue;
-            }
-            if (!_older && t.Equals("-list", StringComparison.OrdinalIgnoreCase))
-            {
-                string name = i < tokens.Length ? tokens[i++] : throw Missing(t);
-                List(name, what => Error($"{what} '-list' '{name}'").Message);
-                continue;
-            }
-            string option = t;
             string[]? given = null;
-            if (i < tokens.Length && OptionNames.CheckNumber(_name, t, tokens[i]) is { } problem)
-            {
-                if (_name != "magick") throw new MagickException(problem);
-                if (t is "-border") _context.Settings.Session.Warn($"invalid geometry `{tokens[i]}'");
-                throw Error(problem);
-            }
+            if (i < tokens.Length && OptionNames.CheckNumber(_name, t, tokens[i]) is { } problem) throw new MagickException(problem);
             if (Aliases.TryGetValue(t, out string[]? alias)) (t, given) = (alias[0], alias.Length > 1 ? alias[1..] : null);
             if (OperatorTable.Default.TryGet(t, out OperatorTable.Entry entry))
             {
-                if (!_older && Replaced.TryGetValue(option, out string? now)) _context.Settings.Session.Warn(Error($"option has been replaced '{option}', use \"{now}\"").Message);
                 string[] args = given ?? Take(tokens, ref i, entry.ArgumentCount, t);
                 Remember(t, args);
                 if (_errors is not null && _context.Images.Count == 0 && !WorksWithoutImages.Contains(t[1..])) throw Error($"no images found for operation `{t}'");
@@ -641,45 +630,46 @@ public sealed partial class CommandLine
                 Print(PropertyText.Interpret(Take(tokens, ref i, 1, t)[0], l.FirstOrDefault(), _context.Settings, l));
                 return true;
             case "-identify": foreach (Image x in l) Print(Describe(x, l)); return true;
-            case "+clone":
+            case "+clone": case "-clone":
             {
-                List<Image> from = l.Count > 0 || _stack.Count == 0 ? l : _stack.Peek();
-                if (from.Count == 0) throw Error("unable to clone image `+clone'");
-                l.Add(from[^1].Clone());
-                return true;
-            }
-            case "-clone":
-            {
+                string scenes = t[0] == '+' ? "-1" : Take(tokens, ref i, 1, t)[0];
+                if (!PathParts.IsSceneList(scenes)) throw new MagickException($"invalid argument for option '{t}': {scenes}");
                 List<Image> from = _stack.Count > 0 ? _stack.Peek() : l;
-                foreach (int k in SceneList(Take(tokens, ref i, 1, t)[0], from.Count)) l.Add(from[k].Clone());
+                if (from.Count == 0) throw new MagickException($"image sequence is required `{t}'");
+                l.AddRange(ImageLists.Clone(from, scenes, _context.Settings.Session));
                 return true;
             }
             case "+delete": case "-delete":
             {
-                HashSet<int> drop = t[0] == '+' ? [l.Count - 1] : [.. SceneList(Take(tokens, ref i, 1, t)[0], l.Count)];
+                HashSet<int> drop = ImageLists.Select(l.Count, t[0] == '+' ? "-1" : Take(tokens, ref i, 1, t)[0]);
                 _context.ReplaceImages(l.Where((_, k) => !drop.Contains(k)).ToList());
                 return true;
             }
-            case "+duplicate": l.Add(l[^1].Clone()); return true;
+            case "+duplicate": l.AddRange(ImageLists.Clone(l, "-1", _context.Settings.Session)); return true;
             case "-duplicate":
             {
                 string[] p = Take(tokens, ref i, 1, t)[0].Split(',', 2);
-                int[] which = p.Length > 1 ? [.. SceneList(p[1], l.Count)] : [l.Count - 1];
-                for (int n = OptionParser.Integer(p[0]); n > 0; n--) foreach (int k in which) l.Add(l[k].Clone());
+                List<Image> added = [];
+                for (int n = OptionParser.Integer(p[0]); n > 0; n--)
+                {
+                    List<Image> next = ImageLists.Clone(l, p.Length > 1 ? p[1] : "-1", _context.Settings.Session);
+                    if (next.Count == 0) break;
+                    added.AddRange(next);
+                }
+                l.AddRange(added);
                 return true;
             }
             case "+swap": case "-swap":
             {
-                int a = l.Count - 1, b = l.Count - 2;
+                double first = -1, second = -2;
                 if (t[0] == '-')
                 {
-                    double[] v = OptionParser.Numbers(Take(tokens, ref i, 1, t)[0]);
-                    a = (int)v[0]; b = v.Length > 1 ? (int)v[1] : -1;
-                    if (a < 0) a += l.Count;
-                    if (b < 0) b += l.Count;
+                    GeometryFlags f = Geometry.Parse(Take(tokens, ref i, 1, t)[0], out GeometryInfo g);
+                    (first, second) = (Math.Truncate(g.Rho), (f & GeometryFlags.Sigma) != 0 ? Math.Truncate(g.Sigma) : -1);
                 }
-                if ((uint)a >= l.Count || (uint)b >= l.Count) throw new MagickException("no such image");
-                (l[a], l[b]) = (l[b], l[a]);
+                int a = ImageLists.Find(l.Count, first), b = ImageLists.Find(l.Count, second);
+                if (a < 0 || b < 0) _context.Settings.Session.Error($"no such image `{(l.Count > 0 ? l[0].Attributes.SourceName : "")}'");
+                else (l[a], l[b]) = (l[b], l[a]);
                 return true;
             }
             case "-reverse": l.Reverse(); return true;
@@ -730,20 +720,6 @@ public sealed partial class CommandLine
                 return true;
             }
             default: return false;
-        }
-    }
-
-    /// <summary>Parses "0,2-4,-1".</summary>
-    internal static IEnumerable<int> SceneList(string text, int count)
-    {
-        foreach (string part in text.Split(',', StringSplitOptions.RemoveEmptyEntries))
-        {
-            int dash = part.IndexOf('-', 1);
-            int a = int.Parse(dash < 0 ? part : part[..dash]), b = dash < 0 ? a : int.Parse(part[(dash + 1)..]);
-            if (a < 0) a += count;
-            if (b < 0) b += count;
-            if ((uint)a >= count || (uint)b >= count) throw new MagickException($"no such image '{text}'");
-            for (int k = a; ; k += a <= b ? 1 : -1) { yield return k; if (k == b) break; }
         }
     }
 }
