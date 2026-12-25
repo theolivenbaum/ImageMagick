@@ -39,6 +39,21 @@ public static class SampleConversion
         => Vector.AsVectorUInt32(Vector.ConvertToInt32Native(Vector.MinNative(
             Vector.MaxNative(v, Vector<float>.Zero) / new Vector<float>(257f), new Vector<float>(255f)) + new Vector<float>(0.5f)));
 
+    /// <summary>Whether all samples are whole numbers in 0..QuantumRange, that is, exact as 16-bit integers.</summary>
+    public static bool AreIntegers(ReadOnlySpan<float> source)
+    {
+        int n = Vector<float>.Count;
+        Vector<float> range = new(Quantum.Range);
+        while (source.Length >= n)
+        {
+            Vector<float> v = new(source);
+            if (!Vector.EqualsAll(v, Vector.Truncate(Vector.Min(Vector.Max(v, Vector<float>.Zero), range)))) return false;
+            source = source[n..];
+        }
+        foreach (float v in source) if (!(v >= 0 && v <= Quantum.Range && v == MathF.Truncate(v))) return false;
+        return true;
+    }
+
     /// <summary>ScaleCharToQuantum for every sample.</summary>
     public static void FromBytes(ReadOnlySpan<byte> source, Span<float> target)
     {
