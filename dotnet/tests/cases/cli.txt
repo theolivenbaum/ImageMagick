@@ -1146,3 +1146,33 @@ cli | verbose-write-two | photo:21x13:rgb | {in} {in} -verbose {out}/d.bmp | err
 cli | verbose-write-two-png | photo:21x13:rgb | {in} {in} -verbose {out}/d.png | digits=2
 cli | verbose-write-two-ppm | photo:21x13:rgb | {in} {in} -verbose {out}/d.ppm | errors
 cli | verbose-write-two-tga | photo:21x13:rgb | {in} {in} -verbose {out}/d.tga | errors
+
+# ---- built-in images
+cli | built-in-rose | - | rose: {out}/d.miff | errors
+cli | built-in-rose-info | - | rose: -write info: -format '%m,%f,%i,%d,%t,%e,%b,%M,%[type],%k,%Q,%C,%x,%y,%[depth]' info: | errors
+cli | built-in-logo | - | logo: {out}/d.miff | errors
+cli | built-in-logo-info | - | logo: -write info: -format '%m,%f,%i,%d,%t,%e,%b,%M,%[type],%k,%Q,%C,%x,%y,%[depth]' info: | errors
+cli | built-in-wizard | - | wizard: {out}/d.miff | errors
+cli | built-in-wizard-info | - | wizard: -write info: -format '%m,%f,%i,%d,%t,%e,%b,%M,%[type],%k,%Q,%C,%x,%y,%[depth]' info: | errors
+cli | built-in-granite | - | granite: {out}/d.miff | errors
+cli | built-in-granite-info | - | granite: -write info: -format '%m,%f,%i,%d,%t,%e,%b,%M,%[type],%k,%Q,%C,%x,%y,%[depth]' info: | errors
+cli | built-in-netscape | - | netscape: {out}/d.miff | errors
+cli | built-in-netscape-info | - | netscape: -write info: -format '%m,%f,%i,%d,%t,%e,%b,%M,%[type],%k,%Q,%C,%x,%y,%[depth]' info: | errors
+cli | built-in-by-name | - | magick:rose info: | errors
+cli | built-in-unknown | - | magick:foo info: | errors
+cli | built-in-region | - | rose:[20x20+4+4] {out}/d.miff | errors
+cli | built-in-identify | - | identify logo: rose:foo | errors
+cli | built-in-verbose | - | identify -verbose granite: | errors digits=4
+cli | built-in-write-verbose | - | rose: -verbose null: | errors
+cli | identify-region | photo:21x13:rgb | identify {in}[5x5+1+1] -depth 8 {in}[5x5+1+1] | errors
+cli | identify-resized | photo:21x13:rgb | identify {in}[5x5] +ping {in}[5x5] | errors
+
+# ---- icon:auto-resize; a tolerance of one step of the 8 bits in the file, where rounding ties of the resized image fall
+cli | icon-resize-sizes | photo:100x70:rgba | {in} -define icon:auto-resize=64,48,16 {out}/d.ico | errors tol=257
+cli | icon-resize-compression | photo:100x70:rgba | {in} -define icon:auto-resize=300 {out}/d.ico | errors tol=257
+cli | icon-resize-png | photo:100x70:rgba | {in} -define icon:auto-resize=256,20 -define icon:png-compression-size=100 {out}/d.ico | errors tol=257
+cli | icon-resize-default | photo:100x70:rgba | {in} -define icon:auto-resize {out}/d.ico | errors tol=257
+cli | icon-resize-word | photo:100x70:rgba | {in} -define icon:auto-resize=true {out}/d.ico | errors tol=257
+cli | icon-resize-small | photo:100x70:rgba | {in} -define icon:auto-resize=8 {out}/d.ico | errors tol=257
+cli | icon-resize-large | photo:100x70:rgba | {in} -define icon:auto-resize=16,513 {out}/d.ico | errors tol=257
+cli | icon-resize-spaces | photo:100x70:rgba | {in} -define 'icon:auto-resize=32, 16 ,24' {out}/d.ico | errors tol=257

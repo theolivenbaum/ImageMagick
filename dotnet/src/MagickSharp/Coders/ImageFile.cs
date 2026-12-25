@@ -142,7 +142,7 @@ public static class ImageFile
             ImageAttributes a = image.Attributes;
             // Only the last image of a sequence knows the size of the file.
             Finish(image, settings, spec, a.FileSize);
-            if (!IsRegistry(format)) a.FileName = path;
+            if (!IsRegistry(format)) a.FileName = BuiltInCoder.NameOf(format, path);
             settings.ApplyToNew(image);
             foreach (string key in (ReadOnlySpan<string>)["caption", "comment", "label"])
                 if (settings.Option(key) is { } text) a.Properties[key] = PropertyText.Interpret(text, image, settings, images);

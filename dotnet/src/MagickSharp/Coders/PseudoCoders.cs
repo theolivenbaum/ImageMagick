@@ -12,6 +12,7 @@ internal static partial class BuiltinCoders
         coders.Add(new PlasmaCoder(gradient));
         coders.Add(new PatternCoder());
         coders.Add(new TileCoder());
+        coders.Add(new BuiltInCoder());
     }
 }
 
