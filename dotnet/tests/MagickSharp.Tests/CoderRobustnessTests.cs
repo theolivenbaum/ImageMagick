@@ -1,0 +1,172 @@
+using System.Buffers.Binary;
+using System.Diagnostics;
+using System.IO.Hashing;
+using MagickSharp.Coders;
+using MagickSharp.Harness;
+using Xunit;
+
+namespace MagickSharp.Tests;
+
+/// <summary>Damaged files may only ever raise a MagickException, quickly and without large allocations.</summary>
+public class CoderRobustnessTests
+{
+    private sealed record Seed(string Name, string Format, byte[] Data, MagickSettings Settings);
+
+    private static readonly Lazy<Dictionary<string, Seed>> Seeds = new(() => Build().ToDictionary(s => s.Name));
+
+    private static Seed Encode(string name, string format, string input, string arguments = "")
+    {
+        MagickSettings settings = new();
+        List<Image> images = CommandLine.Apply(TestImages.Load(input), TestCase.Tokenize(arguments), settings);
+        using PooledBufferWriter w = new();
+        ImageFile.Write(images, w, format, settings);
+        foreach (Image i in images) i.Dispose();
+        return new(name, format, w.WrittenSpan.ToArray(), settings);
+    }
+
+    private static Seed FromFile(string path, string format) => new(path, format, File.ReadAllBytes(Path.Combine(Paths.Repository, path)), new());
+
+    private static IEnumerable<Seed> Build()
+    {
+        const string Rgb = "photo:23x17:rgb", Rgba = "photo:23x17:rgba", Gray = "photo:23x17:gray", GrayA = "photo:23x17:graya",
+            Bilevel = "photo:23x17:bilevel", Flat = "flat:23x17:rgb";
+        yield return Encode("pbm", "PBM", Bilevel);
+        yield return Encode("pgm", "PGM", Gray);
+        yield return Encode("ppm", "PPM", Rgb, "-depth 8");
+        yield return Encode("ppm-plain", "PPM", "photo:9x5:rgb", "-depth 8 -compress None");
+        yield return Encode("pbm-plain", "PBM", Bilevel, "-compress None");
+        yield return Encode("pam", "PAM", Rgba);
+        yield return Encode("pfm", "PFM", Rgb);
+        yield return Encode("png-rgb8", "PNG", Rgb, "-depth 8");
+        yield return Encode("png-rgba16", "PNG", Rgba);
+        yield return Encode("png-graya", "PNG", GrayA, "-depth 8");
+        yield return Encode("png-bilevel", "PNG", Bilevel, "-depth 1");
+        yield return Encode("png-palette", "PNG8", Flat);
+        yield return Encode("png-interlace", "PNG", Rgb, "-depth 8 -interlace PNG");
+        yield return Encode("png-interlace-gray", "PNG", Bilevel, "-depth 1 -interlace PNG");
+        yield return Encode("bmp-rgb", "BMP", Rgb);
+        yield return Encode("bmp-rgba", "BMP", Rgba);
+        yield return Encode("bmp3-palette", "BMP3", Flat, "-type Palette");
+        yield return Encode("bmp-rle", "BMP3", "flat:23x17:gray", "-type Palette -compress RLE");
+        yield return Encode("bmp2", "BMP2", Rgb);
+        yield return Encode("bmp-565", "BMP", Rgb, "-define bmp:subtype=RGB565");
+        yield return Encode("dib", "DIB", Rgb);
+        yield return Encode("ico", "ICO", Rgba);
+        yield return Encode("ico-palette", "ICO", Flat, "-type Palette");
+        yield return Encode("gif", "GIF", Flat);
+        yield return Encode("gif-interlace", "GIF", Flat, "-interlace GIF");
+        yield return Encode("gif-animation", "GIF", "flat:23x17:rgb+flat:9x7:rgba+flat:23x17:gray");
+        yield return Encode("qoi", "QOI", Rgba);
+        yield return Encode("farbfeld", "FARBFELD", Rgba);
+        yield return Encode("tga", "TGA", Rgba);
+        yield return Encode("tga-rle", "TGA", Flat, "-compress RLE");
+        yield return Encode("tga-rle-palette", "TGA", Flat, "-compress RLE -type Palette");
+        yield return Encode("tga-1555", "TGA", Rgba, "-depth 5");
+        yield return Encode("pcx", "PCX", Rgb);
+        yield return Encode("pcx-palette", "PCX", Flat, "-type Palette");
+        yield return Encode("pcx-palette8", "PCX", "photo:9x7:rgb", "-type Palette");
+        yield return Encode("dcx", "DCX", "photo:9x7:rgb");
+        yield return Encode("sgi-rle", "SGI", Rgb, "-depth 8");
+        yield return Encode("sgi-raw", "SGI", Rgba);
+        yield return Encode("rgb", "RGB", Rgb, "-size 23x17 -depth 8");
+        yield return Encode("graya-line", "GRAYA", GrayA, "-size 23x17 -depth 16 -interlace Line");
+        yield return Encode("cmyk", "RGBA", Rgba, "-size 23x17 -depth 8") with { Name = "cmyk", Format = "CMYK" };
+        yield return Encode("gray1", "GRAY", Bilevel, "-size 23x17 -depth 1");
+        yield return Encode("miff", "MIFF", Rgb);
+        yield return Encode("miff-rle", "MIFF", Flat, "-depth 8 -compress RLE");
+        yield return Encode("miff-zip", "MIFF", Rgba, "-compress Zip");
+        yield return Encode("miff-palette", "MIFF", Flat, "-depth 8 -type Palette");
+        yield return Encode("miff-sequence", "MIFF", "photo:9x7:rgb+flat:9x7:gray", "-depth 8");
+        yield return FromFile("PerlMagick/t/input.miff", "MIFF");
+        yield return FromFile("tests/input_256c.miff", "MIFF");
+        yield return FromFile("PerlMagick/t/input.tga", "TGA");
+        yield return FromFile("PerlMagick/t/input.pcx", "PCX");
+        yield return FromFile("PerlMagick/t/input.sgi", "SGI");
+    }
+
+    public static TheoryData<string> Names() => [.. Seeds.Value.Keys];
+
+    private static void Decode(Seed seed, ReadOnlyMemory<byte> data, string what)
+    {
+        long time = Stopwatch.GetTimestamp(), allocated = GC.GetTotalAllocatedBytes();
+        try
+        {
+            // The coder itself: ImageFile must not be needed to translate exceptions.
+            foreach (Image i in ImageFile.Find(seed.Format)!.Read(data, seed.Format, seed.Settings)) i.Dispose();
+        }
+        catch (MagickException) { }
+        catch (Exception e) { Assert.Fail($"{seed.Name}, {what}: {e}"); }
+        allocated = GC.GetTotalAllocatedBytes() - allocated;
+        Assert.True(Stopwatch.GetElapsedTime(time).TotalSeconds < 10, $"{seed.Name}, {what}: took {Stopwatch.GetElapsedTime(time)}");
+        Assert.True(allocated < 256L << 20, $"{seed.Name}, {what}: allocated {allocated >> 20} MB for {data.Length} bytes");
+    }
+
+    [Theory, MemberData(nameof(Names))]
+    public void IntactFilesDecode(string name)
+    {
+        Seed s = Seeds.Value[name];
+        List<Image> images = ImageFile.Find(s.Format)!.Read(s.Data, s.Format, s.Settings);
+        Assert.NotEmpty(images);
+        foreach (Image i in images) i.Dispose();
+    }
+
+    [Theory, MemberData(nameof(Names))]
+    public void TruncatedFiles(string name)
+    {
+        Seed s = Seeds.Value[name];
+        for (int n = 0; n < s.Data.Length; n += n < 1200 ? 1 : 1 + s.Data.Length / 300) Decode(s, s.Data.AsMemory(0, n), $"cut to {n}");
+    }
+
+    [Theory, MemberData(nameof(Names))]
+    public void DamagedFiles(string name)
+    {
+        Seed s = Seeds.Value[name];
+        Random random = new(20240607);
+        byte[] data = new byte[s.Data.Length];
+        for (int round = 0; round < 3000; round++)
+        {
+            s.Data.CopyTo(data, 0);
+            // Headers matter most, so half of the damage goes there.
+            int count = 1 + random.Next(3);
+            List<string> what = [];
+            for (int i = 0; i < count; i++)
+            {
+                int at = random.Next(random.Next(2) == 0 ? Math.Min(140, data.Length) : data.Length);
+                data[at] = random.Next(4) switch
+                {
+                    0 => 0, 1 => 255, 2 => (byte)(data[at] ^ 1 << random.Next(8)), _ => (byte)random.Next(256),
+                };
+                what.Add($"[{at}]={data[at]}");
+            }
+            if (name.StartsWith("png") && round % 4 != 0) RepairChecksums(data);
+            Decode(s, data, string.Join(' ', what));
+        }
+    }
+
+    /// <summary>Recomputes the CRC of every chunk, so that damage gets past that check.</summary>
+    private static void RepairChecksums(byte[] png)
+    {
+        for (long at = 8; at + 12 <= png.Length;)
+        {
+            uint length = BinaryPrimitives.ReadUInt32BigEndian(png.AsSpan((int)at));
+            if (at + 12 + length > png.Length) return;
+            BinaryPrimitives.WriteUInt32BigEndian(png.AsSpan((int)(at + 8 + length)), Crc32.HashToUInt32(png.AsSpan((int)at + 4, (int)length + 4)));
+            at += 12 + length;
+        }
+    }
+
+    [Theory, MemberData(nameof(Names))]
+    public void RandomData(string name)
+    {
+        Seed s = Seeds.Value[name];
+        Random random = new(7);
+        for (int round = 0; round < 300; round++)
+        {
+            byte[] data = new byte[random.Next(600)];
+            random.NextBytes(data);
+            // Keep the signature.
+            s.Data.AsSpan(0, Math.Min(Math.Min(s.Data.Length, data.Length), round % 3 * 20)).CopyTo(data);
+            Decode(s, data, $"random {round}");
+        }
+    }
+}

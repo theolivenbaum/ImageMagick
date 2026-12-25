@@ -1,0 +1,60 @@
+# kind | name | input | arguments | flags
+read | ppm8 | photo:123x77:rgb | PPM -depth 8 | tol=0 bench
+read | ppm16 | photo:123x77:rgb | PPM -depth 16 | tol=0 bench
+read | ppm5 | photo:123x77:rgb | PPM -depth 5 | tol=0
+read | ppm12 | photo:123x77:rgb | PPM -depth 12 | tol=0
+read | ppm32 | photo:33x17:rgb | PPM -depth 32 | tol=0
+read | ppm-plain | photo:33x17:rgb | PPM -depth 8 -compress none | tol=0 bench=640x480
+read | ppm-plain16 | photo:33x17:rgb | PPM -compress none | tol=0
+read | ppm-list | photo:33x17:rgb+photo:21x10:rgb | PPM -depth 8 | tol=0
+read | pgm8 | photo:123x77:gray | PGM -depth 8 | tol=0 bench
+read | pgm3 | photo:123x77:gray | PGM -depth 3 | tol=0
+read | pgm16 | photo:123x77:gray | PGM | tol=0
+read | pgm-plain | photo:33x17:gray | PGM -depth 8 -compress none | tol=0
+read | pbm | photo:123x77:bilevel | PBM | tol=0 bench
+read | pbm-plain | photo:123x77:bilevel | PBM -compress none | tol=0
+read | pam-rgba8 | photo:123x77:rgba | PAM -depth 8 | tol=0 bench
+read | pam-rgba16 | photo:123x77:rgba | PAM | tol=0
+read | pam-graya8 | photo:123x77:graya | PAM -depth 8 | tol=0
+read | pam-graya6 | photo:123x77:graya | PAM -depth 6 | tol=0
+read | pam-cmyk8 | photo:123x77:cmyk | PAM -depth 8 | tol=0
+read | pam-cmyk11 | photo:123x77:cmyk | PAM -depth 11 | tol=0
+read | pfm | photo:123x77:rgb | PFM | tol=0 bench
+read | pfm-gray | photo:123x77:gray | PFM | tol=0
+read | phm | photo:123x77:rgb | PHM | tol=0
+write | ppm8 | photo:123x77:rgb | PPM -depth 8 | tol=0 size=1 bench
+write | ppm16 | photo:123x77:rgb | PPM -depth 16 | tol=0 size=1 bench
+write | ppm5 | photo:123x77:rgb | PPM -depth 5 | tol=0 size=1
+write | ppm12 | photo:123x77:rgb | PPM -depth 12 | tol=0 size=1
+write | ppm32 | photo:33x17:rgb | PPM -depth 32 | tol=0 size=1
+write | ppm-gray | photo:33x17:gray | PPM -depth 8 | tol=0 size=1
+write | ppm-rgba | photo:33x17:rgba | PPM -depth 8 | tol=0 size=1
+write | ppm-plain | photo:33x17:rgb | PPM -depth 8 -compress none | tol=0 size=1 bench=640x480
+write | ppm-list | photo:33x17:rgb+photo:21x10:rgb | PPM -depth 8 | tol=0 size=1
+write | pnm-gray | photo:33x17:gray | PNM -depth 8 | tol=0 size=1
+write | pnm-rgb | photo:33x17:rgb | PNM -depth 8 | tol=0 size=1
+write | pgm8 | photo:123x77:gray | PGM -depth 8 | tol=0 size=1 bench
+write | pgm-rgb | photo:123x77:rgb | PGM -depth 8 | tol=0 size=1 bench
+write | pgm-rgb16 | photo:123x77:rgb | PGM | tol=0 size=1
+write | pgm3 | photo:123x77:gray | PGM -depth 3 | tol=0 size=1
+write | pgm-plain | photo:33x17:gray | PGM -depth 8 -compress none | tol=0 size=1
+write | pbm | photo:123x77:bilevel | PBM | tol=0 size=1 bench
+write | pbm-gray | photo:123x77:gray | PBM | tol=0 size=1
+write | pbm-graya | photo:123x77:graya | PBM | tol=0 size=1
+write | pbm-plain | photo:123x77:bilevel | PBM -compress none | tol=0 size=1
+write | pam-rgba8 | photo:123x77:rgba | PAM -depth 8 | tol=0 size=1 bench
+write | pam-rgba16 | photo:123x77:rgba | PAM | tol=0 size=1
+write | pam-graya6 | photo:123x77:graya | PAM -depth 6 | tol=0 size=1
+write | pam-cmyk11 | photo:123x77:cmyk | PAM -depth 11 | tol=0 size=1
+write | pfm | photo:123x77:rgb | PFM | tol=0 size=1 bench
+write | pfm-rgba | photo:123x77:rgba | PFM | tol=0 size=1
+write | pfm-gray | photo:123x77:gray | PFM | tol=0 size=1
+write | phm | photo:123x77:rgb | PHM | tol=0 size=1
+file | rose | tests/rose.pnm |  | tol=0
+file | p1 | PerlMagick/t/input_p1.pbm |  | tol=0
+file | p2 | PerlMagick/t/input_p2.pgm |  | tol=0
+file | p3 | PerlMagick/t/input_p3.ppm |  | tol=0
+file | p4 | PerlMagick/t/input_p4.pbm |  | tol=0
+file | p5 | PerlMagick/t/input_p5.pgm |  | tol=0
+file | p6 | PerlMagick/t/input_p6.ppm |  | tol=0
+file | master | PerlMagick/t/MasterImage_70x46.ppm |  | tol=0

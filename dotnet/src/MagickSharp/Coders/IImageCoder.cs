@@ -46,7 +46,16 @@ public static class ImageFile
         if (coder is null) throw new MagickException($"no decode delegate for this image format '{format ?? "?"}'");
         format ??= coder.Formats[0];
         List<Image> images = coder.Read(data, format.ToUpperInvariant(), settings ?? new());
-        foreach (Image i in images) i.Attributes.Format = format.ToUpperInvariant();
+        foreach (Image i in images)
+        {
+            ImageAttributes a = i.Attributes;
+            a.Format = format.ToUpperInvariant();
+            // ReadImage(): an unset canvas is the image itself.
+            Rect page = a.Page;
+            if (page.Width == 0) page.Width = i.Width;
+            if (page.Height == 0) page.Height = i.Height;
+            a.Page = page;
+        }
         return images;
     }
 

@@ -1,0 +1,43 @@
+# kind | name | input | arguments | flags
+# The input image is dropped; the pseudo image is read with the settings before it.
+op | xc | photo:1x1:rgb | -delete 0 -size 123x77 xc:tomato | tol=0 bench=1x1
+op | xc-large | photo:1x1:rgb | -delete 0 -size 1920x1080 xc:tomato | tol=0 bench=1x1
+op | xc-default | photo:1x1:rgb | -delete 0 -size 12x7 xc: | tol=0
+op | xc-no-size | photo:1x1:rgb | -delete 0 xc:red | tol=0
+op | xc-width-only | photo:1x1:rgb | -delete 0 -size 12 xc:red | tol=0
+op | xc-background | photo:1x1:rgb | -delete 0 -size 12x7 -background '#12345678' xc: | tol=0
+op | xc-alpha | photo:1x1:rgb | -delete 0 -size 12x7 'xc:rgba(10,20,30,0.25)' | tol=0
+op | canvas-none | photo:1x1:rgb | -delete 0 -size 12x7 canvas:none | tol=0
+op | null | photo:1x1:rgb | -delete 0 -size 12x7 null: | tol=0
+op | null-background | photo:1x1:rgb | -delete 0 -size 12x7 -background tomato null: | tol=0
+op | null-transparent | photo:1x1:rgb | -delete 0 -size 12x7 -background '#12345678' null: | tol=0
+op | gradient | photo:1x1:rgb | -delete 0 -size 123x77 gradient: | tol=0.01
+op | gradient-large | photo:1x1:rgb | -delete 0 -size 1920x1080 gradient:red-blue | tol=0.01 bench=1x1
+op | gradient-colors | photo:1x1:rgb | -delete 0 -size 123x77 gradient:tomato-steelblue | tol=0.01
+op | gradient-one | photo:1x1:rgb | -delete 0 -size 123x77 gradient:navy | tol=0.01
+op | gradient-row | photo:1x1:rgb | -delete 0 -size 123x1 gradient:navy-white | tol=0.01
+op | gradient-pixel | photo:1x1:rgb | -delete 0 gradient:navy-white | tol=0.01
+op | gradient-alpha | photo:1x1:rgb | -delete 0 -size 123x77 gradient:none-red | tol=0.01
+op | gradient-functions | photo:1x1:rgb | -delete 0 -size 123x77 'gradient:rgba(10,20,30,0.2)-rgb(200,100,50)' | tol=0.01
+op | gradient-angle | photo:1x1:rgb | -delete 0 -size 123x77 -define gradient:angle=33 gradient:red-blue | tol=0.01
+op | gradient-angle-large | photo:1x1:rgb | -delete 0 -size 1920x1080 -define gradient:angle=33 gradient:red-blue | tol=0.01 bench=1x1
+op | gradient-east | photo:1x1:rgb | -delete 0 -size 123x77 -define gradient:direction=East gradient:red-blue | tol=0.01
+op | gradient-west | photo:1x1:rgb | -delete 0 -size 123x77 -define gradient:direction=West gradient:red-blue | tol=0.01
+op | gradient-north | photo:1x1:rgb | -delete 0 -size 123x77 -define gradient:direction=North gradient:red-blue | tol=0.01
+op | gradient-northwest | photo:1x1:rgb | -delete 0 -size 123x77 -define gradient:direction=NorthWest gradient:red-blue | tol=0.01
+op | gradient-vector | photo:1x1:rgb | -delete 0 -size 123x77 -define gradient:vector=20,10,90,60 gradient:red-blue | tol=0.01
+op | gradient-box | photo:1x1:rgb | -delete 0 -size 123x77 -define gradient:bounding-box=50x40+20+10 gradient:red-blue | tol=0.01
+op | radial | photo:1x1:rgb | -delete 0 -size 123x77 radial-gradient: | tol=0.01
+op | radial-large | photo:1x1:rgb | -delete 0 -size 1920x1080 radial-gradient:red-blue | tol=0.01 bench=1x1
+op | radial-alpha | photo:1x1:rgb | -delete 0 -size 123x77 radial-gradient:white-none | tol=0.01
+op | radial-ellipse | photo:1x1:rgb | -delete 0 -size 123x77 -define gradient:extent=Ellipse radial-gradient:red-blue | tol=0.01
+op | radial-diagonal | photo:1x1:rgb | -delete 0 -size 123x77 -define gradient:extent=Diagonal radial-gradient:red-blue | tol=0.01
+op | radial-minimum | photo:1x1:rgb | -delete 0 -size 123x77 -define gradient:extent=Minimum radial-gradient:red-blue | tol=0.01
+op | radial-center | photo:1x1:rgb | -delete 0 -size 123x77 -define gradient:center=30,20 -define gradient:radii=40,25 -define gradient:angle=25 radial-gradient:red-blue | tol=0.01
+op | pattern | photo:1x1:rgb | -delete 0 pattern:bricks | tol=0
+op | pattern-size | photo:1x1:rgb | -delete 0 -size 123x77 pattern:hexagons | tol=0
+op | pattern-gif | photo:1x1:rgb | -delete 0 -size 123x77 pattern:checkerboard | tol=0
+op | pattern-gif-plain | photo:1x1:rgb | -delete 0 pattern:checkerboard | tol=0
+op | pattern-gray | photo:1x1:rgb | -delete 0 -size 40x30 pattern:gray65 | tol=0
+op | tile-pattern | photo:1x1:rgb | -delete 0 -size 123x77 tile:pattern:bricks | tol=0
+op | tile-file | photo:1x1:rgb | -delete 0 -size 223x177 tile:{repo}/PerlMagick/t/input.miff | tol=0

@@ -1,0 +1,59 @@
+# kind | name | input | arguments | flags
+read | rgb16 | photo:123x77:rgb | MIFF | tol=0 bench
+read | rgb8 | photo:123x77:rgb | MIFF -depth 8 | tol=0
+read | rgb32 | photo:123x77:rgb | MIFF -depth 32 | tol=0
+read | rgba16 | photo:123x77:rgba | MIFF | tol=0
+read | rgba8 | photo:123x77:rgba | MIFF -depth 8 | tol=0
+read | gray16 | photo:123x77:gray | MIFF | tol=0
+read | graya8 | photo:123x77:graya | MIFF -depth 8 | tol=0
+read | half | photo:123x77:rgb | MIFF -define quantum:format=floating-point | tol=0
+read | float | photo:123x77:rgba | MIFF -depth 32 -define quantum:format=floating-point | tol=0
+read | double | photo:123x77:rgb | MIFF -depth 64 -define quantum:format=floating-point | tol=0
+read | hdr | photo:123x77:rgb | MIFF -evaluate Multiply 1.37 | tol=0
+read | zip | photo:123x77:rgb | MIFF -compress Zip | tol=0 bench
+read | zip8 | photo:123x77:rgba | MIFF -depth 8 -compress Zip | tol=0
+read | lzw | photo:123x77:gray | MIFF -compress LZW -quality 95 | tol=0
+read | rle | flat:123x77:rgb | MIFF -depth 8 -compress RLE | tol=0 bench
+read | rle16 | flat:123x77:rgba | MIFF -compress RLE | tol=0
+read | rle32 | photo:33x17:rgba | MIFF -depth 32 -compress RLE | tol=0
+read | rle-gray | flat:123x77:gray | MIFF -depth 8 -compress RLE | tol=0
+read | palette | flat:123x77:rgb | MIFF -depth 8 -type Palette | tol=0
+read | palette16 | flat:123x77:rgb | MIFF -type Palette | tol=0
+read | palette-rle | flat:123x77:rgb | MIFF -depth 8 -type Palette -compress RLE | tol=0
+read | palette-zip | flat:123x77:rgb | MIFF -depth 8 -type Palette -compress Zip | tol=0
+read | page | photo:33x17:rgb | MIFF -repage 100x90-5+7 | tol=0
+read | sequence | photo:33x17:rgb+flat:20x10:rgba+photo:9x9:gray | MIFF -depth 8 | tol=0
+read | sequence-zip | photo:33x17:rgb+flat:20x10:rgba+photo:9x9:gray | MIFF -depth 8 -compress Zip | tol=0
+read | sequence-rle | photo:33x17:rgb+flat:20x10:rgba | MIFF -depth 8 -compress RLE | tol=0
+read | pixel | photo:1x1:rgb | MIFF -compress Zip | tol=0
+write | rgb16 | photo:123x77:rgb | MIFF | tol=0 size=1 bench
+write | rgb8 | photo:123x77:rgb | MIFF -depth 8 | tol=0 size=1
+write | rgb32 | photo:123x77:rgb | MIFF -depth 32 | tol=0 size=1
+write | rgba16 | photo:123x77:rgba | MIFF | tol=0 size=1
+write | gray16 | photo:123x77:gray | MIFF | tol=0 size=1
+write | graya8 | photo:123x77:graya | MIFF -depth 8 | tol=0 size=1
+write | half | photo:123x77:rgb | MIFF -define quantum:format=floating-point | tol=0 size=1
+write | float | photo:123x77:rgba | MIFF -depth 32 -define quantum:format=floating-point | tol=0 size=1
+write | hdr | photo:1x1:rgb | MIFF -delete 0 -size 123x77 gradient:red-blue | tol=0 size=1
+write | zip | photo:123x77:rgb | MIFF -compress Zip | tol=0 size=1.02 bench
+write | zip8 | photo:123x77:rgba | MIFF -depth 8 -compress Zip | tol=0 size=1.02
+write | zip-large | photo:900x700:rgb | MIFF -depth 8 -compress Zip | tol=0 size=1.02
+write | zip-flat | flat:900x700:rgb | MIFF -depth 8 -compress Zip | tol=0 size=1.02
+write | rle | flat:123x77:rgb | MIFF -depth 8 -compress RLE | tol=0 size=1 bench
+write | rle16 | photo:123x77:rgba | MIFF -compress RLE | tol=0 size=1
+write | rle-transparent | flat:123x77:rgba | MIFF -depth 8 -compress RLE | tol=0 size=1
+write | rle-gray | flat:123x77:gray | MIFF -depth 8 -compress RLE | tol=0 size=1
+write | palette | flat:123x77:rgb | MIFF -depth 8 -type Palette | tol=0 size=1
+write | palette-rle | flat:123x77:rgb | MIFF -depth 8 -type Palette -compress RLE | tol=0 size=1
+write | palette-zip | flat:123x77:rgb | MIFF -depth 8 -type Palette -compress Zip | tol=0 size=1
+write | page | photo:33x17:rgb | MIFF -repage 100x90-5+7 | tol=0 size=1
+write | sequence | photo:33x17:rgb+flat:20x10:rgba+photo:9x9:gray | MIFF -depth 8 | tol=0 size=1
+write | sequence-zip | photo:33x17:rgb+flat:20x10:rgba+photo:9x9:gray | MIFF -depth 8 -compress Zip | tol=0 size=1
+write | pixel | photo:1x1:rgb | MIFF -compress Zip | tol=0
+file | input | PerlMagick/t/input.miff |  | tol=0
+file | input16 | PerlMagick/t/input_16.miff |  | tol=0
+file | input-256c | tests/input_256c.miff |  | tol=0
+file | input-bilevel | tests/input_bilevel.miff |  | tol=0
+file | input-gray | tests/input_gray.miff |  | tol=0
+file | input-truecolor | tests/input_truecolor.miff |  | tol=0
+file | sequence-file | tests/sequence.miff |  | tol=0

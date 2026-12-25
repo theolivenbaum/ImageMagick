@@ -99,6 +99,14 @@ public static class Validator
         ImageFile.WriteFile(images, $"{format}:{ours}", settings);
         foreach (Image i in images) i.Dispose();
 
+        // For headerless formats, which cannot be decoded without knowing their geometry: the files must be identical.
+        if (c.Flags.ContainsKey("bytes"))
+        {
+            ReadOnlySpan<byte> x = File.ReadAllBytes(ours), y = File.ReadAllBytes(reference);
+            int at = x.CommonPrefixLength(y);
+            return new(c, x.SequenceEqual(y), at == x.Length && at == y.Length ? "identical" : $"differs at byte {at}, size {x.Length} vs {y.Length}");
+        }
+
         List<Image> Decode(string path)
         {
             string msf = path + ".msf";

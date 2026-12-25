@@ -1,0 +1,29 @@
+# kind | name | input | arguments | flags
+read | flat | flat:123x77:rgb | GIF | tol=0 bench
+read | flat-alpha | flat:123x77:rgba | GIF | tol=0 bench
+read | photo-quantised | photo:123x77:rgb | GIF | tol=0 bench
+read | photo-alpha | photo:123x77:rgba | GIF | tol=0
+read | gray | photo:123x77:gray | GIF | tol=0 bench
+read | bilevel | photo:123x77:bilevel | GIF | tol=0
+read | gif87 | photo:123x77:rgb | GIF87 | tol=0
+read | interlace | photo:123x77:rgb | GIF -interlace GIF | tol=0
+read | interlace-tiny | photo:5x3:rgb | GIF -interlace GIF | tol=0
+read | pixel | photo:1x1:rgb | GIF | tol=0
+read | page | photo:33x17:rgb | GIF -repage 100x90+5+7 | tol=0
+read | noise | noise:200x200:gray | GIF | tol=0
+write | flat | flat:123x77:rgb | GIF | tol=0 size=1 bench
+write | flat-alpha | flat:123x77:rgba | GIF | tol=0 size=1.01
+write | small | photo:9x11:rgb | GIF | tol=0 size=1
+# The original quantises every direct-colour image, merging near colours even when 256 are enough; ours keeps them.
+# So the write cases use images whose colours are far apart.
+write | gray | flat:123x77:gray | GIF | tol=0 size=1.01 bench
+write | graya | flat:123x77:graya | GIF | tol=0 size=1.01
+write | bilevel | photo:123x77:bilevel | GIF | tol=0 size=1
+write | gif87 | flat:123x77:rgb | GIF87 | tol=0 size=1
+write | interlace | flat:123x77:rgb | GIF -interlace GIF | tol=0 size=1
+# Below 5 rows the original's interlaced writer reads past the image and stores wrong rows.
+write | interlace-tiny | photo:5x9:rgb | GIF -interlace GIF | tol=0 size=1
+write | pixel | photo:1x1:rgb | GIF | tol=0 size=1
+write | page | flat:33x17:rgb | GIF -repage 100x90+5+7 | tol=0 size=1
+file | input-gif | PerlMagick/t/input.gif |  | tol=0
+file | input-gif87 | PerlMagick/t/input.gif87 |  | tol=0
