@@ -1,0 +1,77 @@
+using System.Globalization;
+using System.Text;
+
+namespace MagickSharp.Harness;
+
+/// <summary>
+/// One line of tests/cases/&lt;area&gt;.txt: "kind | name | input | arguments | flags". See CLAUDE.md for the grammar.
+/// </summary>
+public sealed record TestCase(string Area, string Kind, string Name, string Input, string[] Arguments,
+    Dictionary<string, string> Flags)
+{
+    /// <summary>Largest allowed absolute difference of any sample, in quantum units (0..65535).</summary>
+    public double Tolerance => Flag("tol", 1.0);
+    public double RmseTolerance => Flag("rmse", double.PositiveInfinity);
+    public bool Benchmark => Flags.ContainsKey("bench");
+
+    /// <summary>Input for benchmarking: the same spec at 1920x1080, or at bench=WxH.</summary>
+    public string BenchmarkInput
+    {
+        get
+        {
+            string size = Flags["bench"] is { Length: > 0 } s ? s : "1920x1080";
+            return string.Join('+', Input.Split('+').Select(i =>
+            {
+                string[] p = i.Split(':');
+                if (p[0] == "file") return i;
+                p[1] = size;
+                return string.Join(':', p);
+            }));
+        }
+    }
+
+    public double Flag(string name, double fallback)
+        => Flags.TryGetValue(name, out string? v) ? double.Parse(v, CultureInfo.InvariantCulture) : fallback;
+
+    public static IEnumerable<string> Areas()
+        => Directory.EnumerateFiles(Paths.Cases, "*.txt").Select(f => Path.GetFileNameWithoutExtension(f)).Order();
+
+    public static List<TestCase> Load(string area)
+    {
+        List<TestCase> cases = [];
+        int number = 0;
+        foreach (string raw in File.ReadLines(Path.Combine(Paths.Cases, area + ".txt")))
+        {
+            number++;
+            string line = raw.Trim();
+            if (line.Length == 0 || line[0] == '#') continue;
+            string[] f = line.Split(" | ");
+            if (f.Length is < 4 or > 5) throw new FormatException($"{area}.txt:{number}: expected 4 or 5 ' | '-separated fields");
+            Dictionary<string, string> flags = [];
+            if (f.Length == 5)
+                foreach (string flag in f[4].Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    int eq = flag.IndexOf('=');
+                    flags[eq < 0 ? flag : flag[..eq]] = eq < 0 ? "" : flag[(eq + 1)..];
+                }
+            cases.Add(new(area, f[0].Trim(), f[1].Trim(), f[2].Trim(), Tokenize(f[3]), flags));
+        }
+        return cases;
+    }
+
+    /// <summary>Splits on blanks; single quotes group.</summary>
+    public static string[] Tokenize(string text)
+    {
+        List<string> tokens = [];
+        StringBuilder b = new();
+        bool quoted = false, any = false;
+        foreach (char c in text)
+        {
+            if (c == '\'') { quoted = !quoted; any = true; }
+            else if (c == ' ' && !quoted) { if (any || b.Length > 0) tokens.Add(b.ToString()); b.Clear(); any = false; }
+            else b.Append(c);
+        }
+        if (any || b.Length > 0) tokens.Add(b.ToString());
+        return [.. tokens];
+    }
+}

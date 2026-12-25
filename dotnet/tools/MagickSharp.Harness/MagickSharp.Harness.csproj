@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><RootNamespace>MagickSharp.Harness</RootNamespace></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../../src/MagickSharp/MagickSharp.csproj" /></ItemGroup>
+</Project>

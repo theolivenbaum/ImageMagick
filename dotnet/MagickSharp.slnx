@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="src/MagickSharp/MagickSharp.csproj" />
+  <Project Path="src/MagickSharp.Cli/MagickSharp.Cli.csproj" />
+  <Project Path="tools/MagickSharp.Harness/MagickSharp.Harness.csproj" />
+  <Project Path="tests/MagickSharp.Tests/MagickSharp.Tests.csproj" />
+</Solution>

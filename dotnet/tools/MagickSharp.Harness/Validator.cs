@@ -1,0 +1,124 @@
+using System.Collections.Concurrent;
+using MagickSharp.Coders;
+
+namespace MagickSharp.Harness;
+
+public readonly record struct CaseResult(TestCase Case, bool Passed, string Detail);
+
+/// <summary>Runs cases through MagickSharp and through the original, and compares the pixels.</summary>
+public static class Validator
+{
+    public static List<CaseResult> Run(IEnumerable<TestCase> cases)
+    {
+        ConcurrentBag<Oracle> oracles = [];
+        ConcurrentBag<(int, CaseResult)> results = [];
+        try
+        {
+            Parallel.ForEach(cases.Select((c, i) => (c, i)).ToList(),
+                new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 1, 4) }, item =>
+            {
+                Oracle? oracle = oracles.TryTake(out Oracle? o) ? o : new Oracle(1);
+                CaseResult r;
+                try { r = RunOne(item.c, oracle); }
+                catch (Exception e)
+                {
+                    string first = e.StackTrace?.Split('\n').FirstOrDefault()?.Trim() ?? "";
+                    r = new(item.c, false, $"{e.GetType().Name}: {e.Message} {first}");
+                    if (e.Message.Contains("imref died")) { oracle.Dispose(); oracle = null; }
+                }
+                if (oracle is not null) oracles.Add(oracle);
+                results.Add((item.i, r));
+            });
+        }
+        finally { foreach (Oracle o in oracles) o.Dispose(); }
+        return [.. results.OrderBy(r => r.Item1).Select(r => r.Item2)];
+    }
+
+    private static CaseResult RunOne(TestCase c, Oracle oracle)
+    {
+        string directory = Directory.CreateTempSubdirectory("msharp-").FullName;
+        List<Image> actual = [], expected = [];
+        try
+        {
+            string reference = Path.Combine(directory, "reference.msf");
+            switch (c.Kind)
+            {
+                case "op":
+                    oracle.Send(["run", TestImages.Materialize(c.Input), reference, .. c.Arguments]);
+                    expected = MsfFile.Read(reference);
+                    actual = CommandLine.Apply(TestImages.Load(c.Input), c.Arguments);
+                    break;
+                case "read":
+                {
+                    string file = EncodeWithOracle(c, oracle, directory);
+                    oracle.Send("read", file, reference);
+                    expected = MsfFile.Read(reference);
+                    actual = ImageFile.ReadFile(file);
+                    break;
+                }
+                case "file":
+                {
+                    string path = Path.Combine(Paths.Repository, c.Input);
+                    oracle.Send("read", path, reference);
+                    expected = MsfFile.Read(reference);
+                    actual = ImageFile.ReadFile(c.Arguments.Length > 0 ? c.Arguments[0] + path : path);
+                    break;
+                }
+                case "write": return RunWrite(c, oracle, directory);
+                default: throw new FormatException($"unknown case kind '{c.Kind}'");
+            }
+            Difference d = Comparison.Compare(actual, expected);
+            return new(c, d.Mismatch is null && d.Max <= c.Tolerance && d.Rmse <= c.RmseTolerance, d.ToString());
+        }
+        finally
+        {
+            foreach (Image i in actual) i.Dispose();
+            foreach (Image i in expected) i.Dispose();
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    internal static string EncodeWithOracle(TestCase c, Oracle oracle, string directory, string? input = null)
+    {
+        string format = c.Arguments[0];
+        string file = Path.Combine(directory, "reference." + format.ToLowerInvariant());
+        oracle.Send(["write", TestImages.Materialize(input ?? c.Input), $"{format}:{file}", .. c.Arguments[1..]]);
+        return file;
+    }
+
+    /// <summary>
+    /// Our encoder against the original's: both files are decoded by the original. Lossless formats must agree within
+    /// tol; with the "lossy" flag our error and size must stay within lossy=ratio (default 1.1) of the original's.
+    /// </summary>
+    private static CaseResult RunWrite(TestCase c, Oracle oracle, string directory)
+    {
+        string format = c.Arguments[0], reference = EncodeWithOracle(c, oracle, directory);
+        string ours = Path.Combine(directory, "ours." + format.ToLowerInvariant());
+        MagickSettings settings = new();
+        List<Image> images = CommandLine.Apply(TestImages.Load(c.Input), c.Arguments.AsSpan(1), settings);
+        ImageFile.WriteFile(images, $"{format}:{ours}", settings);
+        foreach (Image i in images) i.Dispose();
+
+        List<Image> Decode(string path)
+        {
+            string msf = path + ".msf";
+            oracle.Send("read", path, msf);
+            return MsfFile.Read(msf);
+        }
+
+        List<Image> a = Decode(ours), e = Decode(reference);
+        long sizeOurs = new FileInfo(ours).Length, sizeReference = new FileInfo(reference).Length;
+        string sizes = $"size {sizeOurs} vs {sizeReference}";
+        double sizeLimit = c.Flag("size", 1.25) * sizeReference + 1024;
+        if (!c.Flags.ContainsKey("lossy"))
+        {
+            Difference d = Comparison.Compare(a, e);
+            return new(c, d.Mismatch is null && d.Max <= c.Tolerance && sizeOurs <= sizeLimit, $"{d}, {sizes}");
+        }
+        List<Image> original = TestImages.Load(c.Input);
+        Difference da = Comparison.Compare(a, original), de = Comparison.Compare(e, original);
+        double ratio = c.Flags["lossy"].Length > 0 ? c.Flag("lossy", 0) : 1.1;
+        return new(c, da.Mismatch is null && da.Rmse <= de.Rmse * ratio + 1 && sizeOurs <= sizeLimit,
+            $"rmse {da.Rmse:0.#} vs {de.Rmse:0.#} {da.Mismatch}, {sizes}");
+    }
+}

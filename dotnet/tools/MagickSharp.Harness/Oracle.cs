@@ -1,0 +1,47 @@
+using System.Diagnostics;
+
+namespace MagickSharp.Harness;
+
+/// <summary>A running imref process: the original C ImageMagick.</summary>
+public sealed class Oracle : IDisposable
+{
+    private readonly Process _process;
+
+    public Oracle(int? threads = null)
+    {
+        if (!File.Exists(Paths.OracleExecutable))
+            throw new FileNotFoundException(
+                $"Reference oracle {Paths.OracleExecutable} is missing. Build it with dotnet/tools/build-reference.sh");
+        ProcessStartInfo info = new(Paths.OracleExecutable)
+        {
+            RedirectStandardInput = true, RedirectStandardOutput = true, UseShellExecute = false,
+            WorkingDirectory = Paths.Artifacts,
+        };
+        _process = Process.Start(info)!;
+        if (threads is { } n) Send("threads", n.ToString());
+    }
+
+    /// <summary>Sends one command and returns the fields after "ok"; throws when the original reports an error.</summary>
+    public string[] Send(params ReadOnlySpan<string> fields)
+    {
+        _process.StandardInput.WriteLine(string.Join('\t', fields!));
+        _process.StandardInput.Flush();
+        string answer = _process.StandardOutput.ReadLine()
+            ?? throw new InvalidOperationException($"imref died on: {string.Join(' ', fields!)}");
+        if (answer == "ok" || answer.StartsWith("ok ", StringComparison.Ordinal))
+            return answer.Length > 3 ? answer[3..].Split(' ') : [];
+        throw new InvalidOperationException($"imref: {answer}");
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            _process.StandardInput.Close();
+            if (!_process.WaitForExit(5000)) _process.Kill();
+        }
+        catch (InvalidOperationException) { }
+        catch (IOException) { }
+        _process.Dispose();
+    }
+}

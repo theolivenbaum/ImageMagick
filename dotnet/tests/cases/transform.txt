@@ -1,0 +1,4 @@
+# kind | name | input | arguments | flags
+op | flip-rgb | photo:123x77:rgb | -flip | tol=0 bench
+op | flip-rgba | photo:64x65:rgba | -flip | tol=0
+op | flip-cmyk | photo:33x17:cmyk | -flip | tol=0

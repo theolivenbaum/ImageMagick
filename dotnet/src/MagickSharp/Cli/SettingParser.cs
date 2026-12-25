@@ -1,0 +1,79 @@
+namespace MagickSharp;
+
+/// <summary>Parses setting options ("-fuzz 5%", "+channel", "-define a=b") into <see cref="MagickSettings"/>.</summary>
+internal static class SettingParser
+{
+    /// <summary>Settings with one argument that are only stored by name in <see cref="MagickSettings.Options"/>.</summary>
+    private static readonly HashSet<string> Stored = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "font", "family", "style", "weight", "stretch", "pointsize", "strokewidth", "linewidth", "kerning",
+        "interline-spacing", "interword-spacing", "undercolor", "box", "tile", "tile-offset", "seed", "metric",
+        "geometry", "bias", "blue-primary", "red-primary", "green-primary", "white-point", "intent", "orient",
+        "extract", "format", "label", "caption", "comment", "scene", "treedepth", "authenticate", "attenuate",
+        "direction", "encoding", "affine", "endian", "title", "texture", "highlight-color", "lowlight-color",
+        "masklight-color", "dissimilarity-threshold", "similarity-threshold", "preview", "limit",
+    };
+
+    private static readonly HashSet<string> Flags = new(StringComparer.OrdinalIgnoreCase)
+        { "antialias", "adjoin", "taint", "verbose", "quiet", "regard-warnings", "respect-parenthesis", "noop", "synchronize" };
+
+    /// <summary>Returns the number of arguments consumed, or -1 when the option is unknown.</summary>
+    internal static int Apply(MagickSettings s, string option, ReadOnlySpan<string> rest)
+    {
+        bool plus = option[0] == '+';
+        string name = option[1..].ToLowerInvariant();
+        if (Flags.Contains(name)) { s.Options[name] = plus ? "false" : "true"; return 0; }
+        if (plus && name == "define")
+        {
+            s.Options.Remove(Argument(rest, option));
+            return 1;
+        }
+        string v = plus ? "" : Argument(rest, option);
+        switch (name)
+        {
+            case "background": s.Background = plus ? null : ColorParser.Parse(v); break;
+            case "bordercolor": s.BorderColor = plus ? null : ColorParser.Parse(v); break;
+            case "mattecolor" or "alpha-color": s.MatteColor = plus ? null : ColorParser.Parse(v); break;
+            case "transparent-color": s.TransparentColor = plus ? null : ColorParser.Parse(v); break;
+            case "fill": s.Fill = plus ? null : ColorParser.Parse(v); break;
+            case "stroke": s.Stroke = plus ? null : ColorParser.Parse(v); break;
+            case "channel": s.ChannelMask = plus ? ChannelMask.Default : OptionParser.Channels(v); break;
+            case "fuzz": s.Fuzz = plus ? 0 : OptionParser.NumberOrPercent(v, Quantum.Range + 1.0); break;
+            case "filter": s.Filter = plus ? null : OptionParser.Enum<FilterType>(v); break;
+            case "interpolate": s.Interpolate = plus ? null : OptionParser.Enum<InterpolateMethod>(v); break;
+            case "virtual-pixel": s.VirtualPixel = plus ? null : OptionParser.Enum<VirtualPixelMethod>(v); break;
+            case "intensity": s.Intensity = plus ? null : OptionParser.Enum<PixelIntensity>(v); break;
+            case "gravity": s.Gravity = plus ? null : OptionParser.Enum<Gravity>(v); break;
+            case "compose": s.Compose = plus ? null : v; break;
+            case "size": s.Size = plus ? null : v; break;
+            case "depth": s.Depth = plus ? null : OptionParser.Integer(v); break;
+            case "quality": s.Quality = plus ? null : OptionParser.Integer(v); break;
+            case "density": s.Density = plus ? null : v; break;
+            case "units": s.Units = plus ? null : OptionParser.Enum<ResolutionUnits>(v); break;
+            case "interlace": s.Interlace = plus ? null : OptionParser.Enum<Interlace>(v); break;
+            case "compress": s.Compression = plus ? null : v; break;
+            case "sampling-factor": s.SamplingFactor = plus ? null : v; break;
+            case "delay": s.Delay = plus ? null : OptionParser.Integer(v); break;
+            case "dispose": s.Dispose = plus ? null : OptionParser.Enum<DisposeMethod>(v); break;
+            case "loop": s.Loop = plus ? null : OptionParser.Integer(v); break;
+            case "page": s.Page = plus ? null : v; break;
+            case "type": s.Type = plus ? null : v; break;
+            case "dither": s.Dither = v; break;
+            case "define":
+            {
+                int eq = v.IndexOf('=');
+                if (eq < 0) s.Options[v] = "";
+                else s.Options[v[..eq]] = v[(eq + 1)..];
+                break;
+            }
+            default:
+                if (!Stored.Contains(name)) return -1;
+                if (plus) s.Options.Remove(name); else s.Options[name] = v;
+                break;
+        }
+        return plus ? 0 : 1;
+    }
+
+    private static string Argument(ReadOnlySpan<string> rest, string option)
+        => rest.Length > 0 ? rest[0] : throw new MagickException($"option requires an argument '{option}'");
+}
