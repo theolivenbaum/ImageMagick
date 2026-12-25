@@ -116,9 +116,32 @@ public static class Validator
             return new(c, d.Mismatch is null && d.Max <= c.Tolerance && sizeOurs <= sizeLimit, $"{d}, {sizes}");
         }
         List<Image> original = TestImages.Load(c.Input);
+        for (int i = 0; i < Math.Min(original.Count, e.Count); i++) original[i] = AsDecoded(original[i], e[i]);
         Difference da = Comparison.Compare(a, original), de = Comparison.Compare(e, original);
         double ratio = c.Flags["lossy"].Length > 0 ? c.Flag("lossy", 0) : 1.1;
         return new(c, da.Mismatch is null && da.Rmse <= de.Rmse * ratio + 1 && sizeOurs <= sizeLimit,
             $"rmse {da.Rmse:0.#} vs {de.Rmse:0.#} {da.Mismatch}, {sizes}");
+    }
+
+    /// <summary>The input with the page geometry and colour channels that a decoder of the format gives it.</summary>
+    private static Image AsDecoded(Image input, Image decoded)
+    {
+        Image image = input;
+        if (input.IsGray && !decoded.IsGray && decoded.ColorChannels == 3)
+        {
+            image = new Image(input.Width, input.Height, decoded.Colorspace, input.HasAlpha);
+            for (int y = 0; y < image.Height; y++)
+            {
+                ReadOnlySpan<float> from = input.Row(y);
+                Span<float> to = image.MutableRow(y);
+                for (int x = 0; x < image.Width; x++)
+                {
+                    to.Slice(x * image.Channels, 3).Fill(from[x * input.Channels]);
+                    if (image.HasAlpha) to[x * image.Channels + 3] = from[x * input.Channels + 1];
+                }
+            }
+        }
+        image.Attributes.Page = decoded.Attributes.Page;
+        return image;
     }
 }
