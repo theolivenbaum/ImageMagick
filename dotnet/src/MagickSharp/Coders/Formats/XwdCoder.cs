@@ -13,6 +13,7 @@ internal sealed class XwdCoder : IImageCoder
 
     public IReadOnlyList<string> Formats { get; } = ["XWD"];
     public bool CanWrite => true;
+    public bool CopiesData => true;
     public bool Matches(ReadOnlySpan<byte> h)
         => h.Length >= 8 && h[1] == 0 && h[2] == 0 && (h[4] == 7 && h[5] == 0 && h[6] == 0 || h[5] == 0 && h[6] == 0 && h[7] == 7);
 

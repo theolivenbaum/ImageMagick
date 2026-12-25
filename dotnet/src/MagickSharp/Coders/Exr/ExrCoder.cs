@@ -13,6 +13,7 @@ internal sealed class ExrCoder : IImageCoder
 
     public IReadOnlyList<string> Formats { get; } = ["EXR"];
     public bool CanWrite => true;
+    public bool CopiesData => true;
     public string Name => "High Dynamic-range (HDR)";
     public bool Matches(ReadOnlySpan<byte> h) => h.StartsWith((ReadOnlySpan<byte>)[0x76, 0x2f, 0x31, 0x01]);
 

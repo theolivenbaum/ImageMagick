@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Diagnostics.CodeAnalysis;
 using System.Collections.Frozen;
 using System.Globalization;
 using System.Text;
@@ -135,9 +136,11 @@ public static class ImageFile
         }
         else
         {
-            byte[] data = path == "-" ? ReadStandardInput() : ReadBytes(path, format ?? Extension(path) ?? "", settings.Session);
+            byte[]? rented = null;
+            ReadOnlyMemory<byte> data = (coder ?? (Extension(path) is { } x ? Find(x) : null)) is { CopiesData: true } && TryRent(path, out rented, out int length) ? rented.AsMemory(0, length)
+                : path == "-" ? ReadStandardInput() : ReadBytes(path, format ?? Extension(path) ?? "", settings.Session);
             size = data.Length;
-            if (format is null && Sniff(data) is null && Extension(path) is { } e && Find(e) is not null) format = e;
+            if (format is null && Sniff(data.Span) is null && Extension(path) is { } e && Find(e) is not null) format = e;
             MagickSettings reader = settings;
             if (scenes is not null && PathParts.Scenes(scenes, int.MaxValue).DefaultIfEmpty(0).Min() is >= 0 and int scene) (reader = settings.Clone()).FirstScene = scene;
             // Coders do not know the name of the file, but some messages of the original contain it.
@@ -146,6 +149,8 @@ public static class ImageFile
             try { images = Read(data, format, reader); }
             catch (MagickException error) when (error.Message.EndsWith(Session.NoName, StringComparison.Ordinal)) { throw new MagickException($"{error.Message[..^1]}{path}'"); }
             finally { settings.Session.FileName = outer; }
+            // After an error it is left to the collector: something may still work on it.
+            if (rented is not null && (format is null ? Sniff(rented.AsSpan(0, (int)size)) : Find(format)) is { CopiesData: true }) ArrayPool<byte>.Shared.Return(rented);
         }
         if (scenes is not null && images.Count != 1)
         {
@@ -162,6 +167,7 @@ public static class ImageFile
             Finish(image, settings, spec, a.FileSize);
             if (!IsRegistry(format)) a.FileName = BuiltInCoder.NameOf(format, path);
             settings.ApplyToNew(image);
+            Metadata.XmpProfile.Validate(a, settings, path);
             foreach (string key in (ReadOnlySpan<string>)["caption", "comment", "label"])
                 if (settings.Option(key) is { } text) a.Properties[key] = PropertyText.Interpret(text, image, settings, images);
             if (extract is not null) Extract(image, extract);
@@ -238,6 +244,28 @@ public static class ImageFile
             if (path.IndexOf(':') is > 1 and int colon && !path.AsSpan(0, colon).ContainsAnyExcept(PrefixCharacters))
                 throw new MagickException($"no decode delegate for this image format `{path}'");
             throw new MagickException(CannotOpen(path, e));
+        }
+    }
+
+    /// <summary>Reads a file into a buffer of the pool. Whatever is wrong with the file is left to <see cref="ReadBytes"/>.</summary>
+    private static bool TryRent(string path, [NotNullWhen(true)] out byte[]? data, out int length)
+    {
+        (data, length) = (null, 0);
+        if (path == "-") return false;
+        try
+        {
+            using FileStream file = new(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 0);
+            if (!file.CanSeek || file.Length is <= 0 or > int.MaxValue / 2) return false;
+            length = (int)file.Length;
+            data = ArrayPool<byte>.Shared.Rent(length);
+            file.ReadExactly(data, 0, length);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            if (data is not null) ArrayPool<byte>.Shared.Return(data);
+            data = null;
+            return false;
         }
     }
 

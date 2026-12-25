@@ -1,0 +1,231 @@
+# CUT with a palette file, PICON, IPL in all depths, and data: URLs.
+cli | cut-bare | - | {repo}/dotnet/tests/data/cut/bare.cut -write {out}/o.miff -format '%m %wx%h %z %k %r %[type] %[colorspace] %[colors]\n' info: | errors
+cli | cut-beyond | - | {repo}/dotnet/tests/data/cut/beyond.cut -write {out}/o.miff -format '%m %wx%h %z %k %r %[type] %[colorspace] %[colors]\n' info: | errors
+cli | cut-binary | - | {repo}/dotnet/tests/data/cut/binary.cut -write {out}/o.miff -format '%m %wx%h %z %k %r %[type] %[colorspace] %[colors]\n' info: | errors
+cli | cut-empty | - | {repo}/dotnet/tests/data/cut/empty.cut -write {out}/o.miff -format '%m %wx%h %z %k %r %[type] %[colorspace] %[colors]\n' info: | errors
+cli | cut-few | - | {repo}/dotnet/tests/data/cut/few.cut -write {out}/o.miff -format '%m %wx%h %z %k %r %[type] %[colorspace] %[colors]\n' info: | errors
+cli | cut-gray | - | {repo}/dotnet/tests/data/cut/gray.cut -write {out}/o.miff -format '%m %wx%h %z %k %r %[type] %[colorspace] %[colors]\n' info: | errors
+cli | cut-header | - | {repo}/dotnet/tests/data/cut/header.cut -write {out}/o.miff -format '%m %wx%h %z %k %r %[type] %[colorspace] %[colors]\n' info: | errors
+cli | cut-high | - | {repo}/dotnet/tests/data/cut/high.cut -write {out}/o.miff -format '%m %wx%h %z %k %r %[type] %[colorspace] %[colors]\n' info: | errors
+cli | cut-lower | - | {repo}/dotnet/tests/data/cut/lower.cut -write {out}/o.miff -format '%m %wx%h %z %k %r %[type] %[colorspace] %[colors]\n' info: | errors
+cli | cut-many | - | {repo}/dotnet/tests/data/cut/many.cut -write {out}/o.miff -format '%m %wx%h %z %k %r %[type] %[colorspace] %[colors]\n' info: | errors
+cli | cut-one | - | {repo}/dotnet/tests/data/cut/one.cut -write {out}/o.miff -format '%m %wx%h %z %k %r %[type] %[colorspace] %[colors]\n' info: | errors
+cli | cut-short | - | {repo}/dotnet/tests/data/cut/short.cut -write {out}/o.miff -format '%m %wx%h %z %k %r %[type] %[colorspace] %[colors]\n' info: | errors
+cli | cut-upper | - | {repo}/dotnet/tests/data/cut/upper.cut -write {out}/o.miff -format '%m %wx%h %z %k %r %[type] %[colorspace] %[colors]\n' info: | errors
+cli | cut-wide | - | {repo}/dotnet/tests/data/cut/wide.cut -write {out}/o.miff -format '%m %wx%h %z %k %r %[type] %[colorspace] %[colors]\n' info: | errors
+cli | cut-wrong | - | {repo}/dotnet/tests/data/cut/wrong.cut -write {out}/o.miff -format '%m %wx%h %z %k %r %[type] %[colorspace] %[colors]\n' info: | errors
+cli | cut-prefix | - | cut:{repo}/dotnet/tests/data/cut/upper.cut {out}/o.miff | errors
+cli | picon-photo-rgb | photo:71x47:rgb | {in} {out}/a.picon | errors bytes
+cli | picon-flat-rgb | flat:71x47:rgb | {in} {out}/a.picon | errors bytes
+cli | picon-noise-rgb | noise:71x47:rgb | {in} {out}/a.picon | errors bytes
+cli | picon-photo-rgba | photo:71x47:rgba | {in} {out}/a.picon | errors bytes
+cli | picon-flat-rgba | flat:71x47:rgba | {in} {out}/a.picon | errors bytes
+cli | picon-noise-rgba | noise:71x47:rgba | {in} {out}/a.picon | errors bytes
+cli | picon-photo-gray | photo:71x47:gray | {in} {out}/a.picon | errors bytes
+cli | picon-flat-gray | flat:71x47:gray | {in} {out}/a.picon | errors bytes
+cli | picon-noise-gray | noise:71x47:gray | {in} {out}/a.picon | errors bytes
+cli | picon-photo-graya | photo:71x47:graya | {in} {out}/a.picon | errors bytes
+cli | picon-flat-graya | flat:71x47:graya | {in} {out}/a.picon | errors bytes
+cli | picon-noise-graya | noise:71x47:graya | {in} {out}/a.picon | errors bytes
+cli | picon-photo-cmyk | photo:71x47:cmyk | {in} {out}/a.picon | errors bytes
+cli | picon-flat-cmyk | flat:71x47:cmyk | {in} {out}/a.picon | errors bytes
+cli | picon-noise-cmyk | noise:71x47:cmyk | {in} {out}/a.picon | errors bytes
+cli | picon-photo-bilevel | photo:71x47:bilevel | {in} {out}/a.picon | errors bytes
+cli | picon-flat-bilevel | flat:71x47:bilevel | {in} {out}/a.picon | errors bytes
+cli | picon-noise-bilevel | noise:71x47:bilevel | {in} {out}/a.picon | errors bytes
+cli | picon-small | photo:31x17:rgb | {in} {out}/a.picon | errors bytes
+cli | picon-exact | photo:48x48:rgb | {in} {out}/a.picon | errors bytes
+cli | picon-tall | photo:20x90:rgb | {in} {out}/a.picon | errors bytes
+cli | picon-wide | photo:300x3:rgb | {in} {out}/a.picon | errors bytes
+cli | picon-type | photo:71x47:gray | {in} -type TrueColor {out}/a.picon | errors bytes
+cli | picon-plain | photo:71x47:rgb | {in} +dither {out}/a.picon | errors bytes
+cli | picon-floyd | photo:71x47:rgb | {in} -dither FloydSteinberg {out}/a.picon | errors bytes
+cli | picon-few | photo:71x47:rgb | {in} -colors 5 {out}/a.picon | errors bytes
+cli | picon-transparent | photo:71x47:rgb | {in} -transparent-color red -fuzz 30% -transparent gray {out}/a.picon | errors bytes
+cli | picon-one | photo:1x1:rgb | {in} {out}/a.picon | errors bytes
+cli | picon-depth | photo:71x47:rgb | {in} -depth 4 {out}/a.picon | errors bytes
+cli | picon-hdr | photo:71x47:rgb | {in} -evaluate multiply 2 {out}/a.picon | errors bytes
+cli | picon-clear | photo:40x40:rgba | {in} -channel A -threshold 50% {out}/a.picon | errors bytes
+write | picon | photo:71x47:rgb | PICON | bench
+cli | picon-list | photo:31x17:rgb | {in} {in} {out}/a.picon | errors bytes
+cli | picon-name | - | rose: {out}/1a-b.picon | errors bytes
+cli | picon-read | - | rose: {out}/a.picon | errors
+write | ipl-1 | photo:71x47:rgb | IPL -depth 1 | bytes
+write | ipl-1-hdr | photo:71x47:rgb | IPL -gamma 1.3 -depth 1 | bytes
+write | ipl-1-hdr-lsb | photo:33x9:gray | IPL -gamma 1.3 -depth 1 -endian LSB | bytes
+write | ipl-1-over | photo:71x47:rgb | IPL -evaluate multiply 2 -depth 1 | bytes
+write | ipl-1-over-lsb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 1 -endian LSB | bytes
+write | ipl-1-msb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 1 -endian MSB | bytes
+write | ipl-1-signed | photo:33x9:rgb | IPL -depth 1 -define quantum:format=signed | bytes
+write | ipl-1-unsigned | photo:33x9:rgb | IPL -depth 1 -define quantum:format=unsigned | bytes
+write | ipl-1-floating-point | photo:33x9:rgb | IPL -depth 1 -define quantum:format=floating-point | bytes
+write | ipl-2 | photo:71x47:rgb | IPL -depth 2 | bytes
+write | ipl-2-hdr | photo:71x47:rgb | IPL -gamma 1.3 -depth 2 | bytes
+write | ipl-2-hdr-lsb | photo:33x9:gray | IPL -gamma 1.3 -depth 2 -endian LSB | bytes
+write | ipl-2-over | photo:71x47:rgb | IPL -evaluate multiply 2 -depth 2 | bytes
+write | ipl-2-over-lsb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 2 -endian LSB | bytes
+write | ipl-2-msb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 2 -endian MSB | bytes
+write | ipl-2-signed | photo:33x9:rgb | IPL -depth 2 -define quantum:format=signed | bytes
+write | ipl-2-unsigned | photo:33x9:rgb | IPL -depth 2 -define quantum:format=unsigned | bytes
+write | ipl-2-floating-point | photo:33x9:rgb | IPL -depth 2 -define quantum:format=floating-point | bytes
+write | ipl-3 | photo:71x47:rgb | IPL -depth 3 | bytes
+write | ipl-3-hdr | photo:71x47:rgb | IPL -gamma 1.3 -depth 3 | bytes
+write | ipl-3-hdr-lsb | photo:33x9:gray | IPL -gamma 1.3 -depth 3 -endian LSB | bytes
+write | ipl-3-over | photo:71x47:rgb | IPL -evaluate multiply 2 -depth 3 | bytes
+write | ipl-3-over-lsb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 3 -endian LSB | bytes
+write | ipl-3-msb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 3 -endian MSB | bytes
+write | ipl-3-signed | photo:33x9:rgb | IPL -depth 3 -define quantum:format=signed | bytes
+write | ipl-3-unsigned | photo:33x9:rgb | IPL -depth 3 -define quantum:format=unsigned | bytes
+write | ipl-3-floating-point | photo:33x9:rgb | IPL -depth 3 -define quantum:format=floating-point | bytes
+write | ipl-4 | photo:71x47:rgb | IPL -depth 4 | bytes
+write | ipl-4-hdr | photo:71x47:rgb | IPL -gamma 1.3 -depth 4 | bytes
+write | ipl-4-hdr-lsb | photo:33x9:gray | IPL -gamma 1.3 -depth 4 -endian LSB | bytes
+write | ipl-4-over | photo:71x47:rgb | IPL -evaluate multiply 2 -depth 4 | bytes
+write | ipl-4-over-lsb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 4 -endian LSB | bytes
+write | ipl-4-msb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 4 -endian MSB | bytes
+write | ipl-4-signed | photo:33x9:rgb | IPL -depth 4 -define quantum:format=signed | bytes
+write | ipl-4-unsigned | photo:33x9:rgb | IPL -depth 4 -define quantum:format=unsigned | bytes
+write | ipl-4-floating-point | photo:33x9:rgb | IPL -depth 4 -define quantum:format=floating-point | bytes
+write | ipl-6 | photo:71x47:rgb | IPL -depth 6 | bytes
+write | ipl-6-hdr | photo:71x47:rgb | IPL -gamma 1.3 -depth 6 | bytes
+write | ipl-6-hdr-lsb | photo:33x9:gray | IPL -gamma 1.3 -depth 6 -endian LSB | bytes
+write | ipl-6-over | photo:71x47:rgb | IPL -evaluate multiply 2 -depth 6 | bytes
+write | ipl-6-over-lsb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 6 -endian LSB | bytes
+write | ipl-6-msb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 6 -endian MSB | bytes
+write | ipl-6-signed | photo:33x9:rgb | IPL -depth 6 -define quantum:format=signed | bytes
+write | ipl-6-unsigned | photo:33x9:rgb | IPL -depth 6 -define quantum:format=unsigned | bytes
+write | ipl-6-floating-point | photo:33x9:rgb | IPL -depth 6 -define quantum:format=floating-point | bytes
+write | ipl-7 | photo:71x47:rgb | IPL -depth 7 | bytes
+write | ipl-7-hdr | photo:71x47:rgb | IPL -gamma 1.3 -depth 7 | bytes
+write | ipl-7-hdr-lsb | photo:33x9:gray | IPL -gamma 1.3 -depth 7 -endian LSB | bytes
+write | ipl-7-over | photo:71x47:rgb | IPL -evaluate multiply 2 -depth 7 | bytes
+write | ipl-7-over-lsb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 7 -endian LSB | bytes
+write | ipl-7-msb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 7 -endian MSB | bytes
+write | ipl-7-signed | photo:33x9:rgb | IPL -depth 7 -define quantum:format=signed | bytes
+write | ipl-7-unsigned | photo:33x9:rgb | IPL -depth 7 -define quantum:format=unsigned | bytes
+write | ipl-7-floating-point | photo:33x9:rgb | IPL -depth 7 -define quantum:format=floating-point | bytes
+write | ipl-8 | photo:71x47:rgb | IPL -depth 8 | bytes
+write | ipl-8-hdr | photo:71x47:rgb | IPL -gamma 1.3 -depth 8 | bytes
+write | ipl-8-hdr-lsb | photo:33x9:gray | IPL -gamma 1.3 -depth 8 -endian LSB | bytes
+write | ipl-8-over | photo:71x47:rgb | IPL -evaluate multiply 2 -depth 8 | bytes
+write | ipl-8-over-lsb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 8 -endian LSB | bytes
+write | ipl-8-msb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 8 -endian MSB | bytes
+write | ipl-8-signed | photo:33x9:rgb | IPL -depth 8 -define quantum:format=signed | bytes
+write | ipl-8-unsigned | photo:33x9:rgb | IPL -depth 8 -define quantum:format=unsigned | bytes
+write | ipl-8-floating-point | photo:33x9:rgb | IPL -depth 8 -define quantum:format=floating-point | bytes
+write | ipl-10 | photo:71x47:rgb | IPL -depth 10 | bytes
+write | ipl-10-hdr | photo:71x47:rgb | IPL -gamma 1.3 -depth 10 | bytes
+write | ipl-10-hdr-lsb | photo:33x9:gray | IPL -gamma 1.3 -depth 10 -endian LSB | bytes
+write | ipl-10-over | photo:71x47:rgb | IPL -evaluate multiply 2 -depth 10 | bytes
+write | ipl-10-over-lsb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 10 -endian LSB | bytes
+write | ipl-10-msb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 10 -endian MSB | bytes
+write | ipl-10-signed | photo:33x9:rgb | IPL -depth 10 -define quantum:format=signed | bytes
+write | ipl-10-unsigned | photo:33x9:rgb | IPL -depth 10 -define quantum:format=unsigned | bytes
+write | ipl-10-floating-point | photo:33x9:rgb | IPL -depth 10 -define quantum:format=floating-point | bytes
+write | ipl-12 | photo:71x47:rgb | IPL -depth 12 | bytes
+write | ipl-12-hdr | photo:71x47:rgb | IPL -gamma 1.3 -depth 12 | bytes
+write | ipl-12-hdr-lsb | photo:33x9:gray | IPL -gamma 1.3 -depth 12 -endian LSB | bytes
+write | ipl-12-over | photo:71x47:rgb | IPL -evaluate multiply 2 -depth 12 | bytes
+write | ipl-12-over-lsb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 12 -endian LSB | bytes
+write | ipl-12-msb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 12 -endian MSB | bytes
+write | ipl-12-signed | photo:33x9:rgb | IPL -depth 12 -define quantum:format=signed | bytes
+write | ipl-12-unsigned | photo:33x9:rgb | IPL -depth 12 -define quantum:format=unsigned | bytes
+write | ipl-12-floating-point | photo:33x9:rgb | IPL -depth 12 -define quantum:format=floating-point | bytes
+write | ipl-14 | photo:71x47:rgb | IPL -depth 14 | bytes
+write | ipl-14-hdr | photo:71x47:rgb | IPL -gamma 1.3 -depth 14 | bytes
+write | ipl-14-hdr-lsb | photo:33x9:gray | IPL -gamma 1.3 -depth 14 -endian LSB | bytes
+write | ipl-14-over | photo:71x47:rgb | IPL -evaluate multiply 2 -depth 14 | bytes
+write | ipl-14-over-lsb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 14 -endian LSB | bytes
+write | ipl-14-msb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 14 -endian MSB | bytes
+write | ipl-14-signed | photo:33x9:rgb | IPL -depth 14 -define quantum:format=signed | bytes
+write | ipl-14-unsigned | photo:33x9:rgb | IPL -depth 14 -define quantum:format=unsigned | bytes
+write | ipl-14-floating-point | photo:33x9:rgb | IPL -depth 14 -define quantum:format=floating-point | bytes
+write | ipl-16 | photo:71x47:rgb | IPL -depth 16 | bytes
+write | ipl-16-hdr | photo:71x47:rgb | IPL -gamma 1.3 -depth 16 | bytes
+write | ipl-16-hdr-lsb | photo:33x9:gray | IPL -gamma 1.3 -depth 16 -endian LSB | bytes
+write | ipl-16-over | photo:71x47:rgb | IPL -evaluate multiply 2 -depth 16 | bytes
+write | ipl-16-over-lsb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 16 -endian LSB | bytes
+write | ipl-16-msb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 16 -endian MSB | bytes
+write | ipl-16-signed | photo:33x9:rgb | IPL -depth 16 -define quantum:format=signed | bytes
+write | ipl-16-unsigned | photo:33x9:rgb | IPL -depth 16 -define quantum:format=unsigned | bytes
+write | ipl-16-floating-point | photo:33x9:rgb | IPL -depth 16 -define quantum:format=floating-point | bytes
+write | ipl-18 | photo:71x47:rgb | IPL -depth 18 | bytes
+write | ipl-18-hdr | photo:71x47:rgb | IPL -gamma 1.3 -depth 18 | bytes
+write | ipl-18-hdr-lsb | photo:33x9:gray | IPL -gamma 1.3 -depth 18 -endian LSB | bytes
+write | ipl-18-over | photo:71x47:rgb | IPL -evaluate multiply 2 -depth 18 | bytes
+write | ipl-18-over-lsb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 18 -endian LSB | bytes
+write | ipl-18-msb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 18 -endian MSB | bytes
+write | ipl-18-signed | photo:33x9:rgb | IPL -depth 18 -define quantum:format=signed | bytes
+write | ipl-18-unsigned | photo:33x9:rgb | IPL -depth 18 -define quantum:format=unsigned | bytes
+write | ipl-18-floating-point | photo:33x9:rgb | IPL -depth 18 -define quantum:format=floating-point | bytes
+write | ipl-20 | photo:71x47:rgb | IPL -depth 20 | bytes
+write | ipl-20-hdr | photo:71x47:rgb | IPL -gamma 1.3 -depth 20 | bytes
+write | ipl-20-hdr-lsb | photo:33x9:gray | IPL -gamma 1.3 -depth 20 -endian LSB | bytes
+write | ipl-20-over | photo:71x47:rgb | IPL -evaluate multiply 2 -depth 20 | bytes
+write | ipl-20-over-lsb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 20 -endian LSB | bytes
+write | ipl-20-msb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 20 -endian MSB | bytes
+write | ipl-20-signed | photo:33x9:rgb | IPL -depth 20 -define quantum:format=signed | bytes
+write | ipl-20-unsigned | photo:33x9:rgb | IPL -depth 20 -define quantum:format=unsigned | bytes
+write | ipl-20-floating-point | photo:33x9:rgb | IPL -depth 20 -define quantum:format=floating-point | bytes
+write | ipl-24 | photo:71x47:rgb | IPL -depth 24 | bytes
+write | ipl-24-hdr | photo:71x47:rgb | IPL -gamma 1.3 -depth 24 | bytes
+write | ipl-24-hdr-lsb | photo:33x9:gray | IPL -gamma 1.3 -depth 24 -endian LSB | bytes
+write | ipl-24-over | photo:71x47:rgb | IPL -evaluate multiply 2 -depth 24 | bytes
+write | ipl-24-over-lsb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 24 -endian LSB | bytes
+write | ipl-24-msb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 24 -endian MSB | bytes
+write | ipl-24-signed | photo:33x9:rgb | IPL -depth 24 -define quantum:format=signed | bytes
+write | ipl-24-unsigned | photo:33x9:rgb | IPL -depth 24 -define quantum:format=unsigned | bytes
+write | ipl-24-floating-point | photo:33x9:rgb | IPL -depth 24 -define quantum:format=floating-point | bytes
+write | ipl-28 | photo:71x47:rgb | IPL -depth 28 | bytes
+write | ipl-28-hdr | photo:71x47:rgb | IPL -gamma 1.3 -depth 28 | bytes
+write | ipl-28-hdr-lsb | photo:33x9:gray | IPL -gamma 1.3 -depth 28 -endian LSB | bytes
+write | ipl-28-over | photo:71x47:rgb | IPL -evaluate multiply 2 -depth 28 | bytes
+write | ipl-28-over-lsb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 28 -endian LSB | bytes
+write | ipl-28-msb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 28 -endian MSB | bytes
+write | ipl-28-signed | photo:33x9:rgb | IPL -depth 28 -define quantum:format=signed | bytes
+write | ipl-28-unsigned | photo:33x9:rgb | IPL -depth 28 -define quantum:format=unsigned | bytes
+write | ipl-28-floating-point | photo:33x9:rgb | IPL -depth 28 -define quantum:format=floating-point | bytes
+write | ipl-32 | photo:71x47:rgb | IPL -depth 32 | bytes
+write | ipl-32-hdr | photo:71x47:rgb | IPL -gamma 1.3 -depth 32 | bytes
+write | ipl-32-hdr-lsb | photo:33x9:gray | IPL -gamma 1.3 -depth 32 -endian LSB | bytes
+write | ipl-32-over | photo:71x47:rgb | IPL -evaluate multiply 2 -depth 32 | bytes
+write | ipl-32-over-lsb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 32 -endian LSB | bytes
+write | ipl-32-msb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 32 -endian MSB | bytes
+write | ipl-32-signed | photo:33x9:rgb | IPL -depth 32 -define quantum:format=signed | bytes
+write | ipl-32-unsigned | photo:33x9:rgb | IPL -depth 32 -define quantum:format=unsigned | bytes
+write | ipl-32-floating-point | photo:33x9:rgb | IPL -depth 32 -define quantum:format=floating-point | bytes
+write | ipl-40 | photo:71x47:rgb | IPL -depth 40 | bytes
+write | ipl-40-hdr | photo:71x47:rgb | IPL -gamma 1.3 -depth 40 | bytes
+write | ipl-40-hdr-lsb | photo:33x9:gray | IPL -gamma 1.3 -depth 40 -endian LSB | bytes
+write | ipl-40-over | photo:71x47:rgb | IPL -evaluate multiply 2 -depth 40 | bytes
+write | ipl-40-over-lsb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 40 -endian LSB | bytes
+write | ipl-40-msb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 40 -endian MSB | bytes
+write | ipl-40-signed | photo:33x9:rgb | IPL -depth 40 -define quantum:format=signed | bytes
+write | ipl-40-unsigned | photo:33x9:rgb | IPL -depth 40 -define quantum:format=unsigned | bytes
+write | ipl-40-floating-point | photo:33x9:rgb | IPL -depth 40 -define quantum:format=floating-point | bytes
+write | ipl-48 | photo:71x47:rgb | IPL -depth 48 | bytes
+write | ipl-48-hdr | photo:71x47:rgb | IPL -gamma 1.3 -depth 48 | bytes
+write | ipl-48-hdr-lsb | photo:33x9:gray | IPL -gamma 1.3 -depth 48 -endian LSB | bytes
+write | ipl-48-over | photo:71x47:rgb | IPL -evaluate multiply 2 -depth 48 | bytes
+write | ipl-48-over-lsb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 48 -endian LSB | bytes
+write | ipl-48-msb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 48 -endian MSB | bytes
+write | ipl-48-signed | photo:33x9:rgb | IPL -depth 48 -define quantum:format=signed | bytes
+write | ipl-48-unsigned | photo:33x9:rgb | IPL -depth 48 -define quantum:format=unsigned | bytes
+write | ipl-48-floating-point | photo:33x9:rgb | IPL -depth 48 -define quantum:format=floating-point | bytes
+write | ipl-64 | photo:71x47:rgb | IPL -depth 64 | bytes
+write | ipl-64-hdr | photo:71x47:rgb | IPL -gamma 1.3 -depth 64 | bytes
+write | ipl-64-hdr-lsb | photo:33x9:gray | IPL -gamma 1.3 -depth 64 -endian LSB | bytes
+write | ipl-64-over | photo:71x47:rgb | IPL -evaluate multiply 2 -depth 64 | bytes
+write | ipl-64-over-lsb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 64 -endian LSB | bytes
+write | ipl-64-msb | photo:33x9:gray | IPL -evaluate multiply 2 -depth 64 -endian MSB | bytes
+write | ipl-64-signed | photo:33x9:rgb | IPL -depth 64 -define quantum:format=signed | bytes
+write | ipl-64-unsigned | photo:33x9:rgb | IPL -depth 64 -define quantum:format=unsigned | bytes
+write | ipl-64-floating-point | photo:33x9:rgb | IPL -depth 64 -define quantum:format=floating-point | bytes
+write | ipl-cmyk | photo:71x47:cmyk | IPL | bytes
+write | ipl-cmyk-32 | photo:71x47:cmyk | IPL -depth 32 | bytes
+write | ipl-lab | photo:71x47:rgb | IPL -colorspace Lab
+cli | ipl-gradient | - | -size 5x2 gradient:red-blue {out}/o.ipl | errors bytes
+cli | ipl-sizes | photo:31x17:rgb | {in} rose: {in} {out}/o.ipl | errors bytes
+cli | ipl-sizes-2 | photo:31x17:rgb | rose: {in} {out}/o.ipl | errors bytes
+cli | ipl-many | photo:31x17:rgb | {in} {in} {out}/o.ipl | errors bytes
+write | ipl-write-half | photo:71x47:rgb | IPL -gamma 1.3 | bytes bench
