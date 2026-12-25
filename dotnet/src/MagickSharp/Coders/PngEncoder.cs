@@ -81,7 +81,7 @@ internal static class PngEncoder
         if (fixedLayout) samples = depth;
         else if (samples == 16 && depth != 16 && FitsInBytes(image)) samples = 8;
         // The original rounds to 8 bits with SetImageDepth(), which diffuses errors if -dither asks for it. For PNG8 that
-        // would undo the quantisation just made; there the original's file is damaged and ours is not.
+        // would undo the quantisation just made; there the original doubles the error and ours does not.
         if (samples == 8 && type != Rgba && "FloydSteinberg".Equals(settings.Dither, StringComparison.OrdinalIgnoreCase) && kind != "PNG8" && !FitsInBytes(image))
             ImageTypes.SetDepth(image, 8, settings.Dither);
         int size = samples / 8;
