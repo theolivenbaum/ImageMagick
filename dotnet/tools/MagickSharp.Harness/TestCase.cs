@@ -6,7 +6,7 @@ namespace MagickSharp.Harness;
 /// <summary>
 /// One line of tests/cases/&lt;area&gt;.txt: "kind | name | input | arguments | flags". See CLAUDE.md for the grammar.
 /// In arguments, {repo} stands for the repository folder. The "bytes" flag on a write case requires a file identical to
-/// the original's, for headerless formats. The kind "cli" runs the whole command line in both programs: {in} is the
+/// the original's, for headerless formats; on a cli case all written files must be identical. The kind "cli" runs the whole command line in both programs: {in} is the
 /// input as a MIFF file ("-" for none), {out} a folder for output. Printed text and written files must agree.
 /// </summary>
 public sealed record TestCase(string Area, string Kind, string Name, string Input, string[] Arguments,
