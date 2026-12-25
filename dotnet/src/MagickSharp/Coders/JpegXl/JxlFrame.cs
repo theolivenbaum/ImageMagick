@@ -18,7 +18,7 @@ internal sealed class JxlDecoderState(JxlMetadata metadata, JxlOutputColor color
     /// <summary>Of the images to make.</summary>
     internal Colorspace Colorspace;
 
-    internal static void Store(ref JxlPicture? slot, JxlPicture? picture)
+    internal static void Keep(ref JxlPicture? slot, JxlPicture? picture)
     {
         slot?.Release();
         slot = picture;
@@ -26,8 +26,8 @@ internal sealed class JxlDecoderState(JxlMetadata metadata, JxlOutputColor color
 
     internal void Release()
     {
-        foreach (ref JxlPicture? p in References.AsSpan()) Store(ref p, null);
-        foreach (ref JxlPicture? p in DcFrames.AsSpan()) Store(ref p, null);
+        foreach (ref JxlPicture? p in References.AsSpan()) Keep(ref p, null);
+        foreach (ref JxlPicture? p in DcFrames.AsSpan()) Keep(ref p, null);
     }
 }
 

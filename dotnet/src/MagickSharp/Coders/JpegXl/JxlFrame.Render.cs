@@ -60,8 +60,8 @@ internal sealed partial class JxlFrame
         {
             JxlPicture picture = new(_planes, width, height, true);
             _planes = [];
-            if (h.DcLevel != 0) JxlDecoderState.Store(ref _state.DcFrames[h.DcLevel - 1], picture);
-            else JxlDecoderState.Store(ref _state.References[h.SaveAsReference], picture);
+            if (h.DcLevel != 0) JxlDecoderState.Keep(ref _state.DcFrames[h.DcLevel - 1], picture);
+            else JxlDecoderState.Keep(ref _state.References[h.SaveAsReference], picture);
             return display ? Finish(picture.Planes, width, height, false, null, true) : null;
         }
         if (!display && !saveAfter) return null;
@@ -76,7 +76,7 @@ internal sealed partial class JxlFrame
         try
         {
             Image? image = Finish(_planes, width, height, filters, saved, display);
-            if (saved is not null) JxlDecoderState.Store(ref _state.References[h.SaveAsReference], saved);
+            if (saved is not null) JxlDecoderState.Keep(ref _state.References[h.SaveAsReference], saved);
             return image;
         }
         catch
