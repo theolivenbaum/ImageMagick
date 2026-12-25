@@ -80,6 +80,7 @@ public sealed class MagickSettings
             a.ResolutionY = (f & GeometryFlags.Sigma) != 0 ? g.Sigma : g.Rho;
         }
         foreach ((string k, string v) in Options) a.Artifacts[k] = v;
+        if (VirtualPixel is { } outside) Operators.Transform.UseVirtualPixel(image, outside);
     }
 
     /// <summary>Settings that images take only when they are read or created (AcquireImage).</summary>

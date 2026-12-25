@@ -1,0 +1,60 @@
+namespace MagickSharp.Operators;
+
+/// <summary>GetPixelIntensity() over whole rows.</summary>
+internal static class FilterIntensity
+{
+    /// <summary>
+    /// Intensity of each pixel of an interleaved row. <paramref name="method"/> Undefined means Rec709Luma.
+    /// </summary>
+    public static void Row(ReadOnlySpan<float> row, int channels, int colorChannels, Colorspace colorspace,
+        PixelIntensity method, Span<double> target)
+    {
+        if (colorChannels == 1)
+        {
+            // MagickCore skips the formula only for single-channel images.
+            bool plain = channels == 1 || method == PixelIntensity.Undefined;
+            for (int x = 0, i = 0; x < target.Length; x++, i += channels)
+                target[x] = plain ? row[i] : Pixel(row[i], row[i], row[i], colorspace, method);
+            return;
+        }
+        bool linear = colorspace is Colorspace.RGB or Colorspace.LinearGray;
+        if (method is PixelIntensity.Undefined or PixelIntensity.Rec709Luma && !linear)
+        {
+            for (int x = 0; x < target.Length && row.Length >= 3; x++)
+            {
+                target[x] = 0.212656 * row[0] + 0.715158 * row[1] + 0.072186 * row[2];
+                row = row[Math.Min(channels, row.Length)..];
+            }
+            return;
+        }
+        for (int x = 0, i = 0; x < target.Length; x++, i += channels)
+            target[x] = Pixel(row[i], row[i + 1], row[i + 2], colorspace, method);
+    }
+
+    public static void Row(Image image, int y, Span<double> target)
+        => Row(image.Row(y), image.Channels, image.ColorChannels, image.Colorspace, image.Attributes.Intensity,
+            target[..image.Width]);
+
+    public static double Pixel(double r, double g, double b, Colorspace colorspace, PixelIntensity method)
+    {
+        switch (method)
+        {
+            case PixelIntensity.Average: return (r + g + b) / 3.0;
+            case PixelIntensity.Brightness: return Math.Max(Math.Max(r, g), b);
+            case PixelIntensity.Lightness: return (Math.Min(Math.Min(r, g), b) + Math.Max(Math.Max(r, g), b)) / 2.0;
+            case PixelIntensity.MS: return (r * r + g * g + b * b) / (3.0 * Quantum.Range);
+            case PixelIntensity.RMS: return Math.Sqrt(r * r + g * g + b * b) / Math.Sqrt(3.0);
+            case PixelIntensity.Rec601Luminance or PixelIntensity.Rec709Luminance:
+                if (colorspace is Colorspace.sRGB or Colorspace.Gray)
+                    (r, g, b) = (PixelGamma.Decode(r), PixelGamma.Decode(g), PixelGamma.Decode(b));
+                break;
+            default:
+                if (colorspace is Colorspace.RGB or Colorspace.LinearGray)
+                    (r, g, b) = (PixelGamma.Encode(r), PixelGamma.Encode(g), PixelGamma.Encode(b));
+                break;
+        }
+        return method is PixelIntensity.Rec601Luma or PixelIntensity.Rec601Luminance
+            ? 0.298839 * r + 0.586811 * g + 0.114350 * b
+            : 0.212656 * r + 0.715158 * g + 0.072186 * b;
+    }
+}

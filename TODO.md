@@ -10,28 +10,33 @@ against the original and its benchmarks are within 2x.
 - [x] Image model with copy-on-write, geometry, colours, options, command-line pipeline, virtual pixels
 
 ## Operators (MagickCore)
-- [~] transform.c: flip; to do: flop, transpose, transverse, rotate 90, crop, chop, splice, extent, shave, trim, roll
-- [ ] resize.c: resize with all filters, scale, sample, thumbnail, magnify, adaptive, resample
-- [ ] effect.c: blur, sharpen, unsharp, motion, rotational, selective, bilateral, edge, emboss, despeckle, adaptive
-- [ ] morphology.c: kernels, convolve, all methods
-- [~] statistic.c: evaluate, function, evaluate-sequence, polynomial validated; to do: statistic, random evaluate operators
+- [~] transform.c: validated; final benchmark pending; to do: `-extent` with other compose operators, crop grids whose overlap
+  exceeds the image
+- [~] resize.c: validated; final benchmark pending; to do: liquid-rescale
+- [~] effect.c: blurs, sharpening, edge, emboss, despeckle, adaptive, kuwahara, canny, shade, spread validated; final benchmark
+  pending; to do: local-contrast, guided-filter, other interpolations for -spread, tests on CMYK
+- [~] morphology.c: kernels, convolve, all methods validated; final benchmark pending; to do: other `morphology:compose` operators
+- [~] statistic.c: evaluate, function, evaluate-sequence, polynomial, statistic validated; to do: random evaluate operators
 - [~] colorspace.c: all colorspaces, validated; final benchmark pending; to do: `hsl()`, `lab()` and similar colour syntax,
   `color:illuminant` for -color-threshold colours, the rest of gem.c
 - [~] enhance.c: validated; final benchmark pending
 - [~] threshold.c: validated; to do: -random-threshold
 - [~] composite.c: all operators, validated; final benchmark pending
-- [~] compare.c: all metrics and -compare; PHASH/PHASE tests skipped until blur, morphology and colorspaces are merged; to do: subimage search
+- [~] compare.c: all metrics and -compare validated; to do: subimage search, PHASH on gray areas (up to 1% off)
 - [~] decorate.c, paint.c: validated; to do: tile patterns as floodfill fill
 - [~] channel.c: alpha, separate, combine validated; to do: meta channels
 - [~] layer.c, append, smush: validated; to do: montage, `-layers composite` through `null:`
-- [ ] distort.c, resample.c, shear.c, deskew
+- [~] distort.c, resample.c, shear.c, deskew: validated; final benchmark pending; to do: `-shear` with other compose operators,
+  random and dither virtual pixels
+- [ ] Merge the separate interpolation code of Core/Interpolation.cs, Color/PixelInterpolation.cs, Composition/PixelSampler.cs
+  and Operators/FilterSampler.cs
 - [~] quantize.c, k-means, dithering, unique colours: validated; to do: cases for `-remap FILE`, -monochrome and the image type
   (`image->type`), segment.c, rest of histogram.c
-- [ ] visual-effects.c: noise, charcoal, sepia, vignette, wave, swirl, implode, shadow, ...
+- [~] visual-effects.c: noise, charcoal, sepia, wave, swirl, implode, shadow, tint, wavelet denoise ... validated; to do: vignette,
+  sketch, polaroid, stegano, stereo, morph, plasma, other interpolations; wavelet denoise differs below 32 pixels
 - [ ] fx.c
 - [~] draw.c, annotate.c: MVG, strokes, gradients, patterns, clip paths and text, text bit-exact; to do: `+antialias` text, colour bitmap
-  fonts, default font and lookup by name, family, style and weight, most `%` escapes, 14 cases marked `#~` in draw.txt that need
-  other branches
+  fonts, default font and lookup by name, family, style and weight, most `%` escapes
 - [ ] profile.c (ICC), property.c (EXIF, format escapes), identify
 - [ ] fourier.c, feature.c, vision.c (connected components)
 

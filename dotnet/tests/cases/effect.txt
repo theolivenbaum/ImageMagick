@@ -1,0 +1,85 @@
+# Filters of MagickCore/effect.c, plus -canny from feature.c.
+op | blur | photo:131x77:rgb | -blur 0x2 | bench
+op | blur-rgba | photo:131x77:rgba | -blur 0x3 | bench
+op | blur-gray | photo:63x64:gray | -blur 0x1.2 | bench
+op | blur-radius | photo:63x64:rgb | -blur 3x5
+op | blur-default-sigma | photo:63x64:graya | -blur 2
+op | blur-large | photo:57x31:cmyk | -blur 0x12
+op | blur-tiny-image | photo:3x2:rgba | -blur 0x4
+op | blur-channel | photo:63x64:rgba | -channel RA -blur 0x2
+op | blur-zero-sigma | photo:63x64:rgb | -blur 0x0
+op | gaussian-blur | photo:131x77:rgb | -gaussian-blur 0x1.5 | bench
+op | gaussian-blur-rgba | photo:61x47:rgba | -gaussian-blur 3x2
+op | sharpen | photo:131x77:rgb | -sharpen 0x1 | bench
+op | sharpen-rgba | photo:61x47:rgba | -sharpen 0x2
+op | sharpen-radius | noise:61x47:rgb | -sharpen 2x4
+op | sharpen-cmyk | photo:61x47:cmyk | -channel CK -sharpen 0x1.5
+op | unsharp | photo:131x77:rgb | -unsharp 0x1.5 | bench
+op | unsharp-full | photo:61x47:rgba | -unsharp 0x3+1.7+0.02
+op | unsharp-channel | photo:61x47:rgba | -channel GA -unsharp 0x3+1.7+0
+op | unsharp-gray | noise:61x47:gray | -unsharp 2x1+0.5+0.1
+op | edge | photo:131x77:rgb | -edge 1 | bench
+op | edge-rgba | photo:61x47:rgba | -edge 2
+op | edge-0 | photo:61x47:gray | -edge 0
+op | emboss | photo:131x77:rgb | -emboss 0x1 | bench
+op | emboss-rgba | photo:61x47:rgba | -emboss 0x1.5
+op | emboss-gray | photo:61x47:gray | -emboss 2x1
+op | emboss-channel | photo:61x47:rgb | -channel RG -emboss 1x1
+op | motion-blur | photo:131x77:rgb | -motion-blur 0x4+30 | bench
+op | motion-blur-rgba | photo:61x47:rgba | -motion-blur 0x3-45
+op | motion-blur-90 | photo:61x47:gray | -motion-blur 5x3+90
+op | motion-blur-0 | photo:61x47:cmyk | -motion-blur 5x3
+op | motion-blur-steep | photo:61x47:graya | -motion-blur 9x4+200.5
+op | motion-blur-transparent | photo:61x47:rgba | -motion-blur 0x3-30
+op | motion-blur-60 | photo:61x47:rgb | -motion-blur 0x4+60
+op | motion-blur-30 | photo:63x64:gray | -motion-blur 7x4+330
+op | motion-blur-120 | photo:63x64:gray | -motion-blur 0x5+120
+op | rotational-blur | photo:131x77:rgb | -rotational-blur 10 | bench
+op | rotational-blur-rgba | photo:61x47:rgba | -rotational-blur 25
+op | rotational-blur-negative | photo:60x47:gray | -rotational-blur -40
+op | rotational-blur-360 | photo:33x48:cmyk | -channel CMY -rotational-blur 360
+op | selective-blur | photo:131x77:rgb | -selective-blur 0x2+10% | bench
+op | selective-blur-rgba | photo:61x47:rgba | -selective-blur 0x3+15%
+op | selective-blur-gray | photo:61x47:gray | -selective-blur 5x2+3000
+op | selective-blur-none | photo:61x47:rgb | -selective-blur 2x1+0
+op | selective-blur-channel | noise:61x47:rgba | -channel BA -selective-blur 2x1+30%
+op | bilateral-blur | photo:131x77:rgb | -bilateral-blur 9x9 | bench
+op | bilateral-blur-rgba | photo:61x47:rgba | -bilateral-blur 6x4+20+3
+op | bilateral-blur-even | photo:61x47:gray | -bilateral-blur 4x4+2+0.5
+op | bilateral-blur-noise | noise:61x47:rgb | -bilateral-blur 5x7+60+8
+op | adaptive-blur | photo:131x77:rgb | -adaptive-blur 0x2 | bench
+op | adaptive-blur-rgba | photo:61x47:rgba | -adaptive-blur 0x1.5
+op | adaptive-blur-radius | photo:61x47:gray | -adaptive-blur 4x3
+op | adaptive-blur-0 | photo:61x47:gray | -adaptive-blur 4x0
+op | adaptive-blur-channel | photo:61x47:rgba | -channel RB -adaptive-blur 0x1.5
+op | adaptive-sharpen | photo:131x77:rgb | -adaptive-sharpen 0x2 | bench
+op | adaptive-sharpen-rgba | photo:61x47:rgba | -adaptive-sharpen 0x1.5
+op | adaptive-sharpen-radius | photo:61x47:cmyk | -adaptive-sharpen 3x1
+op | despeckle | photo:131x77:rgb | -despeckle | bench
+op | despeckle-noise | noise:61x47:rgba | -despeckle
+op | despeckle-gray | noise:62x47:gray | -despeckle
+op | despeckle-channel | noise:62x47:rgb | -channel G -despeckle
+op | despeckle-small | noise:1x1:rgb | -despeckle
+op | kuwahara | photo:131x77:rgb | -kuwahara 3 | bench
+op | kuwahara-even | photo:61x47:rgb | -kuwahara 2x1
+op | kuwahara-rgba | photo:61x47:rgba | -kuwahara 4x2
+op | kuwahara-gray | photo:61x47:gray | -kuwahara 1.5x1
+op | canny | photo:131x77:rgb | -canny 0x1+10%+30% | bench
+op | canny-default | photo:61x47:gray | -canny 0x1
+op | canny-rgba | photo:61x47:rgba | -canny 0x2+5%+12%
+op | canny-noise | noise:61x47:rgb | -canny 0x1+20%+40%
+op | shade | photo:131x77:rgb | -shade 120x45 | bench
+op | shade-rgba | photo:61x47:rgba | -shade 30x30
+op | shade-gray | photo:61x47:gray | -shade 0x90
+op | shade-channel | photo:61x47:rgba | -channel RA -shade 200x-20
+op | spread | photo:131x77:rgb | -seed 42 -spread 3 | bench
+op | spread-rgba | photo:61x47:rgba | -seed 7 -spread 5
+op | spread-nearest | photo:62x47:rgb | -interpolate Nearest -seed 123456789 -spread 2
+# Larger, to run on several threads and to catch rare differences in per-pixel choices.
+op | adaptive-blur-size | photo:517x389:rgb | -adaptive-blur 0x2
+op | adaptive-sharpen-size | photo:517x389:rgba | -adaptive-sharpen 0x1.5
+op | kuwahara-size | photo:517x389:rgba | -kuwahara 3
+op | canny-size | photo:517x389:rgb | -canny 0x1.3+8%+25%
+op | selective-blur-size | photo:253x389:rgb | -selective-blur 0x2+7%
+op | emboss-size | photo:517x389:rgb | -emboss 0x1.2
+op | motion-blur-size | photo:253x389:rgba | -motion-blur 0x4-30
