@@ -2,6 +2,7 @@
 
 Without "all", a representative part: each operator with one mask and one kind of image, chosen by rotation."""
 
+import re
 import sys
 
 # A hard mask, soft ones, one with single pixels, a mask smaller than the image, and one that covers everything.
@@ -106,4 +107,97 @@ def main():
         k += 1
 
 
+# imref stays alive between cases, and -read-mask keeps the picture it read in the registry under its name: every size needs
+# names of its own.
+SIZES = ['41x33', '31x23', '29x23', '27x25', '47x35']
+PATTERNS = ['checkerboard', 'crosshatch45', 'hexagons', 'bricks', 'gray50']
+KINDS = ['rgb', 'rgba', 'gray', 'graya', 'cmyk']
+METRICS = ['AE', 'DPC', 'DSSIM', 'Fuzz', 'MAE', 'MEPP', 'MSE', 'NCC', 'PAE', 'PDC', 'PHASE', 'PHASH', 'PSNR', 'RMSE', 'SSIM']
+
+
+def read(text):
+    i = SIZES.index(re.search(r'-size (\d+x\d+)', text)[1])
+    text = text.replace('pattern:checkerboard', 'pattern:' + PATTERNS[i])
+    print(re.sub(r'(radial-)?gradient:(?=[ )])', lambda k: k[0] + f'white-#00000{i + 1}', text))
+
+
+def read_masks():
+    print('# Read masks: what -read-mask hides does not count when measuring.')
+    masks = ['radial-gradient:', 'pattern:checkerboard', 'gradient:']
+    for i, m in enumerate(METRICS):
+        for j, which in enumerate(['both', 'first', 'second', 'virtual']):
+            for k in [(i + j) % 5, (i + j + 2) % 5]:
+                kind, mask = KINDS[k], masks[(i + j) % 3]
+                setup = {'both': '-read-mask ' + mask, 'first': f'( -clone 0 -read-mask {mask} ) -delete 0 +swap',
+                         'second': f'( -clone 0 -read-mask {mask} ) -delete 0',
+                         'virtual': '-define compare:virtual-pixels=true -read-mask ' + mask}[which]
+                b = 'flat:35x40' if which == 'virtual' else 'flat:41x33'
+                read(f"cli | read-{m}-{which}-{kind} | photo:41x33:{kind}+{b}:{kind} | -size 41x33 {{in}} {setup} -fuzz 5% -metric {m} -compare -format '%[distortion]\\n' info: | errors digits=6")
+    for i, m in enumerate(METRICS):
+        k, mask = KINDS[i % 5], masks[i % 3]
+        if i < 5: read(f'op | read-map-{k} | photo:41x33:{k}+flat:41x33:{k} | -size 41x33 -read-mask {mask} -fuzz {i * 3}% -compare -clamp -blur 0x1')
+        # The others are not deterministic in the original even without masks.
+        if m not in ('NCC', 'DPC', 'PSNR', 'SSIM', 'PHASE'):
+            read(f'op | read-subimage-{m} | photo:31x23:{k}+flat:14x12:{k} | -size 31x23 -read-mask {mask} -metric {m} -subimage')
+    for k in KINDS:
+        start, end = f'photo:29x23:{k} | -size 29x23 {{in}}', '| errors digits=6'
+        for q, mask in enumerate(['-read-mask radial-gradient:', '-write-mask gradient:', '-read-mask xc:black', '-read-mask pattern:checkerboard -region 9x7+3+4']):
+            for f in ['-verbose info:'] if q in (1, 3) else ['-verbose info:', 'json:-', 'yaml:-']:
+                read(f"cli | read-describe-{k}-{q}-{f[-5:-2 if f[-1] == '-' else -1]} | {start} {mask} {f} {end}")
+        start += ' -read-mask radial-gradient:'
+        read(f'cli | read-moments-{k} | {start} -define identify:moments=true -verbose info: {end}')
+        read(f'cli | read-features-{k} | {start} -define identify:features=1 -verbose info: {end}')
+        read(f'cli | read-locate-{k} | {start} -define identify:locate=minimum -define identify:limit=3 -verbose info: {end}')
+        read(f"cli | read-escapes-{k} | {start} -format '%# %[channels] %[mean] %[min] %[max] %[median] %[entropy] %[kurtosis] %[bit-depth] %[type] %k %[fx:mean] %[fx:maxima.r]\\n' info: {end}")
+        if k in ('rgb', 'graya'):
+            for f in ('json', 'yaml'):
+                read(f'cli | read-moments-{k}-{f} | {start} -region 9x9+2+2 -define identify:moments=true -define identify:locate=maximum -define identify:limit=2 {f}:- {end}')
+    for a, b in [('rgb', 'rgb'), ('rgb', 'rgba'), ('rgba', 'rgba'), ('gray', 'graya'), ('cmyk', 'rgba')]:
+        for mode in ('Saliency_Blend', 'Seamless_Blend'):
+            start, end = f'{mode}-{a}-{b} | photo:47x35:{a}+flat:27x25:{b} |', f'-define compose:args=40 -compose {mode} -geometry +9+5 -composite'
+            read(f'op | read-{start} -size 27x25 ( -clone 1 -read-mask pattern:checkerboard ) -delete 1 {end}')
+            read(f'op | read-canvas-{start} -size 47x35 ( -clone 0 -read-mask radial-gradient: ) -delete 0 +swap {end} -clamp -blur 0x1')
+            read(f'op | write-canvas-{start} -size 47x35 ( -clone 0 -region 20x20+12+6 ) -delete 0 +swap {end} -clamp -blur 0x1')
+
+
+# Errors print as well. paths.8bim holds a triangle, a round path with a second part, an empty path and the name of the first.
+OPTIONS = """\
+# The options that set masks (MagickWand/operation.c).
+cli | clip | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -clip -negate -depth 16 {out}/a.miff | errors
+cli | clip-path | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -clip-path 'Path 1' -negate -depth 16 {out}/a.miff | errors
+cli | clip-path-outside | photo:53x37:rgba | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim +clip-path 'Path 1' -negate -depth 16 {out}/a.miff | errors
+cli | clip-path-round | photo:53x37:cmyk | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -clip-path #2 -negate +clip-path #2 -blur 0x2 -depth 16 {out}/a.miff | errors
+cli | clip-path-name | photo:53x37:graya | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -clip-path Körper -negate +clip-mask -flip -depth 16 {out}/a.miff | errors
+cli | clip-path-empty | photo:53x37:graya | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -clip-path empty -negate -depth 16 {out}/a.miff | errors
+cli | clip-path-missing | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -clip-path #9 -negate -depth 16 {out}/a.miff | errors
+cli | clip-path-none | photo:53x37:rgb | {in} -clip-path x -negate -depth 16 {out}/a.miff | errors
+cli | clip-none | photo:53x37:rgb | {in} -clip -negate +clip -depth 16 {out}/a.miff | errors
+cli | clip-properties | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '%[8BIM:1999,2998:#1]|%[8bim:2000,2100:#2]|%[8BIM:2999,2999]|%[8BIM:1,2]' info: | errors
+cli | clip-verbose | photo:9x7:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -verbose info: | errors digits=6
+cli | clip-json | photo:9x7:rgb | {in} -profile 8bim:{repo}/dotnet/tests/data/8bim/paths.8bim json:- | errors digits=6
+cli | mask-removed | photo:9x7:rgb | {in} -mask xc:red -negate {out}/a.miff | errors
+cli | mask-removed-plus | photo:9x7:rgb | {in} +mask -negate {out}/a.miff | errors
+cli | mask-missing-file | photo:9x7:rgb | {in} -write-mask {out}/none.png -negate {out}/a.miff | errors
+cli | read-mask-missing-file | photo:9x7:rgb | {in} -read-mask {out}/none.png -negate {out}/a.miff | errors
+cli | clip-mask-own | photo:9x7:rgb | {in} -clip-mask {in} -negate {out}/a.miff | errors
+cli | mask-no-image | - | -read-mask xc:red {out}/a.miff | errors
+cli | mask-no-argument | photo:9x7:rgb | {in} -write-mask | errors
+cli | region-no-argument | photo:9x7:rgb | {in} -region | errors
+cli | region-percent | photo:53x37:rgb | {in} -region 50.5%x30%+5+4 -negate {out}/a.miff | errors
+cli | region-fraction | photo:53x37:rgb | {in} -region 26.4x10.7+3.6+3.4 -negate {out}/a.miff | errors
+cli | region-gravity | photo:53x37:rgb | {in} -gravity SouthEast -region 20x10+5+4 -negate {out}/a.miff | errors
+cli | region-gravity-center | photo:53x37:rgb | {in} -gravity Center -region 20x10-5+4 -negate {out}/a.miff | errors
+cli | region-offset-only | photo:53x37:rgb | {in} -region +10+12 -negate {out}/a.miff | errors
+cli | region-width-only | photo:53x37:rgb | {in} -region 12 -negate {out}/a.miff | errors
+cli | region-flags | photo:53x37:rgb | {in} -region 40x40! -negate -region 60x10> -flop -region 10x10^ -negate {out}/a.miff | errors
+cli | region-outside | photo:53x37:rgb | {in} -region 10x10+100+100 -negate -region 10x10-5-5 -flop {out}/a.miff | errors
+cli | region-negative-all | photo:53x37:rgb | {in} -region 10x10-50-50 -negate +region -flop {out}/a.miff | errors
+cli | region-twice | photo:53x37:rgb | {in} -region 30x30+3+3 -negate -region 10x10+20+20 -negate +region -negate {out}/a.miff | errors
+cli | region-parentheses | photo:53x37:rgb | {in} ( -clone 0 -region 30x30+3+3 ) -negate +append {out}/a.miff | errors
+cli | region-escapes | photo:53x37:rgb | {in} -region '%[fx:w/2]x10+3+3' -negate {out}/a.miff | errors
+"""
+
+
 main()
+read_masks()
+print(OPTIONS, end='')

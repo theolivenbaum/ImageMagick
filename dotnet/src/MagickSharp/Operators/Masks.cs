@@ -15,9 +15,9 @@ internal static partial class BuiltinOperators
         table.Each("+clip", 0, static (image, _) => Masking.Set(image, read: false, null));
         table.Each("-region", 1, static (image, args) => Masking.SetRegion(image, args[0]));
         table.Each("+region", 0, static (image, _) => Masking.SetRegion(image, null));
-        table.Each("-clip", 0, static (image, args) => Masking.ClipPath(image, "#1", args.Settings));
-        table.Each("-clip-path", 1, static (image, args) => Masking.ClipPath(image, args[0], args.Settings));
-        table.Each("+clip-path", 1, static (image, args) => Masking.ClipPath(image, args[0], args.Settings));
+        table.Each("-clip", 0, static (image, args) => Masking.ClipPath(image, "#1", inside: true, args.Settings));
+        table.Each("-clip-path", 1, static (image, args) => Masking.ClipPath(image, args[0], inside: true, args.Settings));
+        table.Each("+clip-path", 1, static (image, args) => Masking.ClipPath(image, args[0], inside: false, args.Settings));
 
         static void SetFromFile(PipelineContext context, OperatorArguments args, bool read)
         {
@@ -36,8 +36,8 @@ internal static class Masking
     public static void Set(Image image, bool read, float[]? mask)
     {
         PixelMasks masks = Current(image);
-        image.Masks = read ? masks with { Read = mask, Active = mask is not null }
-            : masks with { Write = mask, Composite = mask is null ? null : masks.Composite, Active = mask is not null };
+        Assign(image, read ? masks with { Read = mask, Active = mask is not null }
+            : masks with { Write = mask, Composite = mask is null ? null : masks.Composite, Active = mask is not null });
     }
 
     /// <summary>The intensities of a picture; 0 where it does not reach.</summary>
@@ -64,34 +64,40 @@ internal static class Masking
         PixelMasks masks = Current(image);
         if (geometry is null)
         {
-            image.Masks = masks with { Write = null, Active = false };
+            Assign(image, masks with { Write = null, Active = false });
             return;
         }
+        if (Geometry.Parse(geometry, out _) == GeometryFlags.None) throw new MagickException($"invalid argument for option '-region': {geometry}");
         ImageGeometry.ParseGravity(image, geometry, out Rect r);
         float[] mask = new float[image.Width * image.Height];
         mask.AsSpan().Fill(Quantum.Range);
         int left = Math.Clamp(r.X, 0, image.Width), right = (int)Math.Clamp((long)r.X + r.Width, left, image.Width);
         int bottom = (int)Math.Clamp((long)r.Y + r.Height, 0, image.Height);
         for (int y = Math.Clamp(r.Y, 0, image.Height); y < bottom; y++) mask.AsSpan(y * image.Width + left, right - left).Clear();
-        image.Masks = masks with { Write = mask, Active = true };
+        Assign(image, masks with { Write = mask, Active = true });
     }
 
-    /// <summary>ClipImagePath(). The clipping paths of a Photoshop profile are not read yet.</summary>
-    public static void ClipPath(Image image, string name, MagickSettings settings)
+    private static void Assign(Image image, PixelMasks masks)
     {
-        string why = image.Attributes.Profiles.TryGetValue("8bim", out byte[]? profile) && HasPath(profile) ? "clip paths of a profile are not supported" : "no clip path defined";
-        settings.Session.Error($"{why} `{image.Attributes.FileName}'");
+        // Another number of channels makes the original lay out the pixels anew, which forgets the type. The values of a new
+        // mask are written like pixels.
+        if (masks.Count != Current(image).Count) image.Attributes.Type = ImageType.Undefined;
+        image.Masks = masks;
+        if (masks.Active) image.IsTainted = true;
     }
 
-    /// <summary>Whether resources 2000 to 2998, which hold paths, occur in a profile.</summary>
-    private static bool HasPath(ReadOnlySpan<byte> profile)
+    /// <summary>ClipImagePath(): only the inside of a path of the Photoshop profile can be written, or else only the outside.</summary>
+    public static void ClipPath(Image image, string name, bool inside, MagickSettings settings)
     {
-        while (profile.IndexOf("8BIM"u8) is >= 0 and int at && at + 6 <= profile.Length)
+        if (ImageProperties.Get(image, "8BIM:1999,2998:" + name) is not { } path)
         {
-            if ((profile[at + 4] << 8 | profile[at + 5]) is >= 2000 and <= 2998) return true;
-            profile = profile[(at + 4)..];
+            settings.Session.Error($"no clip path defined '{image.Attributes.FileName}': Success");
+            return;
         }
-        return false;
+        List<Image> pictures = Coders.ImageFile.Read(System.Text.Encoding.UTF8.GetBytes(path), "SVG", new());
+        if (inside) ColorOperations.Negate(pictures[0], onlyGray: false);
+        Set(image, read: false, FromImage(image, pictures[0]));
+        foreach (Image picture in pictures) picture.Dispose();
     }
 
     private static PixelMasks Current(Image image) => image.Masks ?? new(image.Width, image.Height, null, null, null, false);

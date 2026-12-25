@@ -640,3 +640,266 @@ op | list-stereo-1-1 | photo:53x37:rgba+noise:53x37:rgba | ( -clone 0 -size 53x3
 op | list-stereo-1-2 | photo:53x37:rgba+noise:53x37:rgba | ( -clone 0 +repage ) ( -clone 1 -write-mask pattern:gray60 ) -delete 0,1 -compose Stereo -composite
 op | list-stereo-2-0 | photo:53x37:gray+flat:53x37:gray | ( -clone 0 -region 31x19+11+7 ) ( -clone 1 -size 53x37 -write-mask gradient:white-gray5 ) -delete 0,1 -compose Stereo -composite
 op | list-stereo-2-1 | photo:53x37:gray+flat:53x37:gray | ( -clone 0 -size 53x37 -write-mask gradient:white-gray5 ) ( -clone 1 +repage ) -delete 0,1 -compose Stereo -composite
+# Read masks: what -read-mask hides does not count when measuring.
+cli | read-AE-both-rgb | photo:41x33:rgb+flat:41x33:rgb | -size 41x33 {in} -read-mask radial-gradient:white-#000001 -fuzz 5% -metric AE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-AE-both-gray | photo:41x33:gray+flat:41x33:gray | -size 41x33 {in} -read-mask radial-gradient:white-#000001 -fuzz 5% -metric AE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-AE-first-rgba | photo:41x33:rgba+flat:41x33:rgba | -size 41x33 {in} ( -clone 0 -read-mask pattern:checkerboard ) -delete 0 +swap -fuzz 5% -metric AE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-AE-first-graya | photo:41x33:graya+flat:41x33:graya | -size 41x33 {in} ( -clone 0 -read-mask pattern:checkerboard ) -delete 0 +swap -fuzz 5% -metric AE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-AE-second-gray | photo:41x33:gray+flat:41x33:gray | -size 41x33 {in} ( -clone 0 -read-mask gradient:white-#000001 ) -delete 0 -fuzz 5% -metric AE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-AE-second-cmyk | photo:41x33:cmyk+flat:41x33:cmyk | -size 41x33 {in} ( -clone 0 -read-mask gradient:white-#000001 ) -delete 0 -fuzz 5% -metric AE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-AE-virtual-graya | photo:41x33:graya+flat:35x40:graya | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask radial-gradient:white-#000001 -fuzz 5% -metric AE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-AE-virtual-rgb | photo:41x33:rgb+flat:35x40:rgb | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask radial-gradient:white-#000001 -fuzz 5% -metric AE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-DPC-both-rgba | photo:41x33:rgba+flat:41x33:rgba | -size 41x33 {in} -read-mask pattern:checkerboard -fuzz 5% -metric DPC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-DPC-both-graya | photo:41x33:graya+flat:41x33:graya | -size 41x33 {in} -read-mask pattern:checkerboard -fuzz 5% -metric DPC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-DPC-first-gray | photo:41x33:gray+flat:41x33:gray | -size 41x33 {in} ( -clone 0 -read-mask gradient:white-#000001 ) -delete 0 +swap -fuzz 5% -metric DPC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-DPC-first-cmyk | photo:41x33:cmyk+flat:41x33:cmyk | -size 41x33 {in} ( -clone 0 -read-mask gradient:white-#000001 ) -delete 0 +swap -fuzz 5% -metric DPC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-DPC-second-graya | photo:41x33:graya+flat:41x33:graya | -size 41x33 {in} ( -clone 0 -read-mask radial-gradient:white-#000001 ) -delete 0 -fuzz 5% -metric DPC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-DPC-second-rgb | photo:41x33:rgb+flat:41x33:rgb | -size 41x33 {in} ( -clone 0 -read-mask radial-gradient:white-#000001 ) -delete 0 -fuzz 5% -metric DPC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-DPC-virtual-cmyk | photo:41x33:cmyk+flat:35x40:cmyk | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask pattern:checkerboard -fuzz 5% -metric DPC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-DPC-virtual-rgba | photo:41x33:rgba+flat:35x40:rgba | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask pattern:checkerboard -fuzz 5% -metric DPC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-DSSIM-both-gray | photo:41x33:gray+flat:41x33:gray | -size 41x33 {in} -read-mask gradient:white-#000001 -fuzz 5% -metric DSSIM -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-DSSIM-both-cmyk | photo:41x33:cmyk+flat:41x33:cmyk | -size 41x33 {in} -read-mask gradient:white-#000001 -fuzz 5% -metric DSSIM -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-DSSIM-first-graya | photo:41x33:graya+flat:41x33:graya | -size 41x33 {in} ( -clone 0 -read-mask radial-gradient:white-#000001 ) -delete 0 +swap -fuzz 5% -metric DSSIM -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-DSSIM-first-rgb | photo:41x33:rgb+flat:41x33:rgb | -size 41x33 {in} ( -clone 0 -read-mask radial-gradient:white-#000001 ) -delete 0 +swap -fuzz 5% -metric DSSIM -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-DSSIM-second-cmyk | photo:41x33:cmyk+flat:41x33:cmyk | -size 41x33 {in} ( -clone 0 -read-mask pattern:checkerboard ) -delete 0 -fuzz 5% -metric DSSIM -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-DSSIM-second-rgba | photo:41x33:rgba+flat:41x33:rgba | -size 41x33 {in} ( -clone 0 -read-mask pattern:checkerboard ) -delete 0 -fuzz 5% -metric DSSIM -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-DSSIM-virtual-rgb | photo:41x33:rgb+flat:35x40:rgb | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask gradient:white-#000001 -fuzz 5% -metric DSSIM -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-DSSIM-virtual-gray | photo:41x33:gray+flat:35x40:gray | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask gradient:white-#000001 -fuzz 5% -metric DSSIM -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-Fuzz-both-graya | photo:41x33:graya+flat:41x33:graya | -size 41x33 {in} -read-mask radial-gradient:white-#000001 -fuzz 5% -metric Fuzz -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-Fuzz-both-rgb | photo:41x33:rgb+flat:41x33:rgb | -size 41x33 {in} -read-mask radial-gradient:white-#000001 -fuzz 5% -metric Fuzz -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-Fuzz-first-cmyk | photo:41x33:cmyk+flat:41x33:cmyk | -size 41x33 {in} ( -clone 0 -read-mask pattern:checkerboard ) -delete 0 +swap -fuzz 5% -metric Fuzz -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-Fuzz-first-rgba | photo:41x33:rgba+flat:41x33:rgba | -size 41x33 {in} ( -clone 0 -read-mask pattern:checkerboard ) -delete 0 +swap -fuzz 5% -metric Fuzz -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-Fuzz-second-rgb | photo:41x33:rgb+flat:41x33:rgb | -size 41x33 {in} ( -clone 0 -read-mask gradient:white-#000001 ) -delete 0 -fuzz 5% -metric Fuzz -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-Fuzz-second-gray | photo:41x33:gray+flat:41x33:gray | -size 41x33 {in} ( -clone 0 -read-mask gradient:white-#000001 ) -delete 0 -fuzz 5% -metric Fuzz -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-Fuzz-virtual-rgba | photo:41x33:rgba+flat:35x40:rgba | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask radial-gradient:white-#000001 -fuzz 5% -metric Fuzz -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-Fuzz-virtual-graya | photo:41x33:graya+flat:35x40:graya | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask radial-gradient:white-#000001 -fuzz 5% -metric Fuzz -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MAE-both-cmyk | photo:41x33:cmyk+flat:41x33:cmyk | -size 41x33 {in} -read-mask pattern:checkerboard -fuzz 5% -metric MAE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MAE-both-rgba | photo:41x33:rgba+flat:41x33:rgba | -size 41x33 {in} -read-mask pattern:checkerboard -fuzz 5% -metric MAE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MAE-first-rgb | photo:41x33:rgb+flat:41x33:rgb | -size 41x33 {in} ( -clone 0 -read-mask gradient:white-#000001 ) -delete 0 +swap -fuzz 5% -metric MAE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MAE-first-gray | photo:41x33:gray+flat:41x33:gray | -size 41x33 {in} ( -clone 0 -read-mask gradient:white-#000001 ) -delete 0 +swap -fuzz 5% -metric MAE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MAE-second-rgba | photo:41x33:rgba+flat:41x33:rgba | -size 41x33 {in} ( -clone 0 -read-mask radial-gradient:white-#000001 ) -delete 0 -fuzz 5% -metric MAE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MAE-second-graya | photo:41x33:graya+flat:41x33:graya | -size 41x33 {in} ( -clone 0 -read-mask radial-gradient:white-#000001 ) -delete 0 -fuzz 5% -metric MAE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MAE-virtual-gray | photo:41x33:gray+flat:35x40:gray | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask pattern:checkerboard -fuzz 5% -metric MAE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MAE-virtual-cmyk | photo:41x33:cmyk+flat:35x40:cmyk | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask pattern:checkerboard -fuzz 5% -metric MAE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MEPP-both-rgb | photo:41x33:rgb+flat:41x33:rgb | -size 41x33 {in} -read-mask gradient:white-#000001 -fuzz 5% -metric MEPP -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MEPP-both-gray | photo:41x33:gray+flat:41x33:gray | -size 41x33 {in} -read-mask gradient:white-#000001 -fuzz 5% -metric MEPP -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MEPP-first-rgba | photo:41x33:rgba+flat:41x33:rgba | -size 41x33 {in} ( -clone 0 -read-mask radial-gradient:white-#000001 ) -delete 0 +swap -fuzz 5% -metric MEPP -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MEPP-first-graya | photo:41x33:graya+flat:41x33:graya | -size 41x33 {in} ( -clone 0 -read-mask radial-gradient:white-#000001 ) -delete 0 +swap -fuzz 5% -metric MEPP -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MEPP-second-gray | photo:41x33:gray+flat:41x33:gray | -size 41x33 {in} ( -clone 0 -read-mask pattern:checkerboard ) -delete 0 -fuzz 5% -metric MEPP -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MEPP-second-cmyk | photo:41x33:cmyk+flat:41x33:cmyk | -size 41x33 {in} ( -clone 0 -read-mask pattern:checkerboard ) -delete 0 -fuzz 5% -metric MEPP -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MEPP-virtual-graya | photo:41x33:graya+flat:35x40:graya | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask gradient:white-#000001 -fuzz 5% -metric MEPP -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MEPP-virtual-rgb | photo:41x33:rgb+flat:35x40:rgb | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask gradient:white-#000001 -fuzz 5% -metric MEPP -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MSE-both-rgba | photo:41x33:rgba+flat:41x33:rgba | -size 41x33 {in} -read-mask radial-gradient:white-#000001 -fuzz 5% -metric MSE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MSE-both-graya | photo:41x33:graya+flat:41x33:graya | -size 41x33 {in} -read-mask radial-gradient:white-#000001 -fuzz 5% -metric MSE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MSE-first-gray | photo:41x33:gray+flat:41x33:gray | -size 41x33 {in} ( -clone 0 -read-mask pattern:checkerboard ) -delete 0 +swap -fuzz 5% -metric MSE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MSE-first-cmyk | photo:41x33:cmyk+flat:41x33:cmyk | -size 41x33 {in} ( -clone 0 -read-mask pattern:checkerboard ) -delete 0 +swap -fuzz 5% -metric MSE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MSE-second-graya | photo:41x33:graya+flat:41x33:graya | -size 41x33 {in} ( -clone 0 -read-mask gradient:white-#000001 ) -delete 0 -fuzz 5% -metric MSE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MSE-second-rgb | photo:41x33:rgb+flat:41x33:rgb | -size 41x33 {in} ( -clone 0 -read-mask gradient:white-#000001 ) -delete 0 -fuzz 5% -metric MSE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MSE-virtual-cmyk | photo:41x33:cmyk+flat:35x40:cmyk | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask radial-gradient:white-#000001 -fuzz 5% -metric MSE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-MSE-virtual-rgba | photo:41x33:rgba+flat:35x40:rgba | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask radial-gradient:white-#000001 -fuzz 5% -metric MSE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-NCC-both-gray | photo:41x33:gray+flat:41x33:gray | -size 41x33 {in} -read-mask pattern:checkerboard -fuzz 5% -metric NCC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-NCC-both-cmyk | photo:41x33:cmyk+flat:41x33:cmyk | -size 41x33 {in} -read-mask pattern:checkerboard -fuzz 5% -metric NCC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-NCC-first-graya | photo:41x33:graya+flat:41x33:graya | -size 41x33 {in} ( -clone 0 -read-mask gradient:white-#000001 ) -delete 0 +swap -fuzz 5% -metric NCC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-NCC-first-rgb | photo:41x33:rgb+flat:41x33:rgb | -size 41x33 {in} ( -clone 0 -read-mask gradient:white-#000001 ) -delete 0 +swap -fuzz 5% -metric NCC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-NCC-second-cmyk | photo:41x33:cmyk+flat:41x33:cmyk | -size 41x33 {in} ( -clone 0 -read-mask radial-gradient:white-#000001 ) -delete 0 -fuzz 5% -metric NCC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-NCC-second-rgba | photo:41x33:rgba+flat:41x33:rgba | -size 41x33 {in} ( -clone 0 -read-mask radial-gradient:white-#000001 ) -delete 0 -fuzz 5% -metric NCC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-NCC-virtual-rgb | photo:41x33:rgb+flat:35x40:rgb | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask pattern:checkerboard -fuzz 5% -metric NCC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-NCC-virtual-gray | photo:41x33:gray+flat:35x40:gray | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask pattern:checkerboard -fuzz 5% -metric NCC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PAE-both-graya | photo:41x33:graya+flat:41x33:graya | -size 41x33 {in} -read-mask gradient:white-#000001 -fuzz 5% -metric PAE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PAE-both-rgb | photo:41x33:rgb+flat:41x33:rgb | -size 41x33 {in} -read-mask gradient:white-#000001 -fuzz 5% -metric PAE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PAE-first-cmyk | photo:41x33:cmyk+flat:41x33:cmyk | -size 41x33 {in} ( -clone 0 -read-mask radial-gradient:white-#000001 ) -delete 0 +swap -fuzz 5% -metric PAE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PAE-first-rgba | photo:41x33:rgba+flat:41x33:rgba | -size 41x33 {in} ( -clone 0 -read-mask radial-gradient:white-#000001 ) -delete 0 +swap -fuzz 5% -metric PAE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PAE-second-rgb | photo:41x33:rgb+flat:41x33:rgb | -size 41x33 {in} ( -clone 0 -read-mask pattern:checkerboard ) -delete 0 -fuzz 5% -metric PAE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PAE-second-gray | photo:41x33:gray+flat:41x33:gray | -size 41x33 {in} ( -clone 0 -read-mask pattern:checkerboard ) -delete 0 -fuzz 5% -metric PAE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PAE-virtual-rgba | photo:41x33:rgba+flat:35x40:rgba | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask gradient:white-#000001 -fuzz 5% -metric PAE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PAE-virtual-graya | photo:41x33:graya+flat:35x40:graya | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask gradient:white-#000001 -fuzz 5% -metric PAE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PDC-both-cmyk | photo:41x33:cmyk+flat:41x33:cmyk | -size 41x33 {in} -read-mask radial-gradient:white-#000001 -fuzz 5% -metric PDC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PDC-both-rgba | photo:41x33:rgba+flat:41x33:rgba | -size 41x33 {in} -read-mask radial-gradient:white-#000001 -fuzz 5% -metric PDC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PDC-first-rgb | photo:41x33:rgb+flat:41x33:rgb | -size 41x33 {in} ( -clone 0 -read-mask pattern:checkerboard ) -delete 0 +swap -fuzz 5% -metric PDC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PDC-first-gray | photo:41x33:gray+flat:41x33:gray | -size 41x33 {in} ( -clone 0 -read-mask pattern:checkerboard ) -delete 0 +swap -fuzz 5% -metric PDC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PDC-second-rgba | photo:41x33:rgba+flat:41x33:rgba | -size 41x33 {in} ( -clone 0 -read-mask gradient:white-#000001 ) -delete 0 -fuzz 5% -metric PDC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PDC-second-graya | photo:41x33:graya+flat:41x33:graya | -size 41x33 {in} ( -clone 0 -read-mask gradient:white-#000001 ) -delete 0 -fuzz 5% -metric PDC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PDC-virtual-gray | photo:41x33:gray+flat:35x40:gray | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask radial-gradient:white-#000001 -fuzz 5% -metric PDC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PDC-virtual-cmyk | photo:41x33:cmyk+flat:35x40:cmyk | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask radial-gradient:white-#000001 -fuzz 5% -metric PDC -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PHASE-both-rgb | photo:41x33:rgb+flat:41x33:rgb | -size 41x33 {in} -read-mask pattern:checkerboard -fuzz 5% -metric PHASE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PHASE-both-gray | photo:41x33:gray+flat:41x33:gray | -size 41x33 {in} -read-mask pattern:checkerboard -fuzz 5% -metric PHASE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PHASE-first-rgba | photo:41x33:rgba+flat:41x33:rgba | -size 41x33 {in} ( -clone 0 -read-mask gradient:white-#000001 ) -delete 0 +swap -fuzz 5% -metric PHASE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PHASE-first-graya | photo:41x33:graya+flat:41x33:graya | -size 41x33 {in} ( -clone 0 -read-mask gradient:white-#000001 ) -delete 0 +swap -fuzz 5% -metric PHASE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PHASE-second-gray | photo:41x33:gray+flat:41x33:gray | -size 41x33 {in} ( -clone 0 -read-mask radial-gradient:white-#000001 ) -delete 0 -fuzz 5% -metric PHASE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PHASE-second-cmyk | photo:41x33:cmyk+flat:41x33:cmyk | -size 41x33 {in} ( -clone 0 -read-mask radial-gradient:white-#000001 ) -delete 0 -fuzz 5% -metric PHASE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PHASE-virtual-graya | photo:41x33:graya+flat:35x40:graya | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask pattern:checkerboard -fuzz 5% -metric PHASE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PHASE-virtual-rgb | photo:41x33:rgb+flat:35x40:rgb | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask pattern:checkerboard -fuzz 5% -metric PHASE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PHASH-both-rgba | photo:41x33:rgba+flat:41x33:rgba | -size 41x33 {in} -read-mask gradient:white-#000001 -fuzz 5% -metric PHASH -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PHASH-both-graya | photo:41x33:graya+flat:41x33:graya | -size 41x33 {in} -read-mask gradient:white-#000001 -fuzz 5% -metric PHASH -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PHASH-first-gray | photo:41x33:gray+flat:41x33:gray | -size 41x33 {in} ( -clone 0 -read-mask radial-gradient:white-#000001 ) -delete 0 +swap -fuzz 5% -metric PHASH -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PHASH-first-cmyk | photo:41x33:cmyk+flat:41x33:cmyk | -size 41x33 {in} ( -clone 0 -read-mask radial-gradient:white-#000001 ) -delete 0 +swap -fuzz 5% -metric PHASH -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PHASH-second-graya | photo:41x33:graya+flat:41x33:graya | -size 41x33 {in} ( -clone 0 -read-mask pattern:checkerboard ) -delete 0 -fuzz 5% -metric PHASH -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PHASH-second-rgb | photo:41x33:rgb+flat:41x33:rgb | -size 41x33 {in} ( -clone 0 -read-mask pattern:checkerboard ) -delete 0 -fuzz 5% -metric PHASH -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PHASH-virtual-cmyk | photo:41x33:cmyk+flat:35x40:cmyk | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask gradient:white-#000001 -fuzz 5% -metric PHASH -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PHASH-virtual-rgba | photo:41x33:rgba+flat:35x40:rgba | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask gradient:white-#000001 -fuzz 5% -metric PHASH -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PSNR-both-gray | photo:41x33:gray+flat:41x33:gray | -size 41x33 {in} -read-mask radial-gradient:white-#000001 -fuzz 5% -metric PSNR -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PSNR-both-cmyk | photo:41x33:cmyk+flat:41x33:cmyk | -size 41x33 {in} -read-mask radial-gradient:white-#000001 -fuzz 5% -metric PSNR -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PSNR-first-graya | photo:41x33:graya+flat:41x33:graya | -size 41x33 {in} ( -clone 0 -read-mask pattern:checkerboard ) -delete 0 +swap -fuzz 5% -metric PSNR -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PSNR-first-rgb | photo:41x33:rgb+flat:41x33:rgb | -size 41x33 {in} ( -clone 0 -read-mask pattern:checkerboard ) -delete 0 +swap -fuzz 5% -metric PSNR -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PSNR-second-cmyk | photo:41x33:cmyk+flat:41x33:cmyk | -size 41x33 {in} ( -clone 0 -read-mask gradient:white-#000001 ) -delete 0 -fuzz 5% -metric PSNR -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PSNR-second-rgba | photo:41x33:rgba+flat:41x33:rgba | -size 41x33 {in} ( -clone 0 -read-mask gradient:white-#000001 ) -delete 0 -fuzz 5% -metric PSNR -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PSNR-virtual-rgb | photo:41x33:rgb+flat:35x40:rgb | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask radial-gradient:white-#000001 -fuzz 5% -metric PSNR -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-PSNR-virtual-gray | photo:41x33:gray+flat:35x40:gray | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask radial-gradient:white-#000001 -fuzz 5% -metric PSNR -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-RMSE-both-graya | photo:41x33:graya+flat:41x33:graya | -size 41x33 {in} -read-mask pattern:checkerboard -fuzz 5% -metric RMSE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-RMSE-both-rgb | photo:41x33:rgb+flat:41x33:rgb | -size 41x33 {in} -read-mask pattern:checkerboard -fuzz 5% -metric RMSE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-RMSE-first-cmyk | photo:41x33:cmyk+flat:41x33:cmyk | -size 41x33 {in} ( -clone 0 -read-mask gradient:white-#000001 ) -delete 0 +swap -fuzz 5% -metric RMSE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-RMSE-first-rgba | photo:41x33:rgba+flat:41x33:rgba | -size 41x33 {in} ( -clone 0 -read-mask gradient:white-#000001 ) -delete 0 +swap -fuzz 5% -metric RMSE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-RMSE-second-rgb | photo:41x33:rgb+flat:41x33:rgb | -size 41x33 {in} ( -clone 0 -read-mask radial-gradient:white-#000001 ) -delete 0 -fuzz 5% -metric RMSE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-RMSE-second-gray | photo:41x33:gray+flat:41x33:gray | -size 41x33 {in} ( -clone 0 -read-mask radial-gradient:white-#000001 ) -delete 0 -fuzz 5% -metric RMSE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-RMSE-virtual-rgba | photo:41x33:rgba+flat:35x40:rgba | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask pattern:checkerboard -fuzz 5% -metric RMSE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-RMSE-virtual-graya | photo:41x33:graya+flat:35x40:graya | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask pattern:checkerboard -fuzz 5% -metric RMSE -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-SSIM-both-cmyk | photo:41x33:cmyk+flat:41x33:cmyk | -size 41x33 {in} -read-mask gradient:white-#000001 -fuzz 5% -metric SSIM -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-SSIM-both-rgba | photo:41x33:rgba+flat:41x33:rgba | -size 41x33 {in} -read-mask gradient:white-#000001 -fuzz 5% -metric SSIM -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-SSIM-first-rgb | photo:41x33:rgb+flat:41x33:rgb | -size 41x33 {in} ( -clone 0 -read-mask radial-gradient:white-#000001 ) -delete 0 +swap -fuzz 5% -metric SSIM -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-SSIM-first-gray | photo:41x33:gray+flat:41x33:gray | -size 41x33 {in} ( -clone 0 -read-mask radial-gradient:white-#000001 ) -delete 0 +swap -fuzz 5% -metric SSIM -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-SSIM-second-rgba | photo:41x33:rgba+flat:41x33:rgba | -size 41x33 {in} ( -clone 0 -read-mask pattern:checkerboard ) -delete 0 -fuzz 5% -metric SSIM -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-SSIM-second-graya | photo:41x33:graya+flat:41x33:graya | -size 41x33 {in} ( -clone 0 -read-mask pattern:checkerboard ) -delete 0 -fuzz 5% -metric SSIM -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-SSIM-virtual-gray | photo:41x33:gray+flat:35x40:gray | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask gradient:white-#000001 -fuzz 5% -metric SSIM -compare -format '%[distortion]\n' info: | errors digits=6
+cli | read-SSIM-virtual-cmyk | photo:41x33:cmyk+flat:35x40:cmyk | -size 41x33 {in} -define compare:virtual-pixels=true -read-mask gradient:white-#000001 -fuzz 5% -metric SSIM -compare -format '%[distortion]\n' info: | errors digits=6
+op | read-map-rgb | photo:41x33:rgb+flat:41x33:rgb | -size 41x33 -read-mask radial-gradient:white-#000001 -fuzz 0% -compare -clamp -blur 0x1
+op | read-subimage-AE | photo:31x23:rgb+flat:14x12:rgb | -size 31x23 -read-mask radial-gradient:white-#000002 -metric AE -subimage
+op | read-map-rgba | photo:41x33:rgba+flat:41x33:rgba | -size 41x33 -read-mask pattern:checkerboard -fuzz 3% -compare -clamp -blur 0x1
+op | read-map-gray | photo:41x33:gray+flat:41x33:gray | -size 41x33 -read-mask gradient:white-#000001 -fuzz 6% -compare -clamp -blur 0x1
+op | read-subimage-DSSIM | photo:31x23:gray+flat:14x12:gray | -size 31x23 -read-mask gradient:white-#000002 -metric DSSIM -subimage
+op | read-map-graya | photo:41x33:graya+flat:41x33:graya | -size 41x33 -read-mask radial-gradient:white-#000001 -fuzz 9% -compare -clamp -blur 0x1
+op | read-subimage-Fuzz | photo:31x23:graya+flat:14x12:graya | -size 31x23 -read-mask radial-gradient:white-#000002 -metric Fuzz -subimage
+op | read-map-cmyk | photo:41x33:cmyk+flat:41x33:cmyk | -size 41x33 -read-mask pattern:checkerboard -fuzz 12% -compare -clamp -blur 0x1
+op | read-subimage-MAE | photo:31x23:cmyk+flat:14x12:cmyk | -size 31x23 -read-mask pattern:crosshatch45 -metric MAE -subimage
+op | read-subimage-MEPP | photo:31x23:rgb+flat:14x12:rgb | -size 31x23 -read-mask gradient:white-#000002 -metric MEPP -subimage
+op | read-subimage-MSE | photo:31x23:rgba+flat:14x12:rgba | -size 31x23 -read-mask radial-gradient:white-#000002 -metric MSE -subimage
+op | read-subimage-PAE | photo:31x23:graya+flat:14x12:graya | -size 31x23 -read-mask gradient:white-#000002 -metric PAE -subimage
+op | read-subimage-PDC | photo:31x23:cmyk+flat:14x12:cmyk | -size 31x23 -read-mask radial-gradient:white-#000002 -metric PDC -subimage
+op | read-subimage-PHASH | photo:31x23:rgba+flat:14x12:rgba | -size 31x23 -read-mask gradient:white-#000002 -metric PHASH -subimage
+op | read-subimage-RMSE | photo:31x23:graya+flat:14x12:graya | -size 31x23 -read-mask pattern:crosshatch45 -metric RMSE -subimage
+cli | read-describe-rgb-0-info | photo:29x23:rgb | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -verbose info: | errors digits=6
+cli | read-describe-rgb-0-son | photo:29x23:rgb | -size 29x23 {in} -read-mask radial-gradient:white-#000003 json:- | errors digits=6
+cli | read-describe-rgb-0-aml | photo:29x23:rgb | -size 29x23 {in} -read-mask radial-gradient:white-#000003 yaml:- | errors digits=6
+cli | read-describe-rgb-1-info | photo:29x23:rgb | -size 29x23 {in} -write-mask gradient:white-#000003 -verbose info: | errors digits=6
+cli | read-describe-rgb-2-info | photo:29x23:rgb | -size 29x23 {in} -read-mask xc:black -verbose info: | errors digits=6
+cli | read-describe-rgb-2-son | photo:29x23:rgb | -size 29x23 {in} -read-mask xc:black json:- | errors digits=6
+cli | read-describe-rgb-2-aml | photo:29x23:rgb | -size 29x23 {in} -read-mask xc:black yaml:- | errors digits=6
+cli | read-describe-rgb-3-info | photo:29x23:rgb | -size 29x23 {in} -read-mask pattern:hexagons -region 9x7+3+4 -verbose info: | errors digits=6
+cli | read-moments-rgb | photo:29x23:rgb | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -define identify:moments=true -verbose info: | errors digits=6
+cli | read-features-rgb | photo:29x23:rgb | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -define identify:features=1 -verbose info: | errors digits=6
+cli | read-locate-rgb | photo:29x23:rgb | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -define identify:locate=minimum -define identify:limit=3 -verbose info: | errors digits=6
+cli | read-escapes-rgb | photo:29x23:rgb | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -format '%# %[channels] %[mean] %[min] %[max] %[median] %[entropy] %[kurtosis] %[bit-depth] %[type] %k %[fx:mean] %[fx:maxima.r]\n' info: | errors digits=6
+cli | read-moments-rgb-json | photo:29x23:rgb | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -region 9x9+2+2 -define identify:moments=true -define identify:locate=maximum -define identify:limit=2 json:- | errors digits=6
+cli | read-moments-rgb-yaml | photo:29x23:rgb | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -region 9x9+2+2 -define identify:moments=true -define identify:locate=maximum -define identify:limit=2 yaml:- | errors digits=6
+cli | read-describe-rgba-0-info | photo:29x23:rgba | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -verbose info: | errors digits=6
+cli | read-describe-rgba-0-son | photo:29x23:rgba | -size 29x23 {in} -read-mask radial-gradient:white-#000003 json:- | errors digits=6
+cli | read-describe-rgba-0-aml | photo:29x23:rgba | -size 29x23 {in} -read-mask radial-gradient:white-#000003 yaml:- | errors digits=6
+cli | read-describe-rgba-1-info | photo:29x23:rgba | -size 29x23 {in} -write-mask gradient:white-#000003 -verbose info: | errors digits=6
+cli | read-describe-rgba-2-info | photo:29x23:rgba | -size 29x23 {in} -read-mask xc:black -verbose info: | errors digits=6
+cli | read-describe-rgba-2-son | photo:29x23:rgba | -size 29x23 {in} -read-mask xc:black json:- | errors digits=6
+cli | read-describe-rgba-2-aml | photo:29x23:rgba | -size 29x23 {in} -read-mask xc:black yaml:- | errors digits=6
+cli | read-describe-rgba-3-info | photo:29x23:rgba | -size 29x23 {in} -read-mask pattern:hexagons -region 9x7+3+4 -verbose info: | errors digits=6
+cli | read-moments-rgba | photo:29x23:rgba | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -define identify:moments=true -verbose info: | errors digits=6
+cli | read-features-rgba | photo:29x23:rgba | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -define identify:features=1 -verbose info: | errors digits=6
+cli | read-locate-rgba | photo:29x23:rgba | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -define identify:locate=minimum -define identify:limit=3 -verbose info: | errors digits=6
+cli | read-escapes-rgba | photo:29x23:rgba | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -format '%# %[channels] %[mean] %[min] %[max] %[median] %[entropy] %[kurtosis] %[bit-depth] %[type] %k %[fx:mean] %[fx:maxima.r]\n' info: | errors digits=6
+cli | read-describe-gray-0-info | photo:29x23:gray | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -verbose info: | errors digits=6
+cli | read-describe-gray-0-son | photo:29x23:gray | -size 29x23 {in} -read-mask radial-gradient:white-#000003 json:- | errors digits=6
+cli | read-describe-gray-0-aml | photo:29x23:gray | -size 29x23 {in} -read-mask radial-gradient:white-#000003 yaml:- | errors digits=6
+cli | read-describe-gray-1-info | photo:29x23:gray | -size 29x23 {in} -write-mask gradient:white-#000003 -verbose info: | errors digits=6
+cli | read-describe-gray-2-info | photo:29x23:gray | -size 29x23 {in} -read-mask xc:black -verbose info: | errors digits=6
+cli | read-describe-gray-2-son | photo:29x23:gray | -size 29x23 {in} -read-mask xc:black json:- | errors digits=6
+cli | read-describe-gray-2-aml | photo:29x23:gray | -size 29x23 {in} -read-mask xc:black yaml:- | errors digits=6
+cli | read-describe-gray-3-info | photo:29x23:gray | -size 29x23 {in} -read-mask pattern:hexagons -region 9x7+3+4 -verbose info: | errors digits=6
+cli | read-moments-gray | photo:29x23:gray | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -define identify:moments=true -verbose info: | errors digits=6
+cli | read-features-gray | photo:29x23:gray | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -define identify:features=1 -verbose info: | errors digits=6
+cli | read-locate-gray | photo:29x23:gray | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -define identify:locate=minimum -define identify:limit=3 -verbose info: | errors digits=6
+cli | read-escapes-gray | photo:29x23:gray | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -format '%# %[channels] %[mean] %[min] %[max] %[median] %[entropy] %[kurtosis] %[bit-depth] %[type] %k %[fx:mean] %[fx:maxima.r]\n' info: | errors digits=6
+cli | read-describe-graya-0-info | photo:29x23:graya | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -verbose info: | errors digits=6
+cli | read-describe-graya-0-son | photo:29x23:graya | -size 29x23 {in} -read-mask radial-gradient:white-#000003 json:- | errors digits=6
+cli | read-describe-graya-0-aml | photo:29x23:graya | -size 29x23 {in} -read-mask radial-gradient:white-#000003 yaml:- | errors digits=6
+cli | read-describe-graya-1-info | photo:29x23:graya | -size 29x23 {in} -write-mask gradient:white-#000003 -verbose info: | errors digits=6
+cli | read-describe-graya-2-info | photo:29x23:graya | -size 29x23 {in} -read-mask xc:black -verbose info: | errors digits=6
+cli | read-describe-graya-2-son | photo:29x23:graya | -size 29x23 {in} -read-mask xc:black json:- | errors digits=6
+cli | read-describe-graya-2-aml | photo:29x23:graya | -size 29x23 {in} -read-mask xc:black yaml:- | errors digits=6
+cli | read-describe-graya-3-info | photo:29x23:graya | -size 29x23 {in} -read-mask pattern:hexagons -region 9x7+3+4 -verbose info: | errors digits=6
+cli | read-moments-graya | photo:29x23:graya | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -define identify:moments=true -verbose info: | errors digits=6
+cli | read-features-graya | photo:29x23:graya | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -define identify:features=1 -verbose info: | errors digits=6
+cli | read-locate-graya | photo:29x23:graya | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -define identify:locate=minimum -define identify:limit=3 -verbose info: | errors digits=6
+cli | read-escapes-graya | photo:29x23:graya | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -format '%# %[channels] %[mean] %[min] %[max] %[median] %[entropy] %[kurtosis] %[bit-depth] %[type] %k %[fx:mean] %[fx:maxima.r]\n' info: | errors digits=6
+cli | read-moments-graya-json | photo:29x23:graya | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -region 9x9+2+2 -define identify:moments=true -define identify:locate=maximum -define identify:limit=2 json:- | errors digits=6
+cli | read-moments-graya-yaml | photo:29x23:graya | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -region 9x9+2+2 -define identify:moments=true -define identify:locate=maximum -define identify:limit=2 yaml:- | errors digits=6
+cli | read-describe-cmyk-0-info | photo:29x23:cmyk | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -verbose info: | errors digits=6
+cli | read-describe-cmyk-0-son | photo:29x23:cmyk | -size 29x23 {in} -read-mask radial-gradient:white-#000003 json:- | errors digits=6
+cli | read-describe-cmyk-0-aml | photo:29x23:cmyk | -size 29x23 {in} -read-mask radial-gradient:white-#000003 yaml:- | errors digits=6
+cli | read-describe-cmyk-1-info | photo:29x23:cmyk | -size 29x23 {in} -write-mask gradient:white-#000003 -verbose info: | errors digits=6
+cli | read-describe-cmyk-2-info | photo:29x23:cmyk | -size 29x23 {in} -read-mask xc:black -verbose info: | errors digits=6
+cli | read-describe-cmyk-2-son | photo:29x23:cmyk | -size 29x23 {in} -read-mask xc:black json:- | errors digits=6
+cli | read-describe-cmyk-2-aml | photo:29x23:cmyk | -size 29x23 {in} -read-mask xc:black yaml:- | errors digits=6
+cli | read-describe-cmyk-3-info | photo:29x23:cmyk | -size 29x23 {in} -read-mask pattern:hexagons -region 9x7+3+4 -verbose info: | errors digits=6
+cli | read-moments-cmyk | photo:29x23:cmyk | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -define identify:moments=true -verbose info: | errors digits=6
+cli | read-features-cmyk | photo:29x23:cmyk | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -define identify:features=1 -verbose info: | errors digits=6
+cli | read-locate-cmyk | photo:29x23:cmyk | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -define identify:locate=minimum -define identify:limit=3 -verbose info: | errors digits=6
+cli | read-escapes-cmyk | photo:29x23:cmyk | -size 29x23 {in} -read-mask radial-gradient:white-#000003 -format '%# %[channels] %[mean] %[min] %[max] %[median] %[entropy] %[kurtosis] %[bit-depth] %[type] %k %[fx:mean] %[fx:maxima.r]\n' info: | errors digits=6
+op | read-Saliency_Blend-rgb-rgb | photo:47x35:rgb+flat:27x25:rgb | -size 27x25 ( -clone 1 -read-mask pattern:bricks ) -delete 1 -define compose:args=40 -compose Saliency_Blend -geometry +9+5 -composite
+op | read-canvas-Saliency_Blend-rgb-rgb | photo:47x35:rgb+flat:27x25:rgb | -size 47x35 ( -clone 0 -read-mask radial-gradient:white-#000005 ) -delete 0 +swap -define compose:args=40 -compose Saliency_Blend -geometry +9+5 -composite -clamp -blur 0x1
+op | write-canvas-Saliency_Blend-rgb-rgb | photo:47x35:rgb+flat:27x25:rgb | -size 47x35 ( -clone 0 -region 20x20+12+6 ) -delete 0 +swap -define compose:args=40 -compose Saliency_Blend -geometry +9+5 -composite -clamp -blur 0x1
+op | read-Seamless_Blend-rgb-rgb | photo:47x35:rgb+flat:27x25:rgb | -size 27x25 ( -clone 1 -read-mask pattern:bricks ) -delete 1 -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite
+op | read-canvas-Seamless_Blend-rgb-rgb | photo:47x35:rgb+flat:27x25:rgb | -size 47x35 ( -clone 0 -read-mask radial-gradient:white-#000005 ) -delete 0 +swap -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite -clamp -blur 0x1
+op | write-canvas-Seamless_Blend-rgb-rgb | photo:47x35:rgb+flat:27x25:rgb | -size 47x35 ( -clone 0 -region 20x20+12+6 ) -delete 0 +swap -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite -clamp -blur 0x1
+op | read-Saliency_Blend-rgb-rgba | photo:47x35:rgb+flat:27x25:rgba | -size 27x25 ( -clone 1 -read-mask pattern:bricks ) -delete 1 -define compose:args=40 -compose Saliency_Blend -geometry +9+5 -composite
+op | read-canvas-Saliency_Blend-rgb-rgba | photo:47x35:rgb+flat:27x25:rgba | -size 47x35 ( -clone 0 -read-mask radial-gradient:white-#000005 ) -delete 0 +swap -define compose:args=40 -compose Saliency_Blend -geometry +9+5 -composite -clamp -blur 0x1
+op | write-canvas-Saliency_Blend-rgb-rgba | photo:47x35:rgb+flat:27x25:rgba | -size 47x35 ( -clone 0 -region 20x20+12+6 ) -delete 0 +swap -define compose:args=40 -compose Saliency_Blend -geometry +9+5 -composite -clamp -blur 0x1
+op | read-Seamless_Blend-rgb-rgba | photo:47x35:rgb+flat:27x25:rgba | -size 27x25 ( -clone 1 -read-mask pattern:bricks ) -delete 1 -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite
+op | read-canvas-Seamless_Blend-rgb-rgba | photo:47x35:rgb+flat:27x25:rgba | -size 47x35 ( -clone 0 -read-mask radial-gradient:white-#000005 ) -delete 0 +swap -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite -clamp -blur 0x1
+op | write-canvas-Seamless_Blend-rgb-rgba | photo:47x35:rgb+flat:27x25:rgba | -size 47x35 ( -clone 0 -region 20x20+12+6 ) -delete 0 +swap -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite -clamp -blur 0x1
+op | read-Saliency_Blend-rgba-rgba | photo:47x35:rgba+flat:27x25:rgba | -size 27x25 ( -clone 1 -read-mask pattern:bricks ) -delete 1 -define compose:args=40 -compose Saliency_Blend -geometry +9+5 -composite
+op | read-canvas-Saliency_Blend-rgba-rgba | photo:47x35:rgba+flat:27x25:rgba | -size 47x35 ( -clone 0 -read-mask radial-gradient:white-#000005 ) -delete 0 +swap -define compose:args=40 -compose Saliency_Blend -geometry +9+5 -composite -clamp -blur 0x1
+op | write-canvas-Saliency_Blend-rgba-rgba | photo:47x35:rgba+flat:27x25:rgba | -size 47x35 ( -clone 0 -region 20x20+12+6 ) -delete 0 +swap -define compose:args=40 -compose Saliency_Blend -geometry +9+5 -composite -clamp -blur 0x1
+op | read-Seamless_Blend-rgba-rgba | photo:47x35:rgba+flat:27x25:rgba | -size 27x25 ( -clone 1 -read-mask pattern:bricks ) -delete 1 -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite
+op | read-canvas-Seamless_Blend-rgba-rgba | photo:47x35:rgba+flat:27x25:rgba | -size 47x35 ( -clone 0 -read-mask radial-gradient:white-#000005 ) -delete 0 +swap -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite -clamp -blur 0x1
+op | write-canvas-Seamless_Blend-rgba-rgba | photo:47x35:rgba+flat:27x25:rgba | -size 47x35 ( -clone 0 -region 20x20+12+6 ) -delete 0 +swap -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite -clamp -blur 0x1
+op | read-Saliency_Blend-gray-graya | photo:47x35:gray+flat:27x25:graya | -size 27x25 ( -clone 1 -read-mask pattern:bricks ) -delete 1 -define compose:args=40 -compose Saliency_Blend -geometry +9+5 -composite
+op | read-canvas-Saliency_Blend-gray-graya | photo:47x35:gray+flat:27x25:graya | -size 47x35 ( -clone 0 -read-mask radial-gradient:white-#000005 ) -delete 0 +swap -define compose:args=40 -compose Saliency_Blend -geometry +9+5 -composite -clamp -blur 0x1
+op | write-canvas-Saliency_Blend-gray-graya | photo:47x35:gray+flat:27x25:graya | -size 47x35 ( -clone 0 -region 20x20+12+6 ) -delete 0 +swap -define compose:args=40 -compose Saliency_Blend -geometry +9+5 -composite -clamp -blur 0x1
+op | read-Seamless_Blend-gray-graya | photo:47x35:gray+flat:27x25:graya | -size 27x25 ( -clone 1 -read-mask pattern:bricks ) -delete 1 -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite
+op | read-canvas-Seamless_Blend-gray-graya | photo:47x35:gray+flat:27x25:graya | -size 47x35 ( -clone 0 -read-mask radial-gradient:white-#000005 ) -delete 0 +swap -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite -clamp -blur 0x1
+op | write-canvas-Seamless_Blend-gray-graya | photo:47x35:gray+flat:27x25:graya | -size 47x35 ( -clone 0 -region 20x20+12+6 ) -delete 0 +swap -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite -clamp -blur 0x1
+op | read-Saliency_Blend-cmyk-rgba | photo:47x35:cmyk+flat:27x25:rgba | -size 27x25 ( -clone 1 -read-mask pattern:bricks ) -delete 1 -define compose:args=40 -compose Saliency_Blend -geometry +9+5 -composite
+op | read-canvas-Saliency_Blend-cmyk-rgba | photo:47x35:cmyk+flat:27x25:rgba | -size 47x35 ( -clone 0 -read-mask radial-gradient:white-#000005 ) -delete 0 +swap -define compose:args=40 -compose Saliency_Blend -geometry +9+5 -composite -clamp -blur 0x1
+op | write-canvas-Saliency_Blend-cmyk-rgba | photo:47x35:cmyk+flat:27x25:rgba | -size 47x35 ( -clone 0 -region 20x20+12+6 ) -delete 0 +swap -define compose:args=40 -compose Saliency_Blend -geometry +9+5 -composite -clamp -blur 0x1
+op | read-Seamless_Blend-cmyk-rgba | photo:47x35:cmyk+flat:27x25:rgba | -size 27x25 ( -clone 1 -read-mask pattern:bricks ) -delete 1 -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite
+op | read-canvas-Seamless_Blend-cmyk-rgba | photo:47x35:cmyk+flat:27x25:rgba | -size 47x35 ( -clone 0 -read-mask radial-gradient:white-#000005 ) -delete 0 +swap -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite -clamp -blur 0x1
+op | write-canvas-Seamless_Blend-cmyk-rgba | photo:47x35:cmyk+flat:27x25:rgba | -size 47x35 ( -clone 0 -region 20x20+12+6 ) -delete 0 +swap -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite -clamp -blur 0x1
+# The options that set masks (MagickWand/operation.c).
+cli | clip | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -clip -negate -depth 16 {out}/a.miff | errors
+cli | clip-path | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -clip-path 'Path 1' -negate -depth 16 {out}/a.miff | errors
+cli | clip-path-outside | photo:53x37:rgba | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim +clip-path 'Path 1' -negate -depth 16 {out}/a.miff | errors
+cli | clip-path-round | photo:53x37:cmyk | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -clip-path #2 -negate +clip-path #2 -blur 0x2 -depth 16 {out}/a.miff | errors
+cli | clip-path-name | photo:53x37:graya | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -clip-path Körper -negate +clip-mask -flip -depth 16 {out}/a.miff | errors
+cli | clip-path-empty | photo:53x37:graya | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -clip-path empty -negate -depth 16 {out}/a.miff | errors
+cli | clip-path-missing | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -clip-path #9 -negate -depth 16 {out}/a.miff | errors
+cli | clip-path-none | photo:53x37:rgb | {in} -clip-path x -negate -depth 16 {out}/a.miff | errors
+cli | clip-none | photo:53x37:rgb | {in} -clip -negate +clip -depth 16 {out}/a.miff | errors
+cli | clip-properties | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '%[8BIM:1999,2998:#1]|%[8bim:2000,2100:#2]|%[8BIM:2999,2999]|%[8BIM:1,2]' info: | errors
+cli | clip-verbose | photo:9x7:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -verbose info: | errors digits=6
+cli | clip-json | photo:9x7:rgb | {in} -profile 8bim:{repo}/dotnet/tests/data/8bim/paths.8bim json:- | errors digits=6
+cli | mask-removed | photo:9x7:rgb | {in} -mask xc:red -negate {out}/a.miff | errors
+cli | mask-removed-plus | photo:9x7:rgb | {in} +mask -negate {out}/a.miff | errors
+cli | mask-missing-file | photo:9x7:rgb | {in} -write-mask {out}/none.png -negate {out}/a.miff | errors
+cli | read-mask-missing-file | photo:9x7:rgb | {in} -read-mask {out}/none.png -negate {out}/a.miff | errors
+cli | clip-mask-own | photo:9x7:rgb | {in} -clip-mask {in} -negate {out}/a.miff | errors
+cli | mask-no-image | - | -read-mask xc:red {out}/a.miff | errors
+cli | mask-no-argument | photo:9x7:rgb | {in} -write-mask | errors
+cli | region-no-argument | photo:9x7:rgb | {in} -region | errors
+cli | region-percent | photo:53x37:rgb | {in} -region 50.5%x30%+5+4 -negate {out}/a.miff | errors
+cli | region-fraction | photo:53x37:rgb | {in} -region 26.4x10.7+3.6+3.4 -negate {out}/a.miff | errors
+cli | region-gravity | photo:53x37:rgb | {in} -gravity SouthEast -region 20x10+5+4 -negate {out}/a.miff | errors
+cli | region-gravity-center | photo:53x37:rgb | {in} -gravity Center -region 20x10-5+4 -negate {out}/a.miff | errors
+cli | region-offset-only | photo:53x37:rgb | {in} -region +10+12 -negate {out}/a.miff | errors
+cli | region-width-only | photo:53x37:rgb | {in} -region 12 -negate {out}/a.miff | errors
+cli | region-flags | photo:53x37:rgb | {in} -region 40x40! -negate -region 60x10> -flop -region 10x10^ -negate {out}/a.miff | errors
+cli | region-outside | photo:53x37:rgb | {in} -region 10x10+100+100 -negate -region 10x10-5-5 -flop {out}/a.miff | errors
+cli | region-negative-all | photo:53x37:rgb | {in} -region 10x10-50-50 -negate +region -flop {out}/a.miff | errors
+cli | region-twice | photo:53x37:rgb | {in} -region 30x30+3+3 -negate -region 10x10+20+20 -negate +region -negate {out}/a.miff | errors
+cli | region-parentheses | photo:53x37:rgb | {in} ( -clone 0 -region 30x30+3+3 ) -negate +append {out}/a.miff | errors
+cli | region-escapes | photo:53x37:rgb | {in} -region '%[fx:w/2]x10+3+3' -negate {out}/a.miff | errors
