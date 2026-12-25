@@ -47,8 +47,9 @@ public static class TestImages
         string channels = parts[0];
         int meta = parts.Length > 1 ? int.Parse(parts[1]) : 0;
         bool gray = channels.StartsWith("gray", StringComparison.Ordinal) || channels == "bilevel";
-        Image image = new(w, h, gray ? Colorspace.Gray : channels == "cmyk" ? Colorspace.CMYK : Colorspace.sRGB,
-            channels is "rgba" or "graya", clear: false);
+        if (channels is not ("rgb" or "rgba" or "gray" or "graya" or "cmyk" or "cmyka" or "bilevel")) throw new ArgumentException($"unknown channels '{channels}'");
+        Image image = new(w, h, gray ? Colorspace.Gray : channels is "cmyk" or "cmyka" ? Colorspace.CMYK : Colorspace.sRGB,
+            channels is "rgba" or "graya" or "cmyka", clear: false);
         if (meta > 0)
         {
             image.SetMetaChannels(meta);

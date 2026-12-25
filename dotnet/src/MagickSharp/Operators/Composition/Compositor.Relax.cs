@@ -38,17 +38,21 @@ public static partial class Compositor
         using Image foreground = mapped.Clone();
         Combine(foreground, relax, 1.0, black);
         if (foreground.Masks is { } masks) foreground.Masks = masks with { Read = null, Active = false };
-        // Without black of its own the source leaves that of the canvas alone.
-        ChannelMask selected = image.Attributes.ChannelMask;
-        if (!black && image.ColorChannels == 4) image.Attributes.ChannelMask &= ~ChannelMask.Black;
-        Overlay(image, foreground, x, y);
-        image.Attributes.ChannelMask = selected;
+        // Without black of its own the source leaves that of the canvas alone, apart from what masks do to it.
+        Overlay(image, foreground, x, y, black || image.ColorChannels != 4 ? ChannelMask.None : ChannelMask.Black);
     }
 
-    private static void Overlay(Image image, Image source, int x, int y)
+    private static void Overlay(Image image, Image source, int x, int y, ChannelMask missing = ChannelMask.None)
     {
-        if (image.IsMasked) Composite(image, source, ComposeOperator.Over, true, x, y);
-        else CompositeOver(image, source, true, x, y, ClampOf(image));
+        if (image.IsMasked)
+        {
+            CompositeMasked(image, source, ComposeOperator.Over, true, x, y, inside: false, missing);
+            return;
+        }
+        ChannelMask selected = image.Attributes.ChannelMask;
+        image.Attributes.ChannelMask &= ~missing;
+        CompositeOver(image, source, true, x, y, ClampOf(image));
+        image.Attributes.ChannelMask = selected;
     }
 
     private static bool ClampOf(Image image)

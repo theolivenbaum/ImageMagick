@@ -78,12 +78,14 @@ public static partial class Compositor
     /// overlay touches it, but only the overlay when copying within the image. Copying also skips what the source's read
     /// mask hides.
     /// </summary>
-    private static void CompositeMasked(Image image, Image source, ComposeOperator compose, bool clipToSelf, int x, int y, bool inside)
+    private static void CompositeMasked(Image image, Image source, ComposeOperator compose, bool clipToSelf, int x, int y, bool inside,
+        ChannelMask missing = ChannelMask.None)
     {
         if (compose is ComposeOperator.CopyAlpha or ComposeOperator.ChangeMask) image.AddAlpha();
         image.Synchronize();
         using Image work = image.Clone();
         work.DropMasks();
+        work.Attributes.ChannelMask &= ~missing;
         using Image overlay = source.Clone();
         if (inside)
         {
