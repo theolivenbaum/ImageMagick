@@ -122,6 +122,22 @@ namespace MagickSharp.Coders.Lossy
             }
         }
 
+        /// <summary>Decodes a WebP file of a known size to interleaved RGB or RGBA bytes. False when it is something else.</summary>
+        internal static bool DecodeBytes(ReadOnlyMemory<byte> data, int width, int height, int channels, Span<byte> target)
+        {
+            WebPContainer.Picture p = WebPContainer.ReadPicture(data, true);
+            if (p.Width != width || p.Height != height || p.HasAlpha && channels < 4 || target.Length < (long)width * height * channels) return false;
+            using Image image = Decode(p, channels == 4);
+            byte[] row = ArrayPool<byte>.Shared.Rent(image.Stride);
+            for (int y = 0; y < height; y++)
+            {
+                CodecSimd.QuantaToBytes(image.Row(y), row.AsSpan(0, image.Stride));
+                row.AsSpan(0, image.Stride).CopyTo(target[(y * image.Stride)..]);
+            }
+            ArrayPool<byte>.Shared.Return(row);
+            return true;
+        }
+
         private static void DecodeLossless(WebPContainer.Picture p, bool alpha, ref Image? result)
         {
             using Vp8LDecoder decoder = new(p.Data);

@@ -26,7 +26,10 @@ internal sealed class TiffCodec
         switch (layout.Compression)
         {
             case TiffCompression.None or TiffCompression.PackBits or TiffCompression.Lzw or TiffCompression.AdobeDeflate or TiffCompression.Deflate
-                or TiffCompression.Zstd: break;
+                or TiffCompression.Zstd or TiffCompression.Lzma: break;
+            case TiffCompression.WebP:
+                if (layout.Bits != 8 || layout.Format != 1 || layout.SamplesPerPlane is not (3 or 4)) throw new MagickException("WebP in TIFF needs 3 or 4 samples of 8 bits");
+                break;
             case TiffCompression.Rle or TiffCompression.RleWord or TiffCompression.Group3 or TiffCompression.Group4 or TiffCompression.Jbig:
                 if (layout.Bits != 1) throw new MagickException("bits per sample must be 1 for bilevel compression");
                 break;
@@ -44,7 +47,8 @@ internal sealed class TiffCodec
         }
     }
 
-    private bool HasPredictor => _layout.Compression is TiffCompression.Lzw or TiffCompression.AdobeDeflate or TiffCompression.Deflate or TiffCompression.Zstd;
+    private bool HasPredictor => _layout.Compression is TiffCompression.Lzw or TiffCompression.AdobeDeflate or TiffCompression.Deflate or TiffCompression.Zstd
+        or TiffCompression.Lzma;
 
     /// <summary>Whether decoded samples of more than one byte are big-endian. Predictors leave them little-endian.</summary>
     internal bool BigEndian => _layout.Directory.BigEndian && !(HasPredictor && _layout.Predictor != 1);
@@ -112,6 +116,8 @@ internal sealed class TiffCodec
                 case TiffCompression.PackBits: good = UnpackBits(source, target); break;
                 case TiffCompression.Lzw: good = TiffLzw.Decode(source, target); break;
                 case TiffCompression.Jbig: good = DecodeJbig(source, target); break;
+                case TiffCompression.Lzma: good = LzmaDecoder.Decode(source, target); break;
+                case TiffCompression.WebP: good = WebPCoder.DecodeBytes(reversed is null ? encoded : reversed.AsMemory(0, source.Length), _layout.ChunkWidth, rows, _layout.SamplesPerPlane, target); break;
                 case TiffCompression.Zstd:
                 {
                     using ZstandardDecoder z = new();
@@ -258,7 +264,7 @@ internal sealed class TiffCodec
         var all = new (Vector128<byte>, Vector128<byte>, Vector128<byte>, Vector128<byte>, Vector128<byte>)[5];
         for (int stride = 1; stride <= 4; stride++)
         {
-            int bpp = stride * size, step = 16 / bpp * bpp;
+            int bpp = stride * size, step = stride == 3 ? 12 : 16;
             all[stride] = (Shift(bpp), Shift(2 * bpp), Shift(4 * bpp), Shift(8 * bpp), Repeat(bpp, step));
         }
         return all;

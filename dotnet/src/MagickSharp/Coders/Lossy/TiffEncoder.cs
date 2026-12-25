@@ -209,6 +209,20 @@ internal sealed class TiffEncoder(Image image, TiffPlan plan)
                 target = Rent(CoderSupport.Size(ZstandardEncoder.GetMaxCompressedLength(raw.Length)));
                 if (!ZstandardEncoder.TryCompress(raw.Span, target, out n, plan.Level, 0)) throw new MagickException("unable to compress strip");
                 break;
+            case TiffCompression.Lzma:
+                target = Rent(CoderSupport.Size(LzmaEncoder.MaxBytes(raw.Length)));
+                // libtiff chooses the distance of the delta filter before it knows the size of the samples.
+                n = LzmaEncoder.Encode(raw.Span, target, plan.Level, 1);
+                break;
+            case TiffCompression.WebP:
+            {
+                using PooledBufferWriter w = new();
+                WebPCoder.EncodeBytes(raw.Span, plan.ChunkWidth, rows, plan.SamplesPerPlane, new WebPConfig { Quality = plan.Level, Lossless = plan.Level >= 100, Exact = plan.Level >= 100 }, w);
+                n = w.WrittenCount;
+                target = Rent(n);
+                w.WrittenSpan.CopyTo(target);
+                break;
+            }
             case TiffCompression.Group3 or TiffCompression.Group4:
                 target = Rent(TiffFax.MaxBytes(plan.ChunkWidth, rows));
                 if (plan.Photometric == TiffPhotometric.MinIsWhite || plan.Photometric == TiffPhotometric.MinIsBlack)

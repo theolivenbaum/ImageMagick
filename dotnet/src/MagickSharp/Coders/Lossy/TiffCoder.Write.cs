@@ -85,8 +85,10 @@ internal sealed partial class TiffCoder
             "fax" => TiffCompression.Group3,
             "group4" => TiffCompression.Group4,
             "zstd" => TiffCompression.Zstd,
+            "lzma" => TiffCompression.Lzma,
+            "webp" => TiffCompression.WebP,
             // ImageMagick has these: say so instead of silently writing something else.
-            "lzma" or "webp" or "jbig1" or "lerc" => throw new MagickException($"TIFF compression {name} is not supported"),
+            "jbig1" or "lerc" => throw new MagickException($"TIFF compression {name} is not supported"),
             _ => TiffCompression.None,
         };
         Image image = source;
@@ -184,7 +186,7 @@ internal sealed partial class TiffCoder
             plan.Extra = alpha?.ToLowerInvariant() switch { "associated" => 1, "unspecified" => 0, _ => 2 };
         }
         plan.Separate = plan.Photometric == TiffPhotometric.Rgb && settings.Interlace is Interlace.Plane or Interlace.Partition;
-        if (plan.Compression is TiffCompression.Lzw or TiffCompression.AdobeDeflate or TiffCompression.Zstd)
+        if (plan.Compression is TiffCompression.Lzw or TiffCompression.AdobeDeflate or TiffCompression.Zstd or TiffCompression.Lzma)
         {
             if (plan.Photometric is TiffPhotometric.Rgb or TiffPhotometric.Separated or TiffPhotometric.MinIsBlack && plan.Bits is 8 or 16) plan.Predictor = 2;
             if (real) plan.Predictor = 3;
@@ -192,11 +194,14 @@ internal sealed partial class TiffCoder
             if (plan.Predictor == 2 && plan.Bits is not (8 or 16 or 32) || plan.Predictor == 3 && !real || plan.Predictor > 3)
                 throw new MagickException($"predictor {plan.Predictor} is not supported for {plan.Bits}-bit samples");
         }
+        if (plan.Compression == TiffCompression.WebP && (plan.Bits != 8 || plan.Separate || plan.Samples is not (3 or 4)))
+            throw new MagickException("WebP in TIFF needs 3 or 4 samples of 8 bits");
         if (settings.Option("tiff:jpeg-tables-mode") is { } mode && int.TryParse(mode, out int tables) && tables is >= 0 and <= 3) plan.JpegTablesMode = tables;
         if (settings.Option("tiff:fill-order") is { } order && order.StartsWith("lsb", StringComparison.OrdinalIgnoreCase)) plan.LsbFirst = true;
         plan.Level = plan.Compression switch
         {
             TiffCompression.AdobeDeflate => settings.Quality is { } q ? Math.Min(q / 10, 9) : 7,
+            TiffCompression.Lzma => settings.Quality is { } l ? Math.Min(l / 10, 9) : 7,
             TiffCompression.Zstd => settings.Quality is { } z ? Math.Clamp((int)(22 * z / 100.0), 1, 22) : 9,
             _ => settings.Quality ?? 75,
         };
