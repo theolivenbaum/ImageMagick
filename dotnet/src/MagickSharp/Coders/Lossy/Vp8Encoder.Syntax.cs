@@ -64,7 +64,8 @@ internal sealed partial class Vp8Encoder
         if (size0 >= MaxPartition0) throw new MagickException("unable to encode image file: partition 0 overflow");
         long size = 10 + size0 + 3 * (_parts.Length - 1);
         foreach (Vp8BoolWriter part in _parts) size += part.Data.Length;
-        byte[] result = new byte[CoderSupport.Size(size)];
+        // The padding of the chunk counts as data in the original.
+        byte[] result = new byte[CoderSupport.Size(size + (size & 1))];
         bool filtered = _config.FilterStrength > 0 || _config.AutoFilter;
         int profile = !filtered ? 2 : _config.FilterType == 1 ? 0 : 1;
         uint bits = (uint)(profile << 1 | 1 << 4 | size0 << 5);

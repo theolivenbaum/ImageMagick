@@ -226,7 +226,7 @@ internal sealed partial class Vp8Encoder
             nonZero |= Quantize(w, ref rows, s.Y1!, 0, s.LambdaTrellisI16, r, c.Levels.AsSpan(LumaLevels + r * 64, 64), c.Set.AsSpan(r * 4, 4)) << (r * 4);
             Vector256<short> d = Vector256.Create(Vector128.Create(dc[r * 4], 0, 0, 0, dc[r * 4 + 1], 0, 0, 0), Vector128.Create(dc[r * 4 + 2], 0, 0, 0, dc[r * 4 + 3], 0, 0, 0));
             rows.R0 |= d;
-            Vp8Blocks.Store(Vp8Blocks.Inverse(rows, Vp8Rows.Load(w.Prediction, prediction + r * 4 * Stride)), c.Pixels, r * 4 * Stride);
+            Vp8Blocks.WritePixels(Vp8Blocks.Inverse(rows, Vp8Rows.Load(w.Prediction, prediction + r * 4 * Stride)), c.Pixels, r * 4 * Stride);
         }
         c.NonZero = nonZero;
         c.Mode = mode;
@@ -409,7 +409,7 @@ internal sealed partial class Vp8Encoder
                 groupSet[3] = Vp8Blocks.Set(l.R3);
             }
             Vp8Rows pixels = Vp8Blocks.Inverse(rows, prediction);
-            Vp8Blocks.Store(pixels, w.SubPixels, at);
+            Vp8Blocks.WritePixels(pixels, w.SubPixels, at);
             Vp8Blocks.SquaredError(source, pixels).CopyTo(errors.Slice(group * 4, 4));
             (Vector128.Abs(Vp8Blocks.Spectrum(pixels) - sourceSpectrum) >> 5).CopyTo(spectra.Slice(group * 4, 4));
         }
@@ -497,8 +497,8 @@ internal sealed partial class Vp8Encoder
         set = set[..8];
         (set[0], set[1], set[2], set[3]) = (Vp8Blocks.Set(la.R0), Vp8Blocks.Set(la.R1), Vp8Blocks.Set(lb.R0), Vp8Blocks.Set(lb.R1));
         (set[4], set[5], set[6], set[7]) = (Vp8Blocks.Set(la.R2), Vp8Blocks.Set(la.R3), Vp8Blocks.Set(lb.R2), Vp8Blocks.Set(lb.R3));
-        Vp8Blocks.Store(Vp8Blocks.Inverse(a, upper), pixels, 0);
-        Vp8Blocks.Store(Vp8Blocks.Inverse(b, lower), pixels, 4 * Stride);
+        Vp8Blocks.WritePixels(Vp8Blocks.Inverse(a, upper), pixels, 0);
+        Vp8Blocks.WritePixels(Vp8Blocks.Inverse(b, lower), pixels, 4 * Stride);
         uint nonZero = 0;
         for (int i = 0; i < 8; i++) if (set[i] != 0) nonZero |= 1u << (16 + i);
         return nonZero;
@@ -611,7 +611,7 @@ internal sealed partial class Vp8Encoder
             blocks.Slice(lane * 16, 16).CopyTo(levels);
             set = Vp8Blocks.Set(Vector256.Create(blocks.Slice(lane * 16, 16)));
         }
-        Vp8Blocks.Store(Vp8Blocks.Inverse(rows, prediction), w.SubPixels, 0);
+        Vp8Blocks.WritePixels(Vp8Blocks.Inverse(rows, prediction), w.SubPixels, 0);
         CopyBlock(w.SubPixels.AsSpan(lane * 4), pixels.AsSpan((block >> 2) * 4 * Stride + (block & 3) * 4));
         return set != 0 ? 1u : 0;
     }

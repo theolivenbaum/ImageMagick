@@ -202,7 +202,7 @@ internal static class Vp8Blocks
 
     /// <summary>Stores pixels in a work area.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Store(in Vp8Rows pixels, Span<byte> work, int at)
+    internal static void WritePixels(in Vp8Rows pixels, Span<byte> work, int at)
     {
         work = work.Slice(at, 3 * Stride + 16);
         CodecSimd.ClampToBytes(pixels.R0).CopyTo(work);

@@ -396,7 +396,7 @@ internal sealed partial class Vp8Decoder : IDisposable
                 p = probabilities.Slice((n + 1) * PositionSize + 2 * Vp8Tables.Probabilities, Vp8Tables.Probabilities);
             }
             // The sign has even odds.
-            if (bits < 0) Load(ref r, ref value, ref bits);
+            if (bits < 0) Refill(ref r, ref value, ref bits);
             uint split = range >> 1;
             int sign = (int)(split - (uint)(value >> bits)) >> 31;
             value -= (ulong)(split + 1 & (uint)sign) << bits;
@@ -411,12 +411,12 @@ internal sealed partial class Vp8Decoder : IDisposable
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         static int Bit(ref Vp8BoolReader r, ref ulong value, ref uint range, ref int bits, uint probability)
         {
-            if (bits < 0) Load(ref r, ref value, ref bits);
+            if (bits < 0) Refill(ref r, ref value, ref bits);
             return Vp8BoolReader.Step(ref value, ref range, ref bits, probability);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        static void Load(ref Vp8BoolReader r, ref ulong value, ref int bits)
+        static void Refill(ref Vp8BoolReader r, ref ulong value, ref int bits)
         {
             (r.Value, r.Bits) = (value, bits);
             r.Load();

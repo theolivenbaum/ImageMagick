@@ -316,10 +316,63 @@ internal static class TiffFax
             }
         }
 
+        /// <summary>Decodes pairs of runs with terminating codes only, as long as nothing special happens.</summary>
+        private void ExpandShortRuns()
+        {
+            ReadOnlySpan<uint> white = White.AsSpan(0, 1 << 12), black = Black.AsSpan(0, 1 << 13);
+            ReadOnlySpan<byte> source = _source;
+            Span<int> runs = _runs;
+            ulong bits = _bits;
+            int position = _position, available = _available, count = _count, a0 = _a0, width = _width;
+            while (count + 2 <= runs.Length)
+            {
+                if (available < 25)
+                {
+                    if (position > source.Length - 8) break;
+                    ulong next = _lsbFirst ? BinaryPrimitives.ReadUInt64LittleEndian(source[position..]) : ReverseBits(BinaryPrimitives.ReadUInt64BigEndian(source[position..]));
+                    int bytes = (63 - available) >> 3;
+                    bits |= (next & ((1UL << (bytes * 8)) - 1)) << available;
+                    available += bytes * 8;
+                    position += bytes;
+                }
+                uint w = white[(int)(bits & 0xFFF)];
+                int length = (int)(w >> 8 & 0xFF), x = (int)(w >> 16);
+                uint b = black[(int)(bits >> length & 0x1FFF)];
+                if ((w & 0xFF) != TermW1 || (b & 0xFF) != TermB1 || a0 + x >= width) break;
+                length += (int)(b >> 8 & 0xFF);
+                int y = (int)(b >> 16);
+                bits >>= length;
+                available -= length;
+                runs[count] = x;
+                runs[count + 1] = y;
+                a0 += x + y;
+                if (a0 >= width)
+                {
+                    count += 2;
+                    break;
+                }
+                if ((x | y) != 0) count += 2;
+            }
+            (_bits, _position, _available, _count, _a0) = (bits, position, available, count, a0);
+        }
+
+        private static ulong ReverseBits(ulong v)
+        {
+            v = v >> 1 & 0x5555555555555555 | (v & 0x5555555555555555) << 1;
+            v = v >> 2 & 0x3333333333333333 | (v & 0x3333333333333333) << 2;
+            v = v >> 4 & 0x0F0F0F0F0F0F0F0F | (v & 0x0F0F0F0F0F0F0F0F) << 4;
+            return BinaryPrimitives.ReverseEndianness(v);
+        }
+
         private Status Expand1D()
         {
             while (true)
             {
+                if (_run == 0)
+                {
+                    ExpandShortRuns();
+                    if (_a0 >= _width) break;
+                }
                 Status s = Run(White, 12, TermW1, out bool overflow);
                 if (overflow) return Status.Overflow;
                 if (s != Status.Done) return Finish(s == Status.End ? Status.End : Status.Done);
@@ -414,14 +467,37 @@ internal static class TiffFax
 
         private readonly void Paint(Span<byte> row)
         {
-            int x = 0;
-            for (int i = 0; i < _count; i++)
+            // Changes are collected in words; short runs are common in dithered pictures.
+            Span<int> runs = _runs[.._count];
+            int x = 0, word = 0, words = row.Length >> 3 << 6;
+            ulong pending = 0;
+            for (int i = 0; i < runs.Length; i++)
             {
-                int run = _runs[i];
-                if ((uint)run > (uint)(_width - x)) _runs[i] = run = _width - x;
-                if ((i & 1) != 0 && run > 0) SetBits(row, x, x + run);
+                int run = runs[i];
+                if ((uint)run > (uint)(_width - x)) runs[i] = run = _width - x;
+                if ((i & 1) != 0 && run > 0)
+                {
+                    int end = x + run;
+                    if (x >> 6 != word)
+                    {
+                        if (pending != 0) BinaryPrimitives.WriteUInt64BigEndian(row[(word * 8)..], pending);
+                        pending = 0;
+                        word = x >> 6;
+                    }
+                    if (end <= words && end - 1 >> 6 == word) pending |= ulong.MaxValue >> (64 - run) << (63 - (end - 1 & 63));
+                    else
+                    {
+                        if (pending != 0) BinaryPrimitives.WriteUInt64BigEndian(row[(word * 8)..], pending);
+                        pending = 0;
+                        SetBits(row, x, end);
+                        // Go on with what is there already.
+                        word = end >> 6;
+                        if (end < words) pending = BinaryPrimitives.ReadUInt64BigEndian(row[(word * 8)..]);
+                    }
+                }
                 x += run;
             }
+            if (pending != 0) BinaryPrimitives.WriteUInt64BigEndian(row[(word * 8)..], pending);
         }
     }
 

@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Runtime.Intrinsics;
 
 namespace MagickSharp.Coders.Lossy;
 
@@ -20,6 +21,7 @@ internal sealed class TiffGenericReader(ReadOnlyMemory<byte> file, TiffLayout t,
         int across = t.ChunksAcross, perPlane = t.ChunksPerPlane, planes = t.Planes;
         int orientation = t.Directory.Int(TiffTag.Orientation, 1);
         bool flipY = orientation is 3 or 4 or 7 or 8, flipX = orientation is 2 or 3 or 6 or 7;
+        bool direct = photometric is TiffPhotometric.MinIsBlack or TiffPhotometric.MinIsWhite && image.Channels == 1 && planes == 1 && !t.Subsampled;
         long cost = (long)Math.Min(t.ChunkHeight, t.Height) * Math.Min(t.ChunkWidth, t.Width) * t.Samples * 8;
         RowParallel.ForRange(perPlane, cost, (from, to) =>
         {
@@ -38,6 +40,13 @@ internal sealed class TiffGenericReader(ReadOnlyMemory<byte> file, TiffLayout t,
                     for (int r = 0; r < rows; r++)
                     {
                         Span<byte> line = rgba.AsSpan(0, columns * 4);
+                        if (direct)
+                        {
+                            Span<float> samples = image.MutableRow(flipY ? t.Height - 1 - (y + r) : y + r).Slice(flipX ? t.Width - x - columns : x, columns);
+                            Gray(buffer.AsSpan(r * rowBytes, rowBytes), samples);
+                            if (flipX) samples.Reverse();
+                            continue;
+                        }
                         if (t.Subsampled) Subsampled(buffer, r, line, columns);
                         else if (joined is null) Convert(buffer.AsSpan(r * rowBytes, rowBytes), line, columns);
                         else
@@ -60,6 +69,21 @@ internal sealed class TiffGenericReader(ReadOnlyMemory<byte> file, TiffLayout t,
                 if (joined is not null) ArrayPool<byte>.Shared.Return(joined);
             }
         });
+    }
+
+    /// <summary>A gray row without the detour over RGBA.</summary>
+    private void Gray(ReadOnlySpan<byte> s, Span<float> d)
+    {
+        int n = t.Samples, bits = t.Bits;
+        if (bits == 1)
+        {
+            Vector256<int> select = Vector256.Create(128, 64, 32, 16, 8, 4, 2, 1);
+            Vector256<float> clear = Vector256.Create(Quantum.FromByte(_map[0])), set = Vector256.Create(Quantum.FromByte(_map[1]));
+            for (; d.Length >= 8; d = d[8..], s = s[1..])
+                Vector256.ConditionalSelect(Vector256.Equals(Vector256.Create((int)s[0]) & select, Vector256<int>.Zero).AsSingle(), clear, set).CopyTo(d);
+        }
+        int perByte = 8 / bits, mask = (1 << bits) - 1;
+        for (int x = 0; x < d.Length; x++) d[x] = Quantum.FromByte(_map[bits == 8 ? s[x * n] : s[x / perByte] >> (8 - bits - x % perByte * bits) & mask]);
     }
 
     private void Store(ReadOnlySpan<byte> rgba, int y, int x, int columns, bool flip)

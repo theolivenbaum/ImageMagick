@@ -147,4 +147,75 @@ public class LossyMetadataTests
         }
         Assert.Equal((int)check[0].AnimationIterations, (int)images[0].Attributes.Iterations);
     }
+
+    [Theory]
+    [InlineData(75, false)]
+    [InlineData(75, true)]
+    [InlineData(100, false)]
+    [InlineData(100, true)]
+    public void WebPProfilesAreReadByTheOriginal(int quality, bool alpha)
+    {
+        using Image image = new(33, 21, Colorspace.sRGB, alpha);
+        byte[] icc = Blob(1501, 1);
+        ImageAttributes a = image.Attributes;
+        (a.Quality, a.Profiles["icc"], a.Profiles["exif"], a.Profiles["xmp"]) = (quality, icc, Exif(), Xmp);
+        using PooledBufferWriter w = new();
+        ImageFile.Write([image], w, "WEBP");
+        using MagickImage check = new(w.WrittenSpan);
+        Assert.Equal((33u, 21u, alpha), (check.Width, check.Height, check.HasAlpha));
+        Assert.Equal(icc, check.GetProfile("icc")!.ToByteArray());
+        Assert.Equal(Exif(), check.GetProfile("exif")!.ToByteArray());
+        Assert.Equal(Xmp, check.GetProfile("xmp")!.ToByteArray());
+        Assert.Equal(6, (int)check.Orientation);
+    }
+
+    [Theory]
+    [InlineData(75, false)]
+    [InlineData(75, true)]
+    [InlineData(100, false)]
+    [InlineData(100, true)]
+    public void WebPAnimationsAreReadByTheOriginal(int quality, bool alpha)
+    {
+        const int Width = 64, Height = 48;
+        List<Image> images = [];
+        for (int i = 0; i < 5; i++)
+        {
+            Image image = new(Width, Height, Colorspace.sRGB, alpha);
+            for (int y = 0; y < Height; y++)
+            {
+                Span<float> row = image.MutableRow(y);
+                for (int x = 0; x < Width; x++)
+                {
+                    bool spot = x >= 7 * i + 3 && x < 7 * i + 14 && y >= 5 * i + 2 && y < 5 * i + 11;
+                    Span<float> p = row[(x * image.Channels)..];
+                    (p[0], p[1], p[2]) = spot ? (65535f, 0f, 0f) : (0, 40 * 257f, 200 * 257f);
+                    if (alpha) p[3] = spot ? 65535 : x < 32 ? 90 * 257 : 65535;
+                }
+            }
+            (image.Attributes.Quality, image.Attributes.Delay, image.Attributes.Iterations) = (quality, 5 + i, 3);
+            images.Add(image);
+        }
+        using PooledBufferWriter w = new();
+        ImageFile.Write(images, w, "WEBP");
+        using MagickImageCollection check = new(w.WrittenSpan);
+        Assert.Equal(5, check.Count);
+        Assert.Equal(3, (int)check[0].AnimationIterations);
+        check.Coalesce();
+        for (int i = 0; i < 5; i++)
+        {
+            Assert.Equal((10 * (5 + i), 1000), ((int)check[i].AnimationDelay, check[i].AnimationTicksPerSecond));
+            using IPixelCollection<float> pixels = check[i].GetPixels();
+            double error = 0;
+            for (int y = 0; y < Height; y++)
+                for (int x = 0; x < Width; x++)
+                {
+                    IMagickColor<float> c = pixels.GetPixel(x, y).ToColor()!;
+                    ReadOnlySpan<float> p = images[i].Row(y).Slice(x * images[i].Channels, images[i].Channels);
+                    foreach (float d in (ReadOnlySpan<float>)[c.R - p[0], c.G - p[1], c.B - p[2], alpha ? c.A - p[3] : 0]) error += (double)d * d;
+                }
+            error = Math.Sqrt(error / (Width * Height * 4));
+            Assert.True(error <= (quality == 100 ? 0 : 3000), $"frame {i}: rmse {error}");
+            images[i].Dispose();
+        }
+    }
 }
