@@ -56,7 +56,7 @@ public static class Warp
                     v = v / scaleY + centerY;
                     if (Math.Abs(u) <= 1e9 && Math.Abs(v) <= 1e9)
                     {
-                        FilterSampler.Sample(image, u, v, d.Slice(x * ch, ch));
+                        Interpolation.SampleChannels(image, InterpolateMethod.Undefined, u, v, d.Slice(x * ch, ch));
                         continue;
                     }
                 }
@@ -85,7 +85,7 @@ public static class Warp
         {
             int ch = canvas.Channels;
             Span<float> d = result.MutableRow(y);
-            for (int x = 0; x < canvas.Width; x++) FilterSampler.Sample(canvas, x, y - (double)sines[x], d.Slice(x * ch, ch));
+            for (int x = 0; x < canvas.Width; x++) Interpolation.SampleChannels(canvas, InterpolateMethod.Undefined, x, y - (double)sines[x], d.Slice(x * ch, ch));
         });
         ArrayPool<float>.Shared.Return(sines);
         image.ReplacePixels(result);

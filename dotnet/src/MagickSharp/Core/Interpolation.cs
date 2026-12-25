@@ -7,7 +7,7 @@ namespace MagickSharp;
 /// Reads an image at fractional coordinates: InterpolatePixelChannels() and InterpolatePixelInfo() from MagickCore/pixel.c.
 /// Whole numbers are pixel centres. Pixels outside follow the image's virtual pixel method.
 /// </summary>
-public static class Interpolation
+public static partial class Interpolation
 {
     /// <summary>
     /// Interpolates one pixel, weighting colours by alpha. The result has the image's channel layout and is not clamped.
@@ -15,9 +15,17 @@ public static class Interpolation
     /// <param name="weightByAlpha">False to treat colours like any other channel, as for channels outside the channel mask.</param>
     public static void Sample(Image image, InterpolateMethod method, double x, double y, Span<double> pixel, bool weightByAlpha = true)
     {
+        // InterpolatePixelInfo() only blends when the alpha channel is there to blend with.
+        int blended = image.HasAlpha && image.Attributes.AlphaTrait == AlphaTrait.Blend ? image.ColorChannels : 0;
+        Sample(image, method, x, y, pixel, weightByAlpha ? blended : 0, blended);
+    }
+
+    /// <param name="colors">How many channels to weight by alpha: all colours or none.</param>
+    /// <param name="blended">The same for the Blend method, which weights whatever the channel mask says.</param>
+    private static void Sample(Image image, InterpolateMethod method, double x, double y, Span<double> pixel, int colors, int blended)
+    {
         if (method == InterpolateMethod.Undefined) method = image.Attributes.Interpolate;
         int left = Floor(x), top = Floor(y), channels = image.Channels;
-        int colors = weightByAlpha && image.HasAlpha ? image.ColorChannels : 0;
         Span<float> storage = stackalloc float[16 * 5];
         pixel = pixel[..channels];
         switch (method)
@@ -31,7 +39,7 @@ public static class Interpolation
             case InterpolateMethod.Average16: Average(Block(image, left - 1, top - 1, 4, storage), pixel, 16, colors); break;
             case InterpolateMethod.Background: Background(image, pixel); break;
             case InterpolateMethod.Blend:
-                Blend(Block(image, left, top, 2, storage), pixel, x - left, y - top, image.HasAlpha ? image.ColorChannels : 0);
+                Blend(Block(image, left, top, 2, storage), pixel, x - left, y - top, blended);
                 break;
             case InterpolateMethod.Catrom or InterpolateMethod.Spline:
             {
@@ -55,26 +63,89 @@ public static class Interpolation
     }
 
     /// <summary>
-    /// Interpolates one pixel into an image of the same layout. Channels outside the channel mask are not weighted by alpha.
+    /// InterpolatePixelChannels(): interpolates one pixel into an image of the same layout. Channels outside the channel mask
+    /// are not weighted by alpha.
     /// </summary>
     internal static void SampleChannels(Image image, InterpolateMethod method, double x, double y, Span<float> destination,
+        bool[]? update = null)
+    {
+        if (method == InterpolateMethod.Undefined) method = image.Attributes.Interpolate;
+        if (update is null || !image.HasAlpha)
+        {
+            switch (method)
+            {
+                case InterpolateMethod.Undefined or InterpolateMethod.Bilinear or InterpolateMethod.Background:
+                    Bilinear(image, x, y, destination);
+                    return;
+                case InterpolateMethod.Integer: VirtualPixels.CopyPixel(image, Floor(x), Floor(y), destination); return;
+                case InterpolateMethod.Nearest: VirtualPixels.CopyPixel(image, Floor(x + 0.5), Floor(y + 0.5), destination); return;
+            }
+        }
+        SampleChannelsSlow(image, method, x, y, destination, update);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void SampleChannelsSlow(Image image, InterpolateMethod method, double x, double y, Span<float> destination,
         bool[]? update)
     {
+        if (method == InterpolateMethod.Background) method = InterpolateMethod.Bilinear; // unknown to this function
         Span<double> pixel = stackalloc double[5];
-        if (method == InterpolateMethod.Undefined) method = image.Attributes.Interpolate;
+        int colors = image.HasAlpha ? image.ColorChannels : 0;
         if (method == InterpolateMethod.Mesh && image.HasAlpha)
         {
             // InterpolatePixelChannels() divides by the interpolated alpha without having multiplied by alpha first.
             Span<float> storage = stackalloc float[4 * 5];
             int left = Floor(x), top = Floor(y);
             pixel = pixel[..image.Channels];
-            Mesh(image, Block(image, left, top, 2, storage), pixel, x - left, y - top, image.ColorChannels, premultiply: false);
+            Mesh(image, Block(image, left, top, 2, storage), pixel, x - left, y - top, colors, premultiply: false);
         }
-        else Sample(image, method, x, y, pixel);
+        else Sample(image, method, x, y, pixel, colors, colors);
         for (int c = 0; c < destination.Length; c++) destination[c] = Quantum.FromDouble(pixel[c]);
         if (update is null || !image.HasAlpha) return;
-        Sample(image, method, x, y, pixel, weightByAlpha: false);
+        Sample(image, method, x, y, pixel, 0, colors);
         for (int c = 0; c < image.ColorChannels; c++) if (!update[c]) destination[c] = Quantum.FromDouble(pixel[c]);
+    }
+
+    /// <summary>The default method, straight to samples.</summary>
+    private static void Bilinear(Image image, double x, double y, Span<float> target)
+    {
+        double fx = Math.Floor(x), fy = Math.Floor(y);
+        int left = Floor(fx), top = Floor(fy), ch = image.Channels, cc = image.ColorChannels, w = image.Width;
+        if ((uint)left >= (uint)(w - 1) || (uint)top >= (uint)(image.Height - 1))
+        {
+            BilinearOutside(image, left, top, x - fx, y - fy, target);
+            return;
+        }
+        ReadOnlySpan<float> pixels = image.Pixels.Slice((top * w + left) * ch, (w + 2) * ch);
+        Mix(pixels[..ch], pixels.Slice(ch, ch), pixels.Slice(w * ch, ch), pixels.Slice((w + 1) * ch, ch), x - fx, y - fy, target, cc);
+    }
+
+    /// <summary>Apart from the usual case, which should not pay for clearing the buffer.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void BilinearOutside(Image image, int left, int top, double dx, double dy, Span<float> target)
+    {
+        int ch = image.Channels;
+        Span<float> p = stackalloc float[4 * 5];
+        for (int i = 0; i < 4; i++) VirtualPixels.CopyPixel(image, left + (i & 1), top + (i >> 1), p.Slice(i * ch, ch));
+        Mix(p[..ch], p.Slice(ch, ch), p.Slice(2 * ch, ch), p.Slice(3 * ch, ch), dx, dy, target, image.ColorChannels);
+    }
+
+    private static void Mix(ReadOnlySpan<float> p0, ReadOnlySpan<float> p1, ReadOnlySpan<float> p2, ReadOnlySpan<float> p3,
+        double dx, double dy, Span<float> target, int cc)
+    {
+        double ex = 1.0 - dx, ey = 1.0 - dy;
+        double w0 = ey * ex, w1 = ey * dx, w2 = dy * ex, w3 = dy * dx;
+        double plain = Quantum.SafeReciprocal(w0 + w1 + w2 + w3);
+        if (cc < p0.Length)
+        {
+            target[cc] = Quantum.FromDouble(plain * (w0 * p0[cc] + w1 * p1[cc] + w2 * p2[cc] + w3 * p3[cc]));
+            w0 *= Quantum.Scale * p0[cc];
+            w1 *= Quantum.Scale * p1[cc];
+            w2 *= Quantum.Scale * p2[cc];
+            w3 *= Quantum.Scale * p3[cc];
+            plain = Quantum.SafeReciprocal(w0 + w1 + w2 + w3);
+        }
+        for (int c = 0; c < cc; c++) target[c] = Quantum.FromDouble(plain * (w0 * p0[c] + w1 * p1[c] + w2 * p2[c] + w3 * p3[c]));
     }
 
     /// <summary>floor() to an int; out-of-range values saturate and NaN becomes 0, like CastDoubleToSsizeT().</summary>
