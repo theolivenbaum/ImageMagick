@@ -25,8 +25,9 @@ namespace MagickSharp.Coders.Documents
         public IReadOnlyList<string> Formats { get; } = ["PDF", "AI", "EPDF", "PDFA", "POCKETMOD"];
         public bool CanWrite => true;
         public bool Matches(ReadOnlySpan<byte> h) => h.StartsWith("%PDF-"u8);
+        public bool TrustsExtension(string format) => format != "POCKETMOD";
 
-        public List<Image> Read(ReadOnlyMemory<byte> data, string format, MagickSettings settings) => throw new MagickException("no decode delegate for this image format `PDF'");
+        public List<Image> Read(ReadOnlyMemory<byte> data, string format, MagickSettings settings) => DocumentReader.ReadPdf(data, format, settings);
 
         public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings)
         {
@@ -94,7 +95,8 @@ namespace MagickSharp.Coders.Documents
         public IReadOnlyList<string> Formats { get; } = ["PS", "EPI", "EPS", "EPSF", "EPSI"];
         public bool CanWrite => true;
         public bool Matches(ReadOnlySpan<byte> h) => h.StartsWith("%!"u8) || h.StartsWith("\u0004%!"u8);
-        public List<Image> Read(ReadOnlyMemory<byte> data, string format, MagickSettings settings) => throw new MagickException("no decode delegate for this image format `PS'");
+        public bool TrustsExtension(string format) => true;
+        public List<Image> Read(ReadOnlyMemory<byte> data, string format, MagickSettings settings) => DocumentReader.ReadPostScript(data, format, settings);
         public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings) => PostScriptWriter.Write(images, output, format, settings);
     }
 
@@ -128,7 +130,43 @@ namespace MagickSharp.Coders.Documents
         public bool CanWrite => true;
         public bool Matches(ReadOnlySpan<byte> h) => h.Length >= 4 && BinaryPrimitives.ReadUInt32LittleEndian(h) == Magic;
 
-        public List<Image> Read(ReadOnlyMemory<byte> data, string format, MagickSettings settings) => throw new MagickException("no decode delegate for this image format `EPT'");
+        public List<Image> Read(ReadOnlyMemory<byte> data, string format, MagickSettings settings)
+        {
+            ReadOnlySpan<byte> d = data.Span;
+            if (d.Length < HeaderSize || BinaryPrimitives.ReadUInt32LittleEndian(d) != Magic) throw new MagickException("improper image header `'");
+            ReadOnlyMemory<byte> script = Section(4), tiff = Section(20);
+            if (script.Length == 0 && tiff.Length == 0) throw new MagickException("improper image header `'");
+            MagickSettings first = settings.Clone();
+            (first.FirstScene, first.SceneCount) = (0, 1);
+            List<Image> images = [];
+            // As the original, go on with the part that can be read.
+            if (script.Length > 0) Add(() => ImageFile.Read(script, "EPS", first));
+            if (tiff.Length > 0) Add(() => ImageFile.Read(tiff, "TIFF", first));
+            if (images.Count == 0) throw new MagickException("insufficient image data in file `'");
+            for (int i = 0; i < images.Count; i++) images[i].Attributes.Scene = i;
+            return images;
+
+            void Add(Func<List<Image>> read)
+            {
+                try
+                {
+                    List<Image> part = read();
+                    if (images.Count == 0) part[0].Attributes.Format = "EPT";
+                    images.AddRange(part);
+                }
+                catch (MagickException e) when (!(script.Length == 0 || tiff.Length == 0)) { settings.Session.Error(e.Message); }
+            }
+
+            ReadOnlyMemory<byte> Section(int at)
+            {
+                ReadOnlySpan<byte> header = data.Span[at..];
+                uint offset = BinaryPrimitives.ReadUInt32LittleEndian(header), length = BinaryPrimitives.ReadUInt32LittleEndian(header[4..]);
+                if (length == 0) return default;
+                if (offset < HeaderSize) throw new MagickException("improper image header `'");
+                if ((ulong)offset + length > (ulong)data.Length) throw new MagickException("insufficient image data in file `'");
+                return data.Slice((int)offset, (int)length);
+            }
+        }
 
         public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings)
         {

@@ -131,9 +131,15 @@ public static class ImageFile
         {
             byte[] data = path == "-" ? ReadStandardInput() : ReadBytes(path);
             size = data.Length;
-            if (format is null && Sniff(data) is null && Extension(path) is { } e && Find(e) is not null) format = e;
+            if (format is null && Extension(path) is { } e && Find(e) is { } named && Sniff(data) is var sniffed
+                && (sniffed is null || sniffed == named && named.TrustsExtension(e.ToUpperInvariant()))) format = e;
             MagickSettings reader = settings;
-            if (scenes is not null && PathParts.Scenes(scenes, int.MaxValue).DefaultIfEmpty(0).Min() is >= 0 and int scene) (reader = settings.Clone()).FirstScene = scene;
+            if (scenes is not null && PathParts.SceneRange(scenes) is { } range)
+            {
+                reader = settings.Clone();
+                reader.FirstScene = range.First;
+                reader.SceneCount = range.Count;
+            }
             try { images = Read(data, format, reader); }
             // Coders do not know the name of the file, but some messages of the original contain it.
             catch (MagickException error) when (error.Message.EndsWith(" `'", StringComparison.Ordinal)) { throw new MagickException($"{error.Message[..^1]}{path}'"); }
