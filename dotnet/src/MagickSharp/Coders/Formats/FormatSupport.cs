@@ -158,8 +158,12 @@ internal static class FormatSupport
     public static string BaseIdentifier(Image image) => Identifier(Path.GetFileNameWithoutExtension(image.Attributes.FileName));
 
     /// <summary>ResizeImage() with a given filter.</summary>
-    public static Image Resize(Image image, int width, int height, string? filter = "Triangle")
-        => CommandLine.Apply([image.Clone()], filter is null ? ["-resize", $"{width}x{height}!"] : ["-filter", filter, "-resize", $"{width}x{height}!"], new())[0];
+    public static Image Resize(Image image, int width, int height, FilterType filter = FilterType.Triangle)
+    {
+        Image resized = image.Clone();
+        Operators.Resize.Apply(resized, width, height, filter);
+        return resized;
+    }
 
     /// <summary>strtol(): leading blanks, a sign, digits; 0 without digits.</summary>
     public static long Integer(ReadOnlySpan<char> s)

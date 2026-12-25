@@ -36,19 +36,22 @@ internal sealed class IplCoder : IImageCoder
             ReadOnlyMemory<byte> source = data;
             RowParallel.ForRange(image.Height, 2L * image.Stride, (from, to) =>
             {
-                float[] rented = ArrayPool<float>.Shared.Rent(image.Width);
-                Span<float> samples = rented.AsSpan(0, image.Width);
+                float[] rented = ArrayPool<float>.Shared.Rent(3 * image.Width);
+                int width = image.Width;
                 for (int y = from; y < to; y++)
+                {
                     // In a gray image the last of the three planes wins.
                     for (int c = colors == 3 || planes == 1 ? 0 : 2; c < planes; c++)
                     {
                         ReadOnlySpan<byte> s = source.Span.Slice(c * plane + y * row, row);
+                        Span<float> samples = colors == 3 ? rented.AsSpan(c * width, width) : image.MutableRow(y);
                         if (type == 4) SampleConversion.FromSingle(s, samples, big);
                         else if (type != 10) packer.Unpack(s, samples);
                         else for (int x = 0; x < samples.Length; x++, s = s[8..])
                             samples[x] = Quantum.FromDouble((big ? BinaryPrimitives.ReadDoubleBigEndian(s) : BinaryPrimitives.ReadDoubleLittleEndian(s)) * Quantum.Range);
-                        Planes.Insert(samples, image.MutableRow(y), colors == 3 ? c : 0, image.Channels);
                     }
+                    if (colors == 3) Planes.Interleave(rented.AsSpan(0, 3 * width), image.MutableRow(y));
+                }
                 ArrayPool<float>.Shared.Return(rented);
             });
         }

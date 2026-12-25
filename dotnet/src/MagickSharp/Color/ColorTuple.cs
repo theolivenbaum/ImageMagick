@@ -26,7 +26,7 @@ public static class ColorTuple
     }
 
     /// <summary>The first name in the original's list of colorspaces.</summary>
-    private static string Name(Colorspace space) => space == Colorspace.Lab ? "cielab" : space.ToString().ToLowerInvariant();
+    internal static string Name(Colorspace space) => space == Colorspace.Lab ? "cielab" : space.ToString().ToLowerInvariant();
 
     /// <summary>IsSVGCompliant() for one component.</summary>
     private static bool Is8Bit(double v) => Math.Abs(Quantum.ToByte(Quantum.FromDouble(v)) * 257.0 - v) < 1.0e-6;

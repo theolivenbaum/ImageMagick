@@ -1,3 +1,5 @@
+using System.Runtime.Intrinsics.X86;
+using System.Runtime.Intrinsics;
 using System.Buffers;
 using System.Buffers.Binary;
 
@@ -200,6 +202,34 @@ internal static class Planes
     public static void Insert(ReadOnlySpan<float> plane, Span<float> row, int channel, int count)
     {
         for (int x = 0, o = channel; x < plane.Length && o < row.Length; x++, o += count) row[o] = plane[x];
+    }
+
+    /// <summary>Three planes that follow each other become a row of RGB.</summary>
+    public static void Interleave(ReadOnlySpan<float> planes, Span<float> row)
+    {
+        int n = row.Length / 3;
+        ReadOnlySpan<float> r = planes[..n], g = planes.Slice(n, n), b = planes.Slice(2 * n, n);
+        if (Avx512F.IsSupported)
+        {
+            // Every index picks from two registers: 0 to 15 the first, 16 to 31 the second.
+            Vector512<int> rg0 = Vector512.Create(0, 16, 0, 1, 17, 0, 2, 18, 0, 3, 19, 0, 4, 20, 0, 5), b0 = Vector512.Create(0, 1, 16, 3, 4, 17, 6, 7, 18, 9, 10, 19, 12, 13, 20, 15),
+                rg1 = Vector512.Create(21, 0, 6, 22, 0, 7, 23, 0, 8, 24, 0, 9, 25, 0, 10, 26), b1 = Vector512.Create(0, 21, 2, 3, 22, 5, 6, 23, 8, 9, 24, 11, 12, 25, 14, 15),
+                rg2 = Vector512.Create(0, 11, 27, 0, 12, 28, 0, 13, 29, 0, 14, 30, 0, 15, 31, 0), b2 = Vector512.Create(26, 1, 2, 27, 4, 5, 28, 7, 8, 29, 10, 11, 30, 13, 14, 31);
+            while (r.Length >= 16 && row.Length >= 48)
+            {
+                Vector512<float> x = Vector512.Create(r), y = Vector512.Create(g), z = Vector512.Create(b);
+                Avx512F.PermuteVar16x32x2(Avx512F.PermuteVar16x32x2(x, rg0, y), b0, z).CopyTo(row);
+                Avx512F.PermuteVar16x32x2(Avx512F.PermuteVar16x32x2(x, rg1, y), b1, z).CopyTo(row[16..]);
+                Avx512F.PermuteVar16x32x2(Avx512F.PermuteVar16x32x2(x, rg2, y), b2, z).CopyTo(row[32..]);
+                r = r[16..];
+                g = g[16..];
+                b = b[16..];
+                row = row[48..];
+            }
+        }
+        g = g[..r.Length];
+        b = b[..r.Length];
+        for (int x = 0; x < r.Length && row.Length >= 3; x++, row = row[3..]) (row[2], row[1], row[0]) = (b[x], g[x], r[x]);
     }
 
     public static void Extract(ReadOnlySpan<float> row, Span<float> plane, int channel, int count)
@@ -971,18 +1001,18 @@ internal sealed class TgaCoder : IImageCoder
 }
 
 /// <summary>
-/// Headerless samples (coders/gray.c, rgb.c, bgr.c, cmyk.c). Size and depth come from the settings; 16-bit samples are
+/// Headerless samples (coders/gray.c, rgb.c, bgr.c, cmyk.c, ycbcr.c). Size and depth come from the settings; 16-bit samples are
 /// little-endian unless -endian says otherwise.
 /// </summary>
 internal sealed class RawCoder : IImageCoder
 {
-    public IReadOnlyList<string> Formats { get; } = ["RGB", "RGBA", "RGBO", "BGR", "BGRA", "BGRO", "GRAY", "GRAYA", "CMYK", "CMYKA"];
+    public IReadOnlyList<string> Formats { get; } = ["RGB", "RGBA", "RGBO", "BGR", "BGRA", "BGRO", "GRAY", "GRAYA", "CMYK", "CMYKA", "YCBCR", "YCBCRA"];
     public bool CanWrite => true;
     public bool Matches(ReadOnlySpan<byte> header) => false;
 
     private static SampleLayout LayoutOf(string format) => format switch
     {
-        "RGB" => SampleLayout.Rgb, "RGBA" or "RGBO" => SampleLayout.Rgba, "BGR" => SampleLayout.Bgr, "BGRA" or "BGRO" => SampleLayout.Bgra,
+        "RGB" or "YCBCR" => SampleLayout.Rgb, "RGBA" or "RGBO" or "YCBCRA" => SampleLayout.Rgba, "BGR" => SampleLayout.Bgr, "BGRA" or "BGRO" => SampleLayout.Bgra,
         "GRAY" => SampleLayout.Gray, "GRAYA" => SampleLayout.GrayAlpha, "CMYK" => SampleLayout.Cmyk, _ => SampleLayout.Cmyka,
     };
 
@@ -1017,7 +1047,7 @@ internal sealed class RawCoder : IImageCoder
             for (; data.Length >= frame && frame > 0; data = data[(int)frame..])
             {
                 Image image = CoderSupport.NewImage(width, height, layout is SampleLayout.Gray or SampleLayout.GrayAlpha ? Colorspace.Gray
-                    : layout is SampleLayout.Cmyk or SampleLayout.Cmyka ? Colorspace.CMYK : Colorspace.sRGB,
+                    : layout is SampleLayout.Cmyk or SampleLayout.Cmyka ? Colorspace.CMYK : format[0] == 'Y' ? Colorspace.YCbCr : Colorspace.sRGB,
                     layout is SampleLayout.GrayAlpha or SampleLayout.Rgba or SampleLayout.Bgra or SampleLayout.Cmyka, data.Length, 8);
                 images.Add(image);
                 image.Attributes.Depth = depth;
@@ -1093,13 +1123,14 @@ internal sealed class RawCoder : IImageCoder
     public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings)
     {
         SampleLayout layout = LayoutOf(format);
-        bool floating = Floating(settings), big = BigEndian(settings), cmyk = layout is SampleLayout.Cmyk or SampleLayout.Cmyka;
+        bool floating = Floating(settings), big = BigEndian(settings), cmyk = layout is SampleLayout.Cmyk or SampleLayout.Cmyka, ycc = format[0] == 'Y';
         int channels = SampleConversion.ChannelCount(layout);
         Interlace interlace = settings.Interlace ?? Interlace.None;
         foreach (Image source in images)
         {
-            using Image image = cmyk ? source.Clone() : CoderSupport.ToRgbCompatible(source);
+            using Image image = cmyk || ycc ? source.Clone() : CoderSupport.ToRgbCompatible(source);
             if (cmyk && image.Colorspace != Colorspace.CMYK) ColorspaceTransform.Convert(image, Colorspace.CMYK);
+            if (ycc && image.Colorspace != Colorspace.YCbCr) ColorspaceTransform.Convert(image, Colorspace.YCbCr);
             int depth = CheckDepth(source.Attributes.Depth, layout, floating), width = image.Width, height = image.Height;
             int row = CoderSupport.Size(((long)width * channels * depth + 7) / 8), total = CoderSupport.Size((long)row * height);
             Memory<byte> target = output.GetMemory(total)[..total];

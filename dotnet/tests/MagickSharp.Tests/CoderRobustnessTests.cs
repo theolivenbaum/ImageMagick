@@ -91,6 +91,8 @@ public class CoderRobustnessTests
             yield return FromFile("dotnet/tests/data/science/" + f, Path.GetExtension(f)[1..].ToUpperInvariant());
         foreach (string f in Directory.EnumerateFiles(Path.Combine(Paths.Repository, "dotnet/tests/data/readonly")).Order())
             if (new FileInfo(f).Length < 5000) yield return FromFile("dotnet/tests/data/readonly/" + Path.GetFileName(f), Path.GetExtension(f)[1..].ToUpperInvariant());
+        yield return Encode("txt", "TXT", Flat, "-resize 12x8!");
+        yield return FromFile("dotnet/tests/data/levels.pcd", "PCD") with { Settings = new() { FirstScene = 5 } };
         yield return Encode("sixel", "SIXEL", Rgba);
         yield return Encode("palm-fax", "PALM", Flat, "-compress Fax");
         yield return Encode("ipl", "IPL", Rgb);

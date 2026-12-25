@@ -123,7 +123,9 @@ public static class ImageFile
             byte[] data = path == "-" ? ReadStandardInput() : ReadBytes(path);
             size = data.Length;
             if (format is null && Sniff(data) is null && Extension(path) is { } e && Find(e) is not null) format = e;
-            images = Read(data, format, settings);
+            MagickSettings reader = settings;
+            if (scenes is not null && PathParts.Scenes(scenes, int.MaxValue).DefaultIfEmpty(0).Min() is >= 0 and int scene) (reader = settings.Clone()).FirstScene = scene;
+            images = Read(data, format, reader);
         }
         if (scenes is not null && images.Count != 1)
         {

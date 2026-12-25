@@ -141,7 +141,7 @@ internal sealed class HrzCoder : IImageCoder
 
     public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings)
     {
-        using Image image = FormatSupport.Resize(images[0], Width, Height, null);
+        using Image image = FormatSupport.Resize(images[0], Width, Height, images[0].Attributes.Filter);
         ColorspaceTransform.Convert(image, Colorspace.sRGB);
         byte[] row = new byte[3 * Width];
         for (int y = 0; y < Height; y++)
