@@ -36,7 +36,7 @@ internal sealed partial class JpegDecoder
         }
         else
         {
-            _mcusPerRow = DivideUp(Width, _maxH * 8);
+            _mcusPerRow = DivideUp(ImageWidth, _maxH * 8);
             _blocksInMcu = 0;
             foreach (JpegComponent c in _scan) _blocksInMcu += c.H * c.V;
             if (_blocksInMcu > 10) throw new MagickException("sampling factors too large for interleaved scan");
@@ -563,7 +563,8 @@ internal sealed partial class JpegDecoder
                     }
                 Predict(w, dc, q, bits, changeDc);
             }
-            JpegIdct.InverseRow(work, 1, c.Dequant, target[(x * 8)..], c.Stride);
+            if (c.Scaled is { } scaled) scaled.InverseRow(work, 2, target[(x * c.Size)..], c.Stride);
+            else JpegIdct.InverseRow(work, 1, c.Dequant, target[(x * 8)..], c.Stride);
         }
     }
 

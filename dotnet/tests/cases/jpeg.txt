@@ -52,6 +52,32 @@ read | jpeg-arithmetic-progressive-noise | noise:123x77:rgb | JPEG -quality 100 
 read | jpeg-arithmetic-progressive-restart | photo:123x77:rgb | JPEG -quality 85 -interlace JPEG -define jpeg:restart-interval=5 -define jpeg:arithmetic-coding=true | tol=0
 read | jpeg-arithmetic-1x1 | photo:1x1:rgb | JPEG -quality 80 -define jpeg:arithmetic-coding=true | tol=0
 
+# Decoding at a reduced or enlarged scale: n/8 for the size hint, so 123 pixels at n * 15 cover every transform.
+raw | jpeg-size-1 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x1 -- -define jpeg:size=15x1 | tol=0 bench
+raw | jpeg-size-2 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 1x1 -- -define jpeg:size=30x1 | tol=0 bench
+raw | jpeg-size-3 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x2 -- -define jpeg:size=45x1 | tol=0
+raw | jpeg-size-4 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x1 -- -define jpeg:size=60x1 | tol=0 bench
+raw | jpeg-size-5 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 1x1 -- -define jpeg:size=75x1 | tol=0
+raw | jpeg-size-6 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x2 -- -define jpeg:size=90x1 | tol=0
+raw | jpeg-size-7 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x1 -- -define jpeg:size=105x1 | tol=0
+raw | jpeg-size-8 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 1x1 -- -define jpeg:size=120x1 | tol=0
+raw | jpeg-size-9 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x2 -- -define jpeg:size=135x1 | tol=0
+raw | jpeg-size-10 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x1 -- -define jpeg:size=150x1 | tol=0
+raw | jpeg-size-11 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 1x1 -- -define jpeg:size=165x1 | tol=0
+raw | jpeg-size-12 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x2 -- -define jpeg:size=180x1 | tol=0
+raw | jpeg-size-13 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x1 -- -define jpeg:size=195x1 | tol=0
+raw | jpeg-size-14 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 1x1 -- -define jpeg:size=210x1 | tol=0
+raw | jpeg-size-15 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x2 -- -define jpeg:size=225x1 | tol=0
+raw | jpeg-size-16 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x1 -- -define jpeg:size=240x1 | tol=0
+raw | jpeg-size-gray | noise:75x91:gray | JPEG -quality 100 -- -define jpeg:size=40x40 | tol=0
+raw | jpeg-size-cmyk | photo:75x91:cmyk | JPEG -quality 80 -sampling-factor 2x2 -- -define jpeg:size=20x20 | tol=0
+raw | jpeg-size-411 | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 4x1 -- -define jpeg:size=30x30 | tol=0
+raw | jpeg-size-440 | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 1x2 -- -define jpeg:size=60x60 | tol=0
+raw | jpeg-size-progressive | noise:250x177:rgb | JPEG -quality 95 -interlace JPEG -- -define jpeg:size=100 | tol=0
+raw | jpeg-size-larger-than-image | photo:33x21:rgb | JPEG -quality 85 -- -define jpeg:size=900x900 | tol=0
+raw | jpeg-box-upsampling | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 2x2 -- -define jpeg:fancy-upsampling=false | tol=0
+raw | jpeg-box-upsampling-422 | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 2x1 -- -define jpeg:fancy-upsampling=false | tol=0
+
 # The encoder reproduces libjpeg-turbo's bytes (see JpegWriterTests), so the decoded files must be identical.
 write | jpeg-write-default | photo:123x77:rgb | JPEG | tol=0 size=1.0
 write | jpeg-write-q10 | photo:123x77:rgb | JPEG -quality 10 | tol=0 size=1.0

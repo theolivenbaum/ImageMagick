@@ -42,6 +42,9 @@ namespace MagickSharp.Coders.Lossy
             if (decoder.Components.Count is 2 or > 4) throw new MagickException("image type not supported");
             if (decoder.ColorSpace == JpegColorSpace.YCbCr && settings.Option("colorspace") is { } wanted
                 && wanted.Contains("YCbCr", StringComparison.OrdinalIgnoreCase)) decoder.OutputSpace = JpegColorSpace.YCbCr;
+            if (decoder.OutputSpace != JpegColorSpace.YCbCr && settings.Option("jpeg:size") is { } size) decoder.SetScale(Scale(decoder, size));
+            if (settings.Option("jpeg:fancy-upsampling") is { } fancy) decoder.FancyUpsampling = IsTrue(fancy);
+            if (settings.Option("jpeg:block-smoothing") is { } smoothing) decoder.BlockSmoothing = IsTrue(smoothing);
             CodecSimd.CheckPixelCount(decoder.Width, decoder.Height, long.MaxValue, decoder.Components.Count);
             Image image = new(decoder.Width, decoder.Height, decoder.OutputSpace switch
             {
@@ -81,6 +84,18 @@ namespace MagickSharp.Coders.Lossy
                 image.Dispose();
                 throw;
             }
+        }
+
+        internal static bool IsTrue(string? option) => option?.ToLowerInvariant() is "true" or "on" or "yes" or "1";
+
+        /// <summary>The smallest scale in eighths, up to twice the size, whose output covers the size hint.</summary>
+        private static int Scale(JpegDecoder d, string size)
+        {
+            GeometryFlags f = Geometry.Parse(size, out GeometryInfo g);
+            double sigma = (f & GeometryFlags.Sigma) == 0 ? g.Rho : g.Sigma, scale = 1;
+            if (g.Rho > 0) scale = d.ImageWidth / g.Rho;
+            if (sigma > 0) scale = Math.Min(scale, d.ImageHeight / sigma);
+            return (int)Math.Clamp(Math.Ceiling(Math.Min(8 / scale, 16) - 1e-12), 1, 16);
         }
 
         private static void SetAttributes(JpegDecoder d, ReadOnlySpan<byte> data, ImageAttributes a, MagickSettings settings)

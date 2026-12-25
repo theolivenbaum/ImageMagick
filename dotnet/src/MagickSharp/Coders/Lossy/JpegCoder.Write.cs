@@ -77,8 +77,8 @@ internal sealed partial class JpegCoder
                 "ifast" or "fastest" => true,
                 _ => false,
             },
-            Optimize = settings.Option("jpeg:optimize-coding") is not { } optimize || optimize.ToLowerInvariant() is "true" or "on" or "yes" or "1",
-            Arithmetic = settings.Option("jpeg:arithmetic-coding")?.ToLowerInvariant() is "true" or "on" or "yes" or "1",
+            Optimize = settings.Option("jpeg:optimize-coding") is not { } optimize || IsTrue(optimize),
+            Arithmetic = IsTrue(settings.Option("jpeg:arithmetic-coding")),
             Progressive = format == "PJPEG" || settings.Interlace is not (null or Interlace.None),
         };
         if (int.TryParse(settings.Option("jpeg:restart-interval"), out int interval) && interval is >= 0 and <= 65535)
