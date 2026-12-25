@@ -122,10 +122,16 @@ internal sealed class IndexedImage : IDisposable
         {
             S[] rented = ArrayPool<S>.Shared.Rent(width);
             ReadOnlySpan<S> pixels = rented.AsSpan(0, width);
+            bool direct = image.ColorChannels == 3 && image.Channels == (image.HasAlpha ? 4 : 3);
             for (int y = from; y < to && Volatile.Read(ref failed) == 0; y++)
             {
-                Quantization.LoadKeys(image, y, rented);
                 Span<byte> t = Indices.AsSpan(y * width, width);
+                if (direct)
+                {
+                    if (!Fill(image.Row(y), t, image.HasAlpha && !image.Attributes.ColormapAlphaIsStale, image.Channels)) Volatile.Write(ref failed, 1);
+                    continue;
+                }
+                Quantization.LoadKeys(image, y, rented);
                 for (int x = 0; x < pixels.Length && x < t.Length; x++)
                 {
                     int index = Find(pixels[x], out _);
@@ -136,6 +142,32 @@ internal sealed class IndexedImage : IDisposable
             ArrayPool<S>.Shared.Return(rented);
         });
         return failed == 0;
+    }
+
+    /// <summary>One row of RGB or RGBA pixels.</summary>
+    private bool Fill(ReadOnlySpan<float> row, Span<byte> target, bool alpha, int step)
+    {
+        short[] slots = _slots;
+        S[] keys = _keys;
+        S keep = alpha ? S.AllBitsSet : Vector128.Create(-1, -1, -1, 0).AsSingle(), opaque = alpha ? S.Zero : Vector128.Create(0, 0, 0, Quantum.Opaque);
+        int x = 0;
+        for (; x < target.Length && row.Length >= 4; x++, row = row[step..])
+        {
+            S key = (Vector128.Create(row) + S.Zero) & keep | opaque;
+            Vector128<ulong> v = key.AsUInt64();
+            int slot = (int)((v.ToScalar() * 0x9E3779B97F4A7C15 ^ v.GetElement(1) * 0xC2B2AE3D27D4EB4F) >> 52), entry = slots[slot] - 1;
+            // Mostly the first slot is right.
+            if ((uint)entry >= (uint)keys.Length || keys[entry] != key)
+            {
+                entry = Find(key, out _);
+                if (entry < 0) return false;
+            }
+            target[x] = (byte)entry;
+        }
+        if (x == target.Length) return true;
+        int last = Find(Vector128.Create(row[0], row[1], row[2], Quantum.Opaque), out _);
+        target[x] = (byte)last;
+        return last >= 0;
     }
 
     /// <summary>Position of a colour in the colormap, or -1 and the slot where it belongs.</summary>

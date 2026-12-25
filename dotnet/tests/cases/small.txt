@@ -223,9 +223,91 @@ write | ipl-64-unsigned | photo:33x9:rgb | IPL -depth 64 -define quantum:format=
 write | ipl-64-floating-point | photo:33x9:rgb | IPL -depth 64 -define quantum:format=floating-point | bytes
 write | ipl-cmyk | photo:71x47:cmyk | IPL | bytes
 write | ipl-cmyk-32 | photo:71x47:cmyk | IPL -depth 32 | bytes
-write | ipl-lab | photo:71x47:rgb | IPL -colorspace Lab
+# A photograph has a black pixel, whose channels are +-1e-15 after Lab: a rounding error whose sign decides between 0 and -0.
+cli | ipl-lab | flat:71x47:rgb | {in} -colorspace Lab {out}/o.ipl | errors bytes
 cli | ipl-gradient | - | -size 5x2 gradient:red-blue {out}/o.ipl | errors bytes
 cli | ipl-sizes | photo:31x17:rgb | {in} rose: {in} {out}/o.ipl | errors bytes
 cli | ipl-sizes-2 | photo:31x17:rgb | rose: {in} {out}/o.ipl | errors bytes
 cli | ipl-many | photo:31x17:rgb | {in} {in} {out}/o.ipl | errors bytes
 write | ipl-write-half | photo:71x47:rgb | IPL -gamma 1.3 | bytes bench
+cli | data-plain | - | 'data:image/gif;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-bare | - | 'data:R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-upper | - | 'DATA:IMAGE/GIF;BASE64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-comma | - | 'data:image/gif,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-notype | - | 'data:;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-nothing | - | 'data:' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-text | - | 'data:text/plain,hello' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-missing | - | 'data:x.png' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-twice | - | 'data:data:image/gif;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-pipe | - | 'data:|ls' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-crop | - | 'data:image/gif;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=[2x2]' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-file-text | - | 'data:{repo}/dotnet/tests/data/inline/text.txt' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-inline-text | - | 'inline:{repo}/dotnet/tests/data/inline/text.txt' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-file-empty | - | 'data:{repo}/dotnet/tests/data/inline/empty.txt' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-inline-empty | - | 'inline:{repo}/dotnet/tests/data/inline/empty.txt' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-file-notype | - | 'data:{repo}/dotnet/tests/data/inline/notype.txt' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-inline-notype | - | 'inline:{repo}/dotnet/tests/data/inline/notype.txt' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-file-bad | - | 'data:{repo}/dotnet/tests/data/inline/bad.txt' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-inline-bad | - | 'inline:{repo}/dotnet/tests/data/inline/bad.txt' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-file-good | - | 'data:{repo}/dotnet/tests/data/inline/good.txt' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-inline-good | - | 'inline:{repo}/dotnet/tests/data/inline/good.txt' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-file-wrapped | - | 'data:{repo}/dotnet/tests/data/inline/wrapped.txt' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-inline-wrapped | - | 'inline:{repo}/dotnet/tests/data/inline/wrapped.txt' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-inline-crop | - | 'inline:{repo}/dotnet/tests/data/inline/good.txt[2x2]' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-inline-stdin | - | 'inline:-' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-inline-directory | - | 'inline:.' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-inline-nothing | - | 'inline:' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-inline-missing | - | 'inline:nofile' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-gif | - | 'gif:data:image/gif;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-prefix | - | 'inline:DATA:IMAGE/GIF;BASE64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+# Without `errors` where the message is that of a decoder, which words it differently.
+cli | data-text-0 | - | 'inline:data:image/gif;base64,zz' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-text-1 | - | 'inline:data:image/gif;base64,zzz' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-text-2 | - | 'inline:data:image/gif;base64,zzz=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-text-3 | - | 'inline:data:image/gif;base64,zz==' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-text-4 | - | 'inline:data:image/gif;base64,z' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-text-5 | - | 'inline:data:image/gif;base64,z!' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-text-6 | - | 'inline:data:image/gif;base64,' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-text-7 | - | rose: -write {out}/a.miff +delete 'inline:data:image/gif;base64,zzzz' -write {out}/o.miff -format '%m %wx%h %k\n' info:
+cli | data-text-8 | - | rose: -write {out}/a.miff +delete 'inline:data:image/gif;base64,AA==' -write {out}/o.miff -format '%m %wx%h %k\n' info:
+cli | data-text-9 | - | rose: -write {out}/a.miff +delete 'inline:data:image/gif;base64,AAA=' -write {out}/o.miff -format '%m %wx%h %k\n' info:
+cli | data-text-10 | - | 'inline:data:image/gif;base64,A===' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-text-11 | - | 'inline:data:image/gif;base64,=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-text-12 | - | 'inline:data:image/gif;base64,AAAA=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-text-13 | - | 'inline:data:image/gif;base64,AA==AAAA' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-text-14 | - | rose: -write {out}/a.miff +delete 'inline:data:image/gif;base64,A A = =' -write {out}/o.miff -format '%m %wx%h %k\n' info:
+cli | data-text-15 | - | 'inline:data:image/gif;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=!!' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-text-16 | - | 'inline:data:image/gif;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-text-17 | - | 'inline:data:image/gif;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFAD' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-text-18 | - | 'inline:data:image/gif;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFA' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-text-19 | - | 'inline:data:image/gif;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eF' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-text-20 | - | rose: -write {out}/a.miff +delete 'inline:data:image/gif;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9j' -write {out}/o.miff -format '%m %wx%h %k\n' info:
+cli | data-text-21 | - | rose: -write {out}/a.miff +delete 'inline:data:image/gif;base64,R0lGODdhBgAFAPQFAAAA' -write {out}/o.miff -format '%m %wx%h %k\n' info:
+cli | data-text-22 | - | 'inline:data:image/gif;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=%' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-text-23 | - | 'inline:data:image/gif;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs= ' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-type-image-foo | - | 'inline:data:image/foo;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-type-text-plain | - | 'inline:data:text/plain;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-type-text-gif | - | 'inline:data:text/gif;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-type-image- | - | 'inline:data:image/;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-type-image | - | 'inline:data:image;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-type-image-x-gif | - | 'inline:data:image/x-gif;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-type-image-X-GIF+a+b | - | 'inline:data:image/X-GIF+a+b;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-type-image-GIF | - | 'inline:data:image/GIF;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-type-image-xc | - | 'inline:data:image/xc;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-type-image-png | - | rose: -write {out}/a.miff +delete 'inline:data:image/png;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info:
+cli | data-type-image-jpeg | - | rose: -write {out}/a.miff +delete 'inline:data:image/jpeg;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info:
+cli | data-type-image-bmp | - | rose: -write {out}/a.miff +delete 'inline:data:image/bmp;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info:
+cli | data-type-image-mvg | - | 'inline:data:image/mvg;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-type-image-msl | - | 'inline:data:image/msl;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-type-image-label | - | 'inline:data:image/label;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-type-image-webp | - | rose: -write {out}/a.miff +delete 'inline:data:image/webp;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info:
+cli | data-type-image-tiff | - | rose: -write {out}/a.miff +delete 'inline:data:image/tiff;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info:
+cli | data-type-a-b-gif | - | 'inline:data:a/b/gif;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-type--gif | - | 'inline:data:/gif;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | data-type-image-gif-charset=x | - | 'inline:data:image/gif;charset=x;base64,R0lGODdhBgAFAPQFAAAAAC9PT3CAkH5+ftzc3P///wAAgAAA/x6Q/4fO6+bm+gD//4AAgLIiIi6LVzLNMgD/AJj7mP8A//8AAP9jR/+lAP/XAP//AO6C7qBSLc2FP9K0jPXes//6zQAAAAAAACH5BAAAAAAALAAAAAAGAAUAAAUYIBAIA1EYB5IoC9M4DxRJE1VZF5ZpG9eFADs=' -write {out}/o.miff -format '%m %wx%h %k\n' info: | errors
+cli | prefix-unknown | - | 'foo:nofile' {out}/o.miff | errors
+cli | prefix-ending | - | 'foo:bar.gif' {out}/o.miff | errors
+cli | prefix-explicit | - | 'gif:foo:bar' {out}/o.miff | errors
+cli | prefix-nested | - | 'gif:png:x.gif' {out}/o.miff | errors
+cli | prefix-double | - | 'foo:bar:x.gif' {out}/o.miff | errors
+cli | prefix-found | - | 'foo:{repo}/PerlMagick/t/input.gif' {out}/o.miff | errors

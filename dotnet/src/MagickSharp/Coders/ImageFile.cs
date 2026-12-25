@@ -136,6 +136,9 @@ public static class ImageFile
         }
         else
         {
+            // The original drops a prefix that is no format when the name ends in one: it looks for "a.gif" with "foo:a.gif".
+            if (format is null && LooksPrefixed(path, out int colon) && !File.Exists(path) && Extension(path[(colon + 1)..]) is { } real && Find(real) is not null
+                && !IsRemote(path[..colon])) path = path[(colon + 1)..];
             byte[]? rented = null;
             ReadOnlyMemory<byte> data = (coder ?? (Extension(path) is { } x ? Find(x) : null)) is { CopiesData: true } && TryRent(path, out rented, out int length) ? rented.AsMemory(0, length)
                 : path == "-" ? ReadStandardInput() : ReadBytes(path, format ?? Extension(path) ?? "", settings.Session);
@@ -240,8 +243,8 @@ public static class ImageFile
                 session.Error(CannotOpen(path, e));
                 throw new MagickException(CannotOpen(path, e).Replace("open image", "open file", StringComparison.Ordinal));
             }
-            // What looks like a format that nobody reads.
-            if (path.IndexOf(':') is > 1 and int colon && !path.AsSpan(0, colon).ContainsAnyExcept(PrefixCharacters))
+            // Nothing is loaded from the network.
+            if (LooksPrefixed(path, out int colon) && IsRemote(path[..colon]))
                 throw new MagickException($"no decode delegate for this image format `{path}'");
             throw new MagickException(CannotOpen(path, e));
         }
@@ -491,11 +494,18 @@ public static class ImageFile
 
     private static (string? Prefix, string Path) SplitPrefix(string spec)
     {
-        int colon = spec.IndexOf(':');
-        // A single letter before ':' is a drive, not a format.
-        if (colon <= 1 || spec.AsSpan(0, colon).ContainsAnyExcept(PrefixCharacters)) return (null, spec);
+        if (!LooksPrefixed(spec, out int colon)) return (null, spec);
         string prefix = spec[..colon].ToUpperInvariant();
         return prefix is "INFO" or "MPR" or "MPRI" || Find(prefix) is not null ? (prefix, spec[(colon + 1)..]) : (null, spec);
+    }
+
+    private static bool IsRemote(string prefix) => prefix.ToUpperInvariant() is "HTTP" or "HTTPS" or "FTP" or "FILE";
+
+    private static bool LooksPrefixed(string spec, out int colon)
+    {
+        colon = spec.IndexOf(':');
+        // A single letter before ':' is a drive, not a format.
+        return colon > 1 && !spec.AsSpan(0, colon).ContainsAnyExcept(PrefixCharacters);
     }
 
     private static readonly SearchValues<char> PrefixCharacters =
