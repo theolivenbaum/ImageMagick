@@ -62,6 +62,8 @@ public class LossyRobustnessTests
         { "JPEG", "photo:123x77:rgb", "-quality 85 -interlace JPEG -sampling-factor 2x2" },
         { "JPEG", "photo:75x91:cmyk", "-quality 60" },
         { "JPEG", "photo:75x91:gray", "-quality 60 -interlace JPEG" },
+        { "JPEG", "photo:123x77:rgb", "-quality 85 -define jpeg:arithmetic-coding=true -define jpeg:restart-interval=5" },
+        { "JPEG", "photo:123x77:rgb", "-quality 85 -define jpeg:arithmetic-coding=true -interlace JPEG" },
         { "TIFF", "photo:123x77:rgb", "-define tiff:rows-per-strip=8" },
         { "TIFF", "photo:123x77:rgba", "-define tiff:rows-per-strip=8 -compress LZW" },
         { "TIFF", "photo:123x77:rgb", "-define tiff:rows-per-strip=8 -compress Zip -interlace Plane" },
