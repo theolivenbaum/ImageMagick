@@ -360,7 +360,8 @@ public static class ImageFile
 
     private static bool Writes(string format) => format.ToUpperInvariant() is "INFO" or "NULL" or "MPR" or "MPRI" || Find(format) is { CanWrite: true };
 
-    private static string? Extension(string path) => new PathParts(path).Extension is { Length: > 0 } e ? e : null;
+    /// <summary>The extension that may select a format; MVG needs its prefix.</summary>
+    private static string? Extension(string path) => new PathParts(path).Extension is { Length: > 0 } e && !e.Equals("mvg", StringComparison.OrdinalIgnoreCase) ? e : null;
 
     private static (string? Prefix, string Path) SplitPrefix(string spec)
     {

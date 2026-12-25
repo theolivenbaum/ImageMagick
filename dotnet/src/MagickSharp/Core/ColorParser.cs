@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Collections.Frozen;
 using System.Globalization;
 
@@ -48,6 +49,7 @@ public static class ColorParser
         return true;
     }
 
+    /// <summary>1 to 16 digits per channel, three or four channels. Whatever follows the digits is ignored.</summary>
     private static bool TryHex(ReadOnlySpan<char> h, out PixelColor color)
     {
         color = default;

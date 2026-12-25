@@ -7,7 +7,11 @@
   <ItemGroup>
     <PackageReference Include="HarfBuzz.Net" Version="26.12.9695" />
     <PackageReference Include="System.IO.Hashing" Version="11.0.1" />
-    <PackageReference Include="System.Numerics.Tensors" Version="11.0.1" />
+    <PackageReference Include="System.Numerics.Tensors" Version="
+11.0.1
+
+" />
+    <EmbeddedResource Include="Operators/Drawing/Text/GlyphNames.txt" LogicalName="GlyphNames.txt" />
     <InternalsVisibleTo Include="MagickSharp.Tests" />
     <InternalsVisibleTo Include="MagickSharp.Harness" />
   </ItemGroup>

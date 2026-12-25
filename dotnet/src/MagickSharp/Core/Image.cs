@@ -72,6 +72,10 @@ public sealed class Image : IDisposable
 
     internal (int X, int Y) RandomPosition() => _buffer.RandomPosition(Attributes.Seed, Width, Height);
 
+    /// <summary>Whether nothing has been written to either image since one was cloned from the other.</summary>
+    internal bool SharesPixels(Image other) => ReferenceEquals(_buffer, other._buffer);
+
+
     /// <summary>All samples, read-only.</summary>
     public ReadOnlySpan<float> Pixels => _buffer.Data.AsSpan(0, _buffer.Length);
 

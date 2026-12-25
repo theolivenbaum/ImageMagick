@@ -1,5 +1,6 @@
 using MagickSharp.Coders;
 using MagickSharp.Operators;
+using MagickSharp.Operators.Drawing;
 
 namespace MagickSharp;
 
@@ -69,6 +70,15 @@ public sealed class CommandLine
         finally { foreach (Image i in c._context.Images) i.Dispose(); }
     }
 
+    /// <summary>-list NAME, for now only of fonts.</summary>
+    private int List(ReadOnlySpan<string> arguments)
+    {
+        if (arguments.Length == 0) throw new MagickException("option requires an argument '-list'");
+        if (!arguments[0].Equals("font", StringComparison.OrdinalIgnoreCase)) throw new MagickException($"-list {arguments[0]} is not supported");
+        Print(TypeCatalog.List());
+        return 0;
+    }
+
     /// <summary>A program of the original that is run as "magick NAME ...". Returns the exit code.</summary>
     private delegate int Tool(CommandLine line, ReadOnlySpan<string> arguments);
 
@@ -76,6 +86,7 @@ public sealed class CommandLine
     {
         ["identify"] = static (c, a) => c.Identify(a),
         ["montage"] = static (c, a) => c.Montage(a),
+        ["-list"] = static (c, a) => c.List(a),
     };
 
     private int Montage(ReadOnlySpan<string> arguments)
