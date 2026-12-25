@@ -75,7 +75,7 @@ internal sealed class EmbeddedBitmaps
     }
 
     /// <summary>Null when the strike has no such glyph, or a broken one.</summary>
-    public GlyphBitmap? Load(in Strike strike, int glyph)
+    public GlyphBitmap? ReadGlyph(in Strike strike, int glyph)
     {
         try
         {

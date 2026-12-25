@@ -53,7 +53,7 @@ internal sealed class FontSize
     public GlyphBitmap? LoadBitmap(int glyph)
     {
         if (_strike is not { } strike) return null;
-        return _font.Bitmaps!.Load(strike, glyph)
+        return _font.Bitmaps!.ReadGlyph(strike, glyph)
             ?? (_font.Scalable ? null : new(0, 0, 0, 0, FixedPoint.Round(FixedPoint.Multiply(_font.Face.GetAdvanceWidth(new((ushort)glyph)), _xScale)), [], false));
     }
 
