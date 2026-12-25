@@ -92,6 +92,7 @@ public static partial class Validator
 
         ProcessStartInfo info = new(Paths.MagickExecutable) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
         info.Environment["MAGICK_THREAD_LIMIT"] = "1";
+        Paths.LimitDisk(info);
         foreach (string a in Arguments(theirs)) info.ArgumentList.Add(a);
         using Process process = Process.Start(info)!;
         Task<string> errors = process.StandardError.ReadToEndAsync();
