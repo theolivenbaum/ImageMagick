@@ -25,15 +25,15 @@ read | jp2-quality | photo:301x203:rgb | JP2 -depth 8 -quality 40 | tol=0 bench
 read | jp2-rate | photo:301x203:rgb | JP2 -depth 8 -define jp2:rate=20 | tol=0 bench
 
 # Files byte for byte.
-write | rgb8 | photo:257x191:rgb | JP2 -depth 8 | bytes
+write | rgb8 | photo:257x191:rgb | JP2 -depth 8 | bytes bench
 write | rgb8-j2k | photo:257x191:rgb | J2K -depth 8 | bytes
-write | rgba8 | photo:130x99:rgba | JP2 -depth 8 | bytes
-write | gray8 | photo:257x191:gray | JP2 -depth 8 | bytes
+write | rgba8 | photo:130x99:rgba | JP2 -depth 8 | bytes bench
+write | gray8 | photo:257x191:gray | JP2 -depth 8 | bytes bench
 write | graya8 | photo:101x77:graya | JP2 -depth 8 | bytes
-write | rgb16 | photo:257x191:rgb | JP2 -depth 16 | bytes
-write | noise16 | noise:257x191:rgb | JP2 -depth 16 | bytes
-write | q40 | photo:257x191:rgb | JP2 -depth 8 -quality 40 | bytes
-write | rate20 | photo:257x191:rgb | JP2 -depth 8 -define jp2:rate=20 | bytes
+write | rgb16 | photo:257x191:rgb | JP2 -depth 16 | bytes bench
+write | noise16 | noise:257x191:rgb | JP2 -depth 16 | bytes bench
+write | q40 | photo:257x191:rgb | JP2 -depth 8 -quality 40 | bytes bench
+write | rate20 | photo:257x191:rgb | JP2 -depth 8 -define jp2:rate=20 | bytes bench
 write | cinema | photo:2048x1080:rgb | JP2 -depth 12 | bytes
 write | fmt-j2c | photo:83x61:rgb | J2C | bytes
 write | fmt-jpc | photo:83x61:rgb | JPC | bytes
@@ -179,3 +179,42 @@ write | cinema-4k-res1 | photo:500x2160:rgb | JP2 -depth 12 -define jp2:number-r
 write | cinema-4k-res7 | photo:500x2160:rgb | JP2 -depth 12 -define jp2:number-resolutions=9 | bytes
 write | cinema-sampling | photo:700x1080:rgb | JP2 -depth 12 -sampling-factor 2x2 | bytes
 write | cinema-extract | photo:700x1080:rgb | JP2 -depth 12 -extract 100x100 | bytes
+
+# Codestreams of other encoders: tests/data/make-jp2.sh and make-jp2.py.
+file | file-input-jp2 | PerlMagick/t/openjp2/input.jp2 |  | tol=0
+file | file-input-j2k | PerlMagick/t/openjp2/input.j2k |  | tol=0
+file | file-input-jpc | PerlMagick/t/openjp2/input.jpc |  | tol=0
+file | file-bypass | dotnet/tests/data/jp2/bypass.j2k |  | tol=0
+file | file-components6 | dotnet/tests/data/jp2/components6.j2k |  | tol=0
+file | file-ht-causal | dotnet/tests/data/jp2/ht-causal.j2k |  | tol=0
+file | file-ht-cleanup | dotnet/tests/data/jp2/ht-cleanup.j2k |  | tol=0
+file | file-ht-cleanup2 | dotnet/tests/data/jp2/ht-cleanup2.j2k |  | tol=0
+file | file-ht-magref | dotnet/tests/data/jp2/ht-magref.j2k |  | tol=0
+file | file-ht-sigprop | dotnet/tests/data/jp2/ht-sigprop.j2k |  | tol=0
+file | file-parts | dotnet/tests/data/jp2/parts.j2k |  | tol=0
+file | file-poc | dotnet/tests/data/jp2/poc.j2k |  | tol=0
+file | file-sop-eph | dotnet/tests/data/jp2/sop-eph.j2k |  | tol=0
+file | file-roi | dotnet/tests/data/jp2/roi.j2k |  | tol=0
+file | file-signed12 | dotnet/tests/data/jp2/signed12.j2k |  | tol=0
+file | file-styles-lossless | dotnet/tests/data/jp2/styles-lossless.j2k |  | tol=0
+file | file-styles-lossy | dotnet/tests/data/jp2/styles-lossy.j2k |  | tol=0
+file | file-tiles-cprl | dotnet/tests/data/jp2/tiles-cprl.j2k |  | tol=0
+file | file-tiles-pcrl | dotnet/tests/data/jp2/tiles-pcrl.j2k |  | tol=0
+file | file-tiles-rpcl | dotnet/tests/data/jp2/tiles-rpcl.j2k |  | tol=0
+file | file-yuv420 | dotnet/tests/data/jp2/yuv420.j2k |  | tol=0
+file | file-ht-real | dotnet/tests/data/jp2/ht-real.j2k |  | tol=0
+op | reduce1 | flat:1x1:rgb | -define jp2:reduce-factor=1 {repo}/dotnet/tests/data/jp2/parts.j2k -delete 0 | tol=0
+op | reduce2 | flat:1x1:rgb | -define jp2:reduce-factor=2 {repo}/dotnet/tests/data/jp2/parts.j2k -delete 0 | tol=0
+op | layers1 | flat:1x1:rgb | -define jp2:quality-layers=1 {repo}/dotnet/tests/data/jp2/tiles-pcrl.j2k -delete 0 | tol=0
+op | layers2 | flat:1x1:rgb | -define jp2:quality-layers=2 {repo}/dotnet/tests/data/jp2/styles-lossy.j2k -delete 0 | tol=0
+op | layers-negative | flat:1x1:rgb | -define jp2:quality-layers=-3 {repo}/dotnet/tests/data/jp2/styles-lossy.j2k -delete 0 | tol=0
+op | reduce-layers | flat:1x1:rgb | -define jp2:quality-layers=1 -define jp2:reduce-factor=1 {repo}/dotnet/tests/data/jp2/roi.j2k -delete 0 | tol=0
+op | reduce-yuv420 | flat:1x1:rgb | -define jp2:reduce-factor=1 {repo}/dotnet/tests/data/jp2/yuv420.j2k -delete 0 | tol=0
+op | assume-alpha | flat:1x1:rgb | -define jp2:assume-alpha=true {repo}/dotnet/tests/data/jp2/components6.j2k -delete 0 | tol=0
+op | area | flat:1x1:rgb | {repo}/dotnet/tests/data/jp2/tiles-rpcl.j2k[30x20+17+11] -delete 0 | tol=0
+op | area-lossy | flat:1x1:rgb | {repo}/dotnet/tests/data/jp2/tiles-cprl.j2k[30x20+17+11] -delete 0 | tol=0
+op | area-reduced | flat:1x1:rgb | -define jp2:reduce-factor=1 {repo}/dotnet/tests/data/jp2/styles-lossy.j2k[30x20+7+11] -delete 0 | tol=0
+op | area-poc | flat:1x1:rgb | {repo}/dotnet/tests/data/jp2/poc.j2k[30x20+41+3] -delete 0 | tol=0
+op | scene0 | flat:1x1:rgb | {repo}/dotnet/tests/data/jp2/tiles-rpcl.j2k[0] -delete 0 | tol=0
+op | scene1 | flat:1x1:rgb | {repo}/dotnet/tests/data/jp2/tiles-rpcl.j2k[1] -delete 0 | tol=0
+op | size | flat:1x1:rgb | -size 40x30 {repo}/dotnet/tests/data/jp2/parts.j2k -delete 0 | tol=0

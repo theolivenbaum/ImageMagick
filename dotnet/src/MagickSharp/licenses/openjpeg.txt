@@ -52,8 +52,6 @@ Copyright (c) 2017, IntoPIX SA <support@intopix.com>
 
 HtDecoder.cs and HtTables.cs (ht_dec.c, t1_ht_luts.h):
 
-below.
-
 Copyright (c) 2021, Aous Naman
 Copyright (c) 2021, Kakadu Software Pty Ltd, Australia
 Copyright (c) 2021, The University of New South Wales, Australia
