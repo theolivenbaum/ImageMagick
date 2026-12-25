@@ -11,13 +11,14 @@ internal static partial class BuiltinOperators
     {
         RegisterFx(table);
         RegisterFourier(table);
+        RegisterVision(table);
         table.Each("-blue-shift", 1, static (image, a) => Visual.BlueShift(image, Angle(a[0])));
         table.Each("-charcoal", 1, static (image, a) =>
         {
             GeometryInfo g = RadiusSigma(a[0], out _);
             Visual.Charcoal(image, g.Rho, g.Sigma);
         });
-        table.Each("-colorize", 1, static (image, a) => Visual.Colorize(image, a[0], a.Settings.Fill ?? new PixelColor(0, 0, 0)));
+        table.Each("-colorize", 1, static (image, a) => Visual.Colorize(image, a[0], a.Settings.Fill ?? DefaultFill));
         table.Each("-tint", 1, static (image, a) => Visual.Tint(image, a[0], a.Settings.Fill ?? new PixelColor(0, 0, 0)));
         table.Each("-sepia-tone", 1, static (image, a) =>
             Visual.SepiaTone(image, OptionParser.NumberOrPercent(a[0], Quantum.Range + 1.0)));

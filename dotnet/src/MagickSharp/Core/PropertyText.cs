@@ -238,7 +238,7 @@ public static class PropertyText
         if (name.Length == 1) return Letter(name[0], actual, settings, list);
         ImageAttributes a = image.Attributes;
         string Precise(double v) => CFormat.G(v, settings.Precision);
-        ChannelStatistics Overall() => ImageStatistics.Measure(image).Composite;
+        ChannelStatistics Overall() => PixelStatistics.Measure(image).Composite;
         string key = name.ToLowerInvariant();
         if (key.StartsWith("papersize:", StringComparison.Ordinal))
         {

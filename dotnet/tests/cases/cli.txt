@@ -716,3 +716,143 @@ cli | sgi-gray-16-gif | photo:20x10:gray | {in} -depth 16 -write {out}/a.sgi -de
 cli | sgi-gray-16-tiff | photo:20x10:gray | {in} -depth 16 -write {out}/a.sgi -delete 0 {out}/a.sgi {out}/a.tiff
 cli | sgi-gray-16-miff | photo:20x10:gray | {in} -depth 16 -write {out}/a.sgi -delete 0 {out}/a.sgi {out}/a.miff
 cli | sgi-gray-16-blur | photo:20x10:gray | {in} -depth 16 -write {out}/a.sgi -delete 0 {out}/a.sgi -blur 1 {out}/a.miff
+
+# ---- operators that keep the colormap, and those that do not
+cli | class-adaptive-blur-0x1 | photo:20x12:rgb | {in} -colors 5 -adaptive-blur 0x1 -format '%r %[type]\n' info: | errors
+cli | class-adaptive-resize-5x5 | photo:20x12:rgb | {in} -colors 5 -adaptive-resize 5x5 -format '%r %[type]\n' info: | errors
+cli | class-adaptive-sharpen-0x1 | photo:20x12:rgb | {in} -colors 5 -adaptive-sharpen 0x1 -format '%r %[type]\n' info: | errors
+cli | class-alpha-on | photo:20x12:rgb | {in} -colors 5 -alpha on -format '%r %[type]\n' info: | errors
+cli | class-alpha-off | photo:20x12:rgb | {in} -colors 5 -alpha off -format '%r %[type]\n' info: | errors
+cli | class-alpha-extract | photo:20x12:rgb | {in} -colors 5 -alpha extract -format '%r %[type]\n' info: | errors
+cli | class-alpha-background | photo:20x12:rgb | {in} -colors 5 -alpha background -format '%r %[type]\n' info: | errors
+cli | class-append | photo:20x12:rgb | {in} -colors 5 -append -format '%r %[type]\n' info: | errors
+cli | class-auto-gamma | photo:20x12:rgb | {in} -colors 5 -auto-gamma -format '%r %[type]\n' info: | errors
+cli | class-auto-level | photo:20x12:rgb | {in} -colors 5 -auto-level -format '%r %[type]\n' info: | errors
+cli | class-auto-orient | photo:20x12:rgb | {in} -colors 5 -auto-orient -format '%r %[type]\n' info: | errors
+cli | class-auto-threshold-otsu | photo:20x12:rgb | {in} -colors 5 -auto-threshold otsu -format '%r %[type]\n' info: | errors
+cli | class-bilateral-blur-3x3 | photo:20x12:rgb | {in} -colors 5 -bilateral-blur 3x3 -format '%r %[type]\n' info: | errors
+cli | class-black-threshold-50p | photo:20x12:rgb | {in} -colors 5 -black-threshold 50% -format '%r %[type]\n' info: | errors
+cli | class-blue-shift-1.5 | photo:20x12:rgb | {in} -colors 5 -blue-shift 1.5 -format '%r %[type]\n' info: | errors
+cli | class-blur-1 | photo:20x12:rgb | {in} -colors 5 -blur 1 -format '%r %[type]\n' info: | errors
+cli | class-border-2 | photo:20x12:rgb | {in} -colors 5 -border 2 -format '%r %[type]\n' info: | errors
+cli | class-brightness-contrast-5x5 | photo:20x12:rgb | {in} -colors 5 -brightness-contrast 5x5 -format '%r %[type]\n' info: | errors
+cli | class-canny-0x1+10p+30p | photo:20x12:rgb | {in} -colors 5 -canny 0x1+10%+30% -format '%r %[type]\n' info: | errors
+cli | class-channel-fx-red | photo:20x12:rgb | {in} -colors 5 -channel-fx red -format '%r %[type]\n' info: | errors
+cli | class-charcoal-1 | photo:20x12:rgb | {in} -colors 5 -charcoal 1 -format '%r %[type]\n' info: | errors
+cli | class-chop-2x2 | photo:20x12:rgb | {in} -colors 5 -chop 2x2 -format '%r %[type]\n' info: | errors
+cli | class-clahe-5x5+16+2 | photo:20x12:rgb | {in} -colors 5 -clahe 5x5+16+2 -format '%r %[type]\n' info: | errors
+cli | class-clamp | photo:20x12:rgb | {in} -colors 5 -clamp -format '%r %[type]\n' info: | errors
+cli | class-coalesce | photo:20x12:rgb | {in} -colors 5 -coalesce -format '%r %[type]\n' info: | errors
+cli | class-color-matrix-1.0.0.0.1.0.0.0.1 | photo:20x12:rgb | {in} -colors 5 -color-matrix 1,0,0,0,1,0,0,0,1 -format '%r %[type]\n' info: | errors
+cli | class-color-threshold-black-gray | photo:20x12:rgb | {in} -colors 5 -color-threshold black-gray -format '%r %[type]\n' info: | errors
+cli | class-colorize-20 | photo:20x12:rgb | {in} -colors 5 -colorize 20 -format '%r %[type]\n' info: | errors
+cli | class-contrast | photo:20x12:rgb | {in} -colors 5 -contrast -format '%r %[type]\n' info: | errors
+cli | class+contrast | photo:20x12:rgb | {in} -colors 5 +contrast -format '%r %[type]\n' info: | errors
+cli | class-contrast-stretch-1p | photo:20x12:rgb | {in} -colors 5 -contrast-stretch 1% -format '%r %[type]\n' info: | errors
+cli | class-convolve-1.1.1.1.1.1.1.1.1 | photo:20x12:rgb | {in} -colors 5 -convolve 1,1,1,1,1,1,1,1,1 -format '%r %[type]\n' info: | errors
+cli | class-crop-3x3+1+1 | photo:20x12:rgb | {in} -colors 5 -crop 3x3+1+1 -format '%r %[type]\n' info: | errors
+cli | class-deskew-40p | photo:20x12:rgb | {in} -colors 5 -deskew 40% -format '%r %[type]\n' info: | errors
+cli | class-despeckle | photo:20x12:rgb | {in} -colors 5 -despeckle -format '%r %[type]\n' info: | errors
+cli | class-distort-SRT-10 | photo:20x12:rgb | {in} -colors 5 -distort SRT 10 -format '%r %[type]\n' info: | errors
+cli | class-draw-point_1.1 | photo:20x12:rgb | {in} -colors 5 -draw 'point 1,1' -format '%r %[type]\n' info: | errors
+cli | class-edge-1 | photo:20x12:rgb | {in} -colors 5 -edge 1 -format '%r %[type]\n' info: | errors
+cli | class-emboss-1 | photo:20x12:rgb | {in} -colors 5 -emboss 1 -format '%r %[type]\n' info: | errors
+cli | class-equalize | photo:20x12:rgb | {in} -colors 5 -equalize -format '%r %[type]\n' info: | errors
+cli | class-evaluate-add-3 | photo:20x12:rgb | {in} -colors 5 -evaluate add 3 -format '%r %[type]\n' info: | errors
+cli | class-evaluate-sequence-mean | photo:20x12:rgb | {in} -colors 5 -evaluate-sequence mean -format '%r %[type]\n' info: | errors
+cli | class-extent-12x12 | photo:20x12:rgb | {in} -colors 5 -extent 12x12 -format '%r %[type]\n' info: | errors
+cli | class-flatten | photo:20x12:rgb | {in} -colors 5 -flatten -format '%r %[type]\n' info: | errors
+cli | class-flip | photo:20x12:rgb | {in} -colors 5 -flip -format '%r %[type]\n' info: | errors
+cli | class-floodfill-+1+1-red | photo:20x12:rgb | {in} -colors 5 -floodfill +1+1 red -format '%r %[type]\n' info: | errors
+cli | class-flop | photo:20x12:rgb | {in} -colors 5 -flop -format '%r %[type]\n' info: | errors
+cli | class-frame-2x2 | photo:20x12:rgb | {in} -colors 5 -frame 2x2 -format '%r %[type]\n' info: | errors
+cli | class-function-polynomial-1.0 | photo:20x12:rgb | {in} -colors 5 -function polynomial 1,0 -format '%r %[type]\n' info: | errors
+cli | class-fx-u | photo:20x12:rgb | {in} -colors 5 -fx u -format '%r %[type]\n' info: | errors
+cli | class-gamma-2 | photo:20x12:rgb | {in} -colors 5 -gamma 2 -format '%r %[type]\n' info: | errors
+cli | class-gaussian-blur-1 | photo:20x12:rgb | {in} -colors 5 -gaussian-blur 1 -format '%r %[type]\n' info: | errors
+cli | class-grayscale-Average | photo:20x12:rgb | {in} -colors 5 -grayscale Average -format '%r %[type]\n' info: | errors
+cli | class-implode-0.2 | photo:20x12:rgb | {in} -colors 5 -implode 0.2 -format '%r %[type]\n' info: | errors
+cli | class-interpolative-resize-5x5 | photo:20x12:rgb | {in} -colors 5 -interpolative-resize 5x5 -format '%r %[type]\n' info: | errors
+cli | class-kmeans-3 | photo:20x12:rgb | {in} -colors 5 -kmeans 3 -format '%r %[type]\n' info: | errors
+cli | class-kuwahara-1 | photo:20x12:rgb | {in} -colors 5 -kuwahara 1 -format '%r %[type]\n' info: | errors
+cli | class-lat-3x3 | photo:20x12:rgb | {in} -colors 5 -lat 3x3 -format '%r %[type]\n' info: | errors
+cli | class-layers-merge | photo:20x12:rgb | {in} -colors 5 -layers merge -format '%r %[type]\n' info: | errors
+cli | class-level-10p.90p | photo:20x12:rgb | {in} -colors 5 -level 10%,90% -format '%r %[type]\n' info: | errors
+cli | class-level-colors-red.blue | photo:20x12:rgb | {in} -colors 5 -level-colors red,blue -format '%r %[type]\n' info: | errors
+cli | class-linear-stretch-1p | photo:20x12:rgb | {in} -colors 5 -linear-stretch 1% -format '%r %[type]\n' info: | errors
+cli | class-local-contrast-3x20 | photo:20x12:rgb | {in} -colors 5 -local-contrast 3x20 -format '%r %[type]\n' info: | errors
+cli | class-magnify | photo:20x12:rgb | {in} -colors 5 -magnify -format '%r %[type]\n' info: | errors
+cli | class-median-1 | photo:20x12:rgb | {in} -colors 5 -median 1 -format '%r %[type]\n' info: | errors
+cli | class-mode-1 | photo:20x12:rgb | {in} -colors 5 -mode 1 -format '%r %[type]\n' info: | errors
+cli | class-modulate-110 | photo:20x12:rgb | {in} -colors 5 -modulate 110 -format '%r %[type]\n' info: | errors
+cli | class-monochrome | photo:20x12:rgb | {in} -colors 5 -monochrome -format '%r %[type]\n' info: | errors
+cli | class-morph-1 | photo:20x12:rgb | {in} -colors 5 -morph 1 -format '%r %[type]\n' info: | errors
+cli | class-morphology-erode-disk:1 | photo:20x12:rgb | {in} -colors 5 -morphology erode disk:1 -format '%r %[type]\n' info: | errors
+cli | class-mosaic | photo:20x12:rgb | {in} -colors 5 -mosaic -format '%r %[type]\n' info: | errors
+cli | class-motion-blur-0x1+3 | photo:20x12:rgb | {in} -colors 5 -motion-blur 0x1+3 -format '%r %[type]\n' info: | errors
+cli | class-negate | photo:20x12:rgb | {in} -colors 5 -negate -format '%r %[type]\n' info: | errors
+cli | class-noise-1 | photo:20x12:rgb | {in} -colors 5 -noise 1 -format '%r %[type]\n' info: | errors
+cli | class+noise-gaussian | photo:20x12:rgb | {in} -colors 5 +noise gaussian -format '%r %[type]\n' info: | errors
+cli | class-normalize | photo:20x12:rgb | {in} -colors 5 -normalize -format '%r %[type]\n' info: | errors
+cli | class-opaque-red | photo:20x12:rgb | {in} -colors 5 -opaque red -format '%r %[type]\n' info: | errors
+cli | class-ordered-dither-o2x2 | photo:20x12:rgb | {in} -colors 5 -ordered-dither o2x2 -format '%r %[type]\n' info: | errors
+cli | class-paint-1 | photo:20x12:rgb | {in} -colors 5 -paint 1 -format '%r %[type]\n' info: | errors
+cli | class-perceptible-0.1 | photo:20x12:rgb | {in} -colors 5 -perceptible 0.1 -format '%r %[type]\n' info: | errors
+cli | class-posterize-3 | photo:20x12:rgb | {in} -colors 5 -posterize 3 -format '%r %[type]\n' info: | errors
+cli | class-raise-1 | photo:20x12:rgb | {in} -colors 5 -raise 1 -format '%r %[type]\n' info: | errors
+cli | class-random-threshold-10p.60p | photo:20x12:rgb | {in} -colors 5 -random-threshold 10%,60% -format '%r %[type]\n' info: | errors
+cli | class-range-threshold-1p.2p.3p.4p | photo:20x12:rgb | {in} -colors 5 -range-threshold 1%,2%,3%,4% -format '%r %[type]\n' info: | errors
+cli | class-resample-50p | photo:20x12:rgb | {in} -colors 5 -resample 50% -format '%r %[type]\n' info: | errors
+cli | class-resize-5x5 | photo:20x12:rgb | {in} -colors 5 -resize 5x5 -format '%r %[type]\n' info: | errors
+cli | class-roll-+1+1 | photo:20x12:rgb | {in} -colors 5 -roll +1+1 -format '%r %[type]\n' info: | errors
+cli | class-rotate-90 | photo:20x12:rgb | {in} -colors 5 -rotate 90 -format '%r %[type]\n' info: | errors
+cli | class-rotate-10 | photo:20x12:rgb | {in} -colors 5 -rotate 10 -format '%r %[type]\n' info: | errors
+cli | class-rotate-180 | photo:20x12:rgb | {in} -colors 5 -rotate 180 -format '%r %[type]\n' info: | errors
+cli | class-rotational-blur-5 | photo:20x12:rgb | {in} -colors 5 -rotational-blur 5 -format '%r %[type]\n' info: | errors
+cli | class-sample-5x5 | photo:20x12:rgb | {in} -colors 5 -sample 5x5 -format '%r %[type]\n' info: | errors
+cli | class-scale-5x5 | photo:20x12:rgb | {in} -colors 5 -scale 5x5 -format '%r %[type]\n' info: | errors
+cli | class-selective-blur-0x1+10p | photo:20x12:rgb | {in} -colors 5 -selective-blur 0x1+10% -format '%r %[type]\n' info: | errors
+cli | class-separate | photo:20x12:rgb | {in} -colors 5 -separate -format '%r %[type]\n' info: | errors
+cli | class-sepia-tone-80p | photo:20x12:rgb | {in} -colors 5 -sepia-tone 80% -format '%r %[type]\n' info: | errors
+cli | class-shade-30x30 | photo:20x12:rgb | {in} -colors 5 -shade 30x30 -format '%r %[type]\n' info: | errors
+cli | class-shadow-50x1+1+1 | photo:20x12:rgb | {in} -colors 5 -shadow 50x1+1+1 -format '%r %[type]\n' info: | errors
+cli | class-sharpen-1 | photo:20x12:rgb | {in} -colors 5 -sharpen 1 -format '%r %[type]\n' info: | errors
+cli | class-shave-1x1 | photo:20x12:rgb | {in} -colors 5 -shave 1x1 -format '%r %[type]\n' info: | errors
+cli | class-shear-5x5 | photo:20x12:rgb | {in} -colors 5 -shear 5x5 -format '%r %[type]\n' info: | errors
+cli | class-sigmoidal-contrast-3 | photo:20x12:rgb | {in} -colors 5 -sigmoidal-contrast 3 -format '%r %[type]\n' info: | errors
+cli | class-smush-1 | photo:20x12:rgb | {in} -colors 5 -smush 1 -format '%r %[type]\n' info: | errors
+cli | class-solarize-50p | photo:20x12:rgb | {in} -colors 5 -solarize 50% -format '%r %[type]\n' info: | errors
+cli | class-splice-2x2 | photo:20x12:rgb | {in} -colors 5 -splice 2x2 -format '%r %[type]\n' info: | errors
+cli | class-spread-1 | photo:20x12:rgb | {in} -colors 5 -spread 1 -format '%r %[type]\n' info: | errors
+cli | class-statistic-median-3x3 | photo:20x12:rgb | {in} -colors 5 -statistic median 3x3 -format '%r %[type]\n' info: | errors
+cli | class-swirl-20 | photo:20x12:rgb | {in} -colors 5 -swirl 20 -format '%r %[type]\n' info: | errors
+cli | class-threshold-50p | photo:20x12:rgb | {in} -colors 5 -threshold 50% -format '%r %[type]\n' info: | errors
+cli | class-thumbnail-5x5 | photo:20x12:rgb | {in} -colors 5 -thumbnail 5x5 -format '%r %[type]\n' info: | errors
+cli | class-tint-20 | photo:20x12:rgb | {in} -colors 5 -tint 20 -format '%r %[type]\n' info: | errors
+cli | class-transparent-red | photo:20x12:rgb | {in} -colors 5 -transparent red -format '%r %[type]\n' info: | errors
+cli | class-transpose | photo:20x12:rgb | {in} -colors 5 -transpose -format '%r %[type]\n' info: | errors
+cli | class-transverse | photo:20x12:rgb | {in} -colors 5 -transverse -format '%r %[type]\n' info: | errors
+cli | class-trim | photo:20x12:rgb | {in} -colors 5 -trim -format '%r %[type]\n' info: | errors
+cli | class-type-TrueColor | photo:20x12:rgb | {in} -colors 5 -type TrueColor -format '%r %[type]\n' info: | errors
+cli | class-type-Grayscale | photo:20x12:rgb | {in} -colors 5 -type Grayscale -format '%r %[type]\n' info: | errors
+cli | class-unique-colors | photo:20x12:rgb | {in} -colors 5 -unique-colors -format '%r %[type]\n' info: | errors
+cli | class-unsharp-1 | photo:20x12:rgb | {in} -colors 5 -unsharp 1 -format '%r %[type]\n' info: | errors
+cli | class-vignette-0x1 | photo:20x12:rgb | {in} -colors 5 -vignette 0x1 -format '%r %[type]\n' info: | errors
+cli | class-wave-1x5 | photo:20x12:rgb | {in} -colors 5 -wave 1x5 -format '%r %[type]\n' info: | errors
+cli | class-wavelet-denoise-5p | photo:20x12:rgb | {in} -colors 5 -wavelet-denoise 5% -format '%r %[type]\n' info: | errors
+cli | class-white-balance | photo:20x12:rgb | {in} -colors 5 -white-balance -format '%r %[type]\n' info: | errors
+cli | class-white-threshold-60p | photo:20x12:rgb | {in} -colors 5 -white-threshold 60% -format '%r %[type]\n' info: | errors
+cli | class-strip | photo:20x12:rgb | {in} -colors 5 -strip -format '%r %[type]\n' info: | errors
+cli | class-colorspace-Gray | photo:20x12:rgb | {in} -colors 5 -colorspace Gray -format '%r %[type]\n' info: | errors
+cli | class-colorspace-RGB | photo:20x12:rgb | {in} -colors 5 -colorspace RGB -format '%r %[type]\n' info: | errors
+cli | class-depth-8 | photo:20x12:rgb | {in} -colors 5 -depth 8 -format '%r %[type]\n' info: | errors
+cli | class+repage | photo:20x12:rgb | {in} -colors 5 +repage -format '%r %[type]\n' info: | errors
+cli | class-guided-filter-3 | photo:20x12:rgb | {in} -colors 5 -guided-filter 3 -format '%r %[type]\n' info: | errors
+cli | class-alpha-extract-2 | photo:20x12:rgb | {in} -colors 5 -alpha extract -format '%r %[type]\n' info: | errors
+cli | class-alpha-copy-2 | photo:20x12:rgb | {in} -colors 5 -alpha copy -format '%r %[type]\n' info: | errors
+cli | class-alpha-shape-2 | photo:20x12:rgb | {in} -colors 5 -alpha shape -format '%r %[type]\n' info: | errors
+cli | class-alpha-associate-2 | photo:20x12:rgb | {in} -colors 5 -alpha associate -format '%r %[type]\n' info: | errors
+cli | class-alpha-disassociate-2 | photo:20x12:rgb | {in} -colors 5 -alpha disassociate -format '%r %[type]\n' info: | errors
+cli | header-sgi-gray-16 | photo:9x9:gray | {in} -depth 16 -write {out}/a.sgi -delete 0 {out}/a.sgi -crop 2x1+0+0 +repage {out}/b.miff
+cli | header-colors-1000 | photo:60x45:rgb | {in} -colors 1000 -write {out}/a.miff -delete 0 {out}/a.miff -format '%r %k %[type]\n' info:
+cli | header-colors-1000-float | photo:60x45:rgb | {in} -colors 1000 -define quantum:format=floating-point -write {out}/a.miff -delete 0 {out}/a.miff -format '%r %k %[type]\n' info:

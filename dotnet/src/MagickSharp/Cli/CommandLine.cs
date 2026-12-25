@@ -172,6 +172,16 @@ public sealed class CommandLine
         if (_context.Images.Count > 0) _context.Settings.PendingPage = null;
     }
 
+    /// <summary>Older options that still work, and what the original suggests instead.</summary>
+    private static readonly Dictionary<string, string> Replaced = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["-contrast"] = "-level", ["+contrast"] = "+level", ["-gaussian"] = "-gaussian-blur", ["-map"] = "-remap", ["+map"] = "+remap",
+        ["-matte"] = "-alpha Set", ["+matte"] = "-alpha Off", ["-median"] = "-statistic Median", ["-mode"] = "-statistic Mode",
+        ["-noise"] = "-statistic NonPeak", ["-recolor"] = "-color-matrix", ["-average"] = "-evaluate-sequence Mean",
+        ["-deconstruct"] = "-layers CompareAny", ["-features"] = "-verbose -define identify:features=",
+        ["-moments"] = "-verbose -define identify:moments=",
+    };
+
     private static bool IsOption(string token) => token.Length >= 2 && token[0] is '-' or '+' && token.Length >= 2 && char.IsAsciiLetter(token[1]);
 
     private int Set(string option, ReadOnlySpan<string> rest)
@@ -221,8 +231,9 @@ public sealed class CommandLine
             }
             if (OperatorTable.Default.TryGet(t, out OperatorTable.Entry entry))
             {
+                if (Replaced.TryGetValue(t, out string? now)) _context.Settings.Session.Warn(Error($"option has been replaced '{t}', use \"{now}\"").Message);
                 string[] args = Take(tokens, ref i, entry.ArgumentCount, t);
-                if (_context.Images.Count == 0 && !WorksWithoutImages.Contains(t[1..])) throw Error($"no images found for operation `{t}'");
+                if (_errors is not null && _context.Images.Count == 0 && !WorksWithoutImages.Contains(t[1..])) throw Error($"no images found for operation `{t}'");
                 if (t is "-distort" or "+distort" or "-function" or "-sparse-color" && args.Any(static a => a.Contains('%'))) RunInterpreted(entry, t, args);
                 else entry.Run(_context, new OperatorArguments(t, args, _context.Settings));
                 continue;

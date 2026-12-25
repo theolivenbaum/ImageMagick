@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Buffers.Binary;
 using System.Globalization;
 using System.IO.Compression;
+using System.Runtime.Intrinsics;
 using System.Text;
 
 namespace MagickSharp.Coders;
@@ -243,7 +244,7 @@ internal sealed class MiffCoder : IImageCoder
                 {
                     ReadOnlySpan<byte> s = pixels.Span.Slice(y * row, row);
                     Span<float> t = image.MutableRow(y);
-                    if (map is not null) Lookup(s, t, map, image.ColorChannels, h.Alpha, bytes, bigEndian);
+                    if (map is not null) Lookup(s, t, map, image.ColorChannels, h.Alpha, bytes, bigEndian, floating);
                     else if (floating && bytes == 2) SampleConversion.FromHalf(s, t, bigEndian);
                     else if (floating && bytes == 4) SampleConversion.FromSingle(s, t, bigEndian);
                     else if (floating)
@@ -288,12 +289,14 @@ internal sealed class MiffCoder : IImageCoder
         return map;
     }
 
-    private static void Lookup(ReadOnlySpan<byte> s, Span<float> t, float[] map, int colorChannels, bool alpha, int bytes, bool bigEndian)
+    private static void Lookup(ReadOnlySpan<byte> s, Span<float> t, float[] map, int colorChannels, bool alpha, int bytes, bool bigEndian, bool floating)
     {
         int step = colorChannels + (alpha ? 1 : 0), used = Math.Min(colorChannels, 3);
         for (; !t.IsEmpty; t = t[step..])
         {
             uint index = Sample(s, bytes, bigEndian);
+            if (floating)
+                index = Index(Quantum.Range * (double)(bytes == 2 ? (float)BitConverter.UInt16BitsToHalf((ushort)index) : BitConverter.UInt32BitsToSingle(index)));
             s = s[bytes..];
             // ConstrainColormapIndex()
             if (index >= (uint)map.Length / 3) index = 0;
@@ -302,8 +305,11 @@ internal sealed class MiffCoder : IImageCoder
             if (!alpha) continue;
             uint v = Sample(s, bytes, bigEndian);
             s = s[bytes..];
-            t[colorChannels] = bytes switch { 1 => v * 257f, 2 => v, _ => (float)(v * (Quantum.Range / 4294967295.0)) };
+            if (floating) t[colorChannels] = Quantum.Range * (bytes == 2 ? (float)BitConverter.UInt16BitsToHalf((ushort)v) : BitConverter.UInt32BitsToSingle(v));
+            else t[colorChannels] = bytes switch { 1 => v * 257f, 2 => v, _ => (float)(v * (Quantum.Range / 4294967295.0)) };
         }
+
+        static uint Index(double v) => double.IsNaN(v) ? 0 : v > -0.5 && v < int.MaxValue ? (uint)(v + 0.5) : uint.MaxValue;
 
         static uint Sample(ReadOnlySpan<byte> s, int bytes, bool bigEndian) => (bytes, bigEndian) switch
         {
@@ -359,8 +365,9 @@ internal sealed class MiffCoder : IImageCoder
         ImageAttributes a = image.Attributes;
         int depth = a.Depth <= 8 ? 8 : a.Depth <= 16 ? 16 : 32, bytes = depth / 8;
         bool floating = depth >= 16 && string.Equals(settings.Option("quantum:format"), "floating-point", StringComparison.OrdinalIgnoreCase);
-        // Colormaps of more than 256 colours, or with floating-point indices, are not worth it: such images are stored directly.
-        using IndexedImage? indexed = floating ? null : IndexedImage.ForWriter(image);
+        // The original stores the image directly when the depth cannot count the colours, as for PCX with one bit in each of four planes.
+        bool countable = image.Attributes.Depth >= 31 || (image.Attributes.Colormap?.Length ?? 0) <= 1 << image.Attributes.Depth;
+        using Indices? indexed = countable ? Indices.Of(image) : null;
         floating |= depth >= 16 && indexed is null && IsHighDynamicRange(image);
         string compression = settings.Compression?.ToUpperInvariant() switch
         {
@@ -396,7 +403,7 @@ internal sealed class MiffCoder : IImageCoder
             for (int y = from; y < to; y++)
             {
                 Span<byte> t = target.Span.Slice(y * row, row);
-                if (indexed is not null) PackIndexed(image, indexed, y, t, bytes);
+                if (indexed is not null) indexed.Pack(image, y, t, bytes, floating);
                 else if (floating && bytes == 2) SampleConversion.ToHalf(image.Row(y), t, bigEndian: true);
                 else if (floating) SampleConversion.ToSingle(image.Row(y), t, bigEndian: true);
                 else if (bytes == 4) SampleConversion.ToUInt32(image.Row(y), t, bigEndian: true);
@@ -420,20 +427,68 @@ internal sealed class MiffCoder : IImageCoder
         }
     }
 
-    /// <summary>Indices, each followed by the alpha sample if there is one.</summary>
-    private static void PackIndexed(Image image, IndexedImage indexed, int y, Span<byte> t, int bytes)
+    /// <summary>Colormap indices of an image, as bytes when there are at most 256 colours.</summary>
+    private sealed class Indices : IDisposable
     {
-        ReadOnlySpan<byte> s = indexed.Indices.AsSpan(y * image.Width, image.Width);
-        if (bytes == 1 && !image.HasAlpha) { s.CopyTo(t); return; }
-        ReadOnlySpan<float> row = image.Row(y);
-        t.Clear();
-        for (int x = 0; x < s.Length; x++)
+        private IndexedImage? _narrow;
+        private int[]? _wide;
+
+        public int Count { get; private init; }
+
+        /// <summary>Null when the image is not, or no longer, made of the colours of its colormap.</summary>
+        public static Indices? Of(Image image)
         {
-            t[bytes - 1] = s[x];
-            t = t[bytes..];
-            if (!image.HasAlpha) continue;
-            WriteSample(t, row[(x + 1) * image.Channels - 1], bytes);
-            t = t[bytes..];
+            if (image.Attributes is not { StorageClass: StorageClass.Pseudo, Colormap: { Length: > 256 } map })
+                return IndexedImage.ForWriter(image) is { } narrow ? new() { _narrow = narrow, Count = narrow.Count } : null;
+            Dictionary<Vector128<float>, int> places = new(map.Length);
+            for (int i = 0; i < map.Length; i++)
+                places.TryAdd(Vector128.Create((float)map[i].Red, (float)map[i].Green, (float)map[i].Blue, 0f), i);
+            int width = image.Width, n = image.Channels, gray = image.ColorChannels == 1 ? 0 : 1, missing = 0;
+            int[] wide = ArrayPool<int>.Shared.Rent(checked(width * image.Height));
+            RowParallel.ForRange(image.Height, image.Stride * 8L, (from, to) =>
+            {
+                for (int y = from; y < to && Volatile.Read(ref missing) == 0; y++)
+                {
+                    ReadOnlySpan<float> s = image.Row(y);
+                    Span<int> t = wide.AsSpan(y * width, width);
+                    for (int x = 0; x < t.Length; x++, s = s[n..])
+                        if (!places.TryGetValue(Vector128.Create(s[0], s[gray], s[2 * gray], 0f), out t[x])) { Volatile.Write(ref missing, 1); break; }
+                }
+            });
+            if (missing == 0) return new() { _wide = wide, Count = map.Length };
+            ArrayPool<int>.Shared.Return(wide);
+            Operators.ImageTypes.SetDirect(image);
+            return null;
+        }
+
+        /// <summary>The indices of a row, each followed by the alpha sample if there is one.</summary>
+        public void Pack(Image image, int y, Span<byte> t, int bytes, bool floating)
+        {
+            int width = image.Width;
+            if (_narrow is not null && bytes == 1 && !image.HasAlpha) { _narrow.Indices.AsSpan(y * width, width).CopyTo(t); return; }
+            ReadOnlySpan<float> row = image.Row(y);
+            for (int x = 0; x < width; x++)
+            {
+                int index = _narrow is not null ? _narrow.Indices[y * width + x] : _wide![y * width + x];
+                if (bytes == 1) t[0] = (byte)index;
+                else if (bytes == 2) BinaryPrimitives.WriteUInt16BigEndian(t, floating ? BitConverter.HalfToUInt16Bits((Half)(float)(Quantum.Scale * index)) : (ushort)index);
+                else if (floating) BinaryPrimitives.WriteSingleBigEndian(t, (float)(Quantum.Scale * index));
+                else BinaryPrimitives.WriteUInt32BigEndian(t, (uint)index);
+                t = t[bytes..];
+                if (!image.HasAlpha) continue;
+                ReadOnlySpan<float> alpha = row.Slice((x + 1) * image.Channels - 1, 1);
+                if (!floating) WriteSample(t, alpha[0], bytes);
+                else if (bytes == 2) SampleConversion.ToHalf(alpha, t[..2], bigEndian: true);
+                else SampleConversion.ToSingle(alpha, t[..4], bigEndian: true);
+                t = t[bytes..];
+            }
+        }
+
+        public void Dispose()
+        {
+            _narrow?.Dispose();
+            if (_wide is not null) ArrayPool<int>.Shared.Return(_wide);
+            (_narrow, _wide) = (null, null);
         }
     }
 
@@ -456,7 +511,7 @@ internal sealed class MiffCoder : IImageCoder
         return found != 0;
     }
 
-    private static void WriteHeader(Image image, IBufferWriter<byte> output, int depth, IndexedImage? indexed, bool floating, string compression, bool sequence)
+    private static void WriteHeader(Image image, IBufferWriter<byte> output, int depth, Indices? indexed, bool floating, string compression, bool sequence)
     {
         ImageAttributes a = image.Attributes;
         StringBuilder b = new();
@@ -514,7 +569,7 @@ internal sealed class MiffCoder : IImageCoder
         output.Write(Encoding.Latin1.GetBytes(b.ToString()));
     }
 
-    private static void WriteRuns(Image image, IBufferWriter<byte> output, IndexedImage? indexed, int bytes)
+    private static void WriteRuns(Image image, IBufferWriter<byte> output, Indices? indexed, int bytes)
     {
         int width = image.Width, channels = indexed is null ? image.Channels : image.HasAlpha ? 2 : 1, pixel = channels * bytes, alpha = indexed is null ? image.AlphaIndex : -1;
         byte[] packed = Zlib.Pool.Rent(width * pixel);
@@ -523,7 +578,7 @@ internal sealed class MiffCoder : IImageCoder
         {
             ReadOnlySpan<float> f = image.Row(y);
             Span<byte> s = packed.AsSpan(0, width * pixel);
-            if (indexed is not null) PackIndexed(image, indexed, y, s, bytes);
+            if (indexed is not null) indexed.Pack(image, y, s, bytes, floating: false);
             else if (bytes == 4) SampleConversion.ToUInt32(f, s, bigEndian: true);
             else SampleConversion.PackRow(image, y, s, layout, bytes == 1 ? SampleFormat.UInt8 : SampleFormat.UInt16BigEndian);
             Span<byte> t = output.GetSpan(width * (pixel + 1));

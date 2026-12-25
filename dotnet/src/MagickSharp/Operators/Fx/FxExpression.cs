@@ -16,7 +16,7 @@ public sealed class FxExpression
     /// <summary>The channel %[fx:...] is evaluated for: pixels give their first channel, statistics cover all.</summary>
     public const int CompositeChannel = FxChannel.Composite;
 
-    private readonly Lazy<ImageStatistics>[] _statistics;
+    private readonly Lazy<PixelStatistics>[] _statistics;
     private readonly Lazy<int>[] _depths;
     private readonly MagickSettings _settings;
 
@@ -34,8 +34,8 @@ public sealed class FxExpression
         ImageIndex = index;
         _settings = settings ?? new();
         (Elements, SymbolCount) = FxParser.Parse(Images[index], Images.Length, text, properties);
-        _statistics = Array.ConvertAll(Images, static i => new Lazy<ImageStatistics>(() => ImageStatistics.Measure(i)));
-        _depths = Array.ConvertAll(Images, static i => new Lazy<int>(() => ImageStatistics.Depth(i)));
+        _statistics = Array.ConvertAll(Images, static i => new Lazy<PixelStatistics>(() => PixelStatistics.Measure(i)));
+        _depths = Array.ConvertAll(Images, static i => new Lazy<int>(() => PixelStatistics.Depth(i)));
     }
 
     internal Image[] Images { get; }
@@ -137,7 +137,7 @@ public sealed class FxExpression
             case FxOp.Index: return image;
         }
         if (!FxTables.IsPerChannel(attribute)) return 0.0;
-        ImageStatistics all = _statistics[image].Value;
+        PixelStatistics all = _statistics[image].Value;
         ChannelStatistics s = channel <= FxChannel.Alpha ? all[channel] : all.Composite;
         return attribute switch
         {

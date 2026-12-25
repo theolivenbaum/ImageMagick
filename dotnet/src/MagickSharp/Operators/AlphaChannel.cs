@@ -18,6 +18,8 @@ public static class AlphaChannel
     {
         ImageAttributes a = image.Attributes;
         bool blends = image.HasAlpha && a.AlphaTrait == AlphaTrait.Blend;
+        if (option is AlphaChannelOption.Associate or AlphaChannelOption.Disassociate or AlphaChannelOption.Copy
+            or AlphaChannelOption.Extract or AlphaChannelOption.Shape) a.StorageClass = StorageClass.Direct;
         switch (option)
         {
             case AlphaChannelOption.Activate:

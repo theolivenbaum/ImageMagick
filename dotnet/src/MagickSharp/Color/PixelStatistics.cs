@@ -26,13 +26,13 @@ public sealed record ChannelStatistics
 /// GetImageStatistics() of MagickCore/statistic.c: moments, extremes, median and entropy per channel. Channels outside the
 /// channel mask are left at their defaults and do not count towards <see cref="Composite"/>.
 /// </summary>
-public sealed class ImageStatistics
+public sealed class PixelStatistics
 {
     private const int Bins = 65536;
 
     private readonly ChannelStatistics[] _channels;
 
-    private ImageStatistics(ChannelStatistics[] channels, ChannelStatistics composite) => (_channels, Composite) = (channels, composite);
+    private PixelStatistics(ChannelStatistics[] channels, ChannelStatistics composite) => (_channels, Composite) = (channels, composite);
 
     /// <summary>The average over the channels (extremes: over all samples).</summary>
     public ChannelStatistics Composite { get; }
@@ -40,7 +40,7 @@ public sealed class ImageStatistics
     /// <summary>Statistics by channel in the order of <see cref="ChannelMask"/>'s bits: R G B K A.</summary>
     public ChannelStatistics this[int channel] => _channels[channel];
 
-    public static ImageStatistics Measure(Image image)
+    public static PixelStatistics Measure(Image image)
     {
         ChannelStatistics[] all = [new(), new(), new(), new(), new()];
         ChannelStatistics composite = new();

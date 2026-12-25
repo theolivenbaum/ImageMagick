@@ -38,7 +38,9 @@ public class CompositeUtilityTests
             ImageFile.WriteFile([a], pa);
             ImageFile.WriteFile([b], pb);
             string home = Environment.GetEnvironmentVariable("IMREF_HOME") ?? "/opt/im-ref";
-            using Process p = Process.Start(Path.Combine(home, "install/bin/composite"), [.. options, pb, pa, "-depth", "16", result]);
+            ProcessStartInfo info = new(Path.Combine(home, "install/bin/composite"), [.. options, pb, pa, "-depth", "16", result]);
+            info.Environment["MAGICK_DISK_LIMIT"] = "2GiB";
+            using Process p = Process.Start(info)!;
             p.WaitForExit();
             Assert.Equal(0, p.ExitCode);
             using Image actual = run(a, b), expected = ImageFile.ReadFile(result)[0];

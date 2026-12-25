@@ -68,3 +68,17 @@ read | endian-float | photo:33x17:rgb | MIFF -define quantum:format=floating-poi
 read | endian-double | photo:33x17:cmyk | MIFF -define quantum:format=floating-point -depth 64 -endian LSB | tol=0
 read | endian-zip | photo:33x17:gray | MIFF -depth 16 -compress Zip -endian LSB | tol=0
 read | endian-rle | photo:33x17:rgb | MIFF -depth 16 -compress RLE -endian LSB | tol=0
+
+# ---- colormaps of more than 256 colours, and indices in floating point
+write | palette-1000 | photo:123x77:rgb | MIFF -colors 1000 | tol=0 size=1.01
+write | palette-1000-rgba | photo:123x77:rgba | MIFF -colors 1000 | tol=0 size=1.01
+write | palette-1000-rle | flat:123x77:rgb | MIFF -colors 1000 -compress RLE | tol=0 size=1.01
+write | palette-1000-zip | photo:123x77:gray | MIFF -colors 1000 -compress Zip | tol=0 size=1.05
+write | palette-1000-32 | photo:123x77:rgb | MIFF -colors 1000 -depth 32 | tol=0 size=1.01
+write | palette-float-16 | photo:123x77:rgb | MIFF -colors 200 -define quantum:format=floating-point | tol=0 size=1.01
+write | palette-float-32 | photo:123x77:rgba | MIFF -colors 1000 -depth 32 -define quantum:format=floating-point | tol=0 size=1.01
+read | palette-1000 | photo:123x77:rgb | MIFF -colors 1000 | tol=0
+read | palette-1000-zip | photo:123x77:rgba | MIFF -colors 1000 -compress Zip | tol=0
+read | palette-float-16 | photo:123x77:rgba | MIFF -colors 200 -define quantum:format=floating-point | tol=0
+read | palette-float-16-1000 | photo:123x77:rgb | MIFF -colors 1000 -define quantum:format=floating-point | tol=0
+read | palette-float-32 | photo:123x77:rgb | MIFF -colors 1000 -depth 32 -define quantum:format=floating-point | tol=0

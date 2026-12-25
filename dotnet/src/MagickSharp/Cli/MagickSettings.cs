@@ -55,6 +55,8 @@ public sealed class MagickSettings
     internal string? OutputName { get; set; }
     /// <summary>Where "-", info: and -identify write.</summary>
     internal Stream StandardOutput { get; set; } = Stream.Null;
+    /// <summary>A writer for listings on <see cref="StandardOutput"/>, which stays open.</summary>
+    internal StreamWriter OpenOutput() => new(StandardOutput, new System.Text.UTF8Encoding(false), leaveOpen: true);
 
     public string? Option(string key) => Options.GetValueOrDefault(key);
 
