@@ -15,11 +15,12 @@ public static class ImageFile
 
     /// <summary>Formats that hold one image, so that a list is written to several files.</summary>
     private static readonly FrozenSet<string> SingleImage = FrozenSet.ToFrozenSet(
-        ["ART", "BIE", "BMP", "BMP2", "BMP3", "CIN", "CUR", "DIB", "DPX", "EPI", "EPS", "EPSF", "EPSI", "EXR", "FARBFELD", "FF", "FL32",
+        ["AI", "ART", "BIE", "BMP", "BMP2", "BMP3", "CIN", "CUR", "DIB", "DPX", "EPDF", "EPI", "EPS", "EPS2", "EPSF", "EPSI", "EPT", "EPT2", "EPT3",
+            "EXR", "FARBFELD", "FF", "FL32",
             "GIF87", "GROUP4", "HRZ", "ICB", "ICODIB", "ICON", "J2C", "J2K", "JBG", "JBIG", "JNG", "JP2", "JPC", "JPE", "JPEG",
             "JPG", "JPM", "JPS", "JPT", "MAP", "MONO", "MPR", "MPRI", "NULL", "OTB", "PAL", "PCD", "PCDS", "PCT", "PCX", "PICON",
             "PICT", "PJPEG", "PM", "PNG", "PNG00", "PNG24", "PNG32", "PNG48", "PNG64", "PNG8", "QOI", "RGF", "RLA", "RLE", "SCR", "TGA",
-            "UYVY", "VDA", "VICAR", "VST", "WBMP", "XBM", "XPM", "XWD", "YUV"], StringComparer.OrdinalIgnoreCase);
+            "UYVY", "VDA", "VICAR", "VST", "WBMP", "XBM", "XPM", "XPS", "XWD", "YUV"], StringComparer.OrdinalIgnoreCase);
 
     private static List<IImageCoder> Build()
     {
@@ -143,9 +144,15 @@ public static class ImageFile
             ReadOnlyMemory<byte> data = (coder ?? (Extension(path) is { } x ? Find(x) : null)) is { CopiesData: true } && TryRent(path, out rented, out int length) ? rented.AsMemory(0, length)
                 : path == "-" ? ReadStandardInput() : ReadBytes(path, format ?? Extension(path) ?? "", settings.Session);
             size = data.Length;
-            if (format is null && Sniff(data.Span) is null && Extension(path) is { } e && Find(e) is not null) format = e;
+            if (format is null && Extension(path) is { } e && Find(e) is { } named && Sniff(data.Span) is var sniffed
+                && (sniffed is null || sniffed == named && named.TrustsExtension(e.ToUpperInvariant()))) format = e;
             MagickSettings reader = settings;
-            if (scenes is not null && PathParts.Scenes(scenes, int.MaxValue).DefaultIfEmpty(0).Min() is >= 0 and int scene) (reader = settings.Clone()).FirstScene = scene;
+            if (scenes is not null && PathParts.SceneRange(scenes) is { } range)
+            {
+                reader = settings.Clone();
+                reader.FirstScene = range.First;
+                reader.SceneCount = range.Count;
+            }
             // Coders do not know the name of the file, but some messages of the original contain it.
             string? outer = settings.Session.FileName;
             settings.Session.FileName = path;

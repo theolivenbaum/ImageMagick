@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><AssemblyName>magick-sharp</AssemblyName><RootNamespace>MagickSharp.CommandLine</RootNamespace></PropertyGroup>
-  <ItemGroup><ProjectReference Include="../MagickSharp/MagickSharp.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../MagickSharp.Pdf/MagickSharp.Pdf.csproj" /></ItemGroup>
 </Project>

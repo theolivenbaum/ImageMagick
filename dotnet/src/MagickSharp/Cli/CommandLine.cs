@@ -225,9 +225,19 @@ public sealed partial class CommandLine
             string[] values = [.. options.Skip(i).Take(count)];
             i += count;
             if (WorksWithoutImages.Contains(name) && OperatorTable.Default.TryGet(option, out OperatorTable.Entry entry))
+            {
+                Remember(option, values);
                 entry.Run(new() { Settings = _context.Settings }, new(option, values, _context.Settings));
+            }
             else if (name != "channel" && SettingParser.IsKnown(option)) SettingParser.Apply(_context.Settings, option, values);
         }
+    }
+
+    /// <summary>Operators that are settings for the files read later as well.</summary>
+    private void Remember(string option, string[] args)
+    {
+        if (option is "-monochrome") _context.Settings.IsMonochrome = true;
+        else if (option is "-colorspace") _context.Settings.InputColorspace = OptionParser.Enum<Colorspace>(args[0]);
     }
 
     private int Montage(ReadOnlySpan<string> arguments)
@@ -528,6 +538,7 @@ public sealed partial class CommandLine
             {
                 if (!_older && Replaced.TryGetValue(option, out string? now)) _context.Settings.Session.Warn(Error($"option has been replaced '{option}', use \"{now}\"").Message);
                 string[] args = given ?? Take(tokens, ref i, entry.ArgumentCount, t);
+                Remember(t, args);
                 if (_errors is not null && _context.Images.Count == 0 && !WorksWithoutImages.Contains(t[1..])) throw Error($"no images found for operation `{t}'");
                 // The older programs forget the type that an image was read with.
                 if (_older && t == "-type") foreach (Image image in _context.Images) image.Attributes.Type = ImageType.Undefined;

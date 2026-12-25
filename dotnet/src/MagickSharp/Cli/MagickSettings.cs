@@ -66,8 +66,13 @@ public sealed class MagickSettings
 
     /// <summary>The first number in brackets behind a file name, for formats where it selects a resolution.</summary>
     internal int? FirstScene { get; set; }
+    /// <summary>How many images from <see cref="FirstScene"/> on are wanted, for formats that make each at a cost.</summary>
+    internal int? SceneCount { get; set; }
 
-    /// <summary>Only the description of the image is wanted; readers may leave out the pixels where that changes what they say.</summary>
+    /// <summary>-colorspace and -monochrome also ask some decoders for such pixels.</summary>
+    internal Colorspace? InputColorspace { get; set; }
+    internal bool IsMonochrome { get; set; }
+    /// <summary>Only the size and description of the images are wanted (identify); the readers may leave the pixels out.</summary>
     internal bool IsPing { get; set; }
 
     public MagickSettings Clone()
