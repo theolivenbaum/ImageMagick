@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120" viewBox="0 0 200 120">
+<text x="10" y="30" font-size="24" fill="darkred">Plain &amp; "quoted"</text>
+<text x="10" y="55" font-size="medium" font-style="italic" letter-spacing="2">spaced</text>
+<text x="100" y="80" text-anchor="middle" style="font-size:18px;font-weight:bold;text-decoration:underline">middle</text>
+<text x="190" y="105" text-anchor="end" font-size="1.2em">e&#x301;nd é</text>
+<text x="10" y="110" font-size="14">one<tspan fill="blue" dx="30">two</tspan></text>
+</svg>

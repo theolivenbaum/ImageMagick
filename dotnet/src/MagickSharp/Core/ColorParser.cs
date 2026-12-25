@@ -1,9 +1,10 @@
+using System.Buffers;
 using System.Collections.Frozen;
 using System.Globalization;
 
 namespace MagickSharp;
 
-/// <summary>Parses colour names, #hex (1 to 4 digits per channel) and rgb()/rgba()/gray()/cmyk() functions.</summary>
+/// <summary>Parses colour names, #hex and functions such as rgb(), hsl() and cmyk().</summary>
 public static class ColorParser
 {
     private static readonly FrozenDictionary<string, PixelColor> Names = BuildNames();
@@ -30,60 +31,127 @@ public static class ColorParser
         return Names.TryGetValue(s.ToString().Replace(" ", ""), out color);
     }
 
+    /// <summary>1 to 16 digits per channel, three or four channels. Whatever follows the digits is ignored.</summary>
     private static bool TryHex(ReadOnlySpan<char> h, out PixelColor color)
     {
         color = default;
-        int channels = h.Length switch
-        {
-            1 or 2 => 1, 3 or 6 or 9 or 12 or 24 => 3, 4 or 8 or 16 or 32 => 4, _ => 0,
-        };
+        int n = h.IndexOfAnyExcept(HexDigits);
+        if (n < 0) n = h.Length;
+        int channels = n switch { 3 or 6 or 9 or 12 or 24 or 48 => 3, 4 or 8 or 16 or 32 or 64 => 4, _ => 0 };
         if (channels == 0) return false;
-        int digits = h.Length / channels;
-        if (digits > 8) return false;
+        int digits = n / channels;
         double max = Math.Pow(16, digits) - 1;
         Span<double> v = stackalloc double[4];
         v[3] = Quantum.Range;
         for (int i = 0; i < channels; i++)
-        {
-            if (!ulong.TryParse(h.Slice(i * digits, digits), NumberStyles.AllowHexSpecifier,
-                    CultureInfo.InvariantCulture, out ulong x)) return false;
-            v[i] = x * (Quantum.Range / max);
-        }
-        color = channels == 1 ? new(v[0], v[0], v[0]) : new(v[0], v[1], v[2], v[3], HasAlpha: channels == 4);
+            v[i] = (float)(ulong.Parse(h.Slice(i * digits, digits), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture) * (Quantum.Range / max));
+        color = new(v[0], v[1], v[2], v[3], HasAlpha: channels == 4);
         return true;
     }
 
+    private static readonly SearchValues<char> HexDigits = SearchValues.Create("0123456789abcdefABCDEF");
+
+    /// <summary>
+    /// "space(a, b, c[, d][, alpha])" as QueryColorCompliance() reads it, with its uneven scaling of alpha. Hues
+    /// become sRGB; other colours stay in their space until ConformPixelInfo().
+    /// </summary>
     private static bool TryFunction(ReadOnlySpan<char> s, int open, out PixelColor color)
     {
         color = default;
-        string name = s[..open].Trim().ToString().ToLowerInvariant();
-        int close = s.LastIndexOf(')');
-        if (close < open) return false;
-        string[] parts = s[(open + 1)..close].ToString()
-            .Split([',', ' ', '/'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        Span<double> v = stackalloc double[5];
-        if (parts.Length is 0 or > 5) return false;
-        int colors = name switch
+        ReadOnlySpan<char> name = s[..open], values = s[(open + 1)..];
+        double scale = 257.0;
+        bool icc = false;
+        if (name.StartsWith("device-", StringComparison.OrdinalIgnoreCase))
         {
-            "gray" or "graya" => 1, "rgb" or "rgba" or "srgb" or "srgba" => 3, "cmyk" or "cmyka" => 4, _ => 0,
-        };
-        if (colors == 0 || parts.Length < colors) return false;
-        for (int i = 0; i < parts.Length; i++)
-        {
-            int p = 0;
-            double x = Geometry.ReadDouble(parts[i], ref p);
-            if (p == 0) return false;
-            bool percent = parts[i].EndsWith('%');
-            v[i] = percent ? x * Quantum.Range / 100.0 : i < colors ? x * 257.0 : x * Quantum.Range;
+            name = name[7..];
+            if (!s.Contains('%')) scale = Quantum.Range;
+            icc = true;
         }
-        bool hasAlpha = parts.Length > colors;
-        double a = hasAlpha ? v[colors] : Quantum.Range;
-        color = colors switch
+        if (name.Equals("color", StringComparison.OrdinalIgnoreCase) || name.Equals("icc-color", StringComparison.OrdinalIgnoreCase))
         {
-            1 => new(v[0], v[0], v[0], a, HasAlpha: hasAlpha),
-            3 => new(v[0], v[1], v[2], a, HasAlpha: hasAlpha),
-            _ => new(v[0], v[1], v[2], a, v[3], Colorspace.CMYK, hasAlpha),
-        };
+            int end = values.IndexOfAny(' ', ',');
+            if (end < 0) end = values.Length;
+            name = values[..end];
+            values = values[Math.Min(end + 1, values.Length)..];
+            scale = Quantum.Range;
+            icc = true;
+        }
+        bool hasAlpha = name.Length > 1 && name[^1] is 'a' or 'A';
+        if (hasAlpha) name = name[..^1];
+        if (!OptionParser.TryEnum(name.ToString(), out Colorspace space)) return false;
+        if (!icc && space == Colorspace.RGB) space = Colorspace.sRGB;
+
+        Span<double> v = stackalloc double[5];
+        v.Clear();
+        int count = Components(values, v, out bool slash);
+        if (count == 0)
+        {
+            // "rgb(red)"
+            string inner = values.ToString().Replace("(", "").Replace(")", "");
+            return inner.Length > 0 && TryParse(inner, out color);
+        }
+        double x = v[0], y = v[1], z = v[2], alpha = Quantum.Range, black = 0.0;
+        double hue = ((v[Hue(space) ? 0 : 2] % 360.0) + 360.0) % 360.0 / 360.0;
+        hasAlpha |= slash;
+        switch (space)
+        {
+            case Colorspace.Oklch: (x, y, z) = (Clamp(Quantum.Range * x), Clamp(Quantum.Range * y), Clamp(Quantum.Range * hue)); break;
+            case Colorspace.Lab or Colorspace.Oklab or Colorspace.LCH or Colorspace.LCHab or Colorspace.LCHuv:
+                x = Clamp(Quantum.Range * x / 100.0);
+                y = count > 1 ? Clamp(scale * y + (Quantum.Range + 1.0) / 2.0) : 0.0;
+                if (count > 2) z = Clamp(space is Colorspace.Lab or Colorspace.Oklab ? scale * z + (Quantum.Range + 1.0) / 2.0 : Quantum.Range * hue);
+                break;
+            default:
+                if (Hue(space)) (x, y, z) = (Quantum.Range * hue, Quantum.Range * (y * (1.0 / 255.0)), Quantum.Range * (z * (1.0 / 255.0)));
+                else (x, y, z) = (Clamp(scale * x), Clamp(scale * y), Clamp(scale * z));
+                break;
+        }
+        if (count > 3)
+        {
+            if (space == Colorspace.CMYK) black = Clamp(scale * v[3]);
+            else if (hasAlpha) alpha = Clamp((slash ? scale : Quantum.Range) * v[3]);
+        }
+        if (count > 4 && hasAlpha) alpha = Clamp(Quantum.Range * v[4]);
+        if (space is Colorspace.Gray or Colorspace.LinearGray)
+        {
+            y = z = x;
+            if (count > 1 && hasAlpha) alpha = Clamp(Quantum.Range * v[1]);
+        }
+        color = new(x, y, z, alpha, black, space, hasAlpha);
+        if (space == Colorspace.Gray) color = color with { Colorspace = Colorspace.sRGB };
+        else if (Hue(space)) color = ColorspaceTransform.Convert(color, Colorspace.sRGB);
         return true;
+
+        static bool Hue(Colorspace c) => c is Colorspace.HCL or Colorspace.HSB or Colorspace.HSL or Colorspace.HSV or Colorspace.HWB;
+        static double Clamp(double v) => double.IsNaN(v) ? 0.0 : (float)v;
+    }
+
+    /// <summary>ParseCSSColor(): up to five numbers; a percentage is one of 255.</summary>
+    private static int Components(ReadOnlySpan<char> s, Span<double> values, out bool slash)
+    {
+        slash = false;
+        int i = 0, p = 0;
+        for (; i < values.Length; i++)
+        {
+            while (p < s.Length && char.IsWhiteSpace(s[p])) p++;
+            int start = p;
+            double v = (float)Geometry.ReadDouble(s, ref p);
+            if (p == start) break;
+            if (p < s.Length && s[p] == '%')
+            {
+                v *= 0.01 * 255.0;
+                p++;
+            }
+            if (i == 0 && s[p..].StartsWith("deg", StringComparison.OrdinalIgnoreCase)) p += 3;
+            while (p < s.Length && char.IsWhiteSpace(s[p])) p++;
+            if (p < s.Length && s[p] == ',') p++;
+            if (p < s.Length && s[p] == '/')
+            {
+                slash = true;
+                p++;
+            }
+            values[i] = v;
+        }
+        return i;
     }
 }

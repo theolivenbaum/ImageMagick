@@ -114,6 +114,11 @@ public static partial class Validator
         string detail = $"{names.Length} files, {actual.Length} characters";
         foreach (string name in names)
         {
+            if (c.Flags.ContainsKey("bytes"))
+            {
+                if (!File.ReadAllBytes(Path.Combine(ours, name)).AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(theirs, name)))) return new(c, false, $"{name} is not identical");
+                continue;
+            }
             string a = Path.Combine(ours, name + ".msf"), e = Path.Combine(theirs, name + ".msf");
             oracle.Send("read", Path.Combine(ours, name), a);
             oracle.Send("read", Path.Combine(theirs, name), e);

@@ -12,7 +12,7 @@ internal static class SettingParser
         "extract", "format", "label", "caption", "comment", "scene", "treedepth", "quantize", "authenticate", "attenuate",
         "direction", "encoding", "affine", "endian", "title", "texture", "highlight-color", "lowlight-color",
         "masklight-color", "dissimilarity-threshold", "similarity-threshold", "preview", "limit",
-        "precision",
+        "precision", "word-break",
     };
 
     /// <summary>What "+NAME" sets. The other options are removed by it.</summary>

@@ -1,5 +1,6 @@
 using MagickSharp.Coders;
 using MagickSharp.Operators;
+using MagickSharp.Operators.Drawing;
 
 namespace MagickSharp;
 
@@ -39,6 +40,7 @@ public sealed class CommandLine
         try
         {
             if (arguments.Length > 0 && arguments[0].Equals("identify", StringComparison.OrdinalIgnoreCase)) c.Identify(arguments[1..]);
+            else if (arguments.Length > 0 && arguments[0].Equals("-list", StringComparison.OrdinalIgnoreCase)) c.List(arguments[1..]);
             else if (arguments.Length > 2 && arguments[0].Equals("montage", StringComparison.OrdinalIgnoreCase))
             {
                 c._context.Images = MontageCommand.Run(arguments[1..^1]);
@@ -59,6 +61,14 @@ public sealed class CommandLine
             return 1;
         }
         finally { foreach (Image i in c._context.Images) i.Dispose(); }
+    }
+
+    /// <summary>-list NAME, for now only of fonts.</summary>
+    private void List(ReadOnlySpan<string> arguments)
+    {
+        if (arguments.Length == 0) throw new MagickException("option requires an argument '-list'");
+        if (!arguments[0].Equals("font", StringComparison.OrdinalIgnoreCase)) throw new MagickException($"-list {arguments[0]} is not supported");
+        Print(TypeCatalog.List());
     }
 
     /// <summary>Reads each file and describes its images, by -format or one line each.</summary>

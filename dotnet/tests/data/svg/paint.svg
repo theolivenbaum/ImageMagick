@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="140px" height="100px">
+<style type="text/css"><![CDATA[
+/* classes */
+.one { fill: gold; stroke: #234; stroke-width: 2 }
+.two { fill: url(#lin); opacity: 0.8 }
+]]></style>
+<defs>
+<linearGradient id="lin" x1="0" y1="0" x2="60" y2="40" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="red"/><stop offset="50%" stop-color="yellow"/><stop offset="1" style="stop-color:blue"/></linearGradient>
+<radialGradient id="rad" cx="100" cy="30" r="30" fx="100" fy="30"><stop offset="0%" stop-color="white"/><stop offset="100%" stop-color="black"/></radialGradient>
+<pattern id="pat" x="0" y="0" width="10" height="10"><circle cx="5" cy="5" r="3" fill="crimson"/></pattern>
+<clipPath id="cut"><circle cx="100" cy="75" r="20"/></clipPath>
+<symbol id="sym"><rect x="1" y="1" width="12" height="9" fill="seagreen"/></symbol>
+</defs>
+<rect class="two" x="0" y="0" width="60" height="40"/>
+<rect x="70" y="0" width="60" height="60" fill="url(#rad)"/>
+<rect class="one" x="5" y="45" width="40" height="20"/>
+<rect x="5" y="70" width="50" height="25" fill="url(#pat)" stroke="black"/>
+<g clip-path="url(#cut)"><rect x="70" y="55" width="60" height="40" fill="steelblue"/></g>
+<use xlink:href="#sym" x="60" y="60"/>
+<use href="#sym" x="58" y="80"/>
+</svg>

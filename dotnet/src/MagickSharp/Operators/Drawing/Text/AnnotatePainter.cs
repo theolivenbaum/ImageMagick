@@ -74,9 +74,18 @@ internal static class AnnotatePainter
                 DrawInfo rule = info.Clone();
                 rule.Affine.Tx = offset.X;
                 rule.Affine.Ty = offset.Y - up;
-                PixelColor color = info.Stroke.Alpha != 0 ? info.Stroke : info.Fill;
+                PixelColor color = Written(info.Stroke.Alpha != 0 ? info.Stroke : info.Fill);
                 rule.Stroke = rule.StrokeAlpha != Quantum.Range ? color with { Alpha = rule.StrokeAlpha } : color;
                 Draw(rule, $"stroke-width {MvgReader.FormatG(m.UnderlineThickness)} line 0,0 {MvgReader.FormatG(m.Width)},0");
+            }
+
+            // The original passes the colour as "#RRGGBBAA" with as many bits as it was given in. That number is not known
+            // here: it is 8 for a colour that fits into 8 bits, but also for rgb() with percentages.
+            static PixelColor Written(in PixelColor c)
+            {
+                double unit = c.Red % 257.0 == 0 && c.Green % 257.0 == 0 && c.Blue % 257.0 == 0 ? 257.0 : 1.0;
+                return c with { Red = Round(c.Red), Green = Round(c.Green), Blue = Round(c.Blue), Alpha = Round(c.Alpha) };
+                double Round(double v) => Math.Floor(Math.Clamp(v, 0.0, Quantum.Range) / unit + 0.5) * unit;
             }
 
             void Draw(DrawInfo what, string text)
@@ -106,7 +115,7 @@ internal static class AnnotatePainter
             if (++count > MaxGlyphs) throw new MagickException($"text glyph limit exceeded `{MaxGlyphs}'");
     }
 
-    private static string[] SplitLines(string text) => text.Replace("\r\n", "\n").Split('\n', '\r');
+    internal static string[] SplitLines(string text) => text.Replace("\r\n", "\n").Split('\n', '\r');
 
     /// <summary>Position of line i for the gravity or alignment.</summary>
     private static PointD Offset((int Width, int Height) size, DrawInfo info, in TextMetrics m, double tx, double ty, int i, int lines, double height)
@@ -153,9 +162,12 @@ internal static class AnnotatePainter
     /// <summary>FT_Request_Size(): point size and resolution to 26.6 pixels.</summary>
     private static FontSize OpenSize(DrawInfo info, out FontSource font)
     {
-        string path = info.Font ?? throw new NotSupportedException("a default font is not supported yet: give a file with -font");
-        if (path.StartsWith('@')) path = path[1..];
-        font = FontSource.Open(path);
+        if (info.Type is not { } type || type.Font != info.Font || type.Family != info.Family || type.Style != info.Style || type.Stretch != info.Stretch || type.Weight != info.Weight)
+        {
+            (string file, int index) = TypeCatalog.Select(info);
+            info.Type = type = new(info.Font, info.Family, info.Style, info.Stretch, info.Weight, file, index);
+        }
+        font = FontSource.Open(type.File, type.Index);
         (double x, double y) = (72.0, 72.0);
         if (info.Density is not null)
         {
@@ -213,7 +225,7 @@ internal static class AnnotatePainter
         while (more)
         {
             int character = runes.Current.Value;
-            int layout = index, advance = size.Load(layout).Advance;
+            int layout = index, advance = (surface is null ? null : size.LoadBitmap(layout))?.Advance ?? size.Load(layout).Advance;
             more = runes.MoveNext();
             if (more)
             {
@@ -223,7 +235,10 @@ internal static class AnnotatePainter
             }
             int id = layout != 0 ? layout : missing;
             if (id != 0 && lastGlyph != 0) originX += kerning;
-            Glyph glyph = size.Load(id);
+            GlyphBitmap? bitmap = surface is null || id == 0 ? null : size.LoadBitmap(id);
+            Glyph glyph = bitmap is null ? size.Load(id) : Glyph.Empty;
+            // A bitmap is not transformed, and only a monochrome one is moved to its place in the line.
+            if (bitmap is not null) Paint(surface!, info, bitmap, offset with { X = offset.X + (bitmap.Mono ? originX / 64.0 : 0) });
             if (!glyph.IsEmpty)
             {
                 if (glyph.MinX < m.Bounds.X1 && glyph.MinX != 0) m.Bounds.X1 = glyph.MinX;
@@ -252,14 +267,12 @@ internal static class AnnotatePainter
         static int Fixed(double v) => (int)(65536.0 * v + 0.5);
     }
 
-    private static bool IsSpace(int c) =>
+    internal static bool IsSpace(int c) =>
         c is (>= 0x09 and <= 0x0D) or 0x20 or 0x85 or 0xA0 or 0x1680 or 0x180E or (>= 0x2000 and <= 0x200A) or 0x2028 or 0x2029
             or 0x202F or 0x205F or 0x3000;
 
     private static void Paint(DrawSurface surface, DrawInfo info, Glyph glyph, PointD offset, int dx, int dy, int xx, int xy, int yx, int yy)
     {
-        // Pixel (0, 0) of the glyph's grid lands here; whole columns and rows follow.
-        int column = PrimitivePainter.Round(offset.X), row = PrimitivePainter.Round(offset.Y);
         Image image = surface.Image;
         (int X, int Y)[] rented = System.Buffers.ArrayPool<(int, int)>.Shared.Rent(glyph.Points.Length);
         Span<(int X, int Y)> points = rented.AsSpan(0, glyph.Points.Length);
@@ -273,22 +286,43 @@ internal static class AnnotatePainter
             (int a, int b) = glyph.Middles[i];
             if (a >= 0) points[i] = ((points[a].X + points[b].X) >> 1, (points[a].Y + points[b].Y) >> 1);
         }
+        int left = int.MaxValue, high = int.MinValue;
+        foreach ((int x, int y) in points) (left, high) = (Math.Min(left, x), Math.Max(high, y));
+        // Rounding happens at the bitmap's corner and in each row, which matters when the offset ends in .5 but for the last bit.
+        left >>= 6;
+        high = (high + 63) >> 6;
+        int column = PrimitivePainter.Round(offset.X + left) - left, row = PrimitivePainter.Round(offset.Y - high) + high;
         GlyphRasterizer raster = s_rasterizer ??= new GlyphRasterizer();
         // Row r of the image shows grid row (row - 1 - r).
         bool visible = raster.Render(glyph.Verbs, points, glyph.Overlap, -column, row - image.Height, image.Width - column, row);
         System.Buffers.ArrayPool<(int, int)>.Shared.Return(rented);
         if (!visible) return;
 
+        Rows(surface, info, raster.Width, raster.Height, column + raster.Left, y => PrimitivePainter.Round(offset.Y - high + (high - 1 - raster.Bottom - y)), y => raster.Row(y));
+    }
+
+    private static void Paint(DrawSurface surface, DrawInfo info, GlyphBitmap bitmap, PointD at)
+    {
+        double x = at.X + bitmap.Left, y = at.Y - bitmap.Top;
+        int left = PrimitivePainter.Round(x), skip = Math.Max(-left, 0), width = Math.Min(bitmap.Width, surface.Image.Width - left) - skip;
+        if (width > 0) Rows(surface, info, width, bitmap.Height, left + skip, i => PrimitivePainter.Round(y + i), i => bitmap.Coverage.AsSpan(i * bitmap.Width + skip, width));
+    }
+
+    /// <summary>Paints rows of coverage starting at column <paramref name="first"/>. Rows outside of the image are skipped.</summary>
+    private static void Rows(DrawSurface surface, DrawInfo info, int width, int height, int first, Func<int, int> rowOf, Func<int, ReadOnlySpan<byte>> coverageOf)
+    {
+        Image image = surface.Image;
         bool erase = info.Fill.Alpha == 0 && info.FillPattern is null && info.Stroke.Alpha == 0 && info.StrokePattern is null;
         if (erase) surface.Opaque = false;
         int channels = image.Channels;
         Vector256<double> color = surface.Samples(info.Fill);
         double alpha = info.Fill.Alpha;
-        float[]? old = surface.Masked ? new float[raster.Width * channels] : null;
-        for (int y = 0; y < raster.Height; y++)
+        float[]? old = surface.Masked ? new float[width * channels] : null;
+        for (int y = 0; y < height; y++)
         {
-            int target = row - 1 - (raster.Bottom + y), first = column + raster.Left;
-            ReadOnlySpan<byte> coverage = raster.Row(y);
+            int target = rowOf(y);
+            if ((uint)target >= (uint)image.Height) continue;
+            ReadOnlySpan<byte> coverage = coverageOf(y);
             Span<float> pixels = image.MutableRow(target).Slice(first * channels, coverage.Length * channels);
             if (old is not null) pixels.CopyTo(old);
             for (int x = 0, i = 0; x < coverage.Length; x++, i += channels)
