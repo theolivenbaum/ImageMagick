@@ -22,7 +22,7 @@ against the original and its benchmarks are within 2x.
 - [ ] Measure again on a quiet machine, with the formats added since: JPEG 2000, JPEG XL, HEIC, EXR, XWD, PDF, PostScript
 - [ ] On one thread near or above the original's time under load, to be measured again: JPEG with a colour limit, lossy WebP
   both ways, PICT with 256 colours, LZMA, lossless JPEG XL reading, AVIF writing (gray, with alpha, speed 9), `-complex` polar and cartesian
-- [ ] XWD palette writing takes 2-3x the original's time (`IndexedImage.Fill`)
+- [ ] Palette files: writers use the indices of quantisation; to do: readers keep them, too; MAP writing (6.6x, measured once)
 - [ ] Start-up of the command line (about 125 ms, the original 18 ms): try ReadyToRun
 
 ## Operators (MagickCore)
@@ -37,8 +37,7 @@ against the original and its benchmarks are within 2x.
 - [x] composite.c: all operators, validated
 - [x] compare.c: metrics, -compare and subimage search validated
 - [x] decorate.c, paint.c: validated
-- [~] channel.c: alpha, separate, combine, -channel-fx validated; operators with meta channels validated; to do:
-  statistics after `-channel A -separate`
+- [x] channel.c: alpha, separate, combine, -channel-fx validated; operators with meta channels: validated
 - [x] layer.c, append, smush, montage: validated
 - [~] distort.c, resample.c, shear.c, deskew: validated. Random virtual pixels are fetched in the original's order; to do:
   together with masks or meta channels
@@ -49,7 +48,7 @@ against the original and its benchmarks are within 2x.
 - [x] Image masks (read, write, composite; -region, -clip-path): validated for every operator family. -canny ends where the original loops for ever
 - [~] property.c, EXIF/IPTC/XMP, identify (plain, verbose, JSON, YAML), command line and the programs convert, mogrify,
   composite, compare, montage, identify, conjure, stream, with usage texts and lists: validated through whole command lines;
-  to do: options still missing (`-cdl`, `-encipher`, `-decipher`, `-integral`, `-reshape`, `-shuffle` ...)
+  to do: plus forms with unusable arguments, wrong setting values in conjure, `-monitor`, `-interlace partition` for raw files
 - [x] profile.c: managed ICC engine (port of Little CMS) validated, with floating-point tags; named colours and 2 or 5+ inks
   are refused as in the original
 - [x] fourier.c, vision.c (connected components), feature.c (texture, Hough lines, mean shift): validated
