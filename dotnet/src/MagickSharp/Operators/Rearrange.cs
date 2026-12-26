@@ -30,9 +30,9 @@ internal static partial class BuiltinOperators
         });
         table.List("-shuffle", 1, static (context, a) => ImageLists.Shuffle(context.Images, a[0], FilterRandom.FromSettings(context.Settings)));
         table.List("-process", 1, static (context, a) => ImageFilters.Run(context.Images, a[0]));
-        table.Each("-cdl", 1, static (image, a) => ColorDecisionList.Apply(image, a[0]));
-        table.Each("-encipher", 1, static (image, a) => ImageCipher.Apply(image, a[0], encipher: true));
-        table.Each("-decipher", 1, static (image, a) => ImageCipher.Apply(image, a[0], encipher: false));
+        table.Each("-cdl", 1, static (image, a) => ColorDecisionList.Apply(image, ReadWholeFile(a[0])));
+        table.Each("-encipher", 1, static (image, a) => ImageCipher.Apply(image, ReadWholeFile(a[0]), encipher: true));
+        table.Each("-decipher", 1, static (image, a) => ImageCipher.Apply(image, ReadWholeFile(a[0]), encipher: false));
         table.Each("-transform", 0, static (image, a) =>
         {
             Affine m = ParseAffine(a.Settings.Option("affine") ?? "");

@@ -18,12 +18,47 @@ ImageMagick Studio LLC.
 using MagickSharp;
 using MagickSharp.Coders;
 
-// The same options, in the same order, as on the command line.
 List<Image> images = ImageFile.ReadFile("photo.jpg");
-images = CommandLine.Apply(images, ["-resize", "800x600", "-unsharp", "0x1"]);
+images = new ImagePipeline().AutoOrient().Resize(800, 600).Unsharp(0, 1).Apply(images);
 ImageFile.WriteFile(images, "photo.webp");
 foreach (Image image in images) image.Dispose();
 ```
+
+From stream to stream, without files in between:
+
+```csharp
+await ImageFile.ConvertAsync(input, output, "WEBP", p => p.Resize(800, 600).WithQuality(85), token);
+```
+
+### Pipelines
+
+An `ImagePipeline` has methods with typed arguments for the operators of the `magick` command. Methods that start with
+`With` are settings for what follows. A pipeline can be kept and used by several threads at once:
+
+```csharp
+using MagickSharp.Operators;
+
+using Image logo = ImageFile.ReadFile("logo.png")[0];
+ImagePipeline avatar = new ImagePipeline()
+    .Resize(256, 256, ResizeMode.Fill)
+    .WithGravity(Gravity.Center).Extent(256, 256)
+    .WithGravity(Gravity.SouthEast).Composite(logo, ComposeOperator.Over, 8, 8)
+    .WithFill(Colors.White).WithPointSize(18).WithGravity(Gravity.South).Annotate("50% off", 0, 10)
+    .WithQuality(85);
+```
+
+`Group` works on images apart, as parentheses do on the command line. This puts a shadow behind each picture:
+
+```csharp
+new ImagePipeline()
+    .Group(g => g.CloneImage().WithBackground(Colors.Black).Shadow(60, 4, 6, 6))
+    .SwapImages()
+    .WithBackground(Colors.Transparent).Layers(LayerMethod.Merge).Repage();
+```
+
+`Colors` has the common colours, and `ColorParser.Parse("#336699")` reads all others. `ForEach` calls your own code for every image. `Options` takes options of the command line for settings that have no method, and
+`CommandLine.Apply(images, ["-resize", "800x600"])` takes nothing else. Options can name files: do not pass on text from
+others in them. The text of `Annotate` and `Property` is always taken as it is.
 
 Pixels are `float` samples from 0 to 65535, interleaved:
 
@@ -47,14 +82,14 @@ using CancellationTokenSource source = new(TimeSpan.FromSeconds(10));
 CancellationToken token = source.Token;
 
 List<Image> images = await ImageFile.ReadFileAsync("photo.jpg", cancellationToken: token);
-images = await CommandLine.ApplyAsync(images, ["-resize", "800x600"], cancellationToken: token);
+images = await new ImagePipeline().Resize(800, 600).ApplyAsync(images, cancellationToken: token);
 await ImageFile.WriteFileAsync(images, "photo.webp", cancellationToken: token);
 foreach (Image image in images) image.Dispose();
 ```
 
 `ImageFile.ReadAsync` and `ImageFile.WriteAsync` do the same with streams. All methods, also those that are not
 asynchronous, take a token and throw `OperationCanceledException`. A file is only opened when its contents are complete, so
-cancelling never leaves one that is cut off. `CommandLine.Apply` disposes its inputs when it fails or is cancelled.
+cancelling never leaves one that is cut off. `Apply` disposes its inputs when it fails or is cancelled.
 
 For operators that are called directly, and to check the token in your own loops:
 

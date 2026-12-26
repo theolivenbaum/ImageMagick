@@ -11,9 +11,8 @@ internal static class ImageCipher
 {
     private const int BlockSize = 16;
 
-    public static void Apply(Image image, string path, bool encipher)
+    public static void Apply(Image image, byte[] pass, bool encipher)
     {
-        byte[] pass = BuiltinOperators.ReadWholeFile(path);
         if (pass.Length < 2) throw new MagickException($"PassphraseTooShort `{image.Attributes.FileName}'");
         ImageAttributes a = image.Attributes;
         a.StorageClass = StorageClass.Direct;

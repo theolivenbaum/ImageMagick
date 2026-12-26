@@ -136,4 +136,56 @@ public static partial class ImageFile
         await Task.Run(() => Write(images, data, format, settings, cancellationToken), cancellationToken).ConfigureAwait(false);
         await stream.WriteAsync(data.WrittenMemory, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>Reads images from a stream and writes them to another one in a format, without files in between.</summary>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="cancellationToken"/> was cancelled. If the encoding was finished by then, a part may have been written.
+    /// </exception>
+    public static Task ConvertAsync(Stream input, Stream output, string format, CancellationToken cancellationToken = default)
+        => ConvertAsync(input, output, format, new ImagePipeline(), cancellationToken: cancellationToken);
+
+    /// <summary>
+    /// Reads images from a stream, works on them, and writes the result to another stream in a format, without files in
+    /// between: <c>ConvertAsync(input, output, "WEBP", p => p.Resize(800, 600), token)</c>. The streams stay open.
+    /// </summary>
+    /// <inheritdoc cref="ConvertAsync(Stream, Stream, string, CancellationToken)"/>
+    public static Task ConvertAsync(Stream input, Stream output, string format, Action<ImagePipeline> configure, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        ImagePipeline pipeline = new();
+        configure(pipeline);
+        return ConvertAsync(input, output, format, pipeline, cancellationToken: cancellationToken);
+    }
+
+    /// <summary>The same with options of the command line: <c>["-resize", "800x600"]</c>.</summary>
+    /// <inheritdoc cref="ConvertAsync(Stream, Stream, string, CancellationToken)"/>
+    public static Task ConvertAsync(Stream input, Stream output, string format, IEnumerable<string> options, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return ConvertAsync(input, output, format, new ImagePipeline().Options([.. options]), cancellationToken: cancellationToken);
+    }
+
+    /// <summary>The same with a pipeline that can be used again.</summary>
+    /// <param name="input">Read to its end.</param>
+    /// <param name="output">Gets the result once all of it is there.</param>
+    /// <param name="format">The format to write.</param>
+    /// <param name="pipeline">What to do with the images. Its settings also apply to the writing.</param>
+    /// <param name="inputFormat">The format of the input, for the few that the data does not tell.</param>
+    /// <param name="settings">Settings for reading, and to start with. They are not changed.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    /// <inheritdoc cref="ConvertAsync(Stream, Stream, string, CancellationToken)"/>
+    public static async Task ConvertAsync(Stream input, Stream output, string format, ImagePipeline pipeline, string? inputFormat = null, MagickSettings? settings = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(output);
+        ArgumentException.ThrowIfNullOrEmpty(format);
+        ArgumentNullException.ThrowIfNull(pipeline);
+        // Before the work, not after it.
+        if (Find(format) is not { CanWrite: true }) throw new MagickException($"no encode delegate for this image format `{format}'");
+        settings = settings?.Clone() ?? new();
+        List<Image> images = await ReadAsync(input, inputFormat, settings, cancellationToken).ConfigureAwait(false);
+        images = await pipeline.ApplyAsync(images, settings, cancellationToken).ConfigureAwait(false);
+        try { await WriteAsync(images, output, format, settings, cancellationToken).ConfigureAwait(false); }
+        finally { foreach (Image image in images) image.Dispose(); }
+    }
 }
