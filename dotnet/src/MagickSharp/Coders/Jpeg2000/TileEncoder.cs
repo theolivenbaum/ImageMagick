@@ -338,6 +338,7 @@ internal sealed class TileEncoder : IDisposable
             int byteChunk = 0, byteAt = 0, passChunk = 0, passAt = 0;
             for (int i; (i = Interlocked.Increment(ref next) - 1) < _blockCount;)
             {
+                Cancellation.Check();
                 ref Block block = ref _blocks[i];
                 int c = block.Component, stride = _bounds[c].Width;
                 ResolutionLayout[] levels = _levels[c];

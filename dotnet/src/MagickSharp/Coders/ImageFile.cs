@@ -10,7 +10,7 @@ using MagickSharp.Operators;
 namespace MagickSharp.Coders;
 
 /// <summary>Format lookup plus file and memory entry points (constitute.c).</summary>
-public static class ImageFile
+public static partial class ImageFile
 {
     private static readonly List<IImageCoder> Coders = Build();
 
@@ -55,8 +55,12 @@ public static class ImageFile
         return null;
     }
 
-    public static List<Image> Read(ReadOnlyMemory<byte> data, string? format = null, MagickSettings? settings = null)
+    /// <summary>Decodes a file in memory. Without a format it is told by the data.</summary>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    public static List<Image> Read(ReadOnlyMemory<byte> data, string? format = null, MagickSettings? settings = null, CancellationToken cancellationToken = default)
     {
+        using IDisposable? scope = Cancellation.Enter(cancellationToken);
+        Cancellation.Check();
         IImageCoder? coder = format is null ? Sniff(data.Span) : Find(format);
         if (coder is null) throw new MagickException($"no decode delegate for this image format `{format ?? ""}'");
         format = (format ?? coder.Name(data.Span)).ToUpperInvariant();
@@ -92,8 +96,15 @@ public static class ImageFile
     /// Reads "path", "FORMAT:path", or a pseudo image such as "xc:red". A modifier in brackets selects images ("[0]",
     /// "[1-3,-1]"), a region ("[64x64+8+8]") or a size ("[50%]"). With a "%d" in the name the numbers select files.
     /// </summary>
-    public static List<Image> ReadFile(string spec, MagickSettings? settings = null)
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    public static List<Image> ReadFile(string spec, MagickSettings? settings = null, CancellationToken cancellationToken = default)
+        => ReadFile(spec, settings, null, cancellationToken);
+
+    /// <param name="loaded">A file that is in memory already.</param>
+    private static List<Image> ReadFile(string spec, MagickSettings? settings, LoadedFile? loaded, CancellationToken cancellationToken)
     {
+        using IDisposable? scope = Cancellation.Enter(cancellationToken);
+        Cancellation.Check();
         settings ??= new();
         PathParts parts = new(spec);
         (string? format, string path) = SplitPrefix(parts.Modifier.Length == 0 ? spec : spec[..^(parts.Modifier.Length + 2)]);
@@ -107,16 +118,16 @@ public static class ImageFile
             for (int n = numbers.Min(), last = numbers.Max(); n <= last; n++)
             {
                 string file = PropertyText.FileName(path, n);
-                try { images.AddRange(ReadOne(file, format, null, extract, format is null ? file : $"{format}:{file}", settings)); }
+                try { images.AddRange(ReadOne(file, format, null, extract, format is null ? file : $"{format}:{file}", settings, null)); }
                 // The other files are read, too.
                 catch (MagickException e) when (e is not UsageException) { settings.Session.Error(e.Message); }
             }
             return images;
         }
-        return ReadOne(path, format, scenes, extract, spec, settings);
+        return ReadOne(path, format, scenes, extract, spec, settings, loaded);
     }
 
-    private static List<Image> ReadOne(string path, string? format, string? scenes, string? extract, string spec, MagickSettings settings)
+    private static List<Image> ReadOne(string path, string? format, string? scenes, string? extract, string spec, MagickSettings settings, LoadedFile? loaded)
     {
         List<Image> images;
         IImageCoder? coder = format is null ? null : Find(format);
@@ -152,7 +163,8 @@ public static class ImageFile
             byte[]? rented = null;
             MagickSettings reader = settings;
             string[]? partitions = RawPartitions.Names(format ?? Extension(path)?.ToUpperInvariant(), path, settings);
-            ReadOnlyMemory<byte> data = partitions is not null ? RawPartitions.Read(partitions, (format ?? Extension(path))!.ToUpperInvariant(), settings, out reader)
+            ReadOnlyMemory<byte> data = loaded is not null && partitions is null && loaded.Path == path ? loaded.Data
+                : partitions is not null ? RawPartitions.Read(partitions, (format ?? Extension(path))!.ToUpperInvariant(), settings, out reader)
                 : (coder ?? (Extension(path) is { } x ? Find(x) : null)) is { CopiesData: true } && TryRent(path, out rented, out int length) ? rented.AsMemory(0, length)
                 : path == "-" ? ReadStandardInput() : ReadBytes(path, format ?? Extension(path) ?? "", settings.Session);
             size = data.Length;
@@ -321,14 +333,20 @@ public static class ImageFile
 
     private static byte[] ReadStandardInput()
     {
-        using MemoryStream m = new();
-        using Stream input = Console.OpenStandardInput();
-        input.CopyTo(m);
+        MemoryStream m = new();
+        Stream input = Console.OpenStandardInput();
+        // Reading a terminal or a pipe cannot be interrupted, only left behind.
+        if (Cancellation.Token is { CanBeCanceled: true } token) input.CopyToAsync(m, token).WaitAsync(token).GetAwaiter().GetResult();
+        else input.CopyTo(m);
         return m.ToArray();
     }
 
-    public static void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings? settings = null)
+    /// <summary>Encodes images into memory.</summary>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    public static void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings? settings = null, CancellationToken cancellationToken = default)
     {
+        using IDisposable? scope = Cancellation.Enter(cancellationToken);
+        Cancellation.Check();
         IImageCoder? coder = Find(format);
         if (coder is not { CanWrite: true }) throw new MagickException($"no encode delegate for this image format `{format}'");
         foreach (Image image in images) MetadataSync.BeforeWrite(image);
@@ -346,7 +364,7 @@ public static class ImageFile
             PathParts parts = new(path);
             spec = $"{(prefix is null ? "" : prefix + ":")}{parts.Root}-{images[0].Attributes.Scene}{(parts.Extension.Length > 0 ? "." + parts.Extension : "")}";
         }
-        long size = Write(all ? images : [images[0]], spec, settings);
+        long size = Write(all ? images : [images[0]], spec, settings, null);
         if (prefix?.ToUpperInvariant() is not ("INFO" or "NULL")) images[0].Attributes.FileSize = size;
     }
 
@@ -361,10 +379,20 @@ public static class ImageFile
     /// Writes to "path", "FORMAT:path", "-", "info:", "null:" or "mpr:NAME". A list goes to several files when the format
     /// holds one image, after +adjoin, or when the name has a scene number ("out-%03d.png").
     /// </summary>
-    public static void WriteFile(IReadOnlyList<Image> images, string spec, MagickSettings? settings = null) => Write(images, spec, settings);
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="cancellationToken"/> was cancelled. A file is opened when its contents are complete and then always
+    /// written to the end, so none is left cut off.
+    /// </exception>
+    public static void WriteFile(IReadOnlyList<Image> images, string spec, MagickSettings? settings = null, CancellationToken cancellationToken = default)
+    {
+        using IDisposable? scope = Cancellation.Enter(cancellationToken);
+        Cancellation.Check();
+        Write(images, spec, settings, null);
+    }
 
+    /// <param name="files">Takes the files instead of the disk.</param>
     /// <returns>The size of the last file.</returns>
-    private static long Write(IReadOnlyList<Image> images, string spec, MagickSettings? settings)
+    private static long Write(IReadOnlyList<Image> images, string spec, MagickSettings? settings, List<EncodedFile>? files)
     {
         settings ??= new();
         (string? prefix, string path) = SplitPrefix(spec);
@@ -414,7 +442,7 @@ public static class ImageFile
                 }
             }
             settings.OutputName = name;
-            size = WriteOne(images, adjoin ? 0 : i, adjoin ? images.Count : 1, scenes, name, spec, format, settings);
+            size = WriteOne(images, adjoin ? 0 : i, adjoin ? images.Count : 1, scenes, name, spec, format, settings, files);
             if (settings.IsVerbose && format != "INFO") 
             {
                 // The original describes PNG files by the name before numbering, and does not know the size
@@ -446,9 +474,11 @@ public static class ImageFile
     }
 
     /// <returns>The size of the file.</returns>
-    private static long WriteOne(IReadOnlyList<Image> all, int first, int count, int[] scenes, string name, string spec, string format, MagickSettings settings)
+    private static long WriteOne(IReadOnlyList<Image> all, int first, int count, int[] scenes, string name, string spec, string format, MagickSettings settings, List<EncodedFile>? files)
     {
         List<Image> images = [];
+        PooledBufferWriter? w = null;
+        long size;
         try
         {
             for (int i = first; i < first + count; i++)
@@ -467,7 +497,7 @@ public static class ImageFile
                 return 0;
             }
             if (RawPartitions.Names(format, name, settings) is { } partitions) return RawPartitions.Write(partitions, images, format, settings);
-            using PooledBufferWriter w = new();
+            w = new();
             if (format == "INFO")
             {
                 foreach (Image i in images) MetadataSync.BeforeWrite(i);
@@ -485,22 +515,38 @@ public static class ImageFile
                 settings.StandardOutput.Flush();
                 return 0;
             }
-            try
+            Cancellation.Check();
+            size = w.WrittenCount;
+            if (files is not null)
             {
-                using FileStream f = File.Create(name);
-                f.Write(w.WrittenSpan);
-                return format == "HISTOGRAM" ? all[first].Attributes.FileSize : w.WrittenSpan.Length;
+                files.Add(new(name, format, w));
+                w = null;
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            else
             {
-                // The original knows by itself that it cannot write directories, and gives the reason of an earlier failure.
-                string message = Directory.Exists(name) ? $"unable to open image '{name}': Invalid argument" : CannotOpen(name, e);
-                if (!format.StartsWith("PNG", StringComparison.Ordinal)) throw new MagickException(message);
-                settings.Session.Error(message);
-                throw new MagickException($"WriteBlob Failed `{name}'");
+                try
+                {
+                    using FileStream f = File.Create(name);
+                    f.Write(w.WrittenSpan);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw CannotWrite(name, format, e, settings.Session); }
             }
+            return format == "HISTOGRAM" ? all[first].Attributes.FileSize : size;
         }
-        finally { foreach (Image i in images) i.Dispose(); }
+        finally
+        {
+            w?.Dispose();
+            foreach (Image i in images) i.Dispose();
+        }
+    }
+
+    private static MagickException CannotWrite(string name, string format, Exception e, Session session)
+    {
+        // The original knows by itself that it cannot write directories, and gives the reason of an earlier failure.
+        string message = Directory.Exists(name) ? $"unable to open image '{name}': Invalid argument" : CannotOpen(name, e);
+        if (!format.StartsWith("PNG", StringComparison.Ordinal)) return new(message);
+        session.Error(message);
+        return new($"WriteBlob Failed `{name}'");
     }
 
     /// <summary>info: writes one line per image, or the text of -format.</summary>

@@ -189,6 +189,7 @@ public static class Quantization
             S[] from = ArrayPool<S>.Shared.Rent(image.Width), to = ArrayPool<S>.Shared.Rent(image.Width);
             for (int y = 0; y < image.Height; y++)
             {
+                Cancellation.Check();
                 LoadKeys(old, y, from);
                 ColorOctree.LoadRow(image, y, to);
                 for (int x = 0; x < image.Width; x++) if (x == 0 || from[x] != from[x - 1]) changed.TryAdd(from[x], to[x]);
@@ -302,6 +303,7 @@ public static class Quantization
         S[] from = ArrayPool<S>.Shared.Rent(image.Width), to = ArrayPool<S>.Shared.Rent(image.Width);
         for (int y = 0; y < image.Height; y++)
         {
+            Cancellation.Check();
             ColorOctree.LoadRow(before, y, from);
             ColorOctree.LoadRow(image, y, to);
             for (int x = 0; x < image.Width; x++)
@@ -427,6 +429,7 @@ public static class Quantization
         errors.AsSpan().Clear();
         for (int y = 0; y < image.Height; y++)
         {
+            Cancellation.Check();
             Span<float> row = image.MutableRow(y);
             bool reverse = (y & 1) != 0;
             Span<P> current = errors.AsSpan(reverse ? width + 2 : 0, width + 2), previous = errors.AsSpan(reverse ? 0 : width + 2, width + 2);
@@ -527,6 +530,7 @@ public static class Quantization
 
         private void Curve(Span<float> pixels, int level, Direction direction)
         {
+            if (level == 6) Cancellation.Check();
             // A square of the curve that lies outside the image only moves the cursor.
             int extent = (1 << level) - 1, x = _x, y = _y;
             if (direction is Direction.East or Direction.South) (x, y) = (x - extent, y - extent);

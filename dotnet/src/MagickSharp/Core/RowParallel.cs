@@ -10,6 +10,9 @@ public static class RowParallel
     /// <summary>Samples below which an extra thread is not worth waking.</summary>
     private const long SamplesPerThread = 1 << 17;
 
+    /// <summary>Samples between two looks at the cancellation token: a few milliseconds of work. Tests change it.</summary>
+    internal static long SamplesPerCheck { get; set; } = 1 << 21;
+
     /// <summary>Upper bound on worker threads; initialised from MAGICKSHARP_THREADS, else the processor count.</summary>
     public static int MaxThreads { get; set; } =
         int.TryParse(Environment.GetEnvironmentVariable("MAGICKSHARP_THREADS"), out int n) && n > 0
@@ -43,7 +46,11 @@ public static class RowParallel
     public static void For(int rows, long costPerRow, Action<int> body)
         => ForRange(rows, costPerRow, (from, to) =>
         {
-            for (int y = from; y < to; y++) body(y);
+            for (int y = from; y < to; y++)
+            {
+                Cancellation.Check();
+                body(y);
+            }
         });
 
     /// <summary>
@@ -54,23 +61,36 @@ public static class RowParallel
     {
         if (rows <= 0) return;
         int threads = ThreadCount(rows, costPerRow);
+        bool cancellable = Cancellation.Token.CanBeCanceled;
+        if (cancellable) Cancellation.Check();
+        // Several chunks per thread keep uneven rows balanced. Work that can be cancelled is cut finer, to stop soon.
+        int chunks = threads == 1 ? 1 : Math.Min(rows, threads * 4);
+        if (cancellable && !t_inOrder) chunks = (int)Math.Clamp(rows * Math.Max(costPerRow, 1) / SamplesPerCheck, chunks, rows);
         if (threads == 1)
         {
-            body(0, rows);
+            if (chunks == 1) body(0, rows);
+            else for (int i = 0; i < chunks; i++) Chunk(i);
             return;
         }
-        // Several chunks per thread keeps uneven rows balanced.
-        int chunks = Math.Min(rows, threads * 4);
-        try
+        Run(chunks, threads, Chunk);
+
+        void Chunk(int i)
         {
-            Parallel.For(0, chunks, new ParallelOptions { MaxDegreeOfParallelism = threads }, i =>
-                body((int)((long)rows * i / chunks), (int)((long)rows * (i + 1) / chunks)));
+            if (cancellable) Cancellation.Check();
+            body((int)((long)rows * i / chunks), (int)((long)rows * (i + 1) / chunks));
         }
+    }
+
+    /// <summary>Runs independent jobs on up to <paramref name="threads"/> threads and throws what one of them threw.</summary>
+    public static void Run(int count, int threads, Action<int> job)
+    {
+        try { Parallel.For(0, count, new ParallelOptions { MaxDegreeOfParallelism = threads }, job); }
         catch (AggregateException e)
         {
             // Callers see the same kind of exception whatever the number of threads; a bug is not masked by a bad-input error.
             e = e.Flatten();
-            ExceptionDispatchInfo.Throw(e.InnerExceptions.FirstOrDefault(x => x is not MagickException) ?? e.InnerExceptions[0]);
+            ExceptionDispatchInfo.Throw(e.InnerExceptions.FirstOrDefault(static x => x is not (MagickException or OperationCanceledException))
+                ?? e.InnerExceptions.FirstOrDefault(static x => x is OperationCanceledException) ?? e.InnerExceptions[0]);
         }
     }
 }

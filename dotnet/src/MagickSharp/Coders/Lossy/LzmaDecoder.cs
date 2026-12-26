@@ -128,6 +128,7 @@ internal static class LzmaDecoder
         bool dictionary = false, properties = false, state = false;
         while (true)
         {
+            Cancellation.Check();
             if (at >= s.Length) return written == target.Length ? at : -1;
             int control = s[at++];
             if (control == 0) return at;

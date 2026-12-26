@@ -74,6 +74,7 @@ internal sealed partial class Vp8LDecoder
         {
             row = Math.Min(row, _decoder.Height);
             if (row - _available < BatchRows && row < _decoder.Height) return;
+            Cancellation.Check();
             if (_worker == null)
             {
                 _available = row;
@@ -116,6 +117,7 @@ internal sealed partial class Vp8LDecoder
         {
             while (_done < end && !_cancelled)
             {
+                Cancellation.Check();
                 int rows = Math.Min(BatchRows, end - _done), width = _decoder.Width, coded = _decoder._codedWidth;
                 Span<uint> batch = _batch.AsSpan(width, rows * width);
                 ReadOnlySpan<uint> source = _pixels.AsSpan(_done * coded, rows * coded);

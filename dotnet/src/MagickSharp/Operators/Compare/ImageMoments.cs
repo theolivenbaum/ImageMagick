@@ -56,7 +56,7 @@ internal static class ImageMoments
         Sums[] sums = new Sums[image.Channels];
         bool[] update = new bool[image.Channels];
         image.GetUpdateFlags(update);
-        Parallel.For(0, image.Channels, c => { if (update[c]) sums[c] = new(image, c); });
+        RowParallel.Run(image.Channels, RowParallel.MaxThreads, c => { if (update[c]) sums[c] = new(image, c); });
         double used = update.Count(static u => u);
         Sums all = default;
         for (int c = 0; c < image.Channels; c++)

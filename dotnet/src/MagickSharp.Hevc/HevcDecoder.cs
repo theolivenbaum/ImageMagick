@@ -212,6 +212,7 @@ internal sealed class HevcDecoder : IDisposable
         bool wavefront = _pps!.WavefrontEnabled;
         for (int a = job.Start; a < job.End; a++)
         {
+            Cancellation.Check();
             int raster = p.TileToRaster[a], width = p.WidthInCtbs;
             bool tileStart = a == 0 || p.TileOf[raster] != p.TileOf[p.TileToRaster[a - 1]], segmentStart = raster == slice.Address;
             // Prediction reaches one CTB beyond the one above, and so do the contexts of a wavefront row.

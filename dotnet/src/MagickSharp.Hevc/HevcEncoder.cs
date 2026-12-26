@@ -69,6 +69,7 @@ internal static class HevcEncoder
         int width = picture.WidthInCtbs, previousQp = sliceQp;
         for (int column = 0; column < width; column++)
         {
+            Cancellation.Check();
             if (row > 0)
             {
                 int needed = Math.Min(column + 2, width);

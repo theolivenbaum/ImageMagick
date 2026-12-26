@@ -26,6 +26,7 @@ internal sealed class ColorSet : IDisposable
         int n = image.Channels, total = image.Width * image.Height;
         for (int i = 0; i < total && Count <= limit; i++)
         {
+            if (i % 4096 == 0) Cancellation.Check();
             ReadOnlySpan<float> p = pixels.Slice(i * n, n);
             if (i > 0 && p.SequenceEqual(pixels.Slice((i - 1) * n, n))) continue;
             Add(pixels, p, i, n);

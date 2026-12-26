@@ -100,8 +100,7 @@ internal sealed class Av1Encoder : IDisposable
             Work();
             return;
         }
-        try { Parallel.For(0, threads, new ParallelOptions { MaxDegreeOfParallelism = threads }, _ => Work()); }
-        catch (AggregateException e) { ExceptionDispatchInfo.Throw(e.Flatten().InnerExceptions[0]); }
+        RowParallel.Run(threads, threads, _ => Work());
     }
 
     private void Work()
@@ -113,6 +112,7 @@ internal sealed class Av1Encoder : IDisposable
             {
                 int row = Interlocked.Increment(ref _nextRow) - 1, tile = 0;
                 if (row >= _rows) return;
+                Cancellation.Check();
                 while (row >= _tiles[tile].Rows) row -= _tiles[tile++].Rows;
                 Row(encoder, _tiles[tile], row);
             }

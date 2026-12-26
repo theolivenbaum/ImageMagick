@@ -609,7 +609,11 @@ internal sealed class TileDecoder
         // Blocks take very different times, so that the threads fetch them one by one.
         RowParallel.ForRange(jobs.Count, (bytes * 32 + jobs.Count * 2048L) / jobs.Count, (_, _) =>
         {
-            for (int i; (i = Interlocked.Increment(ref next) - 1) < jobs.Count;) DecodeBlock(jobs[i], comp, p, stride, integers, reals);
+            for (int i; (i = Interlocked.Increment(ref next) - 1) < jobs.Count;)
+            {
+                Cancellation.Check();
+                DecodeBlock(jobs[i], comp, p, stride, integers, reals);
+            }
         });
     }
 

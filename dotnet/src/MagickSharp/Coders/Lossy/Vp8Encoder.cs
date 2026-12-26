@@ -429,6 +429,7 @@ internal sealed partial class Vp8Encoder : IDisposable
             {
                 for (int row; (row = Interlocked.Increment(ref next) - 1) < rows;)
                 {
+                    Cancellation.Check();
                     int y = firstRow + row;
                     int left = Math.Max(from, y * _mbWidth), right = Math.Min(end, (y + 1) * _mbWidth);
                     for (int mb = left; mb < right; mb++)

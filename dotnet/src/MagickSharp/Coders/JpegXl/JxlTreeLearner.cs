@@ -412,6 +412,7 @@ internal static class JxlTreeLearner
             foreach (Node n in level)
             {
                 if (n.From == n.To) continue;
+                Cancellation.Check();
                 if (n.To - n.From > ParallelSamples) Improve(samples, n, threshold, multipliers, fastDecode, true);
                 else small.Add(n);
                 Children(n, next);

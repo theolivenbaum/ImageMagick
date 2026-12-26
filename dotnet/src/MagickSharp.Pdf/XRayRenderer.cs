@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using System.Globalization;
 using System.Text;
 using MagickSharp.Coders.Documents;
@@ -31,10 +32,10 @@ internal sealed class XRayRenderer : IDocumentRenderer
                 ? Render(request, pdf, new CmykPlanes(false), new CmykPlanes(true))
                 : Render(request, pdf, null, null);
         }
-        catch (Exception e) when (e is not MagickException)
+        catch (Exception e) when (e is not (MagickException or OperationCanceledException))
         {
             if (e is AggregateException all) e = all.Flatten().InnerExceptions[0];
-            if (e is MagickException) throw e;
+            if (e is MagickException or OperationCanceledException) ExceptionDispatchInfo.Throw(e);
             string message = e is PdfPasswordException ? "This file requires a password for access." : e.Message;
             throw new MagickException($"{(request.IsPostScript ? "Postscript" : "PDF")}DelegateFailed `{message}'");
         }
@@ -49,8 +50,8 @@ internal sealed class XRayRenderer : IDocumentRenderer
         long operators = 20_000_000 + 32L * request.Data.Length + (long)(40 * Math.Clamp(points, 0, 1 << 23));
         XRay.PS.PdfSaveOptions options = new() { SuppressErrors = true, Limits = new() { MaxOperators = operators, MaxMemoryBytes = 1L << 28 } };
         byte[] data = request.CropToBoundingBox ? request.Data.ToArray() : [.. Encoding.ASCII.GetBytes(Control(request)), .. request.Data.Span];
-        PsDocument document = PsDocument.FromBytes(data);
-        byte[] pdf = document.ToPdf(options);
+        PsDocument document = PsDocument.FromBytes(data, Cancellation.Token);
+        byte[] pdf = document.ToPdf(options, Cancellation.Token);
         // A program that never ends must fail, not show the pages that it drew until it was stopped.
         foreach (XRay.PS.ConversionWarning w in options.Warnings)
             if (w.Message.EndsWith(" exceeded", StringComparison.Ordinal)) throw new MagickException($"PostscriptDelegateFailed `{w.Message}'");
@@ -91,10 +92,9 @@ internal sealed class XRayRenderer : IDocumentRenderer
             if (pixels > MaxPixels) throw new MagickException("width or height exceeds limit");
         }
         Image[] images = new Image[count];
-        ParallelOptions threads = new() { MaxDegreeOfParallelism = RowParallel.MaxThreads };
         try
         {
-            if (count >= RowParallel.MaxThreads && RowParallel.MaxThreads > 1) Parallel.For(0, count, threads, i => images[i] = sheets[i].Draw(request, 1));
+            if (count >= RowParallel.MaxThreads && RowParallel.MaxThreads > 1) RowParallel.Run(count, RowParallel.MaxThreads, i => images[i] = sheets[i].Draw(request, 1));
             else for (int i = 0; i < count; i++) images[i] = sheets[i].Draw(request, RowParallel.MaxThreads);
         }
         catch
@@ -206,7 +206,7 @@ internal sealed class XRayRenderer : IDocumentRenderer
                 if (bands == 1) DrawBand(image, list, black, request, _top, _bottom);
                 else
                 {
-                    Parallel.For(0, bands, new ParallelOptions { MaxDegreeOfParallelism = threads },
+                    RowParallel.Run(bands, threads,
                         i => DrawBand(image, list, black, request, _top + (int)((long)height * i / bands), _top + (int)((long)height * (i + 1) / bands)));
                 }
                 if (_blackens) Blacken(image);
@@ -255,6 +255,7 @@ internal sealed class XRayRenderer : IDocumentRenderer
 
         private void DrawBand(Image image, DisplayList list, DisplayList? black, DocumentRequest request, int from, int to)
         {
+            Cancellation.Check();
             using PageBitmap bitmap = Draw(list, request, from, to);
             using PageBitmap? second = black is null ? null : Draw(black, request, from, to);
             Span<float> levels = stackalloc float[256];
