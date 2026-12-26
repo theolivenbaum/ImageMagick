@@ -28,9 +28,8 @@ Means are of the full runs; HEIC and AVIF writing and PostScript reading were ma
 - [x] Palette files: readers keep the indices, too; file to file 0.15-0.55x, MAP writing 0.15-0.54x
 - [x] Asynchronous reading and writing, cancellation everywhere: every case was cancelled at up to 25 places. At 1920x1080 work
   stops within 0.17 s
-- [x] `ImagePipeline`, typed methods for the options, and `ImageFile.ConvertAsync` from stream to stream. Only through `Options`:
-  -channel-fx, -complex, -connected-components, -copy, -cdl, -encipher, -fft, -hough-lines, -region, -clip-path, -segment,
-  -sparse-color, -cycle, -poly, -process, -preview, -reshape, -color-threshold, -range-threshold, -perceptible, -compare
+- [x] `ImagePipeline`, typed methods for the options, and `ImageFile.ConvertAsync` from stream to stream. What
+  has no method on purpose is in `ImagePipelineTests.WithoutMethod`, with the method to use instead
 - [ ] Cancellation within a page of a PDF: X-Ray.Pdf takes no token, so a page is drawn to the end of its band
 - [ ] Start-up of the command line (about 125 ms, the original 18 ms): try ReadyToRun
 

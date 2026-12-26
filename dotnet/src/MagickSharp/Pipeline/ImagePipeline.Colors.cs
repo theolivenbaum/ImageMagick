@@ -50,6 +50,8 @@ public sealed partial class ImagePipeline
     /// <summary>Lightness and saturation in percent, and the hue, where 100 is as it was and 0 and 200 are half a turn away.</summary>
     public ImagePipeline Modulate(double brightness = 100, double saturation = 100, double hue = 100)
         => Add("-modulate", $"{Number(brightness)},{Number(saturation)},{Number(hue)}");
+    /// <summary>Enhances the contrast a little, or reduces it.</summary>
+    public ImagePipeline Contrast(bool reduce = false) => Add(reduce ? "+contrast" : "-contrast");
     public ImagePipeline Negate(bool onlyGray = false) => Add(onlyGray ? "+negate" : "-negate");
     public ImagePipeline Clamp() => Add("-clamp");
     /// <summary>Calculates with all samples. The value is in units of the samples, which go to 65535, or in percent of that.</summary>
@@ -57,6 +59,17 @@ public sealed partial class ImagePipeline
     public ImagePipeline Function(ImageFunction function, params ReadOnlySpan<double> parameters) => Add("-function", Name(function), OptionText.Numbers(parameters));
     /// <summary>Calculates each pixel from an expression such as "u*0.5".</summary>
     public ImagePipeline Fx(string expression) => Add("-fx", OptionText.NoFile(expression));
+
+    /// <summary>Pushes values closer to 0 than <paramref name="epsilon"/>, in units of the samples, away to it.</summary>
+    public ImagePipeline Perceptible(double epsilon) => Add("-perceptible", Number(epsilon));
+
+    // ---- Channels
+
+    /// <summary>
+    /// Copies, exchanges and sets channels: "red&lt;=&gt;blue" exchanges two, "red=&gt;green" copies one, "green=50%" sets one, and
+    /// "blue" makes a gray image of one. ',' separates steps, ';' starts another result and '|' goes on to the next image.
+    /// </summary>
+    public ImagePipeline ChannelFx(string expression) => Add("-channel-fx", NotNull(expression));
 
     // ---- Colours
 
@@ -84,6 +97,44 @@ public sealed partial class ImagePipeline
     /// <param name="target">The colour to replace.</param>
     public ImagePipeline FloodFill(int x, int y, PixelColor target) => Add("-floodfill", OptionText.Offset(x, y), OptionText.Color(target));
 
+    /// <summary>
+    /// Corrects colours with the ten numbers of an ASC CDL: (slope * value + offset) ^ power for red, green and blue, then the
+    /// saturation, where 1 leaves it.
+    /// </summary>
+    public ImagePipeline ColorDecisionList((double Red, double Green, double Blue) slope, (double Red, double Green, double Blue) offset,
+        (double Red, double Green, double Blue) power, double saturation = 1)
+    {
+        double[] s = [slope.Red, slope.Green, slope.Blue], o = [offset.Red, offset.Green, offset.Blue], p = [power.Red, power.Green, power.Blue];
+        string text = $"-cdl {{{OptionText.Numbers(s)} {OptionText.Numbers(o)} {OptionText.Numbers(p)} {Number(saturation)}}}";
+        return Do(text, line => OperatorTable.RunAs("-cdl", line.Context, image => Operators.ColorDecisionList.Apply(image, s, o, p, saturation)));
+    }
+
+    /// <summary>The same with what is in a CDL file, which is XML with a ColorCorrection element.</summary>
+    public ImagePipeline ColorDecisionList(byte[] file)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        return Do("-cdl {file}", line => OperatorTable.RunAs("-cdl", line.Context, image => Operators.ColorDecisionList.Apply(image, file)));
+    }
+
+    /// <summary>
+    /// Fills the image with colours that go over from one given point to the next. It changes the channels of
+    /// <see cref="WithChannels"/>.
+    /// </summary>
+    public ImagePipeline SparseColor(SparseColorMethod method, params ReadOnlySpan<(double X, double Y, PixelColor Color)> points)
+    {
+        if (points.IsEmpty) throw new ArgumentException("a point is needed at least", nameof(points));
+        System.Text.StringBuilder text = new();
+        foreach ((double x, double y, PixelColor color) in points) text.Append(text.Length > 0 ? " " : "").Append($"{Number(x)},{Number(y)} {OptionText.Color(color)}");
+        return Add("-sparse-color", Name(method), text.ToString());
+    }
+
+    /// <summary>Exchanges every colour of the colormap for the one some places further on. Images without one get one.</summary>
+    public ImagePipeline Cycle(int places) => Add("-cycle", Index(places));
+    /// <summary>Divides the image into areas of similar colours, from the peaks of its histograms.</summary>
+    /// <param name="clusterPercent">The share of the pixels that an area needs.</param>
+    /// <param name="smoothing">Larger values remove more noise from the histograms.</param>
+    public ImagePipeline Segment(double clusterPercent = 1, double smoothing = 1.5) => Add("-segment", Pair(clusterPercent, smoothing));
+
     /// <summary>Reduces the number of colours; <see cref="WithDither"/> says how.</summary>
     public ImagePipeline Colors(int count) => Add("-colors", Index(count));
     public ImagePipeline Kmeans(int colors, int iterations = 300, double tolerance = 0.0001) => Add("-kmeans", $"{Index(colors)}x{Index(iterations)}{OptionText.Signed(tolerance)}");
@@ -97,6 +148,11 @@ public sealed partial class ImagePipeline
     public ImagePipeline AutoThreshold(AutoThresholdMethod method) => Add("-auto-threshold", Name(method));
     public ImagePipeline BlackThreshold(double percent) => Add("-black-threshold", Number(percent) + "%");
     public ImagePipeline WhiteThreshold(double percent) => Add("-white-threshold", Number(percent) + "%");
+    /// <summary>White between the two values in the middle, black outside of the outer ones, and gradual in between.</summary>
+    public ImagePipeline RangeThreshold(double lowBlackPercent, double lowWhitePercent, double highWhitePercent, double highBlackPercent)
+        => Add("-range-threshold", $"{Number(lowBlackPercent)}%,{Number(lowWhitePercent)}%,{Number(highWhitePercent)}%,{Number(highBlackPercent)}%");
+    /// <summary>White where every channel is between those of two colours, and black elsewhere.</summary>
+    public ImagePipeline ColorThreshold(PixelColor from, PixelColor to) => Add("-color-threshold", $"{OptionText.Color(from)}-{OptionText.Color(to)}");
     /// <summary>Compares each pixel with the average around it, plus an offset.</summary>
     public ImagePipeline AdaptiveThreshold(int width, int height, double offsetPercent = 0) => Add("-lat", $"{Area(width, height)}{OptionText.Signed(offsetPercent)}%");
     public ImagePipeline RandomThreshold(double lowPercent, double highPercent) => Add("-random-threshold", Pair(lowPercent, highPercent) + "%");

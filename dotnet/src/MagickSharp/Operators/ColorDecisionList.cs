@@ -5,9 +5,9 @@ internal static class ColorDecisionList
 {
     private const int Levels = 65535;
 
-    public static void Apply(Image image, string path)
+    /// <param name="text">What is in a file of type .cc: a ColorCorrection element within another one.</param>
+    public static void Apply(Image image, byte[] text)
     {
-        byte[] text = BuiltinOperators.ReadWholeFile(path);
         XmlTree tree = XmlTree.Parse(text);
         if (tree.Problem is { } problem) Session.Notify(problem);
         if (tree.Root?.Child("ColorCorrection") is not { } correction) return;
@@ -19,6 +19,12 @@ internal static class ColorDecisionList
             Read(node.Child("Power"), power);
         }
         Read(correction.Child("SATNode")?.Child("Saturation"), saturation);
+        Apply(image, slope, offset, power, saturation[0]);
+    }
+
+    /// <summary>(slope * v + offset) ^ power for each channel, then the saturation.</summary>
+    public static void Apply(Image image, double[] slope, double[] offset, double[] power, double saturation)
+    {
         float[][] maps = new float[3][];
         RowParallel.For(3, Levels * 20L, c =>
         {
@@ -26,7 +32,7 @@ internal static class ColorDecisionList
             for (int i = 0; i < map.Length; i++) map[i] = Clip(Levels * Math.Pow(slope[c] * i / Levels + offset[c], power[c]));
         });
         bool palette = image.Attributes is { StorageClass: StorageClass.Pseudo, Colormap: not null } && !image.IsGray;
-        Apply(image, maps[0], maps[1], maps[2], saturation[0], palette ? 1.0 : 0.0);
+        Apply(image, maps[0], maps[1], maps[2], saturation, palette ? 1.0 : 0.0);
         if (image.Attributes is { StorageClass: StorageClass.Pseudo, Colormap: { } colormap })
         {
             // Another formula than for the pixels. The original then has other colours in the pixels than in the colormap, which
@@ -38,9 +44,9 @@ internal static class ColorDecisionList
                 double luma = Luma(c.Red, c.Green, c.Blue);
                 changed[i] = c with
                 {
-                    Red = luma + saturation[0] * maps[0][Level((float)c.Red)] - luma,
-                    Green = luma + saturation[0] * maps[1][Level((float)c.Green)] - luma,
-                    Blue = luma + saturation[0] * maps[2][Level((float)c.Blue)] - luma,
+                    Red = luma + saturation * maps[0][Level((float)c.Red)] - luma,
+                    Green = luma + saturation * maps[1][Level((float)c.Green)] - luma,
+                    Blue = luma + saturation * maps[2][Level((float)c.Blue)] - luma,
                 };
             }
             image.Attributes.Colormap = changed;

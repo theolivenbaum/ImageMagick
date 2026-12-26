@@ -154,7 +154,8 @@ internal static class Fourier
     }
 }
 
-internal enum ComplexOperator { Conjugate, Add, Divide, MagnitudePhase, Multiply, RealImaginary, Subtract }
+/// <summary>What -complex calculates.</summary>
+public enum ComplexOperator { Conjugate, Add, Divide, MagnitudePhase, Multiply, RealImaginary, Subtract }
 
 /// <summary>ComplexImages(): arithmetic on pairs of images that hold real and imaginary parts.</summary>
 internal static class ComplexOperations

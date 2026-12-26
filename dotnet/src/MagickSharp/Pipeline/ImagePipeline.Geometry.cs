@@ -58,6 +58,15 @@ public sealed partial class ImagePipeline
 
     public ImagePipeline Flip() => Add("-flip");
     public ImagePipeline Flop() => Add("-flop");
+    /// <summary>Puts the same pixels, in the order of reading, into rows of another length. The number of pixels has to stay.</summary>
+    public ImagePipeline Reshape(int width, int height) => Add("-reshape", Area(width, height));
+    /// <summary>Sorts the pixels of each row by their intensity.</summary>
+    public ImagePipeline SortPixels() => Add("-sort-pixels");
+    /// <summary>
+    /// Copies an area to another place of the first image. If there are more images, it comes from the second.
+    /// </summary>
+    public ImagePipeline Copy(int width, int height, int fromX, int fromY, int toX, int toY)
+        => Add("-copy", Area(width, height, fromX, fromY), OptionText.Offset(toX, toY));
     public ImagePipeline Transpose() => Add("-transpose");
     public ImagePipeline Transverse() => Add("-transverse");
     /// <summary>Turns the image; the canvas grows with it, in the background colour.</summary>

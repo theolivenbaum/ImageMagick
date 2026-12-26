@@ -16,6 +16,8 @@ public sealed class ImagePipelineTests
 
     private sealed record Row(string Method, Func<ImagePipeline, ImagePipeline> Build, string Options, string Input = Rgb, string Tolerance = "1");
 
+    private static string Repository(string file) => Path.Combine(Paths.Repository, file);
+
     private static readonly Row[] Rows =
     [
         new("Resize", p => p.Resize(50, 50), "-resize 50x50"),
@@ -150,7 +152,7 @@ public sealed class ImagePipelineTests
         new("Shadow", p => p.WithBackground(Colors.Blue).Shadow(60, 2, 4, -3), "-background blue -shadow 60x2+4-3"),
         new("Polaroid", p => p.Polaroid(-8), "-polaroid -8"),
 
-        new("Annotate", p => p.WithFont("PerlMagick/t/ttf/input.ttf").WithPointSize(20).WithFill(Colors.Red).Annotate("Abc", 5, 30, 10), "-font PerlMagick/t/ttf/input.ttf -pointsize 20 -fill red -annotate 10x10+5+30 Abc"),
+        new("Annotate", p => p.WithFont(Repository("PerlMagick/t/ttf/input.ttf")).WithPointSize(20).WithFill(Colors.Red).Annotate("Abc", 5, 30, 10), "-font {repo}/PerlMagick/t/ttf/input.ttf -pointsize 20 -fill red -annotate 10x10+5+30 Abc"),
         new("DrawLine", p => p.WithStroke(Colors.Red).WithStrokeWidth(3).DrawLine(3, 4, 60.5, 50), "-stroke red -strokewidth 3 -draw 'line 3,4 60.5,50'"),
         new("DrawRectangle", p => p.WithFill(Colors.Cyan).DrawRectangle(3, 4, 60.5, 50), "-fill cyan -draw 'rectangle 3,4 60.5,50'"),
         new("DrawRoundRectangle", p => p.WithStroke(Colors.Red).WithStroke(null).DrawRoundRectangle(3, 4, 60, 50, 7, 9), "-stroke none -draw 'roundrectangle 3,4 60,50 7,9'"),
@@ -160,6 +162,44 @@ public sealed class ImagePipelineTests
         new("DrawPolygon", p => p.DrawPolygon((3, 4), (50, 9), (30, 55)), "-draw 'polygon 3,4 50,9 30,55'"),
         new("DrawPath", p => p.DrawPath("M 5,5 C 20,60 70,-10 80,50 Z"), "-draw 'path \"M 5,5 C 20,60 70,-10 80,50 Z\"'"),
         new("Draw", p => p.Draw("fill yellow point 5,5"), "-draw 'fill yellow point 5,5'"),
+
+        new("Contrast", p => p.Contrast(), "-contrast"), new("Contrast", p => p.Contrast(reduce: true), "+contrast"),
+        new("Perceptible", p => p.Perceptible(20000.5), "-perceptible 20000.5"),
+        new("ChannelFx", p => p.ChannelFx("red<=>blue"), "-channel-fx 'red<=>blue'"),
+        new("ChannelFx", p => p.ChannelFx("green; blue, alpha=50%"), "-channel-fx 'green; blue, alpha=50%'", Rgba),
+        new("SparseColor", p => p.SparseColor(SparseColorMethod.Shepards, (10, 10.5, Colors.Red), (80, 20, Colors.Lime), (-3, 60, Colors.Blue)), "-sparse-color Shepards '10,10.5 red 80,20 lime -3,60 blue'"),
+        new("SparseColor", p => p.SparseColor(SparseColorMethod.Voronoi, (10, 10, Odd), (80, 20, new(1000, 2000, 3000, Black: 4000, Colorspace: Colorspace.CMYK))),
+            "-sparse-color Voronoi '10,10 #3039021FFDE87530 80,20 cmyk(3.8910505836575875,7.782101167315175,11.673151750972762,15.56420233463035)'", Rgba),
+        new("Cycle", p => p.Colors(16).Cycle(-3), "-colors 16 -cycle -3"),
+        new("Segment", p => p.Segment(0.5, 1), "-segment 0.5x1", "photo:131x77:rgb"), new("Segment", p => p.Segment(), "-segment 1x1.5"),
+        new("RangeThreshold", p => p.RangeThreshold(20, 40, 60, 80.5), "-range-threshold 20%,40%,60%,80.5%"),
+        new("ColorThreshold", p => p.ColorThreshold(PixelColor.FromBytes(20, 30, 40), PixelColor.FromBytes(180, 250, 190)), "-color-threshold 'rgb(20,30,40)-rgb(180,250,190)'"),
+        new("HoughLines", p => p.Edge(1).Threshold(40).WithBackground(Colors.White).WithStroke(Colors.Blue).WithStrokeWidth(2).HoughLines(9, 7, 30),
+            "-edge 1 -threshold 40% -background white -stroke blue -strokewidth 2 -hough-lines 9x7+30", "photo:131x77:rgb"),
+        new("ConnectedComponents", p => p.Posterize(3).ConnectedComponents(), "-posterize 3 -connected-components 4"),
+        new("ConnectedComponents", p => p.Posterize(3).ConnectedComponents(8), "-posterize 3 -connected-components 8"),
+        new("ConnectedComponents", p => p.Posterize(3).ConnectedComponents(8, static (_, _) => { }), "-posterize 3 -connected-components 8"),
+        new("Analyze", p => p.Analyze(), "-process analyze"),
+        new("Fft", p => p.Fft(), "-fft"), new("Fft", p => p.Fft(realImaginary: true), "+fft"),
+        new("Ift", p => p.Fft().Ift(), "-fft -ift"), new("Ift", p => p.Ift(realImaginary: true), "+ift", "photo:60x44:rgb+noise:60x44:rgb"),
+        new("Complex", p => p.Complex(ComplexOperator.MagnitudePhase), "-complex magnitude-phase", "photo:61x47:rgb+noise:61x47:rgb"),
+        new("Complex", p => p.Complex(ComplexOperator.Conjugate), "-complex conjugate", "photo:61x47:rgb+noise:61x47:rgb"),
+        new("Poly", p => p.Poly((0.4, 1), (0.6, 2.2)), "-poly 0.4,1,0.6,2.2", "photo:61x47:rgb+noise:61x47:rgb"),
+        new("Integral", p => p.Integral(), "-integral"), new("SortPixels", p => p.SortPixels(), "-sort-pixels"),
+        new("Reshape", p => p.Reshape(65, 97), "-reshape 65x97"),
+        new("Copy", p => p.Copy(30, 20, 5, 6, 40, 33), "-copy 30x20+5+6 +40+33"),
+        new("Copy", p => p.Copy(30, 20, 5, 6, 1, 2), "-copy 30x20+5+6 +1+2", Rgb + "+flat:40x30:rgb"),
+        new("Preview", p => p.Preview(PreviewType.Rotate), "-preview Rotate", "photo:204x204:rgb"),
+        new("Region", p => p.Region(31, 19, 11, -7, r => r.Negate().Blur(0, 2)).Flip(), "-region 31x19+11-7 -negate -blur 0x2 +region -flip"),
+        new("Region", p => p.WithGravity(Gravity.Center).Region(31, 19, 1, 2, r => r.Negate()), "-gravity Center -region 31x19+1+2 -negate +region"),
+        new("ClipPath", p => p.Options("-profile", Repository("dotnet/tests/data/8bim/paths.8bim")).ClipPath().Negate(), "-profile {repo}/dotnet/tests/data/8bim/paths.8bim -clip -negate"),
+        new("ClipPath", p => p.Options("-profile", Repository("dotnet/tests/data/8bim/paths.8bim")).ClipPath("Path 1", outside: true).Negate().ClipPath(null).Flip(),
+            "-profile {repo}/dotnet/tests/data/8bim/paths.8bim +clip-path 'Path 1' -negate +clip -flip"),
+        new("DuplicateImage", p => p.DuplicateImage(2, 0).Flop(), "-duplicate 2,0 -flop", Rgb + "+flat:40x30:rgb"),
+        new("DuplicateImage", p => p.DuplicateImage(), "-duplicate 1,-1", Rgb + "+flat:40x30:rgb"),
+        new("InsertImage", p => p.InsertImage(0), "-insert 0", Rgb + "+flat:40x30:rgb"),
+        new("ShuffleImages", p => p.WithSeed(9).ShuffleImages(), "-seed 9 -shuffle random", Rgb + "+flat:40x30:rgb+flat:20x10:rgb"),
+        new("RemapTogether", p => p.WithDither(DitherMethod.None).RemapTogether(), "-dither None +remap", Rgb + "+noise:41x23:rgb"),
 
         new("CloneImage", p => p.CloneImage(0).Flop(), "-clone 0 -flop"),
         new("DeleteImage", p => p.DeleteImage(0), "-delete 0", Rgb + "+flat:40x30:rgb"),
@@ -184,7 +224,7 @@ public sealed class ImagePipelineTests
         new("WithIntensity", p => p.WithIntensity(PixelIntensity.Average).Threshold(50), "-intensity Average -threshold 50%"),
         new("WithCompose", p => p.WithCompose(ComposeOperator.Multiply).Flatten(), "-compose Multiply -flatten", Rgba + "+flat:40x30:rgba"),
         new("WithDefine", p => p.WithDefine("filter:blur", "1.3").Resize(50, 50), "-define filter:blur=1.3 -resize 50x50"),
-        new("WithUnderColor", p => p.WithFont("PerlMagick/t/ttf/input.ttf").WithUnderColor(Colors.Lime).Annotate("x y", 5, 30), "-font PerlMagick/t/ttf/input.ttf -undercolor lime -annotate +5+30 'x y'"),
+        new("WithUnderColor", p => p.WithFont(Repository("PerlMagick/t/ttf/input.ttf")).WithUnderColor(Colors.Lime).Annotate("x y", 5, 30), "-font {repo}/PerlMagick/t/ttf/input.ttf -undercolor lime -annotate +5+30 'x y'"),
     ];
 
     public static TheoryData<int, string> Cases() => [.. Rows.Select(static (r, i) => new TheoryDataRow<int, string>(i, $"{r.Method}: {r.Options}"))];
@@ -194,7 +234,7 @@ public sealed class ImagePipelineTests
     public void MethodsAreTheirOptions(int index, string name)
     {
         Row row = Rows[index];
-        string[] options = TestCase.Tokenize(row.Options);
+        string[] options = TestCase.Tokenize(row.Options.Replace("{repo}", Paths.Repository));
         TestCase test = new("pipeline", "op", name, row.Input, options, new Dictionary<string, string> { ["tol"] = row.Tolerance });
         CaseResult original = Assert.Single(Validator.Run([test]));
         Assert.True(original.Passed, original.Detail);
@@ -255,6 +295,10 @@ public sealed class ImagePipelineTests
         Compare(Rgb, "flat:97x65:rgb+" + Mask, (p, o) => p.Composite(o[0], o[1]), "-composite");
         Compare(Rgb, "photo:256x1:rgb", (p, o) => p.Clut(o[0]), "-clut");
         Compare(Rgb, "photo:64x64:rgb", (p, o) => p.HaldClut(o[0]), "-hald-clut");
+        Compare(Rgb, "flat:97x65:rgb", (p, o) => p.Compare(o[0]), "-metric RMSE -compare");
+        Compare(Rgb, "flat:97x65:rgb", (p, o) => p.WithFuzz(10).WithHighlightColor(Colors.Lime).WithLowlightColor(Odd).Compare(o[0], Metric.AE),
+            "-fuzz 10% -highlight-color lime -lowlight-color #3039021FFDE87530 -metric AE -compare");
+        Compare("photo:41x33:rgb", "flat:14x9:rgb", (p, o) => p.Subimage(o[0], Metric.MSE), "-metric MSE -subimage");
     }
 
     [Fact]
@@ -304,6 +348,69 @@ public sealed class ImagePipelineTests
             AssertSame(expected, actual);
             Clear(expected, actual);
         }
+    }
+
+    [Fact]
+    public void DataIsLikeThatFromFiles()
+    {
+        string directory = Directory.CreateTempSubdirectory("msharp-pipeline-").FullName;
+        try
+        {
+            byte[] pass = "0123456789 my secret words"u8.ToArray();
+            byte[] cdl = "<A><ColorCorrection><SOPNode><Slope>0.9 1.2 0.5</Slope><Offset>0.4 -0.5 0.6</Offset><Power>1 0.8 1.5</Power></SOPNode><SATNode><Saturation>0.85</Saturation></SATNode></ColorCorrection></A>"u8.ToArray();
+            string secret = Path.Combine(directory, "pass"), file = Path.Combine(directory, "a.cc");
+            File.WriteAllBytes(secret, pass);
+            File.WriteAllBytes(file, cdl);
+            Same(["-cdl", file], p => p.ColorDecisionList(cdl));
+            Same(["-cdl", file], p => p.ColorDecisionList((0.9, 1.2, 0.5), (0.4, -0.5, 0.6), (1, 0.8, 1.5), 0.85));
+            Same(["-encipher", secret], p => p.Encipher(pass));
+            Same(["-encipher", secret, "-decipher", secret], p => p.Encipher(pass).Decipher(pass));
+        }
+        finally { Directory.Delete(directory, recursive: true); }
+
+        static void Same(string[] options, Func<ImagePipeline, ImagePipeline> build)
+        {
+            CaseResult original = Assert.Single(Validator.Run([new("pipeline", "op", options[0], Rgb, options, new Dictionary<string, string>())]));
+            Assert.True(original.Passed, original.Detail);
+            List<Image> expected = CommandLine.Apply(Load(Rgb), options), actual = build(new()).Apply(Load(Rgb));
+            AssertSame(expected, actual);
+            Clear(expected, actual);
+        }
+    }
+
+    [Fact]
+    public void FindingsArrive()
+    {
+        List<(Image, IReadOnlyList<ConnectedObject>)> found = [];
+        List<Image> images = new ImagePipeline().Posterize(2).ConnectedComponents(4, (i, objects) => found.Add((i, objects))).Analyze().Apply(Load(Rgb));
+        (Image image, IReadOnlyList<ConnectedObject> areas) = Assert.Single(found);
+        Assert.Same(images[0], image);
+        Assert.Equal(97 * 65, areas.Sum(static o => o.Area));
+        Assert.Contains("filter:brightness.mean", image.Attributes.Properties);
+
+        // A piece of the image fits best where it was.
+        using Image part = new ImagePipeline().Crop(14, 9, 0, 0).Repage().Apply(Load(Rgb))[0];
+        List<Image> map = new ImagePipeline().Subimage(part).Apply(Load(Rgb));
+        Assert.Equal(("+0", "+0"), (map[0].Attributes.Properties["subimage:x"], map[0].Attributes.Properties["subimage:y"]));
+        Clear(images, map);
+    }
+
+    /// <summary>What a method would only say in another way, and why.</summary>
+    private static readonly Dictionary<string, string> WithoutMethod = new()
+    {
+        ["geometry"] = "Composite has the place, Resize the size", ["transform"] = "Distort with AffineProjection", ["recolor"] = "ColorMatrix",
+        ["deconstruct"] = "Layers with CompareAny", ["mosaic"] = "Layers with Mosaic", ["median"] = "Statistic", ["mode"] = "Statistic",
+        ["radial-blur"] = "RotationalBlur", ["clip-mask"] = "WriteMask", ["clip"] = "ClipPath",
+        ["features"] = "only for the output of -identify", ["moments"] = "only for the output of -identify", ["unique"] = "only for the output of -identify",
+    };
+
+    [Fact]
+    public void EveryOperatorHasAMethod()
+    {
+        string source = string.Concat(Directory.EnumerateFiles(Path.Combine(Paths.Repository, "dotnet/src/MagickSharp/Pipeline"), "*.cs").Select(File.ReadAllText));
+        string[] missing = [.. OperatorTable.Default.Names.Select(static n => n.TrimStart('-', '+')).Distinct()
+            .Where(n => !WithoutMethod.ContainsKey(n) && !source.Contains($"-{n}\"") && !source.Contains($"+{n}\"") && !source.Contains($"\"{n}\"")).Order()];
+        Assert.Equal("", string.Join(' ', missing));
     }
 
     // ---- Notation
@@ -359,7 +466,9 @@ public sealed class ImagePipelineTests
         Check<Gravity>(); Check<FilterType>(); Check<InterpolateMethod>(); Check<VirtualPixelMethod>(); Check<PixelIntensity>(); Check<Interlace>();
         Check<ResolutionUnits>(); Check<DisposeMethod>(); Check<Colorspace>(); Check<ImageType>(); Check<AlphaChannelOption>(); Check<EvaluateOperator>();
         Check<ImageFunction>(); Check<DistortMethod>(); Check<MorphologyMethod>(); Check<KernelType>(); Check<StatisticType>(); Check<NoiseType>();
-        Check<AutoThresholdMethod>(); Check<DitherMethod>();
+        Check<AutoThresholdMethod>(); Check<DitherMethod>(); Check<SparseColorMethod>(); Check<Metric>();
+        foreach (ComplexOperator c in Enum.GetValues<ComplexOperator>()) Assert.Equal(c, ComplexOperations.Parse(c.ToString()));
+        Assert.Equal(Listings.List("Preview").Split('\n', StringSplitOptions.RemoveEmptyEntries), Enum.GetNames<PreviewType>());
         foreach (ComposeOperator c in Enum.GetValues<ComposeOperator>())
             if (c is not (ComposeOperator.Undefined or ComposeOperator.Alpha)) Assert.Equal(c, ComposeOperators.Parse(c.ToString()));
         foreach (double v in (double[])[0, -0.0, 0.1, -1e-9, 1e20, 123456.789, double.Epsilon, 1.0 / 3])
@@ -386,6 +495,10 @@ public sealed class ImagePipelineTests
         Assert.Throws<ArgumentException>(() => p.ColorMatrix(1, 2, 3));
         Assert.Throws<ArgumentException>(() => p.Convolve(3, 3, 1, 2));
         Assert.Throws<ArgumentException>(() => p.OrderedDither("o8x8,5"));
+        Assert.Throws<ArgumentOutOfRangeException>(() => p.ConnectedComponents(5));
+        Assert.Throws<ArgumentException>(() => p.Encipher([1]));
+        Assert.Throws<ArgumentException>(() => p.Poly());
+        Assert.Throws<ArgumentException>(() => p.SparseColor(SparseColorMethod.Shepards));
         Assert.Equal("", p.ToString());
         Assert.Equal("-resize 80x60 -annotate '0x0+0+0' 'a b' ( -clone -1 -negate )".Replace("'0x0+0+0'", "0x0+0+0"),
             p.Resize(80, 60).Annotate("a b").Group(g => g.CloneImage().Negate()).ToString());

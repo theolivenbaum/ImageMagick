@@ -32,7 +32,7 @@ await ImageFile.ConvertAsync(input, output, "WEBP", p => p.Resize(800, 600).With
 
 ### Pipelines
 
-An `ImagePipeline` has methods with typed arguments for most options of the `magick` command. Methods that start with
+An `ImagePipeline` has methods with typed arguments for the operators of the `magick` command. Methods that start with
 `With` are settings for what follows. A pipeline can be kept and used by several threads at once:
 
 ```csharp
@@ -56,7 +56,7 @@ new ImagePipeline()
     .WithBackground(Colors.Transparent).Layers(LayerMethod.Merge).Repage();
 ```
 
-`Colors` has the common colours, and `ColorParser.Parse("#336699")` reads all others. `ForEach` calls your own code for every image. `Options` takes options of the command line for whatever has no method, and
+`Colors` has the common colours, and `ColorParser.Parse("#336699")` reads all others. `ForEach` calls your own code for every image. `Options` takes options of the command line for settings that have no method, and
 `CommandLine.Apply(images, ["-resize", "800x600"])` takes nothing else. Options can name files: do not pass on text from
 others in them. The text of `Annotate` and `Property` is always taken as it is.
 

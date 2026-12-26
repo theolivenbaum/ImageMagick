@@ -125,6 +125,16 @@ public sealed partial class ImagePipeline
     public ImagePipeline DeleteImage(int index = -1) => Add("-delete", Index(index));
     public ImagePipeline SwapImages(int first = -1, int second = -2) => Add("-swap", $"{Index(first)},{Index(second)}");
     public ImagePipeline ReverseImages() => Add("-reverse");
+    /// <summary>Adds copies of an image; negative numbers count from the end.</summary>
+    public ImagePipeline DuplicateImage(int copies = 1, int index = -1)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(copies);
+        return Add("-duplicate", $"{Index(copies)},{Index(index)}");
+    }
+    /// <summary>Moves the last image to another place in the list; 0 is the start.</summary>
+    public ImagePipeline InsertImage(int index) => Add("-insert", Index(index));
+    /// <summary>Sorts the images by their file names, or mixes them; <see cref="WithSeed"/> makes that repeatable.</summary>
+    public ImagePipeline ShuffleImages(ShuffleOrder order = ShuffleOrder.Random) => Add("-shuffle", Name(order));
 
     /// <summary>Joins all images to one, side by side or one below the other.</summary>
     public ImagePipeline Join(bool vertical = false) => Add(vertical ? "-append" : "+append");
@@ -216,6 +226,59 @@ public sealed partial class ImagePipeline
         return Do("-remap {image}", line => OperatorTable.RunAs("-remap", line.Context, image => Quantization.Remap(image, palette, BuiltinOperators.GetQuantizeSettings(line.Context.Settings))));
     }
 
+    /// <summary>Gives all images one common palette, of as many colours as one image can have.</summary>
+    public ImagePipeline RemapTogether() => Add("+remap");
+
+    /// <summary>
+    /// Replaces each image by a picture of where it differs from another one: differences are in the colour of
+    /// <see cref="WithHighlightColor"/>. <see cref="WithFuzz"/> says what counts as different.
+    /// </summary>
+    /// <seealso cref="ImageComparison.GetDistortion"/>
+    public ImagePipeline Compare(Image other, Metric metric = Metric.RMSE) => Measure("-compare", other, metric);
+
+    /// <summary>
+    /// Replaces each image by a map of how well a smaller one fits at each place. The best place is in the properties
+    /// "subimage:x", "subimage:y" and "subimage:similarity". As in the original, the search ends with the first row that fits at
+    /// all; <see cref="ImageComparison.Search"/> can search on.
+    /// </summary>
+    public ImagePipeline Subimage(Image part, Metric metric = Metric.RMSE) => Measure("-subimage", part, metric);
+
+    private ImagePipeline Measure(string option, Image other, Metric metric)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        string name = Name(metric);
+        return Do($"{{image}} -metric {name} {option}", line =>
+        {
+            MagickSettings settings = line.Context.Settings.Clone();
+            settings.Options["metric"] = name;
+            RunWith(line, option, settings, [other]);
+        });
+    }
+
+    /// <summary>
+    /// Lets operations change an area only. The place counts from the gravity (<see cref="WithGravity"/>). The operations have
+    /// to keep the size of the image. This ends a <see cref="WriteMask"/>.
+    /// </summary>
+    public ImagePipeline Region(int width, int height, int x, int y, Action<ImagePipeline> work)
+    {
+        ArgumentNullException.ThrowIfNull(work);
+        ImagePipeline inner = new();
+        work(inner);
+        return Add("-region", Area(width, height, x, y)).Append(inner).Add("+region");
+    }
+
+    /// <summary>
+    /// Lets the operations that follow change what is inside of a clipping path of the image only, or outside of it. Null ends
+    /// that. Files of JPEG, TIFF and PSD can have such paths.
+    /// </summary>
+    /// <param name="name">The name of the path, or "#1" for the first one.</param>
+    public ImagePipeline ClipPath(string? name = "#1", bool outside = false)
+        => name is null ? Add("+clip") : Do($"{(outside ? "+" : "-")}clip-path {{{name}}}", line =>
+        {
+            MagickSettings settings = line.Context.Settings;
+            OperatorTable.RunAs("-clip-path", line.Context, image => Masking.ClipPath(image, name, !outside, settings));
+        });
+
     /// <summary>Protects pixels where a mask is dark from the operations that follow; null ends that.</summary>
     public ImagePipeline WriteMask(Image? mask) => Mask(mask, read: false);
     /// <summary>Hides pixels where a mask is dark from the operations that follow; null ends that.</summary>
@@ -288,3 +351,6 @@ public enum LayerMethod
     Coalesce, CompareAny, CompareClear, CompareOverlay, Dispose, Optimize, OptimizeFrame, OptimizePlus, OptimizeTransparency,
     RemoveDups, RemoveZero, Merge, Flatten, Mosaic, TrimBounds,
 }
+
+/// <summary>What <see cref="ImagePipeline.ShuffleImages"/> does.</summary>
+public enum ShuffleOrder { Random, Ascending, Descending }

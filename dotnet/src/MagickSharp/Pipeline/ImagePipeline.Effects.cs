@@ -61,7 +61,75 @@ public sealed partial class ImagePipeline
         return Add("-convolve", $"{Area(width, height)}:{OptionText.Numbers(values)}");
     }
 
+    /// <summary>Finds straight lines in a picture of edges, such as that of <see cref="Canny"/>, and draws them with <see cref="WithStroke"/>.</summary>
+    /// <param name="width">How many degrees lines have to be apart at least.</param>
+    /// <param name="height">How many pixels they have to be apart at least.</param>
+    /// <param name="threshold">How many pixels a line needs.</param>
+    public ImagePipeline HoughLines(int width, int height, int threshold = 40) => Add("-hough-lines", Area(width, height) + OptionText.Signed(threshold));
+
+    /// <summary>
+    /// Finds connected areas of one colour, within <see cref="WithFuzz"/>, and replaces the pixels by the number of their area.
+    /// <see cref="WithDefine"/> takes more options, such as "connected-components:area-threshold".
+    /// </summary>
+    /// <param name="connectivity">4, or 8 for areas that touch at corners to be connected as well.</param>
+    /// <param name="found">Is called for each image with its areas.</param>
+    public ImagePipeline ConnectedComponents(int connectivity = 4, Action<Image, IReadOnlyList<ConnectedObject>>? found = null)
+    {
+        if (connectivity is not (4 or 8)) throw new ArgumentOutOfRangeException(nameof(connectivity), connectivity, "4 or 8 is needed");
+        if (found is null) return Add("-connected-components", Index(connectivity));
+        return Do($"-connected-components {connectivity}", line => OperatorTable.RunAs("-connected-components", line.Context, image =>
+        {
+            Operators.ConnectedComponents.Apply(image, connectivity, out List<ConnectedObject> objects);
+            found(image, objects);
+        }));
+    }
+
+    /// <summary>Measures lightness and saturation, as properties such as "filter:brightness.mean".</summary>
+    public ImagePipeline Analyze() => Add("-process", "analyze");
+
+    // ---- Calculating with whole images
+
+    /// <summary>
+    /// Fourier transform of the first image, to two: magnitude and phase, or the real and the imaginary part. The result has to
+    /// stay in memory or in a format of floating-point numbers to be of use for <see cref="Ift"/>.
+    /// </summary>
+    public ImagePipeline Fft(bool realImaginary = false) => Add(realImaginary ? "+fft" : "-fft");
+    /// <summary>The reverse of <see cref="Fft"/>, for the first two images.</summary>
+    public ImagePipeline Ift(bool realImaginary = false) => Add(realImaginary ? "+ift" : "-ift");
+    /// <summary>Calculates with pairs of images that are the real and the imaginary parts of numbers.</summary>
+    public ImagePipeline Complex(ComplexOperator op) => Add("-complex", Name(op));
+    /// <summary>The sum of coefficient * image ^ exponent, with one pair for each image of the list.</summary>
+    public ImagePipeline Poly(params ReadOnlySpan<(double Coefficient, double Exponent)> terms)
+    {
+        if (terms.IsEmpty) throw new ArgumentException("a term is needed at least", nameof(terms));
+        double[] numbers = new double[2 * terms.Length];
+        for (int i = 0; i < terms.Length; i++) (numbers[2 * i], numbers[2 * i + 1]) = terms[i];
+        return Add("-poly", OptionText.Numbers(numbers));
+    }
+    /// <summary>Makes each pixel the sum of all above and to the left.</summary>
+    public ImagePipeline Integral() => Add("-integral");
+
+    // ---- Secrets
+
+    /// <summary>
+    /// Scrambles the pixels with AES, as the original does. The file format has to keep all samples exactly, and the properties.
+    /// This hides pictures from a glance; it does not protect against changes, and is no replacement for encrypting files.
+    /// </summary>
+    public ImagePipeline Encipher(byte[] passphrase) => Cipher("-encipher", passphrase);
+    /// <summary>The reverse of <see cref="Encipher"/>.</summary>
+    public ImagePipeline Decipher(byte[] passphrase) => Cipher("-decipher", passphrase);
+
+    private ImagePipeline Cipher(string option, byte[] passphrase)
+    {
+        ArgumentNullException.ThrowIfNull(passphrase);
+        if (passphrase.Length < 2) throw new ArgumentException("the passphrase is too short", nameof(passphrase));
+        return Do(option + " {passphrase}", line => OperatorTable.RunAs(option, line.Context, image => ImageCipher.Apply(image, passphrase, option == "-encipher")));
+    }
+
     // ---- Pictures
+
+    /// <summary>Nine small pictures that show an effect with growing strength.</summary>
+    public ImagePipeline Preview(PreviewType effect) => Add("-preview", Name(effect));
 
     public ImagePipeline Charcoal(double radius, double sigma) => Add("-charcoal", Pair(radius, sigma));
     public ImagePipeline Sketch(double radius, double sigma, double degrees) => Add("-sketch", Pair(radius, sigma) + OptionText.Signed(degrees));
@@ -114,4 +182,11 @@ public sealed partial class ImagePipeline
         for (int i = 0; i < points.Length; i++) (numbers[2 * i], numbers[2 * i + 1]) = points[i];
         return Shape(name, numbers);
     }
+}
+
+/// <summary>The effects that <see cref="ImagePipeline.Preview"/> can show.</summary>
+public enum PreviewType
+{
+    AddNoise, Blur, Brightness, Charcoal, Despeckle, Dull, EdgeDetect, Gamma, Grayscale, Hue, Implode, JPEG, OilPaint, Quantize, Raise,
+    ReduceNoise, Roll, Rotate, Saturation, Segment, Shade, Sharpen, Shear, Solarize, Spiff, Spread, Swirl, Threshold, Wave,
 }

@@ -18,6 +18,10 @@ public sealed partial class ImagePipeline
     public ImagePipeline WithStrokeWidth(double width) => Add("-strokewidth", Number(width));
     /// <summary>The colour behind text; null for none.</summary>
     public ImagePipeline WithUnderColor(PixelColor? color) => color is { } c ? Add("-undercolor", OptionText.Color(c)) : Add("+undercolor");
+    /// <summary>The colour of differences in <see cref="Compare"/>.</summary>
+    public ImagePipeline WithHighlightColor(PixelColor color) => Add("-highlight-color", OptionText.Color(color));
+    /// <summary>The colour of what is the same in <see cref="Compare"/>.</summary>
+    public ImagePipeline WithLowlightColor(PixelColor color) => Add("-lowlight-color", OptionText.Color(color));
     /// <summary>The name of a font, or its file.</summary>
     public ImagePipeline WithFont(string font) => Add("-font", NotNull(font));
     public ImagePipeline WithFontFamily(string family) => Add("-family", NotNull(family));
