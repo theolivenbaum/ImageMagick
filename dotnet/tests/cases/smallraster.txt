@@ -1,0 +1,83 @@
+# Small raster formats: AAI, AVS, MTV, HRZ, WBMP, OTB, MONO, ART, MAP, UYVY, YUV.
+file | avs-sample | PerlMagick/t/input.avs | AVS: | tol=0
+file | mtv-sample | PerlMagick/t/input.mtv | MTV: | tol=0
+file | wbmp-sample | PerlMagick/t/input.wbmp | WBMP: | tol=0
+write | aai-write-rgb | photo:71x47:rgb | AAI | bytes
+write | aai-write-rgba | photo:71x47:rgba | AAI | bytes
+write | aai-write-gray | photo:71x47:gray | AAI | bytes
+write | aai-write-bilevel | photo:71x47:bilevel | AAI | bytes
+write | aai-write-cmyk | photo:71x47:cmyk | AAI | bytes
+read | aai-read | photo:71x47:rgba | AAI
+write | avs-write-rgb | photo:71x47:rgb | AVS | bytes
+write | avs-write-rgba | photo:71x47:rgba | AVS | bytes
+write | avs-write-gray | photo:71x47:gray | AVS | bytes
+write | avs-write-bilevel | photo:71x47:bilevel | AVS | bytes
+write | avs-write-cmyk | photo:71x47:cmyk | AVS | bytes
+read | avs-read | photo:71x47:rgba | AVS
+write | mtv-write-rgb | photo:71x47:rgb | MTV | bytes
+write | mtv-write-rgba | photo:71x47:rgba | MTV | bytes
+write | mtv-write-gray | photo:71x47:gray | MTV | bytes
+write | mtv-write-bilevel | photo:71x47:bilevel | MTV | bytes
+write | mtv-write-cmyk | photo:71x47:cmyk | MTV | bytes
+read | mtv-read | photo:71x47:rgba | MTV
+write | hrz-write-rgb | photo:71x47:rgb | HRZ | bytes
+write | hrz-write-rgba | photo:71x47:rgba | HRZ | bytes
+write | hrz-write-gray | photo:71x47:gray | HRZ | bytes
+write | hrz-write-bilevel | photo:71x47:bilevel | HRZ | bytes
+write | hrz-write-cmyk | photo:71x47:cmyk | HRZ | bytes
+read | hrz-read | photo:71x47:rgba | HRZ
+write | wbmp-write-rgb | photo:71x47:rgb | WBMP | bytes
+write | wbmp-write-rgba | photo:71x47:rgba | WBMP | bytes
+write | wbmp-write-gray | photo:71x47:gray | WBMP | bytes
+write | wbmp-write-bilevel | photo:71x47:bilevel | WBMP | bytes
+write | wbmp-write-cmyk | photo:71x47:cmyk | WBMP | bytes
+read | wbmp-read | photo:71x47:rgba | WBMP
+write | otb-write-rgb | photo:71x47:rgb | OTB | bytes
+write | otb-write-rgba | photo:71x47:rgba | OTB | bytes
+write | otb-write-gray | photo:71x47:gray | OTB | bytes
+write | otb-write-bilevel | photo:71x47:bilevel | OTB | bytes
+write | otb-write-cmyk | photo:71x47:cmyk | OTB | bytes
+read | otb-read | photo:71x47:rgba | OTB
+write | art-write-rgb | photo:71x47:rgb | ART | bytes
+write | art-write-rgba | photo:71x47:rgba | ART | bytes
+write | art-write-gray | photo:71x47:gray | ART | bytes
+write | art-write-bilevel | photo:71x47:bilevel | ART | bytes
+write | art-write-cmyk | photo:71x47:cmyk | ART | bytes
+read | art-read | photo:71x47:rgba | ART
+read | avs-large | photo:300x270:rgba | AVS | bench
+write | avs-write-large | photo:300x270:rgba | AVS | bytes bench
+read | otb-large | photo:300x270:rgb | OTB
+write | otb-write-large | photo:300x270:rgb | OTB | bytes
+raw | mono-read | photo:71x47:rgb | MONO -- -size {size}
+raw | mono-read-msb | photo:71x47:rgb | MONO -endian MSB -- -size {size} -endian MSB
+write | mono-write | photo:71x47:rgb | MONO | bytes
+write | mono-write-msb | photo:71x47:rgb | MONO -endian MSB | bytes
+raw | uyvy-read | photo:70x47:rgb | UYVY -- -size {size}
+write | uyvy-write | photo:71x47:rgb | UYVY | bytes
+write | uyvy-write-gray | photo:70x47:gray | UYVY | bytes
+raw | yuv-read | photo:70x46:rgb | YUV -depth 8 -- -size {size} -depth 8
+raw | yuv-read-16 | photo:70x46:rgb | YUV -depth 16 -- -size {size} -depth 16
+raw | yuv-read-422 | photo:70x46:rgb | YUV -depth 8 -sampling-factor 2x1 -- -size {size} -depth 8 -sampling-factor 2x1
+raw | yuv-read-444 | photo:71x47:rgb | YUV -depth 8 -interlace Plane -sampling-factor 1x1 -- -size {size} -depth 8 -interlace Plane -sampling-factor 1x1
+write | yuv-write | photo:71x47:rgb | YUV -depth 8 | bytes
+write | yuv-write-422 | photo:71x47:rgb | YUV -depth 8 -sampling-factor 2x1 | bytes
+write | yuv-write-16 | photo:70x46:rgb | YUV -depth 16 | bytes
+# An odd size makes the writer resize, where float weights put one of 5184 samples on the other side of .5: compared as
+# samples (tolerance 1 of 65535) after reading back, not as bytes.
+cli | yuv-write-16-odd | photo:71x47:rgb | {in} -depth 16 -write yuv:{in}.yuv -delete 0 -size 72x48 yuv:{in}.yuv {out}/r.miff
+write | yuv-write-rgba | photo:71x47:rgba | YUV -depth 8 | bytes
+write | map-write | photo:71x47:rgb | MAP -colors 64 | bytes
+raw | map-read | photo:71x47:rgb | MAP -colors 16 -- -size {size}+16 -depth 8
+cli | small-sizes | - | -size 70x46 -depth 8 yuv:{repo}/PerlMagick/t/input_70x46.yuv uyvy:{repo}/PerlMagick/t/input_70x46.uyvy {out}/r%d.miff
+cli | small-info | - | wbmp:{repo}/PerlMagick/t/input.wbmp avs:{repo}/PerlMagick/t/input.avs mtv:{repo}/PerlMagick/t/input.mtv -size 70x46 -depth 8 yuv:{repo}/PerlMagick/t/input_70x46.yuv uyvy:{repo}/PerlMagick/t/input_70x46.uyvy -format '%m %wx%h %z %[type] %[colorspace] %[channels] %r\n' info:
+cli | small-adjoin | - | {repo}/PerlMagick/t/input_p6.ppm {repo}/PerlMagick/t/input_p5.pgm -write aai:{out}/a.aai -write avs:{out}/a.avs -write mtv:{out}/a.mtv -write sun:{out}/a.sun -write otb:{out}/a.otb hrz:{out}/a.hrz | bytes
+
+# -interlace partition: one file per channel.
+cli | partition-rgb | photo:71x47:rgb | {in} ( +clone -flip ) -depth 8 -interlace partition -write {out}/a.rgb -delete 0--1 -size 71x47+3 {out}/a.rgb -format %n:%m:%#\n info: | tol=0 bytes
+cli | partition-bgra | photo:71x47:rgba | {in} ( +clone -flip ) -depth 16 -interlace partition -write {out}/a.bgra -delete 0--1 -size 71x47+3 {out}/a.bgra -format %n:%m:%#\n info: | tol=0 bytes
+cli | partition-rgbo | photo:71x47:rgba | {in} ( +clone -flip ) -depth 8 -interlace partition -write {out}/a.rgbo -delete 0--1 -size 71x47+3 {out}/a.rgbo -format %n:%m:%#\n info: | tol=0 bytes
+cli | partition-graya | photo:71x47:graya | {in} ( +clone -flip ) -depth 8 -interlace partition -write {out}/a.graya -delete 0--1 -size 71x47+3 {out}/a.graya -format %n:%m:%#\n info: | tol=0 bytes
+cli | partition-cmyka | photo:71x47:cmyk | {in} ( +clone -flip ) -depth 16 -interlace partition -write {out}/a.cmyka -delete 0--1 -size 71x47+3 {out}/a.cmyka -format %n:%m:%#\n info: | tol=0 bytes
+cli | partition-ycbcr | photo:71x47:rgb | {in} ( +clone -flip ) -depth 8 -interlace partition -write {out}/a.ycbcr -delete 0--1 -size 71x47+3 {out}/a.ycbcr -format %n:%m:%#\n info: | tol=0 bytes
+cli | partition-short | photo:71x47:rgb | {in} -depth 8 -interlace partition -write {out}/a.rgb -delete 0 -size 71x60 {out}/a.rgb info: | bytes errors
+cli | partition-missing | - | -size 71x48 -depth 8 -interlace partition {out}/a.rgb info: | errors

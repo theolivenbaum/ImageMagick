@@ -1,0 +1,270 @@
+# -opaque, -transparent, -floodfill, -paint.
+# kind | name | input | arguments | flags
+op | opaque-rgb-photo | photo:61x43:rgb | -fuzz 30% -fill orange -opaque #707070 | bench
+op | opaque-rgb-photo-invert | photo:61x43:rgb | -fuzz 30% -fill orange +opaque #707070
+op | opaque-rgb-photo-nofill | photo:61x43:rgb | -fuzz 20% -opaque #909090
+op | opaque-rgb-photo-alpha | photo:61x43:rgb | -fuzz 30% -fill #ff800080 -opaque #707070
+op | opaque-rgb-photo-alpha-target | photo:61x43:rgb | -fuzz 30% -fill blue -opaque #70707080
+op | opaque-rgb-photo-channel | photo:61x43:rgb | -fuzz 30% -channel GA -fill #ff800080 -opaque #707070
+op | opaque-rgb-photo-colourback | photo:61x43:rgb | -background red -fuzz 30% -fill #ff8000 -opaque #707070
+op | transparent-rgb-photo | photo:61x43:rgb | -fuzz 30% -transparent #707070 | bench
+op | transparent-rgb-photo-invert | photo:61x43:rgb | -fuzz 30% +transparent #707070
+op | transparent-rgb-photo-channel | photo:61x43:rgb | -fuzz 30% -channel R -transparent #707070
+op | floodfill-rgb-photo | photo:61x43:rgb | -fuzz 25% -fill #20c040 -floodfill +30+20 #808080 | bench
+op | floodfill-rgb-photo-border | photo:61x43:rgb | -fuzz 10% -fill #20c040 +floodfill +30+20 #303030
+op | floodfill-rgb-photo-wide | photo:61x43:rgb | -fuzz 60% -fill #20c040 -floodfill +3+40 #808080
+op | floodfill-rgb-photo-alpha | photo:61x43:rgb | -fuzz 35% -fill #20c04040 -floodfill +30+20 #808080
+op | floodfill-rgb-photo-channel | photo:61x43:rgb | -fuzz 35% -channel RA -fill #20c04040 -floodfill +30+20 #808080
+op | paint-rgb-photo | photo:61x43:rgb | -paint 2 | bench
+op | paint-rgb-photo-1 | photo:61x43:rgb | -paint 1
+op | paint-rgb-photo-5 | photo:61x43:rgb | -paint 5 | bench
+op | paint-rgb-photo-sigma | photo:61x43:rgb | -paint 0x1.3
+op | paint-rgb-photo-channel | photo:61x43:rgb | -channel G -paint 2
+op | opaque-rgb-flat | flat:61x43:rgb | -fuzz 30% -fill orange -opaque #707070
+op | opaque-rgb-flat-invert | flat:61x43:rgb | -fuzz 30% -fill orange +opaque #707070
+op | opaque-rgb-flat-nofill | flat:61x43:rgb | -fuzz 20% -opaque #909090
+op | opaque-rgb-flat-alpha | flat:61x43:rgb | -fuzz 30% -fill #ff800080 -opaque #707070
+op | opaque-rgb-flat-alpha-target | flat:61x43:rgb | -fuzz 30% -fill blue -opaque #70707080
+op | opaque-rgb-flat-channel | flat:61x43:rgb | -fuzz 30% -channel GA -fill #ff800080 -opaque #707070
+op | opaque-rgb-flat-colourback | flat:61x43:rgb | -background red -fuzz 30% -fill #ff8000 -opaque #707070
+op | transparent-rgb-flat | flat:61x43:rgb | -fuzz 30% -transparent #707070
+op | transparent-rgb-flat-invert | flat:61x43:rgb | -fuzz 30% +transparent #707070
+op | transparent-rgb-flat-channel | flat:61x43:rgb | -fuzz 30% -channel R -transparent #707070
+op | floodfill-rgb-flat | flat:61x43:rgb | -fuzz 25% -fill #20c040 -floodfill +30+20 #808080
+op | floodfill-rgb-flat-border | flat:61x43:rgb | -fuzz 10% -fill #20c040 +floodfill +30+20 #303030
+op | floodfill-rgb-flat-wide | flat:61x43:rgb | -fuzz 60% -fill #20c040 -floodfill +3+40 #808080
+op | floodfill-rgb-flat-alpha | flat:61x43:rgb | -fuzz 35% -fill #20c04040 -floodfill +30+20 #808080
+op | floodfill-rgb-flat-channel | flat:61x43:rgb | -fuzz 35% -channel RA -fill #20c04040 -floodfill +30+20 #808080
+op | paint-rgb-flat | flat:61x43:rgb | -paint 2
+op | paint-rgb-flat-1 | flat:61x43:rgb | -paint 1
+op | paint-rgb-flat-5 | flat:61x43:rgb | -paint 5
+op | paint-rgb-flat-sigma | flat:61x43:rgb | -paint 0x1.3
+op | paint-rgb-flat-channel | flat:61x43:rgb | -channel G -paint 2
+op | opaque-rgba-photo | photo:61x43:rgba | -fuzz 30% -fill orange -opaque #707070 | bench
+op | opaque-rgba-photo-invert | photo:61x43:rgba | -fuzz 30% -fill orange +opaque #707070
+op | opaque-rgba-photo-nofill | photo:61x43:rgba | -fuzz 20% -opaque #909090
+op | opaque-rgba-photo-alpha | photo:61x43:rgba | -fuzz 30% -fill #ff800080 -opaque #707070
+op | opaque-rgba-photo-alpha-target | photo:61x43:rgba | -fuzz 30% -fill blue -opaque #70707080
+op | opaque-rgba-photo-channel | photo:61x43:rgba | -fuzz 30% -channel GA -fill #ff800080 -opaque #707070
+op | opaque-rgba-photo-colourback | photo:61x43:rgba | -background red -fuzz 30% -fill #ff8000 -opaque #707070
+op | transparent-rgba-photo | photo:61x43:rgba | -fuzz 30% -transparent #707070 | bench
+op | transparent-rgba-photo-invert | photo:61x43:rgba | -fuzz 30% +transparent #707070
+op | transparent-rgba-photo-channel | photo:61x43:rgba | -fuzz 30% -channel R -transparent #707070
+op | floodfill-rgba-photo | photo:61x43:rgba | -fuzz 25% -fill #20c040 -floodfill +30+20 #808080 | bench
+op | floodfill-rgba-photo-border | photo:61x43:rgba | -fuzz 10% -fill #20c040 +floodfill +30+20 #303030
+op | floodfill-rgba-photo-wide | photo:61x43:rgba | -fuzz 60% -fill #20c040 -floodfill +3+40 #808080
+op | floodfill-rgba-photo-alpha | photo:61x43:rgba | -fuzz 35% -fill #20c04040 -floodfill +30+20 #808080
+op | floodfill-rgba-photo-channel | photo:61x43:rgba | -fuzz 35% -channel RA -fill #20c04040 -floodfill +30+20 #808080
+op | paint-rgba-photo | photo:61x43:rgba | -paint 2 | bench
+op | paint-rgba-photo-1 | photo:61x43:rgba | -paint 1
+op | paint-rgba-photo-5 | photo:61x43:rgba | -paint 5
+op | paint-rgba-photo-sigma | photo:61x43:rgba | -paint 0x1.3
+op | paint-rgba-photo-channel | photo:61x43:rgba | -channel G -paint 2
+op | opaque-rgba-flat | flat:61x43:rgba | -fuzz 30% -fill orange -opaque #707070
+op | opaque-rgba-flat-invert | flat:61x43:rgba | -fuzz 30% -fill orange +opaque #707070
+op | opaque-rgba-flat-nofill | flat:61x43:rgba | -fuzz 20% -opaque #909090
+op | opaque-rgba-flat-alpha | flat:61x43:rgba | -fuzz 30% -fill #ff800080 -opaque #707070
+op | opaque-rgba-flat-alpha-target | flat:61x43:rgba | -fuzz 30% -fill blue -opaque #70707080
+op | opaque-rgba-flat-channel | flat:61x43:rgba | -fuzz 30% -channel GA -fill #ff800080 -opaque #707070
+op | opaque-rgba-flat-colourback | flat:61x43:rgba | -background red -fuzz 30% -fill #ff8000 -opaque #707070
+op | transparent-rgba-flat | flat:61x43:rgba | -fuzz 30% -transparent #707070
+op | transparent-rgba-flat-invert | flat:61x43:rgba | -fuzz 30% +transparent #707070
+op | transparent-rgba-flat-channel | flat:61x43:rgba | -fuzz 30% -channel R -transparent #707070
+op | floodfill-rgba-flat | flat:61x43:rgba | -fuzz 25% -fill #20c040 -floodfill +30+20 #808080
+op | floodfill-rgba-flat-border | flat:61x43:rgba | -fuzz 10% -fill #20c040 +floodfill +30+20 #303030
+op | floodfill-rgba-flat-wide | flat:61x43:rgba | -fuzz 60% -fill #20c040 -floodfill +3+40 #808080
+op | floodfill-rgba-flat-alpha | flat:61x43:rgba | -fuzz 35% -fill #20c04040 -floodfill +30+20 #808080
+op | floodfill-rgba-flat-channel | flat:61x43:rgba | -fuzz 35% -channel RA -fill #20c04040 -floodfill +30+20 #808080
+op | paint-rgba-flat | flat:61x43:rgba | -paint 2
+op | paint-rgba-flat-1 | flat:61x43:rgba | -paint 1
+op | paint-rgba-flat-5 | flat:61x43:rgba | -paint 5
+op | paint-rgba-flat-sigma | flat:61x43:rgba | -paint 0x1.3
+op | paint-rgba-flat-channel | flat:61x43:rgba | -channel G -paint 2
+op | opaque-gray-photo | photo:61x43:gray | -fuzz 30% -fill orange -opaque #707070
+op | opaque-gray-photo-invert | photo:61x43:gray | -fuzz 30% -fill orange +opaque #707070
+op | opaque-gray-photo-nofill | photo:61x43:gray | -fuzz 20% -opaque #909090
+op | opaque-gray-photo-alpha | photo:61x43:gray | -fuzz 30% -fill #ff800080 -opaque #707070
+op | opaque-gray-photo-alpha-target | photo:61x43:gray | -fuzz 30% -fill blue -opaque #70707080
+op | opaque-gray-photo-channel | photo:61x43:gray | -fuzz 30% -channel GA -fill #ff800080 -opaque #707070
+op | opaque-gray-photo-colourback | photo:61x43:gray | -background red -fuzz 30% -fill #ff8000 -opaque #707070
+op | transparent-gray-photo | photo:61x43:gray | -fuzz 30% -transparent #707070
+op | transparent-gray-photo-invert | photo:61x43:gray | -fuzz 30% +transparent #707070
+op | transparent-gray-photo-channel | photo:61x43:gray | -fuzz 30% -channel R -transparent #707070
+op | floodfill-gray-photo | photo:61x43:gray | -fuzz 25% -fill #20c040 -floodfill +30+20 #808080
+op | floodfill-gray-photo-border | photo:61x43:gray | -fuzz 10% -fill #20c040 +floodfill +30+20 #303030
+op | floodfill-gray-photo-wide | photo:61x43:gray | -fuzz 60% -fill #20c040 -floodfill +3+40 #808080
+op | floodfill-gray-photo-alpha | photo:61x43:gray | -fuzz 35% -fill #20c04040 -floodfill +30+20 #808080
+op | floodfill-gray-photo-channel | photo:61x43:gray | -fuzz 35% -channel RA -fill #20c04040 -floodfill +30+20 #808080
+op | paint-gray-photo | photo:61x43:gray | -paint 2
+op | paint-gray-photo-1 | photo:61x43:gray | -paint 1
+op | paint-gray-photo-5 | photo:61x43:gray | -paint 5
+op | paint-gray-photo-sigma | photo:61x43:gray | -paint 0x1.3
+op | paint-gray-photo-channel | photo:61x43:gray | -channel G -paint 2
+op | opaque-gray-flat | flat:61x43:gray | -fuzz 30% -fill orange -opaque #707070
+op | opaque-gray-flat-invert | flat:61x43:gray | -fuzz 30% -fill orange +opaque #707070
+op | opaque-gray-flat-nofill | flat:61x43:gray | -fuzz 20% -opaque #909090
+op | opaque-gray-flat-alpha | flat:61x43:gray | -fuzz 30% -fill #ff800080 -opaque #707070
+op | opaque-gray-flat-alpha-target | flat:61x43:gray | -fuzz 30% -fill blue -opaque #70707080
+op | opaque-gray-flat-channel | flat:61x43:gray | -fuzz 30% -channel GA -fill #ff800080 -opaque #707070
+op | opaque-gray-flat-colourback | flat:61x43:gray | -background red -fuzz 30% -fill #ff8000 -opaque #707070
+op | transparent-gray-flat | flat:61x43:gray | -fuzz 30% -transparent #707070
+op | transparent-gray-flat-invert | flat:61x43:gray | -fuzz 30% +transparent #707070
+op | transparent-gray-flat-channel | flat:61x43:gray | -fuzz 30% -channel R -transparent #707070
+op | floodfill-gray-flat | flat:61x43:gray | -fuzz 25% -fill #20c040 -floodfill +30+20 #808080
+op | floodfill-gray-flat-border | flat:61x43:gray | -fuzz 10% -fill #20c040 +floodfill +30+20 #303030
+op | floodfill-gray-flat-wide | flat:61x43:gray | -fuzz 60% -fill #20c040 -floodfill +3+40 #808080
+op | floodfill-gray-flat-alpha | flat:61x43:gray | -fuzz 35% -fill #20c04040 -floodfill +30+20 #808080
+op | floodfill-gray-flat-channel | flat:61x43:gray | -fuzz 35% -channel RA -fill #20c04040 -floodfill +30+20 #808080
+op | paint-gray-flat | flat:61x43:gray | -paint 2
+op | paint-gray-flat-1 | flat:61x43:gray | -paint 1
+op | paint-gray-flat-5 | flat:61x43:gray | -paint 5
+op | paint-gray-flat-sigma | flat:61x43:gray | -paint 0x1.3
+op | paint-gray-flat-channel | flat:61x43:gray | -channel G -paint 2
+op | opaque-graya-photo | photo:61x43:graya | -fuzz 30% -fill orange -opaque #707070
+op | opaque-graya-photo-invert | photo:61x43:graya | -fuzz 30% -fill orange +opaque #707070
+op | opaque-graya-photo-nofill | photo:61x43:graya | -fuzz 20% -opaque #909090
+op | opaque-graya-photo-alpha | photo:61x43:graya | -fuzz 30% -fill #ff800080 -opaque #707070
+op | opaque-graya-photo-alpha-target | photo:61x43:graya | -fuzz 30% -fill blue -opaque #70707080
+op | opaque-graya-photo-channel | photo:61x43:graya | -fuzz 30% -channel GA -fill #ff800080 -opaque #707070
+op | opaque-graya-photo-colourback | photo:61x43:graya | -background red -fuzz 30% -fill #ff8000 -opaque #707070
+op | transparent-graya-photo | photo:61x43:graya | -fuzz 30% -transparent #707070
+op | transparent-graya-photo-invert | photo:61x43:graya | -fuzz 30% +transparent #707070
+op | transparent-graya-photo-channel | photo:61x43:graya | -fuzz 30% -channel R -transparent #707070
+op | floodfill-graya-photo | photo:61x43:graya | -fuzz 25% -fill #20c040 -floodfill +30+20 #808080
+op | floodfill-graya-photo-border | photo:61x43:graya | -fuzz 10% -fill #20c040 +floodfill +30+20 #303030
+op | floodfill-graya-photo-wide | photo:61x43:graya | -fuzz 60% -fill #20c040 -floodfill +3+40 #808080
+op | floodfill-graya-photo-alpha | photo:61x43:graya | -fuzz 35% -fill #20c04040 -floodfill +30+20 #808080
+op | floodfill-graya-photo-channel | photo:61x43:graya | -fuzz 35% -channel RA -fill #20c04040 -floodfill +30+20 #808080
+op | paint-graya-photo | photo:61x43:graya | -paint 2
+op | paint-graya-photo-1 | photo:61x43:graya | -paint 1
+op | paint-graya-photo-5 | photo:61x43:graya | -paint 5
+op | paint-graya-photo-sigma | photo:61x43:graya | -paint 0x1.3
+op | paint-graya-photo-channel | photo:61x43:graya | -channel G -paint 2
+op | opaque-graya-flat | flat:61x43:graya | -fuzz 30% -fill orange -opaque #707070
+op | opaque-graya-flat-invert | flat:61x43:graya | -fuzz 30% -fill orange +opaque #707070
+op | opaque-graya-flat-nofill | flat:61x43:graya | -fuzz 20% -opaque #909090
+op | opaque-graya-flat-alpha | flat:61x43:graya | -fuzz 30% -fill #ff800080 -opaque #707070
+op | opaque-graya-flat-alpha-target | flat:61x43:graya | -fuzz 30% -fill blue -opaque #70707080
+op | opaque-graya-flat-channel | flat:61x43:graya | -fuzz 30% -channel GA -fill #ff800080 -opaque #707070
+op | opaque-graya-flat-colourback | flat:61x43:graya | -background red -fuzz 30% -fill #ff8000 -opaque #707070
+op | transparent-graya-flat | flat:61x43:graya | -fuzz 30% -transparent #707070
+op | transparent-graya-flat-invert | flat:61x43:graya | -fuzz 30% +transparent #707070
+op | transparent-graya-flat-channel | flat:61x43:graya | -fuzz 30% -channel R -transparent #707070
+op | floodfill-graya-flat | flat:61x43:graya | -fuzz 25% -fill #20c040 -floodfill +30+20 #808080
+op | floodfill-graya-flat-border | flat:61x43:graya | -fuzz 10% -fill #20c040 +floodfill +30+20 #303030
+op | floodfill-graya-flat-wide | flat:61x43:graya | -fuzz 60% -fill #20c040 -floodfill +3+40 #808080
+op | floodfill-graya-flat-alpha | flat:61x43:graya | -fuzz 35% -fill #20c04040 -floodfill +30+20 #808080
+op | floodfill-graya-flat-channel | flat:61x43:graya | -fuzz 35% -channel RA -fill #20c04040 -floodfill +30+20 #808080
+op | paint-graya-flat | flat:61x43:graya | -paint 2
+op | paint-graya-flat-1 | flat:61x43:graya | -paint 1
+op | paint-graya-flat-5 | flat:61x43:graya | -paint 5
+op | paint-graya-flat-sigma | flat:61x43:graya | -paint 0x1.3
+op | paint-graya-flat-channel | flat:61x43:graya | -channel G -paint 2
+op | opaque-cmyk-photo | photo:61x43:cmyk | -fuzz 30% -fill orange -opaque #707070
+op | opaque-cmyk-photo-invert | photo:61x43:cmyk | -fuzz 30% -fill orange +opaque #707070
+op | opaque-cmyk-photo-nofill | photo:61x43:cmyk | -fuzz 20% -opaque #909090
+op | opaque-cmyk-photo-alpha | photo:61x43:cmyk | -fuzz 30% -fill #ff800080 -opaque #707070
+op | opaque-cmyk-photo-alpha-target | photo:61x43:cmyk | -fuzz 30% -fill blue -opaque #70707080
+op | opaque-cmyk-photo-channel | photo:61x43:cmyk | -fuzz 30% -channel GA -fill #ff800080 -opaque #707070
+op | opaque-cmyk-photo-colourback | photo:61x43:cmyk | -background red -fuzz 30% -fill #ff8000 -opaque #707070
+op | transparent-cmyk-photo | photo:61x43:cmyk | -fuzz 30% -transparent #707070
+op | transparent-cmyk-photo-invert | photo:61x43:cmyk | -fuzz 30% +transparent #707070
+op | transparent-cmyk-photo-channel | photo:61x43:cmyk | -fuzz 30% -channel R -transparent #707070
+op | floodfill-cmyk-photo | photo:61x43:cmyk | -fuzz 25% -fill #20c040 -floodfill +30+20 #808080
+op | floodfill-cmyk-photo-border | photo:61x43:cmyk | -fuzz 10% -fill #20c040 +floodfill +30+20 #303030
+op | floodfill-cmyk-photo-wide | photo:61x43:cmyk | -fuzz 60% -fill #20c040 -floodfill +3+40 #808080
+op | floodfill-cmyk-photo-alpha | photo:61x43:cmyk | -fuzz 35% -fill #20c04040 -floodfill +30+20 #808080
+op | floodfill-cmyk-photo-channel | photo:61x43:cmyk | -fuzz 35% -channel RA -fill #20c04040 -floodfill +30+20 #808080
+op | paint-cmyk-photo | photo:61x43:cmyk | -paint 2
+op | paint-cmyk-photo-1 | photo:61x43:cmyk | -paint 1
+op | paint-cmyk-photo-5 | photo:61x43:cmyk | -paint 5
+op | paint-cmyk-photo-sigma | photo:61x43:cmyk | -paint 0x1.3
+op | paint-cmyk-photo-channel | photo:61x43:cmyk | -channel G -paint 2
+op | opaque-cmyk-flat | flat:61x43:cmyk | -fuzz 30% -fill orange -opaque #707070
+op | opaque-cmyk-flat-invert | flat:61x43:cmyk | -fuzz 30% -fill orange +opaque #707070
+op | opaque-cmyk-flat-nofill | flat:61x43:cmyk | -fuzz 20% -opaque #909090
+op | opaque-cmyk-flat-alpha | flat:61x43:cmyk | -fuzz 30% -fill #ff800080 -opaque #707070
+op | opaque-cmyk-flat-alpha-target | flat:61x43:cmyk | -fuzz 30% -fill blue -opaque #70707080
+op | opaque-cmyk-flat-channel | flat:61x43:cmyk | -fuzz 30% -channel GA -fill #ff800080 -opaque #707070
+op | opaque-cmyk-flat-colourback | flat:61x43:cmyk | -background red -fuzz 30% -fill #ff8000 -opaque #707070
+op | transparent-cmyk-flat | flat:61x43:cmyk | -fuzz 30% -transparent #707070
+op | transparent-cmyk-flat-invert | flat:61x43:cmyk | -fuzz 30% +transparent #707070
+op | transparent-cmyk-flat-channel | flat:61x43:cmyk | -fuzz 30% -channel R -transparent #707070
+op | floodfill-cmyk-flat | flat:61x43:cmyk | -fuzz 25% -fill #20c040 -floodfill +30+20 #808080
+op | floodfill-cmyk-flat-border | flat:61x43:cmyk | -fuzz 10% -fill #20c040 +floodfill +30+20 #303030
+op | floodfill-cmyk-flat-wide | flat:61x43:cmyk | -fuzz 60% -fill #20c040 -floodfill +3+40 #808080
+op | floodfill-cmyk-flat-alpha | flat:61x43:cmyk | -fuzz 35% -fill #20c04040 -floodfill +30+20 #808080
+op | floodfill-cmyk-flat-channel | flat:61x43:cmyk | -fuzz 35% -channel RA -fill #20c04040 -floodfill +30+20 #808080
+op | paint-cmyk-flat | flat:61x43:cmyk | -paint 2
+op | paint-cmyk-flat-1 | flat:61x43:cmyk | -paint 1
+op | paint-cmyk-flat-5 | flat:61x43:cmyk | -paint 5
+op | paint-cmyk-flat-sigma | flat:61x43:cmyk | -paint 0x1.3
+op | paint-cmyk-flat-channel | flat:61x43:cmyk | -channel G -paint 2
+op | opaque-bilevel-photo | photo:61x43:bilevel | -fuzz 30% -fill orange -opaque #707070
+op | opaque-bilevel-photo-invert | photo:61x43:bilevel | -fuzz 30% -fill orange +opaque #707070
+op | opaque-bilevel-photo-nofill | photo:61x43:bilevel | -fuzz 20% -opaque #909090
+op | opaque-bilevel-photo-alpha | photo:61x43:bilevel | -fuzz 30% -fill #ff800080 -opaque #707070
+op | opaque-bilevel-photo-alpha-target | photo:61x43:bilevel | -fuzz 30% -fill blue -opaque #70707080
+op | opaque-bilevel-photo-channel | photo:61x43:bilevel | -fuzz 30% -channel GA -fill #ff800080 -opaque #707070
+op | opaque-bilevel-photo-colourback | photo:61x43:bilevel | -background red -fuzz 30% -fill #ff8000 -opaque #707070
+op | transparent-bilevel-photo | photo:61x43:bilevel | -fuzz 30% -transparent #707070
+op | transparent-bilevel-photo-invert | photo:61x43:bilevel | -fuzz 30% +transparent #707070
+op | transparent-bilevel-photo-channel | photo:61x43:bilevel | -fuzz 30% -channel R -transparent #707070
+op | floodfill-bilevel-photo | photo:61x43:bilevel | -fuzz 25% -fill #20c040 -floodfill +30+20 #808080
+op | floodfill-bilevel-photo-border | photo:61x43:bilevel | -fuzz 10% -fill #20c040 +floodfill +30+20 #303030
+op | floodfill-bilevel-photo-wide | photo:61x43:bilevel | -fuzz 60% -fill #20c040 -floodfill +3+40 #808080
+op | floodfill-bilevel-photo-alpha | photo:61x43:bilevel | -fuzz 35% -fill #20c04040 -floodfill +30+20 #808080
+op | floodfill-bilevel-photo-channel | photo:61x43:bilevel | -fuzz 35% -channel RA -fill #20c04040 -floodfill +30+20 #808080
+op | paint-bilevel-photo | photo:61x43:bilevel | -paint 2
+op | paint-bilevel-photo-1 | photo:61x43:bilevel | -paint 1
+op | paint-bilevel-photo-5 | photo:61x43:bilevel | -paint 5
+op | paint-bilevel-photo-sigma | photo:61x43:bilevel | -paint 0x1.3
+op | paint-bilevel-photo-channel | photo:61x43:bilevel | -channel G -paint 2
+op | opaque-bilevel-flat | flat:61x43:bilevel | -fuzz 30% -fill orange -opaque #707070
+op | opaque-bilevel-flat-invert | flat:61x43:bilevel | -fuzz 30% -fill orange +opaque #707070
+op | opaque-bilevel-flat-nofill | flat:61x43:bilevel | -fuzz 20% -opaque #909090
+op | opaque-bilevel-flat-alpha | flat:61x43:bilevel | -fuzz 30% -fill #ff800080 -opaque #707070
+op | opaque-bilevel-flat-alpha-target | flat:61x43:bilevel | -fuzz 30% -fill blue -opaque #70707080
+op | opaque-bilevel-flat-channel | flat:61x43:bilevel | -fuzz 30% -channel GA -fill #ff800080 -opaque #707070
+op | opaque-bilevel-flat-colourback | flat:61x43:bilevel | -background red -fuzz 30% -fill #ff8000 -opaque #707070
+op | transparent-bilevel-flat | flat:61x43:bilevel | -fuzz 30% -transparent #707070
+op | transparent-bilevel-flat-invert | flat:61x43:bilevel | -fuzz 30% +transparent #707070
+op | transparent-bilevel-flat-channel | flat:61x43:bilevel | -fuzz 30% -channel R -transparent #707070
+op | floodfill-bilevel-flat | flat:61x43:bilevel | -fuzz 25% -fill #20c040 -floodfill +30+20 #808080
+op | floodfill-bilevel-flat-border | flat:61x43:bilevel | -fuzz 10% -fill #20c040 +floodfill +30+20 #303030
+op | floodfill-bilevel-flat-wide | flat:61x43:bilevel | -fuzz 60% -fill #20c040 -floodfill +3+40 #808080
+op | floodfill-bilevel-flat-alpha | flat:61x43:bilevel | -fuzz 35% -fill #20c04040 -floodfill +30+20 #808080
+op | floodfill-bilevel-flat-channel | flat:61x43:bilevel | -fuzz 35% -channel RA -fill #20c04040 -floodfill +30+20 #808080
+op | paint-bilevel-flat | flat:61x43:bilevel | -paint 2
+op | paint-bilevel-flat-1 | flat:61x43:bilevel | -paint 1
+op | paint-bilevel-flat-5 | flat:61x43:bilevel | -paint 5
+op | paint-bilevel-flat-sigma | flat:61x43:bilevel | -paint 0x1.3
+op | paint-bilevel-flat-channel | flat:61x43:bilevel | -channel G -paint 2
+op | opaque-exact | flat:40x30:rgb+flat:40x30:rgba | -fill lime -opaque white -opaque black -opaque red
+op | opaque-default | photo:40x30:rgb | -fuzz 30% -opaque gray50
+op | floodfill-at+0+0 | photo:60x43:rgb | -fuzz 45% -fill navy -floodfill +0+0 #808080
+op | floodfill-at+59+0 | photo:60x43:rgb | -fuzz 45% -fill navy -floodfill +59+0 #808080
+op | floodfill-at+0+42 | photo:60x43:rgb | -fuzz 45% -fill navy -floodfill +0+42 #808080
+op | floodfill-at+59+42 | photo:60x43:rgb | -fuzz 45% -fill navy -floodfill +59+42 #808080
+op | floodfill-at+60+3 | photo:60x43:rgb | -fuzz 45% -fill navy -floodfill +60+3 #808080
+op | floodfill-at-1+4 | photo:60x43:rgb | -fuzz 45% -fill navy -floodfill -1+4 #808080
+op | floodfill-at+4-1 | photo:60x43:rgb | -fuzz 45% -fill navy -floodfill +4-1 #808080
+op | floodfill-at50pc | photo:60x43:rgb | -fuzz 45% -fill navy -floodfill 50% #808080
+op | floodfill-noise | noise:61x43:rgb | -fuzz 40% -fill navy -floodfill +30+20 #808080
+op | floodfill-noise-border | noise:61x43:rgb | -fuzz 30% -fill navy +floodfill +30+20 #808080
+op | floodfill-everything | noise:61x43:rgb | -fuzz 100% -fill navy -floodfill +30+20 #808080 | bench
+op | floodfill-page | photo:61x43:rgb | -repage 100x100+5+9 -fuzz 45% -fill navy -floodfill +30+20 #808080
+op | paint-noise | noise:61x43:rgb | -paint 3 | bench
+op | paint-small | noise:3x2:rgba | -paint 3
+# The oracle leaks -virtual-pixel into later cases on the same input, so these two have sizes of their own.
+op | paint-virtual | photo:62x44:rgb | -virtual-pixel Mirror -paint 3
+op | paint-background | photo:63x45:rgb | -virtual-pixel Background -background red -paint 3
+op | paint-intensity | photo:61x43:rgb | -intensity Average -paint 3
+op | floodfill-tile | photo:61x43:rgb | -fuzz 55% -tile pattern:bricks -floodfill +30+20 #808080
+op | floodfill-tile-rgba | photo:61x43:rgba | -fuzz 55% -tile gradient:red-#00ff0040[7x5] -floodfill +30+20 #808080
+op | floodfill-tile-gray | photo:61x43:gray | -fuzz 55% -size 9x7 -tile gradient:red-blue -floodfill +30+20 #808080
+op | floodfill-tile-cmyk | photo:61x43:cmyk | -fuzz 55% -size 9x7 -tile gradient:red-blue -floodfill +30+20 #808080
+op | floodfill-tile-offset | noise:61x43:rgb | -fuzz 55% -tile-offset +3+5 -tile rose: -floodfill +30+20 #808080
+op | floodfill-tile-fill | noise:61x43:rgb | -fuzz 100% -tile pattern:checkerboard -fill navy -floodfill +30+20 #808080 | bench
+op | floodfill-tile-channel | noise:61x43:rgba | -fuzz 55% -channel RA -tile rose: -floodfill +30+20 #808080
+op | floodfill-tile-mask | noise:61x43:rgb | -region 30x20+20+10 -fuzz 55% -tile rose: -floodfill +30+20 #808080

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Reads PDF, PostScript and EPS with our own X-Ray packages. Apart, because they are larger than the library itself. -->
+  <PropertyGroup>
+    <AssemblyName>MagickSharp.Pdf</AssemblyName>
+    <RootNamespace>MagickSharp.Pdf</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>Adds reading of PDF, PostScript and EPS to MagickSharp, the pure C# port of ImageMagick. No native dependencies.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../MagickSharp/MagickSharp.csproj" />
+    <PackageReference Include="X-Ray.Pdf" Version="26.12.9937" />
+    <PackageReference Include="X-Ray.PS" Version="26.12.9937" />
+  </ItemGroup>
+</Project>

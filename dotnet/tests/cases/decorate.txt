@@ -1,0 +1,97 @@
+# -border, -frame, -raise.
+# kind | name | input | arguments | flags
+op | border-rgb | photo:61x43:rgb | -border 10x7 | bench
+op | border-rgb-red | photo:61x43:rgb | -bordercolor red -border 5
+op | border-rgb-alpha | photo:61x43:rgb | -bordercolor #20c04080 -border 3x9
+op | border-rgb-copy | photo:61x43:rgb | -bordercolor navy -compose Copy -border 3x9
+op | border-rgb-dstover | photo:61x43:rgb | -bordercolor navy -compose DstOver -border 3x9
+op | border-rgb-channel | photo:61x43:rgb | -bordercolor #405060 -channel RG -border 4
+op | frame-rgb | photo:61x43:rgb | -frame 12x9+3+2 | bench
+op | frame-rgb-colour | photo:61x43:rgb | -mattecolor #a06030 -frame 12x9+3+2
+op | frame-rgb-colours | photo:61x43:rgb | -mattecolor #a06030 -bordercolor teal -frame 8x11+0+4
+op | frame-rgb-alpha | photo:61x43:rgb | -mattecolor #a0603080 -bordercolor #3060a0 -frame 6x6+3+3
+op | raise-rgb | photo:61x43:rgb | -raise 8x5 | bench
+op | lower-rgb | photo:61x43:rgb | +raise 8x5
+op | raise-rgb-channel | photo:61x43:rgb | -channel GB -raise 6
+op | border-rgba | photo:61x43:rgba | -border 10x7 | bench
+op | border-rgba-red | photo:61x43:rgba | -bordercolor red -border 5
+op | border-rgba-alpha | photo:61x43:rgba | -bordercolor #20c04080 -border 3x9
+op | border-rgba-copy | photo:61x43:rgba | -bordercolor navy -compose Copy -border 3x9
+op | border-rgba-dstover | photo:61x43:rgba | -bordercolor navy -compose DstOver -border 3x9
+op | border-rgba-channel | photo:61x43:rgba | -bordercolor #405060 -channel RG -border 4
+op | frame-rgba | photo:61x43:rgba | -frame 12x9+3+2 | bench
+op | frame-rgba-colour | photo:61x43:rgba | -mattecolor #a06030 -frame 12x9+3+2
+op | frame-rgba-colours | photo:61x43:rgba | -mattecolor #a06030 -bordercolor teal -frame 8x11+0+4
+op | frame-rgba-alpha | photo:61x43:rgba | -mattecolor #a0603080 -bordercolor #3060a0 -frame 6x6+3+3
+op | raise-rgba | photo:61x43:rgba | -raise 8x5 | bench
+op | lower-rgba | photo:61x43:rgba | +raise 8x5
+op | raise-rgba-channel | photo:61x43:rgba | -channel GB -raise 6
+op | border-gray | photo:61x43:gray | -border 10x7
+op | border-gray-red | photo:61x43:gray | -bordercolor red -border 5
+op | border-gray-alpha | photo:61x43:gray | -bordercolor #20c04080 -border 3x9
+op | border-gray-copy | photo:61x43:gray | -bordercolor navy -compose Copy -border 3x9
+op | border-gray-dstover | photo:61x43:gray | -bordercolor navy -compose DstOver -border 3x9
+op | border-gray-channel | photo:61x43:gray | -bordercolor #405060 -channel RG -border 4
+op | frame-gray | photo:61x43:gray | -frame 12x9+3+2
+op | frame-gray-colour | photo:61x43:gray | -mattecolor #a06030 -frame 12x9+3+2
+op | frame-gray-colours | photo:61x43:gray | -mattecolor #a06030 -bordercolor teal -frame 8x11+0+4
+op | frame-gray-alpha | photo:61x43:gray | -mattecolor #a0603080 -bordercolor #3060a0 -frame 6x6+3+3
+op | raise-gray | photo:61x43:gray | -raise 8x5
+op | lower-gray | photo:61x43:gray | +raise 8x5
+op | raise-gray-channel | photo:61x43:gray | -channel GB -raise 6
+op | border-graya | photo:61x43:graya | -border 10x7
+op | border-graya-red | photo:61x43:graya | -bordercolor red -border 5
+op | border-graya-alpha | photo:61x43:graya | -bordercolor #20c04080 -border 3x9
+op | border-graya-copy | photo:61x43:graya | -bordercolor navy -compose Copy -border 3x9
+op | border-graya-dstover | photo:61x43:graya | -bordercolor navy -compose DstOver -border 3x9
+op | border-graya-channel | photo:61x43:graya | -bordercolor #405060 -channel RG -border 4
+op | frame-graya | photo:61x43:graya | -frame 12x9+3+2
+op | frame-graya-colour | photo:61x43:graya | -mattecolor #a06030 -frame 12x9+3+2
+op | frame-graya-colours | photo:61x43:graya | -mattecolor #a06030 -bordercolor teal -frame 8x11+0+4
+op | frame-graya-alpha | photo:61x43:graya | -mattecolor #a0603080 -bordercolor #3060a0 -frame 6x6+3+3
+op | raise-graya | photo:61x43:graya | -raise 8x5
+op | lower-graya | photo:61x43:graya | +raise 8x5
+op | raise-graya-channel | photo:61x43:graya | -channel GB -raise 6
+op | border-cmyk | photo:61x43:cmyk | -border 10x7
+op | border-cmyk-red | photo:61x43:cmyk | -bordercolor red -border 5
+op | border-cmyk-alpha | photo:61x43:cmyk | -bordercolor #20c04080 -border 3x9
+op | border-cmyk-copy | photo:61x43:cmyk | -bordercolor navy -compose Copy -border 3x9
+op | border-cmyk-dstover | photo:61x43:cmyk | -bordercolor navy -compose DstOver -border 3x9
+op | border-cmyk-channel | photo:61x43:cmyk | -bordercolor #405060 -channel RG -border 4
+op | frame-cmyk | photo:61x43:cmyk | -frame 12x9+3+2
+op | frame-cmyk-colour | photo:61x43:cmyk | -mattecolor #a06030 -frame 12x9+3+2
+op | frame-cmyk-colours | photo:61x43:cmyk | -mattecolor #a06030 -bordercolor teal -frame 8x11+0+4
+op | frame-cmyk-alpha | photo:61x43:cmyk | -mattecolor #a0603080 -bordercolor #3060a0 -frame 6x6+3+3
+op | raise-cmyk | photo:61x43:cmyk | -raise 8x5
+op | lower-cmyk | photo:61x43:cmyk | +raise 8x5
+op | raise-cmyk-channel | photo:61x43:cmyk | -channel GB -raise 6
+op | border-bilevel | photo:61x43:bilevel | -border 10x7
+op | border-bilevel-red | photo:61x43:bilevel | -bordercolor red -border 5
+op | border-bilevel-alpha | photo:61x43:bilevel | -bordercolor #20c04080 -border 3x9
+op | border-bilevel-copy | photo:61x43:bilevel | -bordercolor navy -compose Copy -border 3x9
+op | border-bilevel-dstover | photo:61x43:bilevel | -bordercolor navy -compose DstOver -border 3x9
+op | border-bilevel-channel | photo:61x43:bilevel | -bordercolor #405060 -channel RG -border 4
+op | frame-bilevel | photo:61x43:bilevel | -frame 12x9+3+2
+op | frame-bilevel-colour | photo:61x43:bilevel | -mattecolor #a06030 -frame 12x9+3+2
+op | frame-bilevel-colours | photo:61x43:bilevel | -mattecolor #a06030 -bordercolor teal -frame 8x11+0+4
+op | frame-bilevel-alpha | photo:61x43:bilevel | -mattecolor #a0603080 -bordercolor #3060a0 -frame 6x6+3+3
+op | raise-bilevel | photo:61x43:bilevel | -raise 8x5
+op | lower-bilevel | photo:61x43:bilevel | +raise 8x5
+op | raise-bilevel-channel | photo:61x43:bilevel | -channel GB -raise 6
+op | border-zero | photo:40x30:rgba | -border 0x0
+op | border-width | photo:40x30:rgb | -border 7x
+op | border-height | photo:40x30:rgb | -border x7
+op | border-percent | photo:40x30:rgb | -border 10%
+op | border-percents | photo:40x30:rgb | -border 10x25%
+op | border-page | photo:40x30:rgb | -repage 100x90+7-3 -border 6x4
+op | border-page-width | photo:40x30:rgb | -repage 100x90+7-3 -border 6x
+op | border-multiply | photo:40x30:rgba | -bordercolor orange -compose Multiply -border 5
+op | frame-plain | photo:40x30:rgb | -frame 6x9
+op | frame-outer | photo:40x30:rgb | -frame 9x9+9+0
+op | frame-inner | photo:40x30:rgb | -frame 9x9+0+9
+op | frame-wide-inner | photo:5x4:rgb | -frame 20x25+4+15
+op | frame-page | photo:40x30:rgba | -repage 100x90+7-3 -frame 6x6+2+2
+op | raise-one | photo:40x30:rgb | -raise 1
+op | raise-tall | photo:9x60:rgb | -raise 3x25
+op | raise-wide | photo:60x9:rgb | -raise 25x3
+op | raise-list | photo:60x19:rgb+flat:30x31:graya | -raise 4

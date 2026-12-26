@@ -1,0 +1,91 @@
+# Embedded profiles as properties and back into the files. metadata-*.jpg come from tests/data/make-metadata.py.
+cli | le-property-1 | - | {repo}/dotnet/tests/data/metadata-le.jpg -format '<%[exif:*]> %[orientation] %x %y %U' info:
+cli | le-property-2 | - | {repo}/dotnet/tests/data/metadata-le.jpg -format '<%[icc:*]> %[orientation] %x %y %U' info:
+cli | le-property-3 | - | {repo}/dotnet/tests/data/metadata-le.jpg -format '<%[xmp:*]> %[orientation] %x %y %U' info:
+cli | le-property-4 | - | {repo}/dotnet/tests/data/metadata-le.jpg -format '<%[dc:*]> %[orientation] %x %y %U' info:
+cli | le-property-5 | - | {repo}/dotnet/tests/data/metadata-le.jpg -format '<%[tiff:*]> %[orientation] %x %y %U' info:
+cli | le-property-6 | - | {repo}/dotnet/tests/data/metadata-le.jpg -format '<%[iptc:2:25]> %[orientation] %x %y %U' info:
+cli | le-property-7 | - | {repo}/dotnet/tests/data/metadata-le.jpg -format '<%[IPTC:2:120]> %[orientation] %x %y %U' info:
+cli | le-property-8 | - | {repo}/dotnet/tests/data/metadata-le.jpg -format '<%[iptc:2:7]> %[orientation] %x %y %U' info:
+cli | le-property-9 | - | {repo}/dotnet/tests/data/metadata-le.jpg -format '<%[exif:Model]> %[orientation] %x %y %U' info:
+cli | le-property-10 | - | {repo}/dotnet/tests/data/metadata-le.jpg -format '<%[EXIF:gpslatitude]> %[orientation] %x %y %U' info:
+cli | le-property-11 | - | {repo}/dotnet/tests/data/metadata-le.jpg -format '<%[exif:Thumbnail.Compression]> %[orientation] %x %y %U' info:
+cli | le-property-12 | - | {repo}/dotnet/tests/data/metadata-le.jpg -format '<%[exif:!]> %[orientation] %x %y %U' info:
+cli | le-property-13 | - | {repo}/dotnet/tests/data/metadata-le.jpg -format '<%[#*]> %[orientation] %x %y %U' info:
+cli | le-property-14 | - | {repo}/dotnet/tests/data/metadata-le.jpg -format '<%[xmp:ExposureTime]> %[orientation] %x %y %U' info:
+cli | le-property-15 | - | {repo}/dotnet/tests/data/metadata-le.jpg -format '<%[8BIM:1999,2998:#1]> %[orientation] %x %y %U' info:
+cli | le-property-16 | - | {repo}/dotnet/tests/data/metadata-le.jpg -format '<%[8BIM:1999,2998:#2]> %[orientation] %x %y %U' info:
+cli | le-property-17 | - | {repo}/dotnet/tests/data/metadata-le.jpg -format '<%[8BIM:1999,2998:#3]> %[orientation] %x %y %U' info:
+cli | le-property-18 | - | {repo}/dotnet/tests/data/metadata-le.jpg -format '<%[8BIM:1999,2998:Path 1]> %[orientation] %x %y %U' info:
+cli | le-property-19 | - | {repo}/dotnet/tests/data/metadata-le.jpg -format '<%[8BIM:1999,2998:Käse]> %[orientation] %x %y %U' info:
+cli | le-property-20 | - | {repo}/dotnet/tests/data/metadata-le.jpg -format '<%[8BIM:2999,2999]> %[orientation] %x %y %U' info:
+cli | le-property-21 | - | {repo}/dotnet/tests/data/metadata-le.jpg -format '<%[profiles]> %[orientation] %x %y %U' info:
+cli | le-property-22 | - | {repo}/dotnet/tests/data/metadata-le.jpg -format '<%[exif:*]%[xmp:*]%[dc:*]%[tiff:*]%[icc:*]%[iptc:2:120]%[jpeg:*]> %[orientation] %x %y %U' info:
+cli | le-gamma | - | {repo}/dotnet/tests/data/metadata-le.jpg -format '%[gamma] %[chromaticity:white-point]' info:
+cli | le-no-sync | - | -define exif:sync-image=false {repo}/dotnet/tests/data/metadata-le.jpg -format '%[orientation] %x %y %[exif:Orientation]' info:
+cli | le-no-sync-tiff | - | -define exif:sync-image=no -define tiff:sync-image=off {repo}/dotnet/tests/data/metadata-le.jpg -format '%[orientation] %x %y %[exif:Orientation]' info:
+cli | le-jpeg | - | {repo}/dotnet/tests/data/metadata-le.jpg {out}/o.jpg | bytes
+cli | le-jpeg-density | - | {repo}/dotnet/tests/data/metadata-le.jpg -set density 72.5x33 -set units PixelsPerCentimeter -set orientation BottomLeft {out}/o.jpg | bytes
+cli | le-jpeg-resize | - | {repo}/dotnet/tests/data/metadata-le.jpg -resize 40x90000! -crop 40x40+0+0 +repage {out}/o.jpg | bytes
+cli | le-jpeg-crop | - | {repo}/dotnet/tests/data/metadata-le.jpg -crop 10x10+3+2 +repage {out}/o.jpg | bytes
+cli | le-jpeg-extent | - | {repo}/dotnet/tests/data/metadata-le.jpg -extent 40x30-3-2 {out}/o.jpg | bytes
+cli | le-jpeg-extent-ps | - | {repo}/dotnet/tests/data/metadata-le.jpg -extent 20x10+3-2 -format '%[8BIM:1999,2998:#1]' info:
+cli | le-jpeg-trim-clip | - | {repo}/dotnet/tests/data/metadata-le.jpg -bordercolor white -border 5x4 -trim -format '%[8BIM:1999,2998:#1]' info:
+cli | le-tif | - | {repo}/dotnet/tests/data/metadata-le.jpg {out}/o.tif
+cli | le-tif-properties | - | {repo}/dotnet/tests/data/metadata-le.jpg -set density 50 -write {out}/o.tif -delete 0 {out}/o.tif -format '%[exif:*]%[xmp:*]%[dc:*]%[tiff:*]%[icc:*]%[iptc:2:120]%[jpeg:*]%[profiles] %[orientation] %x %y %U' info:
+cli | le-png | - | {repo}/dotnet/tests/data/metadata-le.jpg {out}/o.png
+cli | le-png-properties | - | {repo}/dotnet/tests/data/metadata-le.jpg -set density 50 -write {out}/o.png -delete 0 {out}/o.png -format '%[exif:*]%[xmp:*]%[dc:*]%[tiff:*]%[icc:*]%[iptc:2:120]%[profiles] %[orientation] %x %y %U' info:
+cli | le-webp | - | {repo}/dotnet/tests/data/metadata-le.jpg {out}/o.webp
+cli | le-webp-properties | - | {repo}/dotnet/tests/data/metadata-le.jpg -set density 50 -write {out}/o.webp -delete 0 {out}/o.webp -format '%[exif:*]%[xmp:*]%[dc:*]%[tiff:*]%[icc:*]%[iptc:2:120]%[jpeg:*]%[profiles] %[orientation] %x %y %U' info:
+cli | le-miff | - | {repo}/dotnet/tests/data/metadata-le.jpg {out}/o.miff
+cli | le-miff-properties | - | {repo}/dotnet/tests/data/metadata-le.jpg -set density 50 -write {out}/o.miff -delete 0 {out}/o.miff -format '%[exif:*]%[xmp:*]%[dc:*]%[tiff:*]%[icc:*]%[iptc:2:120]%[jpeg:*]%[profiles] %[orientation] %x %y %U' info:
+cli | be-property-1 | - | {repo}/dotnet/tests/data/metadata-be.jpg -format '<%[exif:*]> %[orientation] %x %y %U' info:
+cli | be-property-2 | - | {repo}/dotnet/tests/data/metadata-be.jpg -format '<%[icc:*]> %[orientation] %x %y %U' info:
+cli | be-property-3 | - | {repo}/dotnet/tests/data/metadata-be.jpg -format '<%[xmp:*]> %[orientation] %x %y %U' info:
+cli | be-property-4 | - | {repo}/dotnet/tests/data/metadata-be.jpg -format '<%[dc:*]> %[orientation] %x %y %U' info:
+cli | be-property-5 | - | {repo}/dotnet/tests/data/metadata-be.jpg -format '<%[tiff:*]> %[orientation] %x %y %U' info:
+cli | be-property-6 | - | {repo}/dotnet/tests/data/metadata-be.jpg -format '<%[iptc:2:25]> %[orientation] %x %y %U' info:
+cli | be-property-7 | - | {repo}/dotnet/tests/data/metadata-be.jpg -format '<%[IPTC:2:120]> %[orientation] %x %y %U' info:
+cli | be-property-8 | - | {repo}/dotnet/tests/data/metadata-be.jpg -format '<%[iptc:2:7]> %[orientation] %x %y %U' info:
+cli | be-property-9 | - | {repo}/dotnet/tests/data/metadata-be.jpg -format '<%[exif:Model]> %[orientation] %x %y %U' info:
+cli | be-property-10 | - | {repo}/dotnet/tests/data/metadata-be.jpg -format '<%[EXIF:gpslatitude]> %[orientation] %x %y %U' info:
+cli | be-property-11 | - | {repo}/dotnet/tests/data/metadata-be.jpg -format '<%[exif:Thumbnail.Compression]> %[orientation] %x %y %U' info:
+cli | be-property-12 | - | {repo}/dotnet/tests/data/metadata-be.jpg -format '<%[exif:!]> %[orientation] %x %y %U' info:
+cli | be-property-13 | - | {repo}/dotnet/tests/data/metadata-be.jpg -format '<%[#*]> %[orientation] %x %y %U' info:
+cli | be-property-14 | - | {repo}/dotnet/tests/data/metadata-be.jpg -format '<%[xmp:ExposureTime]> %[orientation] %x %y %U' info:
+cli | be-property-15 | - | {repo}/dotnet/tests/data/metadata-be.jpg -format '<%[8BIM:1999,2998:#1]> %[orientation] %x %y %U' info:
+cli | be-property-16 | - | {repo}/dotnet/tests/data/metadata-be.jpg -format '<%[8BIM:1999,2998:#2]> %[orientation] %x %y %U' info:
+cli | be-property-17 | - | {repo}/dotnet/tests/data/metadata-be.jpg -format '<%[8BIM:1999,2998:#3]> %[orientation] %x %y %U' info:
+cli | be-property-18 | - | {repo}/dotnet/tests/data/metadata-be.jpg -format '<%[8BIM:1999,2998:Path 1]> %[orientation] %x %y %U' info:
+cli | be-property-19 | - | {repo}/dotnet/tests/data/metadata-be.jpg -format '<%[8BIM:1999,2998:Käse]> %[orientation] %x %y %U' info:
+cli | be-property-20 | - | {repo}/dotnet/tests/data/metadata-be.jpg -format '<%[8BIM:2999,2999]> %[orientation] %x %y %U' info:
+cli | be-property-21 | - | {repo}/dotnet/tests/data/metadata-be.jpg -format '<%[profiles]> %[orientation] %x %y %U' info:
+cli | be-property-22 | - | {repo}/dotnet/tests/data/metadata-be.jpg -format '<%[exif:*]%[xmp:*]%[dc:*]%[tiff:*]%[icc:*]%[iptc:2:120]%[jpeg:*]> %[orientation] %x %y %U' info:
+cli | be-gamma | - | {repo}/dotnet/tests/data/metadata-be.jpg -format '%[gamma] %[chromaticity:white-point]' info:
+cli | be-no-sync | - | -define exif:sync-image=false {repo}/dotnet/tests/data/metadata-be.jpg -format '%[orientation] %x %y %[exif:Orientation]' info:
+cli | be-no-sync-tiff | - | -define exif:sync-image=no -define tiff:sync-image=off {repo}/dotnet/tests/data/metadata-be.jpg -format '%[orientation] %x %y %[exif:Orientation]' info:
+cli | be-jpeg | - | {repo}/dotnet/tests/data/metadata-be.jpg {out}/o.jpg | bytes
+cli | be-jpeg-density | - | {repo}/dotnet/tests/data/metadata-be.jpg -set density 72.5x33 -set units PixelsPerCentimeter -set orientation BottomLeft {out}/o.jpg | bytes
+cli | be-jpeg-resize | - | {repo}/dotnet/tests/data/metadata-be.jpg -resize 40x90000! -crop 40x40+0+0 +repage {out}/o.jpg | bytes
+cli | be-jpeg-crop | - | {repo}/dotnet/tests/data/metadata-be.jpg -crop 10x10+3+2 +repage {out}/o.jpg | bytes
+cli | be-jpeg-extent | - | {repo}/dotnet/tests/data/metadata-be.jpg -extent 40x30-3-2 {out}/o.jpg | bytes
+cli | be-jpeg-extent-ps | - | {repo}/dotnet/tests/data/metadata-be.jpg -extent 20x10+3-2 -format '%[8BIM:1999,2998:#1]' info:
+cli | be-jpeg-trim-clip | - | {repo}/dotnet/tests/data/metadata-be.jpg -bordercolor white -border 5x4 -trim -format '%[8BIM:1999,2998:#1]' info:
+cli | be-tif | - | {repo}/dotnet/tests/data/metadata-be.jpg {out}/o.tif
+cli | be-tif-properties | - | {repo}/dotnet/tests/data/metadata-be.jpg -set density 50 -write {out}/o.tif -delete 0 {out}/o.tif -format '%[exif:*]%[xmp:*]%[dc:*]%[tiff:*]%[icc:*]%[iptc:2:120]%[jpeg:*]%[profiles] %[orientation] %x %y %U' info:
+cli | be-png | - | {repo}/dotnet/tests/data/metadata-be.jpg {out}/o.png
+cli | be-png-properties | - | {repo}/dotnet/tests/data/metadata-be.jpg -set density 50 -write {out}/o.png -delete 0 {out}/o.png -format '%[exif:*]%[xmp:*]%[dc:*]%[tiff:*]%[icc:*]%[iptc:2:120]%[profiles] %[orientation] %x %y %U' info:
+cli | be-webp | - | {repo}/dotnet/tests/data/metadata-be.jpg {out}/o.webp
+cli | be-webp-properties | - | {repo}/dotnet/tests/data/metadata-be.jpg -set density 50 -write {out}/o.webp -delete 0 {out}/o.webp -format '%[exif:*]%[xmp:*]%[dc:*]%[tiff:*]%[icc:*]%[iptc:2:120]%[jpeg:*]%[profiles] %[orientation] %x %y %U' info:
+cli | be-miff | - | {repo}/dotnet/tests/data/metadata-be.jpg {out}/o.miff
+cli | be-miff-properties | - | {repo}/dotnet/tests/data/metadata-be.jpg -set density 50 -write {out}/o.miff -delete 0 {out}/o.miff -format '%[exif:*]%[xmp:*]%[dc:*]%[tiff:*]%[icc:*]%[iptc:2:120]%[jpeg:*]%[profiles] %[orientation] %x %y %U' info:
+cli | tiff-directories-le | - | {repo}/dotnet/tests/data/exif-le.tif -format '%[exif:*]%[tiff:*] %[orientation] %x %y %U' info:
+cli | tiff-directories-off-le | - | -define tiff:exif-properties=false {repo}/dotnet/tests/data/exif-le.tif -format '%[exif:*]%[tiff:*]' info:
+cli | tiff-directories-write-le | - | {repo}/dotnet/tests/data/exif-le.tif {out}/o.tif
+cli | tiff-directories-be | - | {repo}/dotnet/tests/data/exif-be.tif -format '%[exif:*]%[tiff:*] %[orientation] %x %y %U' info:
+cli | tiff-directories-off-be | - | -define tiff:exif-properties=false {repo}/dotnet/tests/data/exif-be.tif -format '%[exif:*]%[tiff:*]' info:
+cli | tiff-directories-write-be | - | {repo}/dotnet/tests/data/exif-be.tif {out}/o.tif
+cli | tiff-primaries | photo:20x10:rgb | {in} -set red-primary 0.7,0.25 -set white-point 0.31,0.33 {out}/o.tif
+cli | tiff-gray-primaries | photo:20x10:gray | {in} {out}/o.tif
+cli | tiff-cmyk-primaries | photo:20x10:cmyk | {in} {out}/o.tif
+cli | tiff-linear-primaries | photo:20x10:rgb | {in} -colorspace RGB {out}/o.tif

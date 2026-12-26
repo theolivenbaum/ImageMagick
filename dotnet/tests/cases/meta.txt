@@ -1,0 +1,105 @@
+# Meta channels: "/N" behind the channels of an input adds N of them. Operators are also checked in bulk by running the
+# other areas with "validate AREA --meta 2".
+read | tiff-rgb | photo:61x47:rgb/2 | TIFF | tol=0
+read | tiff-rgba | photo:61x47:rgba/3 | TIFF | tol=0
+read | tiff-gray | photo:61x47:gray/1 | TIFF | tol=0
+read | tiff-graya | photo:61x47:graya/2 | TIFF | tol=0
+read | tiff-cmyk | photo:61x47:cmyk/2 | TIFF -compress LZW | tol=0
+read | tiff-associated | photo:61x47:rgba/2 | TIFF -define tiff:alpha=associated | tol=0
+read | tiff-depth4 | photo:61x47:rgb/2 | TIFF -depth 4 | tol=0
+read | tiff-depth16 | photo:61x47:rgb/2 | TIFF -depth 16 -compress Zip | tol=0
+read | tiff-depth12 | photo:61x47:rgba/2 | TIFF -depth 12 | tol=0
+read | tiff-float | photo:61x47:rgb/2 | TIFF -define quantum:format=floating-point -depth 32 | tol=0
+read | tiff-planes-rgba | photo:61x47:rgba/3 | TIFF -interlace plane | tol=0
+read | tiff-planes-associated | photo:61x47:rgba/3 | TIFF -interlace plane -define tiff:alpha=associated | tol=0
+read | tiff-planes-gray | photo:61x47:graya/3 | TIFF -interlace plane | tol=0
+read | tiff-planes-cmyk | photo:61x47:cmyk/3 | TIFF -interlace plane | tol=0
+read | tiff-tiles | photo:61x47:rgba/2 | TIFF -define tiff:tile-geometry=16x16 | tol=0
+read | tiff-palette | flat:61x47:rgb/2 | TIFF -type palette | tol=0
+read | tiff-white | photo:61x47:gray/2 | TIFF -define quantum:polarity=min-is-white | tol=0
+read | tiff-many | photo:61x47:rgb/40 | TIFF | tol=0
+write | tiff-write-rgb | photo:61x47:rgb/2 | TIFF
+write | tiff-write-rgba | photo:61x47:rgba/3 | TIFF
+write | tiff-write-gray | photo:61x47:gray/1 | TIFF
+write | tiff-write-graya | photo:61x47:graya/2 | TIFF
+write | tiff-write-cmyk | photo:61x47:cmyk/2 | TIFF -compress LZW
+write | tiff-write-associated | photo:61x47:rgba/2 | TIFF -define tiff:alpha=associated
+write | tiff-write-depth4 | photo:61x47:rgb/2 | TIFF -depth 4
+write | tiff-write-depth16 | photo:61x47:rgb/2 | TIFF -depth 16 -compress Zip
+write | tiff-write-depth12 | photo:61x47:rgba/2 | TIFF -depth 12
+write | tiff-write-float | photo:61x47:rgb/2 | TIFF -define quantum:format=floating-point -depth 32
+write | tiff-write-planes-rgba | photo:61x47:rgba/3 | TIFF -interlace plane
+write | tiff-write-planes-associated | photo:61x47:rgba/3 | TIFF -interlace plane -define tiff:alpha=associated
+write | tiff-write-planes-gray | photo:61x47:graya/3 | TIFF -interlace plane
+write | tiff-write-planes-cmyk | photo:61x47:cmyk/3 | TIFF -interlace plane
+write | tiff-write-tiles | photo:61x47:rgba/2 | TIFF -define tiff:tile-geometry=16x16
+write | tiff-write-palette | flat:61x47:rgb/2 | TIFF -type palette
+write | tiff-write-white | photo:61x47:gray/2 | TIFF -define quantum:polarity=min-is-white
+write | tiff-write-gray-content | photo:61x47:rgb/2 | TIFF -colorspace gray -colorspace sRGB
+write | tiff-write-lab | photo:61x47:rgb/2 | TIFF -colorspace Lab
+write | tiff-write-bilevel | photo:61x47:bilevel/2 | TIFF -depth 1
+write | tiff-write-lerc | photo:61x47:rgba/2 | TIFF -compress LERC
+write | tiff-write-jpeg | photo:61x47:rgb/1 | TIFF -compress JPEG
+write | tiff-write-webp | photo:61x47:rgb/1 | TIFF -depth 8 -compress WebP -quality 100
+write | tiff-write-group4 | photo:61x47:gray/2 | TIFF -compress Group4
+write | tiff-write-associated-no-alpha | photo:61x47:rgb/2 | TIFF -define tiff:alpha=associated
+write | tiff-write-planes-no-alpha-associated | photo:61x47:rgb/3 | TIFF -interlace plane -define tiff:alpha=associated
+write | tiff-write-hdr | photo:61x47:rgb/2 | TIFF -depth 32 -channel All -evaluate multiply 1.7
+write | tiff-write-zip-real | photo:61x47:rgba/2 | TIFF -depth 32 -define quantum:format=floating-point -compress Zip
+write | tiff-write-channel | photo:61x47:rgba/3 | TIFF -channel RG
+write | tiff-write-tiles-zip | photo:61x47:cmyka/2 | TIFF -define tiff:tile-geometry=16x32 -compress Zip
+read | psd-rgb | photo:61x47:rgb/2 | PSD | tol=0
+read | psd-rgba | photo:61x47:rgba/2 | PSD
+read | psd-gray | photo:61x47:gray/2 | PSD | tol=0
+read | psd-cmyk | photo:61x47:cmyk/2 | PSD | tol=0
+read | psd-depth16 | photo:61x47:rgb/3 | PSD -depth 16 | tol=0
+read | psd-merged | photo:61x47:rgb/2 | PSD -define psd:write-layers=false -compress RLE | tol=0
+read | psd-merged-rgba | photo:61x47:rgba/2 | PSD -define psd:write-layers=false
+read | psd-layers | photo:61x47:rgba/2+flat:31x17:rgba/2 | PSD
+read | miff-rgb16 | photo:61x47:rgb/2 | MIFF | tol=0
+write | miff-rgb16 | photo:61x47:rgb/2 | MIFF | tol=0 size=1 bench
+read | miff-rgba8 | photo:61x47:rgba/3 | MIFF -depth 8 | tol=0
+write | miff-rgba8 | photo:61x47:rgba/3 | MIFF -depth 8 | tol=0 size=1
+read | miff-gray32 | photo:61x47:gray/1 | MIFF -depth 32 | tol=0
+write | miff-gray32 | photo:61x47:gray/1 | MIFF -depth 32 | tol=0 size=1
+read | miff-graya | photo:61x47:graya/2 | MIFF | tol=0
+write | miff-graya | photo:61x47:graya/2 | MIFF | tol=0 size=1
+read | miff-cmyka | photo:61x47:cmyka/2 | MIFF | tol=0
+write | miff-cmyka | photo:61x47:cmyka/2 | MIFF | tol=0 size=1
+read | miff-half | photo:61x47:rgb/2 | MIFF -define quantum:format=floating-point | tol=0
+write | miff-half | photo:61x47:rgb/2 | MIFF -define quantum:format=floating-point | tol=0 size=1
+read | miff-float | photo:61x47:rgba/2 | MIFF -depth 32 -define quantum:format=floating-point | tol=0
+write | miff-float | photo:61x47:rgba/2 | MIFF -depth 32 -define quantum:format=floating-point | tol=0 size=1
+read | miff-double | photo:61x47:rgb/2 | MIFF -depth 64 -define quantum:format=floating-point | tol=0
+read | miff-zip | photo:61x47:rgb/2 | MIFF -compress Zip | tol=0
+write | miff-zip | photo:61x47:rgb/2 | MIFF -compress Zip | tol=0 size=1
+read | miff-bzip | photo:61x47:rgb/2 | MIFF -compress BZip | tol=0
+write | miff-bzip | photo:61x47:rgb/2 | MIFF -compress BZip | tol=0 size=1
+read | miff-rle | photo:61x47:rgb/2 | MIFF -compress RLE | tol=0
+write | miff-rle | photo:61x47:rgb/2 | MIFF -compress RLE | tol=0 size=1
+read | miff-many | photo:61x47:rgb/25 | MIFF | tol=0
+write | miff-many | photo:61x47:rgb/25 | MIFF | tol=0 size=1
+write | psd-no-alpha | photo:61x47:rgb/2 | PSD | size=1.001
+cli | verbose-rgb | photo:37x23:rgb/2 | {in} -verbose info:- | errors
+cli | verbose-graya | photo:37x23:graya/2 | {in} -verbose info:- | errors
+cli | verbose-lab | photo:37x23:rgba/2 | {in} -colorspace Lab -verbose info:- | digits=6
+cli | verbose-moments | photo:37x23:rgb/2 | {in} -define identify:moments=true -verbose info:- | digits=6
+cli | json | photo:37x23:rgba/2 | {in} json:- | errors
+cli | json-moments | photo:37x23:rgb/2 | {in} -define json:moments=true json:- | digits=6
+cli | locate-hsl | photo:37x23:rgb/2 | {in} -colorspace HSL -define identify:locate=minimum -verbose info:- | errors
+cli | channels-property | photo:37x23:rgba/2 | {in} -print %[channels]|%[type]|%[bit-depth]|%k|%[fx:mean] null: | errors
+read | txt-rgb | photo:23x17:rgb/2 | TXT -depth 16 | tol=0
+write | txt-rgb | photo:23x17:rgb/2 | TXT | tol=0 bytes
+read | txt-cmyka8 | photo:23x17:cmyka/3 | TXT -depth 8 | tol=0
+write | txt-cmyka8 | photo:23x17:cmyka/3 | TXT -depth 8 | tol=0 bytes
+read | txt-graya-many | photo:23x17:graya/30 | TXT | tol=0
+write | txt-graya-many | photo:23x17:graya/30 | TXT | tol=0 bytes
+write | sparse-color | photo:23x17:rgb/2 | SPARSE-COLOR | bytes
+write | fl32-gray1 | photo:23x17:gray/1 | FL32 | tol=0 bytes
+write | fl32-gray2 | photo:23x17:gray/2 | FL32 | tol=0 bytes
+write | fl32-graya2 | photo:23x17:graya/2 | FL32 | tol=0 bytes
+write | fl32-rgb1 | photo:23x17:rgb/1 | FL32 | tol=0 bytes
+write | fl32-rgba1 | photo:23x17:rgba/1 | FL32 | tol=0 bytes
+write | fl32-cmyk1 | photo:23x17:cmyk/1 | FL32
+file | fl32-meta | dotnet/tests/data/meta5.fl32 |  | tol=0
+cli | tiff-planes-no-alpha | - | {repo}/dotnet/tests/data/meta-planes-no-alpha.tif {out}/b.miff | errors

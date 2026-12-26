@@ -1,0 +1,28 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <!-- "preview" is required by updated-memory-safety-rules below. -->
+    <LangVersion>preview</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Hard rule: no unsafe code anywhere in the port. AllowUnsafeBlocks=false rejects the syntax; the C# memory-safety
+         rules also reject calls to APIs marked unsafe (listed in CLAUDE.md).
+         NoUnsafeCodeTests covers what neither catches, such as GCHandle and native memory. -->
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <Features>$(Features);updated-memory-safety-rules</Features>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+  </PropertyGroup>
+  <!-- Packages. The pipeline in .devops sets the version; this one is for local builds. -->
+  <PropertyGroup>
+    <Version>0.1.0-local</Version>
+    <Authors>Curiosity GmbH</Authors>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>imagemagick;image;convert;resize;png;jpeg;webp;avif;tiff;simd</PackageTags>
+    <RepositoryUrl>https://github.com/theolivenbaum/ImageMagick</RepositoryUrl>
+  </PropertyGroup>
+</Project>

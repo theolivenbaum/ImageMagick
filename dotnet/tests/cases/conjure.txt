@@ -1,0 +1,279 @@
+# Scripts in the Magick Scripting Language, run by "conjure" (MagickWand/conjure.c, coders/msl.c). An argument "{edit:XML}" is a
+# script that reads the input, does XML and writes the result; "{script:XML}" is a whole script. The result is written as half
+# floats: values that differ in the last bit of a float may be rounded to neighbours, which are 32 apart. Hence tol=32 in places.
+cli | nothing | photo:61x37:rgb | conjure '{edit:}' | errors
+cli | annotate | photo:61x37:rgb | conjure '{edit:<annotate font="{repo}/PerlMagick/t/Generic.ttf" pointsize="14" fill="red" text="Hello" geometry="+5+20"/>}' | errors
+cli | annotate-gravity | photo:61x37:rgb | conjure '{edit:<annotate font="{repo}/PerlMagick/t/Generic.ttf" pointsize="14" fill="blue" gravity="center" text="Hi you" geometry="+3+4"/>}' | errors
+cli | annotate-gravity-east | photo:61x37:rgb | conjure '{edit:<annotate font="{repo}/PerlMagick/t/Generic.ttf" pointsize="14" fill="blue" gravity="southeast" text="Hi you" x="6" y="3"/>}' | errors
+cli | annotate-sized | photo:61x37:rgb | conjure '{edit:<annotate font="{repo}/PerlMagick/t/Generic.ttf" pointsize="14" fill="blue" gravity="south" text="Hi you" geometry="50x30+2+3"/>}' | errors
+cli | annotate-turned | photo:61x37:rgb | conjure '{edit:<annotate font="{repo}/PerlMagick/t/Generic.ttf" pointsize="12" stroke="red" strokewidth="1.9" fill="yellow" text="Turn" rotate="30" x="10" y="12"/>}' | errors
+cli | annotate-skewed | photo:61x37:rgb | conjure '{edit:<annotate font="{repo}/PerlMagick/t/Generic.ttf" pointsize="12" text="Skew" skewX="20" skewY="-10" x="10" y="12" align="left"/>}' | errors
+cli | annotate-scaled | photo:61x37:rgb | conjure '{edit:<annotate font="{repo}/PerlMagick/t/Generic.ttf" pointsize="12" undercolor="pink" text="Big" scale="2" translate="4,5" x="1" y="16"/>}' | errors
+cli | annotate-affine | photo:61x37:rgb | conjure '{edit:<annotate font="{repo}/PerlMagick/t/Generic.ttf" text="Aff" affine="1.2,0.1,0.2,1.1,0,0" antialias="false" x="5" y="20" align="center"/>}' | errors
+cli | annotate-bad | photo:61x37:rgb | conjure '{edit:<annotate align="up" antialias="x" gravity="y" stretch="z" style="w" foo="1"/>}' | errors
+cli | append | photo:61x37:rgb | conjure '{edit:<read filename="{in}"/><append/>}' | errors
+cli | append-stack | photo:61x37:rgb | conjure '{edit:<read filename="{in}"/><append stack="true"/>}' | errors
+cli | append-bad | photo:61x37:rgb | conjure '{edit:<append stack="yes" foo="x"/>}' | errors
+cli | autoorient | photo:61x37:rgb | conjure '{edit:<autoorient/>}' | errors
+cli | blur | photo:61x37:rgb | conjure '{edit:<blur radius="0" sigma="2"/>}' | errors tol=32
+cli | blur-geometry | photo:61x37:rgb | conjure '{edit:<blur geometry="0x1.5"/>}' | errors
+cli | blur-geometry-one | photo:61x37:rgb | conjure '{edit:<blur geometry="3"/>}' | errors tol=32
+cli | blur-channel | photo:61x37:rgb | conjure '{edit:<blur geometry="0x3" channel="G"/><flop/>}' | errors
+cli | blur-channel-stays | photo:61x37:rgb | conjure '{edit:<blur geometry="0x3" channel="G"/><negate/><gamma gamma="1.4"/><blur geometry="0x1"/>}' | errors tol=32
+cli | blur-channel-bad | photo:61x37:rgb | conjure '{edit:<blur geometry="0x3" channel="Q"/>}' | errors tol=32
+cli | blur-fraction | photo:61x37:rgb | conjure '{edit:<blur sigma="1.9"/>}' | errors tol=32
+cli | blur-none | photo:61x37:rgb | conjure '{edit:<blur/>}' | errors
+cli | border | photo:61x37:rgb | conjure '{edit:<border fill="red" geometry="5x3"/>}' | errors
+cli | border-width | photo:61x37:rgb | conjure '{edit:<border fill="#00ff0080" width="4"/>}' | errors
+cli | border-compose | photo:61x37:rgba | conjure '{edit:<border fill="navy" width="4" height="2" compose="copy"/>}' | errors
+cli | border-bad | photo:61x37:rgb | conjure '{edit:<border compose="foo" geometry="2" color="x"/>}' | errors
+cli | colorize | photo:61x37:rgb | conjure '{edit:<colorize fill="red" blend="30"/>}' | errors
+cli | colorize-parts | photo:61x37:rgb | conjure '{edit:<colorize fill="gold" blend="30,50,10"/>}' | errors
+cli | colorize-default | photo:61x37:rgb | conjure '{edit:<colorize/>}' | errors
+cli | charcoal | photo:61x37:rgb | conjure '{edit:<charcoal radius="0" sigma="1"/>}' | errors
+cli | charcoal-default | photo:61x37:rgb | conjure '{edit:<charcoal/>}' | errors
+cli | chop | photo:61x37:rgb | conjure '{edit:<chop geometry="10x7+3+4"/>}' | errors
+cli | chop-parts | photo:61x37:rgb | conjure '{edit:<chop width="10" height="0" x="5" y="1"/>}' | errors
+cli | floodfill | photo:61x37:rgb | conjure '{edit:<color-floodfill fill="red" x="5" y="6" fuzz="9000"/>}' | errors
+cli | floodfill-geometry | photo:61x37:rgb | conjure '{edit:<color-floodfill fill="red" geometry="+20+16" fuzz="9000"/>}' | errors
+cli | floodfill-border | photo:61x37:rgb | conjure '{edit:<color-floodfill fill="red" bordercolor="black" fuzz="9000" x="3"/>}' | errors
+cli | floodfill-fill-late | photo:61x37:rgb | conjure '{edit:<color-floodfill x="3" fuzz="20000"/>}' | errors
+cli | comment | photo:61x37:rgb | conjure '{edit:<comment>  some %m &lt; text </comment><print output="[%c]"/>}' | errors
+cli | label | photo:61x37:rgb | conjure '{edit:<label>first</label><label/>}' | errors
+cli | contrast | photo:61x37:rgb | conjure '{edit:<contrast/>}' | errors
+cli | contrast-sharpen | photo:61x37:rgb | conjure '{edit:<contrast sharpen="true"/>}' | errors
+cli | crop | photo:61x37:rgb | conjure '{edit:<crop geometry="20x10+7+8"/>}' | errors
+cli | crop-parts | photo:61x37:rgb | conjure '{edit:<crop width="20" height="10" x="50"/>}' | errors
+cli | crop-outside | photo:61x37:rgb | conjure '{edit:<crop geometry="20x10+100+100"/>}' | errors
+cli | cycle | photo:61x37:rgb | conjure '{edit:<cycle-colormap display="3"/>}' | errors
+cli | despeckle | photo:61x37:rgb | conjure '{edit:<despeckle/>}' | errors
+cli | despeckle-attribute | photo:61x37:rgb | conjure '{edit:<despeckle foo="1"/>}' | errors
+cli | draw | photo:61x37:rgb | conjure '{edit:<draw primitive="rectangle" points="5,5 30,20" fill="blue" stroke="red" strokewidth="2"/>}' | errors
+cli | draw-path | photo:61x37:rgb | conjure '{edit:<draw primitive="path" points="M 10,10 L 50,12 20,30 Z" fill="yellow"/>}' | errors
+cli | draw-text | photo:61x37:rgb | conjure '{edit:<draw primitive="text 5,20" text="Hi" font="{repo}/PerlMagick/t/Generic.ttf" pointsize="20" fill="lime"/>}' | errors
+cli | draw-turned | photo:61x37:rgb | conjure '{edit:<draw primitive="rectangle 5,5 30,20" rotate="10" translate="5,3"/>}' | errors
+cli | draw-skewed | photo:61x37:rgb | conjure '{edit:<draw primitive="rectangle 5,5 30,20" skewX="80"/>}' | errors
+cli | draw-scaled | photo:61x37:rgb | conjure '{edit:<draw primitive="circle 5,5 8,9" scale="2,1.5" fill="none" stroke="white"/>}' | errors
+cli | draw-nothing | photo:61x37:rgb | conjure '{edit:<draw fill="red"/>}' | errors
+cli | draw-invalid | photo:61x37:rgb | conjure '{edit:<draw primitive="foo 1,2"/>}' | errors
+cli | edge | photo:61x37:rgb | conjure '{edit:<edge radius="1"/>}' | errors
+cli | edge-geometry | photo:61x37:rgb | conjure '{edit:<edge geometry="2"/>}' | errors
+cli | emboss | photo:61x37:rgb | conjure '{edit:<emboss radius="0" sigma="1"/>}' | errors
+cli | emboss-geometry | photo:61x37:rgb | conjure '{edit:<emboss geometry="0x1.2"/>}' | errors
+cli | enhance | photo:61x37:rgb | conjure '{edit:<enhance/>}' | errors
+cli | equalize | photo:61x37:rgb | conjure '{edit:<equalize/>}' | errors
+cli | flatten | photo:61x37:rgb | conjure '{edit:<read filename="{in}"/><repage geometry="+20+10"/><flatten/>}' | errors
+cli | flip | photo:61x37:rgb | conjure '{edit:<flip/>}' | errors
+cli | flop | photo:61x37:rgb | conjure '{edit:<flop/>}' | errors
+cli | frame | photo:61x37:rgb | conjure '{edit:<frame geometry="8x7+2+3" fill="brown"/>}' | errors
+cli | frame-parts | photo:61x37:rgb | conjure '{edit:<frame width="9" height="6" inner="2" outer="3"/>}' | errors
+cli | frame-default | photo:61x37:rgb | conjure '{edit:<frame/>}' | errors
+cli | gamma | photo:61x37:rgb | conjure '{edit:<gamma gamma="1.7"/>}' | errors
+cli | gamma-red | photo:61x37:rgb | conjure '{edit:<gamma red="1.5" green="0.4" blue="2"/>}' | errors
+cli | gamma-channel | photo:61x37:rgb | conjure '{edit:<gamma gamma="0.6,2,3" channel="R"/>}' | errors
+cli | get | photo:61x37:rgb | conjure '{edit:<get width="wide" height="high"/><print output="%[wide]x%[high]"/>}' | errors
+cli | get-readonly | photo:61x37:rgb | conjure '{edit:<get width="w" foo="high"/>}' | errors
+cli | implode | photo:61x37:rgb | conjure '{edit:<implode amount="0.4"/>}' | errors
+cli | implode-geometry | photo:61x37:rgb | conjure '{edit:<implode geometry="-0.7"/>}' | errors
+cli | level | photo:61x37:rgb | conjure '{edit:<level black="5000" white="50000" gamma="1.3"/>}' | errors
+cli | level-none | photo:61x37:rgb | conjure '{edit:<level/>}' | errors
+cli | level-percent | photo:61x37:rgb | conjure '{edit:<level black="10%" foo="1"/>}' | errors
+cli | magnify | photo:61x37:rgb | conjure '{edit:<magnify/>}' | errors
+cli | matte-floodfill | photo:61x37:rgb | conjure '{edit:<matte-floodfill x="5" y="6" fuzz="9000" opacity="20000"/>}' | errors
+cli | matte-floodfill-border | photo:61x37:rgba | conjure '{edit:<matte-floodfill bordercolor="white" fuzz="9000" opacity="70000.5"/>}' | errors
+cli | median | photo:61x37:rgb | conjure '{edit:<median-filter geometry="3x5"/>}' | errors
+cli | median-radius | photo:61x37:rgb | conjure '{edit:<median-filter radius="3"/>}' | errors
+cli | minify | photo:61x37:rgb | conjure '{edit:<minify/>}' | errors
+cli | modulate | photo:61x37:rgb | conjure '{edit:<modulate brightness="110" saturation="50" hue="120"/>}' | errors
+cli | modulate-factor | photo:61x37:rgb | conjure '{edit:<modulate factor="90,140"/>}' | errors
+cli | modulate-names | photo:61x37:rgb | conjure '{edit:<modulate blackness="80" whiteness="150"/>}' | errors
+cli | negate | photo:61x37:rgb | conjure '{edit:<negate/>}' | errors
+cli | negate-gray | photo:61x37:rgb | conjure '{edit:<negate gray="true"/>}' | errors
+cli | negate-channel | photo:61x37:rgb | conjure '{edit:<negate channel="RB"/>}' | errors
+cli | normalize | photo:61x37:rgb | conjure '{edit:<normalize channel="R"/>}' | errors
+cli | oil-paint | photo:61x37:rgb | conjure '{edit:<oil-paint radius="2"/>}' | errors
+cli | oil-paint-geometry | photo:61x37:rgb | conjure '{edit:<oil-paint geometry="2x1.5"/>}' | errors
+cli | opaque | photo:61x37:rgba | conjure '{edit:<opaque fill="red" fuzz="20000"/>}' | errors
+cli | print | photo:61x37:rgb | conjure '{edit:<print output="%m %wx%h %f [%[gravity]] %% &amp; é\n"/>}' | errors
+cli | profile | photo:61x37:rgb | conjure '{edit:<profile missing.icc=""/>}' | errors
+cli | quantize | photo:61x37:rgb | conjure '{edit:<quantize colors="8" dither="none"/>}' | errors
+cli | quantize-riemersma | photo:61x37:rgb | conjure '{edit:<quantize colors="16" treedepth="4"/>}' | errors
+cli | quantize-space | photo:61x37:rgb | conjure '{edit:<quantize colors="16" colorspace="YCbCr" dither="FloydSteinberg"/>}' | errors
+cli | quantize-bad | photo:61x37:rgb | conjure '{edit:<quantize colors="16" colorspace="foo" dither="bar" measure="baz"/>}' | errors
+cli | metrics | photo:61x37:rgb | conjure '{edit:<query-font-metrics font="{repo}/PerlMagick/t/Generic.ttf" pointsize="24" text="Hello"/><print output="%[msl:font-metrics.width] %[msl:font-metrics.height] %[msl:font-metrics.ascent] %[msl:font-metrics.descent] %[msl:font-metrics.max_advance] %[msl:font-metrics.pixels_per_em.x] %[msl:font-metrics.pixels_per_em.y] %[msl:font-metrics.origin.x] %[msl:font-metrics.origin.y] %[msl:font-metrics.bounds.x1] %[msl:font-metrics.bounds.y1] %[msl:font-metrics.bounds.x2] %[msl:font-metrics.bounds.y2]"/>}' | errors
+cli | raise | photo:61x37:rgb | conjure '{edit:<raise geometry="6x4" raise="true"/>}' | errors
+cli | raise-parts | photo:61x37:rgb | conjure '{edit:<raise width="6" height="4"/>}' | errors
+cli | raise-too-large | photo:61x37:rgb | conjure '{edit:<raise/>}' | errors
+cli | reduce-noise | photo:61x37:rgb | conjure '{edit:<reduce-noise geometry="3x3"/>}' | errors
+cli | repage | photo:61x37:rgb | conjure '{edit:<repage geometry="200x100+5+6"/>}' | errors
+cli | repage-relative | photo:61x37:rgb | conjure '{edit:<repage geometry="200x100+5+6"/><repage geometry="+3-2!"/>}' | errors
+cli | repage-offset | photo:61x37:rgb | conjure '{edit:<repage width="0" height="0" geometry="+3+2"/>}' | errors
+cli | repage-parts | photo:61x37:rgb | conjure '{edit:<repage width="90" height="80" x="7" y="-3"/>}' | errors
+cli | resample-one | photo:61x37:rgb | conjure '{edit:<resample geometry="50"/>}' | errors
+cli | resize | photo:61x37:rgb | conjure '{edit:<resize geometry="40x40"/>}' | errors
+cli | resize-filter | photo:61x37:rgb | conjure '{edit:<resize width="30" height="50" filter="mitchell"/>}' | errors tol=32
+cli | resize-nothing | photo:61x37:rgb | conjure '{edit:<resize/>}' | errors
+cli | resize-half | photo:61x37:rgb | conjure '{edit:<resize geometry="50%"/>}' | errors
+cli | roll | photo:61x37:rgb | conjure '{edit:<roll geometry="+10-5"/>}' | errors
+cli | roll-parts | photo:61x37:rgb | conjure '{edit:<roll x="-4" y="9"/>}' | errors
+cli | rotate | photo:61x37:rgb | conjure '{edit:<rotate degrees="90"/>}' | errors
+cli | rotate-angle | photo:61x37:rgb | conjure '{edit:<rotate degrees="12.5"/>}' | errors
+cli | set-density | photo:61x37:rgb | conjure '{edit:<set density="100x90"/>}' | errors
+cli | set-opacity | photo:61x37:rgb | conjure '{edit:<set opacity="50%"/>}' | errors
+cli | set-opacity-value | photo:61x37:rgb | conjure '{edit:<set opacity="1000"/>}' | errors
+cli | set-colorspace | photo:61x37:rgb | conjure '{edit:<set colorspace="Lab"/>}' | errors
+cli | sharpen | photo:61x37:rgb | conjure '{edit:<sharpen radius="0" sigma="2"/>}' | errors
+cli | signature | photo:61x37:rgb | conjure '{edit:<signature/>}' | errors
+cli | solarize | photo:61x37:rgb | conjure '{edit:<solarize/>}' | errors
+cli | solarize-threshold | photo:61x37:rgb | conjure '{edit:<solarize threshold="10000"/>}' | errors
+cli | strip | photo:61x37:rgb | conjure '{edit:<set comment="abc"/><strip/>}' | errors
+cli | swap | photo:61x37:rgb | conjure '{edit:<read filename="{in}"/><flop/><swap/>}' | errors
+cli | swirl | photo:61x37:rgb | conjure '{edit:<swirl degrees="70"/>}' | errors
+cli | sync | photo:61x37:rgb | conjure '{edit:<sync/>}' | errors
+cli | threshold | photo:61x37:rgb | conjure '{edit:<threshold threshold="30000"/>}' | errors
+cli | transparent | photo:61x37:rgb | conjure '{edit:<transparent color="black"/>}' | errors
+cli | trim | photo:61x37:rgb | conjure '{edit:<border fill="red" geometry="5"/><trim/>}' | errors
+cli | texture | photo:61x37:rgb | conjure '{edit:<texture image="a"/>}' | errors
+cli | text-between | photo:61x37:rgb | conjure '{edit:<flip>text</flip> more}' | errors
+cli | blur-rgba | photo:41x23:rgba | conjure '{edit:<blur sigma="2"/>}' | errors tol=32
+cli | blur-gray | photo:41x23:gray | conjure '{edit:<blur sigma="2"/>}' | errors
+cli | blur-graya | photo:41x23:graya | conjure '{edit:<blur sigma="2"/>}' | errors tol=32
+cli | blur-cmyk | photo:41x23:cmyk | conjure '{edit:<blur sigma="2"/>}' | errors tol=32
+cli | draw-rgba | photo:41x23:rgba | conjure '{edit:<draw primitive="line 1,1 40,20" stroke="red"/>}' | errors
+cli | draw-gray | photo:41x23:gray | conjure '{edit:<draw primitive="line 1,1 40,20" stroke="red"/>}' | errors
+cli | draw-graya | photo:41x23:graya | conjure '{edit:<draw primitive="line 1,1 40,20" stroke="red"/>}' | errors
+cli | draw-cmyk | photo:41x23:cmyk | conjure '{edit:<draw primitive="line 1,1 40,20" stroke="red"/>}' | errors
+cli | frame-rgba | photo:41x23:rgba | conjure '{edit:<frame geometry="4x4"/>}' | errors
+cli | frame-gray | photo:41x23:gray | conjure '{edit:<frame geometry="4x4"/>}' | errors
+cli | frame-graya | photo:41x23:graya | conjure '{edit:<frame geometry="4x4"/>}' | errors
+cli | frame-cmyk | photo:41x23:cmyk | conjure '{edit:<frame geometry="4x4"/>}' | errors
+cli | modulate-rgba | photo:41x23:rgba | conjure '{edit:<modulate hue="60"/>}' | errors
+cli | modulate-gray | photo:41x23:gray | conjure '{edit:<modulate hue="60"/>}' | errors
+cli | modulate-graya | photo:41x23:graya | conjure '{edit:<modulate hue="60"/>}' | errors
+cli | modulate-cmyk | photo:41x23:cmyk | conjure '{edit:<modulate hue="60"/>}' | errors
+cli | rotate-rgba | photo:41x23:rgba | conjure '{edit:<rotate degrees="-20"/>}' | errors
+cli | rotate-gray | photo:41x23:gray | conjure '{edit:<rotate degrees="-20"/>}' | errors
+cli | rotate-graya | photo:41x23:graya | conjure '{edit:<rotate degrees="-20"/>}' | errors
+cli | rotate-cmyk | photo:41x23:cmyk | conjure '{edit:<rotate degrees="-20"/>}' | errors
+cli | composite-plain | photo:61x37:rgb | conjure '{script:<msl><group><image id="top"><read filename="rose:"/></image><image id="mask" size="30x20"><read filename="gradient:"/></image><image><read filename="{in}"/><composite image="top" /><write filename="{out}/out.miff"/></image></group></msl>}' | errors
+cli | composite-geometry | photo:61x37:rgb | conjure '{script:<msl><group><image id="top"><read filename="rose:"/></image><image id="mask" size="30x20"><read filename="gradient:"/></image><image><read filename="{in}"/><composite image="top" geometry="+7+9"/><write filename="{out}/out.miff"/></image></group></msl>}' | errors
+cli | composite-xy | photo:61x37:rgb | conjure '{script:<msl><group><image id="top"><read filename="rose:"/></image><image id="mask" size="30x20"><read filename="gradient:"/></image><image><read filename="{in}"/><composite image="top" x="7" y="-9"/><write filename="{out}/out.miff"/></image></group></msl>}' | errors
+cli | composite-gravity | photo:61x37:rgb | conjure '{script:<msl><group><image id="top"><read filename="rose:"/></image><image id="mask" size="30x20"><read filename="gradient:"/></image><image><read filename="{in}"/><composite image="top" gravity="southeast" geometry="+3+4"/><write filename="{out}/out.miff"/></image></group></msl>}' | errors
+cli | composite-compose | photo:61x37:rgb | conjure '{script:<msl><group><image id="top"><read filename="rose:"/></image><image id="mask" size="30x20"><read filename="gradient:"/></image><image><read filename="{in}"/><composite image="top" compose="multiply"/><write filename="{out}/out.miff"/></image></group></msl>}' | errors
+cli | composite-bad | photo:61x37:rgb | conjure '{script:<msl><group><image id="top"><read filename="rose:"/></image><image id="mask" size="30x20"><read filename="gradient:"/></image><image><read filename="{in}"/><composite image="top" compose="foo" gravity="bar" channel="Q" foo="1"/><write filename="{out}/out.miff"/></image></group></msl>}' | errors
+cli | composite-channel | photo:61x37:rgb | conjure '{script:<msl><group><image id="top"><read filename="rose:"/></image><image id="mask" size="30x20"><read filename="gradient:"/></image><image><read filename="{in}"/><composite image="top" channel="R" x="3"/><write filename="{out}/out.miff"/></image></group></msl>}' | errors
+cli | composite-opacity | photo:61x37:rgb | conjure '{script:<msl><group><image id="top"><read filename="rose:"/></image><image id="mask" size="30x20"><read filename="gradient:"/></image><image><read filename="{in}"/><composite image="top" opacity="30000"/><write filename="{out}/out.miff"/></image></group></msl>}' | errors
+cli | composite-dissolve | photo:61x37:rgb | conjure '{script:<msl><group><image id="top"><read filename="rose:"/></image><image id="mask" size="30x20"><read filename="gradient:"/></image><image><read filename="{in}"/><composite image="top" compose="dissolve" opacity="40"/><write filename="{out}/out.miff"/></image></group></msl>}' | errors
+cli | composite-blend | photo:61x37:rgb | conjure '{script:<msl><group><image id="top"><read filename="rose:"/></image><image id="mask" size="30x20"><read filename="gradient:"/></image><image><read filename="{in}"/><composite image="top" compose="blend" blend="30x60"/><write filename="{out}/out.miff"/></image></group></msl>}' | errors
+cli | composite-rotate | photo:61x37:rgb | conjure '{script:<msl><group><image id="top"><read filename="rose:"/></image><image id="mask" size="30x20"><read filename="gradient:"/></image><image><read filename="{in}"/><composite image="top" rotate="20" geometry="+30+20" color="red"/><write filename="{out}/out.miff"/></image></group></msl>}' | errors
+cli | composite-rotate-quarter | photo:61x37:rgb | conjure '{script:<msl><group><image id="top"><read filename="rose:"/></image><image id="mask" size="30x20"><read filename="gradient:"/></image><image><read filename="{in}"/><composite image="top" rotate="90" geometry="+30+20"/><write filename="{out}/out.miff"/></image></group></msl>}' | errors
+cli | composite-tile | photo:61x37:rgb | conjure '{script:<msl><group><image id="top"><read filename="rose:"/></image><image id="mask" size="30x20"><read filename="gradient:"/></image><image><read filename="{in}"/><composite image="top" tile="true"/><write filename="{out}/out.miff"/></image></group></msl>}' | errors
+cli | composite-tile-rotate | photo:61x37:rgb | conjure '{script:<msl><group><image id="top"><read filename="rose:"/></image><image id="mask" size="30x20"><read filename="gradient:"/></image><image><read filename="{in}"/><composite image="top" rotate="90" tile="true"/><write filename="{out}/out.miff"/></image></group></msl>}' | errors
+cli | composite-mask | photo:61x37:rgb | conjure '{script:<msl><group><image id="top"><read filename="rose:"/></image><image id="mask" size="30x20"><read filename="gradient:"/></image><image><read filename="{in}"/><composite image="top" mask="mask"/><write filename="{out}/out.miff"/></image></group></msl>}' | errors
+cli | composite-copy-alpha | photo:61x37:rgba | conjure '{script:<msl><group><image id="top"><read filename="rose:"/></image><image id="mask" size="30x20"><read filename="gradient:"/></image><image><read filename="{in}"/><composite image="top" compose="CopyAlpha"/><write filename="{out}/out.miff"/></image></group></msl>}' | errors
+cli | composite-missing | photo:61x37:rgb | conjure '{script:<msl><group><image id="top"><read filename="rose:"/></image><image id="mask" size="30x20"><read filename="gradient:"/></image><image><read filename="{in}"/><composite image="nowhere"/><write filename="{out}/out.miff"/></image></group></msl>}' | errors
+cli | map | photo:61x37:rgb | conjure '{script:<msl><group><image id="a"><read filename="rose:"/></image><image><read filename="{in}"/><map image="a"/><write filename="{out}/out.miff"/></image></group></msl>}' | errors
+cli | map-dither | photo:61x37:rgb | conjure '{script:<msl><group><image id="a"><read filename="rose:"/></image><image><read filename="{in}"/><map image="A" dither="true"/><write filename="{out}/out.miff"/></image></group></msl>}' | errors
+cli | map-missing | photo:61x37:rgb | conjure '{script:<msl><group><image id="a"><read filename="rose:"/></image><image><read filename="{in}"/><map image="b"/><write filename="{out}/out.miff"/></image></group></msl>}' | errors
+cli | stegano | photo:61x37:rgb | conjure '{script:<msl><group><image id="a"><read filename="rose:"/></image><image><read filename="{in}"/><stegano image="a"/><write filename="{out}/out.miff"/></image></group></msl>}' | errors
+cli | stereo | photo:61x37:rgb | conjure '{script:<msl><group><image id="a"><read filename="rose:"/></image><image><read filename="{in}"/><stereo image="a"/><write filename="{out}/out.miff"/></image></group></msl>}' | errors
+cli | clip-mask | photo:61x37:rgb | conjure '{script:<msl><group><image id="a"><read filename="rose:"/></image><image><read filename="{in}"/><set clip-mask="a"/><negate/><write filename="{out}/out.miff"/></image></group></msl>}' | errors
+cli | image-color | photo:61x37:rgb | conjure '{script:<msl><image size="20x10" color="red"><write filename="{out}/out.miff"/></image></msl>}' | errors
+cli | image-settings | photo:61x37:rgb | conjure '{script:<msl><image size="60x30" font="x"/><image size="60x30" background="yellow" fill="blue" gravity="center" pointsize="20" density="90"><read filename="label:"/></image></msl>}' | errors
+cli | image-inherit | photo:61x37:rgb | conjure '{script:<msl><image size="20x10" fill="red" stroke="blue"><image><read filename="xc:white"/><draw primitive="rectangle 2,2 9,8"/><write filename="{out}/out.miff"/></image></image></msl>}' | errors
+cli | image-bordercolor | photo:61x37:rgb | conjure '{script:<msl><image bordercolor="red" mattecolor="blue" background="green"><read filename="{in}"/><border geometry="3"/><frame geometry="5x5+1+2"/><rotate degrees="10"/><write filename="{out}/out.miff"/></image></msl>}' | errors
+cli | image-bad | photo:61x37:rgb | conjure '{script:<msl><image adjoin="x" alpha="y" antialias="z" gravity="w" background="v" foo="u"/></msl>}' | errors
+cli | image-alpha | photo:61x37:rgb | conjure '{script:<msl><image><read filename="{in}"/><set alpha="set"/><set opacity="30%"/><set alpha="extract"/><write filename="{out}/out.miff"/></image></msl>}' | errors
+cli | image-primary | photo:61x37:rgb | conjure '{script:<msl><image><read filename="{in}"/><set blue-primary="0.2,0.1"/><write filename="{out}/out.miff"/></image></msl>}' | errors
+cli | no-image | photo:61x37:rgb | conjure '{script:<msl><blur/></msl>}' | errors
+cli | no-image-read | photo:61x37:rgb | conjure '{script:<msl><read filename="{in}"/><write filename="{out}/out.miff"/></msl>}' | errors
+cli | no-image-comment | photo:61x37:rgb | conjure '{script:<msl><comment>x</comment></msl>}' | errors
+cli | read-missing | photo:61x37:rgb | conjure '{script:<msl><image><read filename="{out}/none.png"/><flip/></image></msl>}' | errors
+cli | read-missing-only | photo:61x37:rgb | conjure '{script:<msl><image><read filename="{out}/none.png"/></image></msl>}' | errors
+cli | read-no-format | photo:61x37:rgb | conjure '{script:<msl><image><read filename="{out}/none"/></image></msl>}' | errors
+cli | read-attribute | photo:61x37:rgb | conjure '{script:<msl><image><read filename="{in}" size="3x3" foo="1"/></image></msl>}' | errors
+cli | read-scene | photo:61x37:rgb | conjure '{script:<msl><image><read filename="{repo}/PerlMagick/t/input.miff[0]"/><write filename="{out}/out.miff"/></image></msl>}' | errors
+cli | read-itself | photo:61x37:rgb | conjure '{script:<msl><image><read filename="msl:{out}-script/script.msl"/></image></msl>}' | errors
+cli | write-formats | photo:61x37:rgb | conjure '{script:<msl><image><read filename="{in}"/><write filename="{out}/a.png"/><write filename="ppm:{out}/b"/><write filename="{out}/c.bmp"/><write filename="info:-"/></image></msl>}' | errors
+cli | write-list | photo:61x37:rgb | conjure '{script:<msl><image><read filename="{in}"/><read filename="rose:"/><write filename="{out}/a.png"/><write filename="{out}/b.miff"/></image></msl>}' | errors
+cli | write-msl | photo:61x37:rgb | conjure '{script:<msl><image><read filename="{in}"/><write filename="msl:{out}/a.msl"/></image></msl>}' | errors
+cli | write-quality | photo:61x37:rgb | conjure '{script:<msl><image><read filename="{in}"/><write filename="info:-" quality="12" foo="1"/></image></msl>}' | errors
+cli | group | photo:61x37:rgb | conjure '{script:<msl><group><image id="a"><read filename="{in}"/></image><image><read filename="rose:"/><composite image="a"/><write filename="{out}/out.miff"/></image></group><image><composite image="a"/></image></msl>}' | errors
+cli | group-inner | photo:61x37:rgb | conjure '{script:<msl><image id="z"><read filename="{in}"/><group><image><read filename="rose:"/></image></group><composite image="z"/><write filename="{out}/out.miff"/></image></msl>}' | errors
+cli | unknown | photo:61x37:rgb | conjure '{script:<msl><foo/><Bar/></msl>}' | errors
+cli | unknown-next-line | photo:61x37:rgb | conjure '{script:<msl><foo/>\n<bar/></msl>}' | errors
+cli | case | photo:61x37:rgb | conjure '{script:<MSL><Image SIZE="9x8"><Read FileName="xc:red"/><Write FILENAME="{out}/out.miff"/></Image></MSL>}' | errors
+cli | deep | photo:61x37:rgb | conjure '{script:<msl><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><image size="9x9"><print output="%[size]%m"/></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></image></msl>}' | errors
+cli | settings | photo:61x37:rgb | conjure -size 12x13 -color blue -foo bar '{script:<msl><image size="%[size]"><read filename="xc:%[color]"/><print output="%[foo] %[filename]" /><write filename="{out}/out.miff"/></image></msl>}' | errors
+cli | xml-empty | photo:61x37:rgb | conjure '{script:}' | errors
+cli | xml-blank | photo:61x37:rgb | conjure '{script:  \n }' | errors
+cli | xml-text | photo:61x37:rgb | conjure '{script:hello}' | errors
+cli | xml-unclosed | photo:61x37:rgb | conjure '{script:<msl><image>}' | errors
+cli | xml-unclosed-tag | photo:61x37:rgb | conjure '{script:<msl><image}' | errors
+cli | xml-mismatch | photo:61x37:rgb | conjure '{script:<msl><image></msl></image>}' | errors
+cli | xml-mismatch-end | photo:61x37:rgb | conjure '{script:<msl></msl  x>}' | errors
+cli | xml-two-roots | photo:61x37:rgb | conjure '{script:<msl/><msl/>}' | errors
+cli | xml-after | photo:61x37:rgb | conjure '{script:<msl/> x}' | errors
+cli | xml-no-quotes | photo:61x37:rgb | conjure '{script:<msl a=1/>}' | errors
+cli | xml-no-value | photo:61x37:rgb | conjure '{script:<msl a/>}' | errors
+cli | xml-no-end | photo:61x37:rgb | conjure '{script:<msl a="1/>}' | errors
+cli | xml-less | photo:61x37:rgb | conjure '{script:<msl a="<"/>}' | errors
+cli | xml-twice | photo:61x37:rgb | conjure '{script:<msl a="1" a="2"/>}' | errors
+cli | xml-no-blank | photo:61x37:rgb | conjure '{script:<msl a="1"b="2"/>}' | errors
+cli | xml-name | photo:61x37:rgb | conjure '{script:<1msl/>}' | errors
+cli | xml-slash | photo:61x37:rgb | conjure '{script:<msl/a>}' | errors
+cli | xml-declaration | photo:61x37:rgb | conjure '{script:<?xml version="1.0" encoding="UTF-8"?>\n<msl><image><read filename="{in}"/><write filename="{out}/a.miff"/></image></msl>}' | errors
+cli | xml-declaration-late | photo:61x37:rgb | conjure '{script: <?xml version="1.0"?><msl/>}' | errors
+cli | xml-declaration-empty | photo:61x37:rgb | conjure '{script:<?xml ?><msl/>}' | errors
+cli | xml-encoding | photo:61x37:rgb | conjure '{script:<?xml version="1.0" encoding="foo"?><msl/>}' | errors
+cli | xml-latin | photo:61x37:rgb | conjure '{script:<?xml version="1.0" encoding="ISO-8859-1"?><msl><print output="é"/></msl>}' | errors
+cli | xml-comment | photo:61x37:rgb | conjure '{script:<!-- a --><msl><!-- b --><?pi c?><print output="a"/></msl><!-- d -->}' | errors
+cli | xml-comment-dashes | photo:61x37:rgb | conjure '{script:<msl><!-- a -- b --></msl>}' | errors
+cli | xml-comment-open | photo:61x37:rgb | conjure '{script:<msl><!-- a </msl>}' | errors
+cli | xml-cdata | photo:61x37:rgb | conjure '{script:<msl><image><read filename="{in}"/><comment><![CDATA[<a>&b;]]> c</comment><write filename="{out}/a.miff"/></image></msl>}' | errors
+cli | xml-cdata-end | photo:61x37:rgb | conjure '{script:<msl>]]></msl>}' | errors
+cli | xml-reference | photo:61x37:rgb | conjure '{script:<msl><print output="&#65;&#x42;&lt;&gt;&quot;&apos;&amp;"/></msl>}' | errors
+cli | xml-reference-zero | photo:61x37:rgb | conjure '{script:<msl>&#0;</msl>}' | errors
+cli | xml-reference-large | photo:61x37:rgb | conjure '{script:<msl>&#x110000;</msl>}' | errors
+cli | xml-reference-bad | photo:61x37:rgb | conjure '{script:<msl>&#x;&#1a;</msl>}' | errors
+cli | xml-entity-unknown | photo:61x37:rgb | conjure '{script:<msl>&foo;</msl>}' | errors
+cli | xml-entity-unknown-value | photo:61x37:rgb | conjure '{script:<msl a="&foo;"/>}' | errors
+cli | xml-entity-open | photo:61x37:rgb | conjure '{script:<msl>&foo </msl>}' | errors
+cli | xml-entity-name | photo:61x37:rgb | conjure '{script:<msl>& </msl>}' | errors
+cli | xml-doctype | photo:61x37:rgb | conjure '{script:<!DOCTYPE msl><msl><print output="a"/></msl>}' | errors
+cli | xml-doctype-none | photo:61x37:rgb | conjure '{script:<!DOCTYPE><msl/>}' | errors
+cli | xml-doctype-bad | photo:61x37:rgb | conjure '{script:<!DOCTYPE msl [ foo ]><msl/>}' | errors
+cli | xml-doctype-external | photo:61x37:rgb | conjure '{script:<!DOCTYPE msl SYSTEM "{out}/x.dtd"><msl><print output="a"/></msl>}' | errors
+cli | xml-doctype-late | photo:61x37:rgb | conjure '{script:<msl/><!DOCTYPE msl>}' | errors
+cli | xml-entity | photo:61x37:rgb | conjure '{script:<!DOCTYPE msl [<!ENTITY a "text"><!ENTITY b "<print output=&#34;[&a;]&#34;/>"><!ELEMENT msl ANY>]><msl>&b;&b;<print output="&a;"/></msl>}' | errors
+cli | xml-entity-elements | photo:61x37:rgb | conjure '{script:<!DOCTYPE msl [<!ENTITY i "<image><read filename=&#34;rose:&#34;/><comment>x</comment><print output=&#34;x&#34;/></image>">]><msl>&i;</msl>}' | errors
+cli | xml-entity-value-percent | photo:61x37:rgb | conjure '{script:<!DOCTYPE msl [<!ENTITY a "%b;">]><msl/>}' | errors
+cli | xml-entity-value-percent-alone | photo:61x37:rgb | conjure '{script:<!DOCTYPE msl [<!ENTITY a "5 % b">]><msl/>}' | errors
+cli | xml-entity-value-ampersand | photo:61x37:rgb | conjure '{script:<!DOCTYPE msl [<!ENTITY a "a & b">]><msl/>}' | errors
+cli | xml-entity-loop | photo:61x37:rgb | conjure '{script:<!DOCTYPE msl [<!ENTITY a "&a;">]><msl>&a;</msl>}' | errors
+cli | xml-entity-loop-two | photo:61x37:rgb | conjure '{script:<!DOCTYPE msl [<!ENTITY a "&b;"><!ENTITY b "&a;">]><msl>&a;</msl>}' | errors
+cli | xml-entity-external | photo:61x37:rgb | conjure '{script:<!DOCTYPE msl [<!ENTITY a SYSTEM "{in}">]><msl><image><read filename="{in}"/><comment>x&a;y</comment><write filename="{out}/a.miff"/></image></msl>}' | errors
+cli | xml-entity-external-value | photo:61x37:rgb | conjure '{script:<!DOCTYPE msl [<!ENTITY a SYSTEM "{in}">]><msl a="&a;"/>}' | errors
+cli | xml-entity-markup-value | photo:61x37:rgb | conjure '{script:<!DOCTYPE msl [<!ENTITY a "&#60;">]><msl a="&a;"/>}' | errors
+cli | xml-entity-unbalanced | photo:61x37:rgb | conjure '{script:<!DOCTYPE msl [<!ENTITY a "<image>">]><msl>&a;</image></msl>}' | errors
+cli | xml-error-then-syntax | photo:61x37:rgb | conjure '{script:<msl><foo/></msl><x}' | errors
+cli | xml-error-then-syntax-later | photo:61x37:rgb | conjure '{script:<msl><foo/>\n<x}' | errors
+cli | xml-warning-then-end | photo:61x37:rgb | conjure '{script:<msl><image><read filename="{in}"/><get width="w"/>\n}' | errors
+cli | xml-entity-substitute | photo:61x37:rgb | conjure -msl:substitute-entities true '{script:<!DOCTYPE msl [<!ENTITY a "text">]><msl><print output="&a;&amp;"/></msl>}' | errors
+cli | usage-size | photo:41x23:rgb | conjure -size | errors
+cli | usage-missing | photo:41x23:rgb | conjure -foo | errors
+cli | usage-no-file | photo:41x23:rgb | conjure -size 10x10 | errors
+cli | usage-seed | photo:41x23:rgb | conjure -seed x | errors
+cli | usage-duration | photo:41x23:rgb | conjure -duration x | errors
+cli | usage-log | photo:41x23:rgb | conjure -log | errors
+cli | usage-debug | photo:41x23:rgb | conjure -debug | errors
+cli | file-missing | photo:41x23:rgb | conjure {out}/a.msl | errors
+cli | file-missing-prefix | photo:41x23:rgb | conjure msl:{out}/a.msl | errors
+cli | file-directory | photo:41x23:rgb | conjure msl:{out} | errors
+cli | two-files | photo:41x23:rgb | conjure '{script:<msl><print output="%f"/></msl>}' msl:{out}/none.msl | errors
+cli | flags | photo:41x23:rgb | conjure -concurrent -monitor -quiet -regard-warnings -seed 5 -duration 3 +debug +log '{script:<msl><print output="a"/></msl>}' | errors
+cli | as-image-error | photo:41x23:rgb | '{script:<msl><foo/></msl>}' {out}/b.miff | errors
+cli | as-image-malformed | photo:41x23:rgb | '{script:<msl>}' {out}/b.miff | errors
+cli | as-image-identify | photo:41x23:rgb | identify '{script:<msl/>}' | errors
+cli | write-no-directory | - | conjure {script:<image><read filename="rose:"/><write filename="{out}/none/x.miff"/><negate/></image>} | errors
+cli | write-no-directory-png | - | conjure {script:<image><read filename="rose:"/><write filename="{out}/none/x.png"/><negate/></image>} | errors

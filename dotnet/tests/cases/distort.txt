@@ -1,0 +1,185 @@
+# kind | name | input | arguments | flags
+# The oracle keeps the virtual pixel method of the previous case on a cached input, so every case sets it.
+# Methods.
+op | affine-1 | photo:123x77:rgb | -virtual-pixel edge -distort Affine '10,5 20,12'
+op | affine-1-fit | photo:123x77:gray | -virtual-pixel tile +distort Affine '10,5 20,12'
+op | affine-2 | photo:123x77:rgba | -virtual-pixel black -distort Affine '0,0 10,5 122,0 110,20'
+op | affine-2-fit | photo:123x77:cmyk | -virtual-pixel horizontaltile +distort Affine '0,0 10,5 122,0 110,20'
+op | affine-3 | photo:123x77:gray | -virtual-pixel transparent -distort Affine '0,0 5,5 120,0 100,10 0,76 10,70'
+op | affine-3-fit | photo:123x77:graya | -virtual-pixel edge +distort Affine '0,0 5,5 120,0 100,10 0,76 10,70'
+op | affine-4 | photo:123x77:rgba | -virtual-pixel tile -distort Affine '0,0 5,5 120,0 100,10 0,76 10,70 120,76 112,75'
+op | affine-4-fit | photo:123x77:rgb | -virtual-pixel background +distort Affine '0,0 5,5 120,0 100,10 0,76 10,70 120,76 112,75'
+op | rigid | photo:123x77:graya | -virtual-pixel mirror -distort RigidAffine '0,0 5,5 120,0 110,30 0,76 -10,70'
+op | rigid-fit | photo:123x77:rgba | -virtual-pixel horizontaltileedge +distort RigidAffine '0,0 5,5 120,0 110,30 0,76 -10,70'
+op | projection | photo:123x77:rgb | -virtual-pixel background -distort AffineProjection '0.9,0.3,-0.2,1.1,5,-3'
+op | projection-fit | photo:123x77:gray | -virtual-pixel transparent +distort AffineProjection '0.9,0.3,-0.2,1.1,5,-3'
+op | srt1 | photo:123x77:rgb | -virtual-pixel white -distort SRT '30' | bench
+op | srt1-fit | photo:123x77:cmyk | -virtual-pixel gray +distort SRT '30'
+op | srt2 | photo:123x77:gray | -virtual-pixel gray -distort SRT '1.5 -20'
+op | srt2-fit | photo:123x77:graya | -virtual-pixel checkertile +distort SRT '1.5 -20'
+op | srt3 | photo:123x77:cmyk | -virtual-pixel horizontaltile -distort SRT '10,10 45'
+op | srt3-fit | photo:123x77:rgb | -virtual-pixel mirror +distort SRT '10,10 45'
+op | srt4 | photo:123x77:graya | -virtual-pixel verticaltile -distort SRT '10,10 0.7 45'
+op | srt4-fit | photo:123x77:rgba | -virtual-pixel verticaltile +distort SRT '10,10 0.7 45'
+op | srt5 | photo:123x77:rgb | -virtual-pixel horizontaltileedge -distort SRT '60,40 0.7,1.3 100'
+op | srt5-fit | photo:123x77:gray | -virtual-pixel black +distort SRT '60,40 0.7,1.3 100'
+op | srt6 | photo:123x77:rgba | -virtual-pixel verticaltileedge -distort SRT '60,40 0.7 100 40,20'
+op | srt6-fit | photo:123x77:cmyk | -virtual-pixel white +distort SRT '60,40 0.7 100 40,20'
+op | srt7 | photo:123x77:gray | -virtual-pixel checkertile -distort ScaleRotateTranslate '60,40 0.7,2 -100 40,20'
+op | srt7-fit | photo:123x77:graya | -virtual-pixel verticaltileedge +distort ScaleRotateTranslate '60,40 0.7,2 -100 40,20'
+op | perspective | photo:123x77:rgb | -virtual-pixel edge -distort Perspective '0,0 10,5 122,0 110,20 0,76 5,60 122,76 118,70'
+op | perspective-fit | photo:123x77:rgb | -virtual-pixel tile +distort Perspective '0,0 10,5 122,0 110,20 0,76 5,60 122,76 118,70'
+op | perspective-steep | photo:123x77:graya | -virtual-pixel black -distort Perspective '0,0 40,30 122,0 80,30 0,76 0,76 122,76 122,76'
+op | perspective-steep-fit | photo:123x77:rgba | -virtual-pixel horizontaltile +distort Perspective '0,0 40,30 122,0 80,30 0,76 0,76 122,76 122,76'
+op | perspective-few | photo:123x77:rgb | -virtual-pixel transparent -distort Perspective '0,0 10,5 122,0 110,20'
+op | perspective-few-fit | photo:123x77:gray | -virtual-pixel edge +distort Perspective '0,0 10,5 122,0 110,20'
+op | perspective-projection | photo:123x77:rgba | -virtual-pixel tile -distort PerspectiveProjection '0.9,0.1,3 -0.1,1.1,5 0.001,0.002'
+op | perspective-projection-fit | photo:123x77:cmyk | -virtual-pixel background +distort PerspectiveProjection '0.9,0.1,3 -0.1,1.1,5 0.001,0.002'
+op | bilinear | photo:123x77:rgb | -virtual-pixel mirror -distort Bilinear '0,0 10,5 122,0 110,20 0,76 5,60 122,76 118,70'
+op | bilinear-fit | photo:123x77:graya | -virtual-pixel horizontaltileedge +distort Bilinear '0,0 10,5 122,0 110,20 0,76 5,60 122,76 118,70'
+op | bilinear-reverse | photo:123x77:cmyk | -virtual-pixel background -distort BilinearReverse '0,0 10,5 122,0 110,20 0,76 5,60 122,76 118,70'
+op | bilinear-reverse-fit | photo:123x77:rgb | -virtual-pixel transparent +distort BilinearReverse '0,0 10,5 122,0 110,20 0,76 5,60 122,76 118,70'
+op | bilinear-rect | photo:123x77:graya | -virtual-pixel white -distort BilinearForward '0,0 10,5 122,0 110,5 0,76 10,60 122,76 110,60'
+op | bilinear-rect-fit | photo:123x77:rgba | -virtual-pixel gray +distort BilinearForward '0,0 10,5 122,0 110,5 0,76 10,60 122,76 110,60'
+op | poly1 | photo:123x77:rgb | -virtual-pixel gray -distort Polynomial '1 0,0 5,5 120,0 100,10 0,76 10,70'
+op | poly1-fit | photo:123x77:gray | -virtual-pixel checkertile +distort Polynomial '1 0,0 5,5 120,0 100,10 0,76 10,70'
+op | poly1.5 | photo:123x77:rgba | -virtual-pixel horizontaltile -distort Polynomial '1.5 0,0 10,5 122,0 110,20 0,76 5,60 122,76 118,70'
+op | poly1.5-fit | photo:123x77:cmyk | -virtual-pixel mirror +distort Polynomial '1.5 0,0 10,5 122,0 110,20 0,76 5,60 122,76 118,70'
+op | poly2 | photo:123x77:rgb | -virtual-pixel verticaltile -distort Polynomial '2 0,0 0,0 122,0 122,0 0,76 0,76 122,76 122,76 60,0 60,10 60,76 60,60'
+op | poly2-fit | photo:123x77:graya | -virtual-pixel verticaltile +distort Polynomial '2 0,0 0,0 122,0 122,0 0,76 0,76 122,76 122,76 60,0 60,10 60,76 60,60'
+op | poly3 | photo:123x77:cmyk | -virtual-pixel horizontaltileedge -distort Polynomial '3 0,0 0,0 40,0 40,5 80,0 80,5 122,0 122,0 0,40 5,40 122,40 115,40 0,76 0,76 40,76 40,70 80,76 80,70 122,76 122,76 60,40 65,42 60,20 60,22'
+op | poly3-fit | photo:123x77:rgb | -virtual-pixel black +distort Polynomial '3 0,0 0,0 40,0 40,5 80,0 80,5 122,0 122,0 0,40 5,40 122,40 115,40 0,76 0,76 40,76 40,70 80,76 80,70 122,76 122,76 60,40 65,42 60,20 60,22'
+op | arc | photo:123x77:rgb | -virtual-pixel verticaltileedge -distort Arc '60' | bench
+op | arc-fit | photo:123x77:rgba | -virtual-pixel white +distort Arc '60'
+op | arc-rotated | photo:123x77:rgb | -virtual-pixel checkertile -distort Arc '200 90'
+op | arc-rotated-fit | photo:123x77:gray | -virtual-pixel verticaltileedge +distort Arc '200 90'
+op | arc-full | photo:123x77:rgba | -virtual-pixel edge -distort Arc '360'
+op | arc-full-fit | photo:123x77:cmyk | -virtual-pixel tile +distort Arc '360'
+op | arc-radius | photo:123x77:gray | -virtual-pixel black -distort Arc '120 0 80'
+op | arc-radius-fit | photo:123x77:graya | -virtual-pixel horizontaltile +distort Arc '120 0 80'
+op | arc-radii | photo:123x77:cmyk | -virtual-pixel transparent -distort Arc '120 10 80 30'
+op | arc-radii-fit | photo:123x77:rgb | -virtual-pixel edge +distort Arc '120 10 80 30'
+op | polar | photo:123x77:rgb | -virtual-pixel tile -distort Polar '0' | bench
+op | polar-fit | photo:123x77:rgba | -virtual-pixel background +distort Polar '0'
+op | polar-far | photo:123x77:rgb | -virtual-pixel mirror -distort Polar '-1'
+op | polar-far-fit | photo:123x77:gray | -virtual-pixel horizontaltileedge +distort Polar '-1'
+op | polar-radii | photo:123x77:rgba | -virtual-pixel background -distort Polar '60,10'
+op | polar-radii-fit | photo:123x77:cmyk | -virtual-pixel transparent +distort Polar '60,10'
+op | polar-center | photo:123x77:gray | -virtual-pixel white -distort Polar '60 5 50,30 -90 90'
+op | polar-center-fit | photo:123x77:graya | -virtual-pixel gray +distort Polar '60 5 50,30 -90 90'
+op | depolar | photo:123x77:rgb | -virtual-pixel gray -distort DePolar '0' | bench
+op | depolar-fit | photo:123x77:rgb | -virtual-pixel checkertile +distort DePolar '0'
+op | depolar-far | photo:123x77:graya | -virtual-pixel horizontaltile -distort DePolar '-1'
+op | depolar-far-fit | photo:123x77:rgba | -virtual-pixel mirror +distort DePolar '-1'
+op | depolar-center | photo:123x77:rgb | -virtual-pixel verticaltile -distort DePolar '60 5 50,30 -90 90'
+op | depolar-center-fit | photo:123x77:gray | -virtual-pixel verticaltile +distort DePolar '60 5 50,30 -90 90'
+op | barrel | photo:123x77:rgba | -virtual-pixel horizontaltileedge -distort Barrel '0.1 0.05 -0.1' | bench
+op | barrel-fit | photo:123x77:cmyk | -virtual-pixel black +distort Barrel '0.1 0.05 -0.1'
+op | barrel4 | photo:123x77:gray | -virtual-pixel verticaltileedge -distort Barrel '0.0 0.1 0.0 0.9'
+op | barrel4-fit | photo:123x77:graya | -virtual-pixel white +distort Barrel '0.0 0.1 0.0 0.9'
+op | barrel5 | photo:123x77:cmyk | -virtual-pixel checkertile -distort Barrel '0.1 0.05 -0.1 50 30'
+op | barrel5-fit | photo:123x77:rgb | -virtual-pixel verticaltileedge +distort Barrel '0.1 0.05 -0.1 50 30'
+op | barrel6 | photo:123x77:graya | -virtual-pixel edge -distort Barrel '0.1 0.05 -0.1 1 50 30'
+op | barrel6-fit | photo:123x77:rgba | -virtual-pixel tile +distort Barrel '0.1 0.05 -0.1 1 50 30'
+op | barrel8 | photo:123x77:rgb | -virtual-pixel black -distort Barrel '0.1 0.05 -0.1 1 0 0.2 0 0.8'
+op | barrel8-fit | photo:123x77:gray | -virtual-pixel horizontaltile +distort Barrel '0.1 0.05 -0.1 1 0 0.2 0 0.8'
+op | barrel10 | photo:123x77:rgba | -virtual-pixel transparent -distort Barrel '0.1 0.05 -0.1 1 0 0.2 0 0.8 60 40'
+op | barrel10-fit | photo:123x77:cmyk | -virtual-pixel edge +distort Barrel '0.1 0.05 -0.1 1 0 0.2 0 0.8 60 40'
+op | barrel-inverse | photo:123x77:gray | -virtual-pixel tile -distort BarrelInverse '0.1 0.05 -0.1'
+op | barrel-inverse-fit | photo:123x77:graya | -virtual-pixel background +distort BarrelInverse '0.1 0.05 -0.1'
+op | barrel-inverse5 | photo:123x77:cmyk | -virtual-pixel mirror -distort BarrelInverse '0.0 0.05 -0.3 60 40'
+op | barrel-inverse5-fit | photo:123x77:rgb | -virtual-pixel horizontaltileedge +distort BarrelInverse '0.0 0.05 -0.3 60 40'
+op | cylinder | photo:123x77:graya | -virtual-pixel background -distort Cylinder2Plane '90'
+op | cylinder-fit | photo:123x77:rgba | -virtual-pixel transparent +distort Cylinder2Plane '90'
+op | uncylinder | photo:123x77:rgb | -virtual-pixel white -distort Plane2Cylinder '90'
+op | uncylinder-fit | photo:123x77:gray | -virtual-pixel gray +distort Plane2Cylinder '90'
+op | shepards | photo:123x77:rgb | -virtual-pixel gray -distort Shepards '0,0 0,0 122,0 122,0 60,40 70,30 0,76 0,76' | bench
+op | shepards-fit | photo:123x77:cmyk | -virtual-pixel checkertile +distort Shepards '0,0 0,0 122,0 122,0 60,40 70,30 0,76 0,76'
+op | shepards1 | photo:123x77:gray | -virtual-pixel horizontaltile -distort Shepards '10,10 20,25'
+op | shepards1-fit | photo:123x77:graya | -virtual-pixel mirror +distort Shepards '10,10 20,25'
+# Page offsets, viewports, scaling, invalid pixels.
+op | page | photo:123x77:rgb | -virtual-pixel edge -repage 200x150+10+20 -distort SRT 20
+op | page-fit | photo:123x77:rgba | -virtual-pixel edge -repage 200x150+10+20 +distort SRT 20
+op | page-perspective | photo:123x77:rgb | -virtual-pixel edge -repage 200x150-10+20 +distort Perspective '0,0 10,5 122,0 110,20 0,76 5,60 122,76 118,70'
+op | page-polar | photo:123x77:rgb | -virtual-pixel edge -repage 200x150+10+20 +distort Polar '60'
+op | viewport | photo:123x77:rgb | -virtual-pixel tile -define distort:viewport=100x60-20-10 -distort SRT '0.5 30'
+op | viewport-gray | photo:123x77:gray | -virtual-pixel mirror -define distort:viewport=150x90+10+10 -distort SRT '0.5 30'
+op | scale | photo:123x77:rgb | -virtual-pixel edge -define distort:scale=2 -distort SRT 30
+op | scale-half | photo:123x77:rgba | -virtual-pixel edge -define distort:scale=0.4 +distort SRT 30
+op | horizon | photo:123x77:rgb | -virtual-pixel tile -mattecolor red -define distort:viewport=123x120+0-50 -distort Perspective '0,0 50,30 122,0 75,30 0,76 0,76 122,76 122,76'
+op | horizon-edge | photo:123x77:rgba | -virtual-pixel edge -mattecolor DodgerBlue -define distort:viewport=123x120+0-50 -distort Perspective '0,0 50,30 122,0 75,30 0,76 0,76 122,76 122,76'
+op | horizon-checker | photo:123x77:rgb | -virtual-pixel checkertile -background blue -define distort:viewport=123x120+0-50 -distort Perspective '0,0 50,30 122,0 75,30 0,76 0,76 122,76 122,76'
+op | background-gray | photo:123x77:gray | -background red -virtual-pixel background -distort SRT 30
+op | background-none | photo:123x77:rgb | -background none -virtual-pixel background +distort SRT 30
+op | background-cmyk | photo:123x77:cmyk | -background white -virtual-pixel background +distort SRT 30
+# Filters and interpolation.
+op | filter-Point | photo:123x77:rgb | -virtual-pixel edge -filter Point -distort SRT '1.7 25'
+op | filter-Box | photo:123x77:rgba | -virtual-pixel edge -filter Box -distort SRT '0.4 25'
+op | filter-Triangle | photo:123x77:gray | -virtual-pixel edge -filter Triangle -distort SRT '1.7 25'
+op | filter-Gaussian | photo:123x77:cmyk | -virtual-pixel edge -filter Gaussian -distort SRT '0.4 25'
+op | filter-Lanczos | photo:123x77:graya | -virtual-pixel edge -filter Lanczos -distort SRT '1.7 25'
+op | filter-LanczosSharp | photo:123x77:rgb | -virtual-pixel edge -filter LanczosSharp -distort SRT '0.4 25'
+op | filter-Lanczos2 | photo:123x77:rgba | -virtual-pixel edge -filter Lanczos2 -distort SRT '1.7 25'
+op | filter-Lanczos2Sharp | photo:123x77:gray | -virtual-pixel edge -filter Lanczos2Sharp -distort SRT '0.4 25'
+op | filter-LanczosRadius | photo:123x77:cmyk | -virtual-pixel edge -filter LanczosRadius -distort SRT '1.7 25'
+op | filter-Mitchell | photo:123x77:graya | -virtual-pixel edge -filter Mitchell -distort SRT '0.4 25'
+op | filter-Catrom | photo:123x77:rgb | -virtual-pixel edge -filter Catrom -distort SRT '1.7 25'
+op | filter-Jinc | photo:123x77:rgba | -virtual-pixel edge -filter Jinc -distort SRT '0.4 25'
+op | filter-Sinc | photo:123x77:gray | -virtual-pixel edge -filter Sinc -distort SRT '1.7 25'
+op | filter-Kaiser | photo:123x77:cmyk | -virtual-pixel edge -filter Kaiser -distort SRT '0.4 25'
+op | filter-Hann | photo:123x77:graya | -virtual-pixel edge -filter Hann -distort SRT '1.7 25'
+op | filter-RobidouxSharp | photo:123x77:rgb | -virtual-pixel edge -filter RobidouxSharp -distort SRT '0.4 25'
+op | filter-Spline | photo:123x77:rgba | -virtual-pixel edge -filter Spline -distort SRT '1.7 25'
+op | interpolate-Average | photo:123x77:rgb | -virtual-pixel edge -background white -filter Point -interpolate Average -distort SRT '1.3 25'
+op | interpolate-Average9 | photo:123x77:rgba | -virtual-pixel edge -background white -filter Point -interpolate Average9 -distort SRT '1.3 25'
+op | interpolate-Average16 | photo:123x77:gray | -virtual-pixel edge -background white -filter Point -interpolate Average16 -distort SRT '1.3 25'
+op | interpolate-Bilinear | photo:123x77:cmyk | -virtual-pixel edge -background white -filter Point -interpolate Bilinear -distort SRT '1.3 25' | bench
+op | interpolate-Blend | photo:123x77:graya | -virtual-pixel edge -background white -filter Point -interpolate Blend -distort SRT '1.3 25'
+op | interpolate-Catrom | photo:123x77:rgb | -virtual-pixel edge -background white -filter Point -interpolate Catrom -distort SRT '1.3 25'
+op | interpolate-Integer | photo:123x77:rgba | -virtual-pixel edge -background white -filter Point -interpolate Integer -distort SRT '1.3 25'
+op | interpolate-Mesh | photo:123x77:gray | -virtual-pixel edge -background white -filter Point -interpolate Mesh -distort SRT '1.3 25'
+op | interpolate-Nearest | photo:123x77:cmyk | -virtual-pixel edge -background white -filter Point -interpolate Nearest -distort SRT '1.3 25'
+op | interpolate-Spline | photo:123x77:graya | -virtual-pixel edge -background white -filter Point -interpolate Spline -distort SRT '1.3 25'
+op | interpolate-Background | photo:123x77:rgb | -virtual-pixel edge -background white -filter Point -interpolate Background -distort SRT '1.3 25'
+op | filter-blur | photo:123x77:rgb | -virtual-pixel edge -define filter:blur=1.5 -distort SRT 10
+op | filter-lobes | photo:123x77:rgb | -virtual-pixel edge -filter Lanczos -define filter:lobes=2 -distort SRT 10
+op | filter-window | photo:123x77:rgb | -virtual-pixel edge -define filter:window=Hann -define filter:lobes=4 -distort SRT 10
+op | noise-shrink | noise:123x77:rgba | -virtual-pixel transparent +distort SRT '0.2 25'
+op | noise-grow | noise:33x27:rgba | -virtual-pixel mirror +distort SRT '3.3 25'
+op | identity | noise:33x27:rgba | -virtual-pixel edge -distort SRT 0
+op | shepards-power | photo:123x77:rgb | -virtual-pixel edge -define shepards:power=1 -distort Shepards '0,0 0,0 122,0 122,0 60,40 70,30 0,76 0,76'
+# Resizing.
+op | resize-down | photo:123x77:rgb | -virtual-pixel edge -distort Resize 50% | bench
+op | resize-up | photo:123x77:gray | -virtual-pixel edge -distort Resize 180x100!
+op | resize-rgba | photo:123x77:rgba | -virtual-pixel edge -distort Resize 77x99!
+op | resize-cmyk | photo:123x77:cmyk | -virtual-pixel edge -repage 200x200+4+5 +distort Resize 77x99!
+op | resize-filter | photo:123x77:rgb | -virtual-pixel edge -filter Lanczos -distort Resize 200x
+# Sparse colours.
+op | sparse-Barycentric | photo:123x77:rgb | -sparse-color Barycentric '10,10 red 100,20 lime 30,70 blue 110,60 yellow'
+op | sparse-Barycentric-few | photo:123x77:rgba | -sparse-color Barycentric '10,10 rgba(20,40,200,0.4) 100,60 #ff8000'
+op | sparse-Barycentric-rgb | photo:123x77:rgb | -sparse-color Barycentric '10,10 red 100,20 lime 30,70 blue 110,60 yellow' | bench
+op | sparse-Bilinear | photo:123x77:rgba | -sparse-color Bilinear '10,10 red 100,20 lime 30,70 blue 110,60 yellow'
+op | sparse-Bilinear-few | photo:123x77:gray | -sparse-color Bilinear '10,10 rgba(20,40,200,0.4) 100,60 #ff8000'
+op | sparse-Bilinear-rgb | photo:123x77:rgb | -sparse-color Bilinear '10,10 red 100,20 lime 30,70 blue 110,60 yellow' | bench
+op | sparse-Shepards | photo:123x77:gray | -sparse-color Shepards '10,10 red 100,20 lime 30,70 blue 110,60 yellow'
+op | sparse-Shepards-few | photo:123x77:cmyk | -sparse-color Shepards '10,10 rgba(20,40,200,0.4) 100,60 #ff8000'
+op | sparse-Shepards-rgb | photo:123x77:rgb | -sparse-color Shepards '10,10 red 100,20 lime 30,70 blue 110,60 yellow' | bench
+op | sparse-Inverse | photo:123x77:cmyk | -sparse-color Inverse '10,10 red 100,20 lime 30,70 blue 110,60 yellow'
+op | sparse-Inverse-few | photo:123x77:graya | -sparse-color Inverse '10,10 rgba(20,40,200,0.4) 100,60 #ff8000'
+op | sparse-Inverse-rgb | photo:123x77:rgb | -sparse-color Inverse '10,10 red 100,20 lime 30,70 blue 110,60 yellow' | bench
+op | sparse-Voronoi | photo:123x77:graya | -sparse-color Voronoi '10,10 red 100,20 lime 30,70 blue 110,60 yellow'
+op | sparse-Voronoi-few | photo:123x77:rgb | -sparse-color Voronoi '10,10 rgba(20,40,200,0.4) 100,60 #ff8000'
+op | sparse-Voronoi-rgb | photo:123x77:rgb | -sparse-color Voronoi '10,10 red 100,20 lime 30,70 blue 110,60 yellow' | bench
+op | sparse-Manhattan | photo:123x77:rgb | -sparse-color Manhattan '10,10 red 100,20 lime 30,70 blue 110,60 yellow'
+op | sparse-Manhattan-few | photo:123x77:rgba | -sparse-color Manhattan '10,10 rgba(20,40,200,0.4) 100,60 #ff8000'
+op | sparse-Manhattan-rgb | photo:123x77:rgb | -sparse-color Manhattan '10,10 red 100,20 lime 30,70 blue 110,60 yellow' | bench
+op | sparse-one | photo:123x77:rgb | -sparse-color Barycentric '10,10 orange'
+op | sparse-channel | photo:123x77:rgba | -channel GA -sparse-color Bilinear '0,0 0.2,0.9 122,0 0.6,0.5 0,76 0.9,0.1 122,76 0,1'
+op | sparse-page | photo:123x77:rgb | -repage 200x200+20+20 -sparse-color Voronoi '10,10 red 100,20 lime 30,70 blue 110,60 yellow'
+op | sparse-power | photo:123x77:rgb | -define shepards:power=3 -sparse-color Shepards '10,10 red 100,20 lime 30,70 blue 110,60 yellow'
+# Arguments for the size of the benchmark images; those above make huge ellipses there, slow in both libraries.
+op | large-perspective | photo:123x77:rgb | -virtual-pixel black -distort Perspective '0,0 10,5 1920,0 1800,90 0,1080 60,1000 1920,1080 1860,1030' | bench
+op | large-perspective-rgba | photo:123x77:rgba | -virtual-pixel black -distort Perspective '0,0 10,5 1920,0 1800,90 0,1080 60,1000 1920,1080 1860,1030' | bench
+op | large-bilinear | photo:123x77:rgb | -virtual-pixel black -distort Bilinear '0,0 10,5 1920,0 1800,90 0,1080 60,1000 1920,1080 1860,1030' | bench
+op | large-affine | photo:123x77:gray | -virtual-pixel black -distort Affine '0,0 10,5 1920,0 1800,90 0,1080 60,1000 1920,1080 1860,1030' | bench
+op | large-polynomial | photo:123x77:rgb | -virtual-pixel black -distort Polynomial '1.5 0,0 10,5 1920,0 1800,90 0,1080 60,1000 1920,1080 1860,1030' | bench

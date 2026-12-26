@@ -1,0 +1,90 @@
+# TXT, SPARSE-COLOR and TEXT; YCbCr and Photo CD follow.
+write | txt-write-rgb | photo:23x17:rgb | TXT | bytes
+write | txt-write-8-rgb | photo:23x17:rgb | TXT -depth 8 | bytes
+write | sparse-write-rgb | flat:23x17:rgb | SPARSE-COLOR | bytes
+read | txt-read-rgb | photo:23x17:rgb | TXT -depth 16 | tol=0
+write | txt-write-rgba | photo:23x17:rgba | TXT | bytes
+write | txt-write-8-rgba | photo:23x17:rgba | TXT -depth 8 | bytes
+write | sparse-write-rgba | flat:23x17:rgba | SPARSE-COLOR | bytes
+read | txt-read-rgba | photo:23x17:rgba | TXT -depth 16 | tol=0
+write | txt-write-gray | photo:23x17:gray | TXT | bytes
+write | txt-write-8-gray | photo:23x17:gray | TXT -depth 8 | bytes
+write | sparse-write-gray | flat:23x17:gray | SPARSE-COLOR | bytes
+read | txt-read-gray | photo:23x17:gray | TXT -depth 16 | tol=0
+write | txt-write-graya | photo:23x17:graya | TXT | bytes
+write | txt-write-8-graya | photo:23x17:graya | TXT -depth 8 | bytes
+write | sparse-write-graya | flat:23x17:graya | SPARSE-COLOR | bytes
+read | txt-read-graya | photo:23x17:graya | TXT -depth 16 | tol=0
+write | txt-write-cmyk | photo:23x17:cmyk | TXT | bytes
+write | txt-write-8-cmyk | photo:23x17:cmyk | TXT -depth 8 | bytes
+write | sparse-write-cmyk | flat:23x17:cmyk | SPARSE-COLOR | bytes
+read | txt-read-cmyk | photo:23x17:cmyk | TXT -depth 16 | tol=0
+write | txt-write-bilevel | photo:23x17:bilevel | TXT | bytes
+write | txt-write-8-bilevel | photo:23x17:bilevel | TXT -depth 8 | bytes
+write | sparse-write-bilevel | flat:23x17:bilevel | SPARSE-COLOR | bytes
+read | txt-read-bilevel | photo:23x17:bilevel | TXT -depth 16 | tol=0
+write | txt-write-YCbCr | photo:23x17:rgb | TXT -colorspace YCbCr | bytes tol=0
+write | txt-write-Lab | photo:23x17:rgb | TXT -colorspace Lab | bytes tol=0
+write | txt-write-HSL | photo:23x17:rgb | TXT -colorspace HSL | bytes tol=0
+write | txt-write-XYZ | photo:23x17:rgb | TXT -colorspace XYZ | bytes tol=0
+write | txt-write-LinearGray | photo:23x17:rgb | TXT -colorspace LinearGray | bytes tol=0
+write | txt-write-RGB | photo:23x17:rgb | TXT -colorspace RGB | bytes tol=0
+write | txt-write-LCH | photo:23x17:rgb | TXT -colorspace LCH | bytes tol=0
+write | txt-write-Oklch | photo:23x17:rgb | TXT -colorspace Oklch | bytes tol=0
+read | txt-read-lab | photo:23x17:rgb | TXT -colorspace Lab | tol=0
+write | txt-write-names | file:dotnet/tests/data/names.ppm | TXT | bytes
+write | txt-write-precision | photo:23x17:rgb | TXT -precision 9 | bytes
+cli | txt-list | photo:23x17:rgb | {in} {in} -set colorspace YCbCr txt:{out}/a.txt | bytes
+file | txt-forms | dotnet/tests/data/forms.txt | TXT: | tol=0
+cli | text | - | -font {repo}/PerlMagick/t/Generic.ttf text:{repo}/dotnet/tests/data/forms.txt {out}/a-%d.miff | tol=0
+cli | text-pages | - | -font {repo}/PerlMagick/t/Generic.ttf -page 300x90+5+3 -pointsize 17 -density 100 -background skyblue -fill navy text:{repo}/dotnet/tests/data/forms.txt {out}/a-%d.miff | tol=0
+raw | txt-read | photo:71x47:rgb | TXT -- | bench=640x480
+write | txt-write | photo:71x47:rgb | TXT | bytes bench=640x480
+raw | YCBCR-rgb-none | photo:23x17:rgb | YCBCR -interlace none -- -size 23x17 -interlace none
+raw | YCBCR-rgb-line | photo:23x17:rgb | YCBCR -interlace line -- -size 23x17 -interlace line
+raw | YCBCR-rgb-plane | photo:23x17:rgb | YCBCR -interlace plane -- -size 23x17 -interlace plane
+raw | YCBCRA-rgb-none | photo:23x17:rgb | YCBCRA -interlace none -- -size 23x17 -interlace none
+raw | YCBCRA-rgb-line | photo:23x17:rgb | YCBCRA -interlace line -- -size 23x17 -interlace line
+raw | YCBCRA-rgb-plane | photo:23x17:rgb | YCBCRA -interlace plane -- -size 23x17 -interlace plane
+raw | YCBCR-rgba-none | photo:23x17:rgba | YCBCR -interlace none -- -size 23x17 -interlace none
+raw | YCBCR-rgba-line | photo:23x17:rgba | YCBCR -interlace line -- -size 23x17 -interlace line
+raw | YCBCR-rgba-plane | photo:23x17:rgba | YCBCR -interlace plane -- -size 23x17 -interlace plane
+raw | YCBCRA-rgba-none | photo:23x17:rgba | YCBCRA -interlace none -- -size 23x17 -interlace none
+raw | YCBCRA-rgba-line | photo:23x17:rgba | YCBCRA -interlace line -- -size 23x17 -interlace line
+raw | YCBCRA-rgba-plane | photo:23x17:rgba | YCBCRA -interlace plane -- -size 23x17 -interlace plane
+raw | YCBCR-gray-none | photo:23x17:gray | YCBCR -interlace none -- -size 23x17 -interlace none
+raw | YCBCR-gray-line | photo:23x17:gray | YCBCR -interlace line -- -size 23x17 -interlace line
+raw | YCBCR-gray-plane | photo:23x17:gray | YCBCR -interlace plane -- -size 23x17 -interlace plane
+raw | YCBCRA-gray-none | photo:23x17:gray | YCBCRA -interlace none -- -size 23x17 -interlace none
+raw | YCBCRA-gray-line | photo:23x17:gray | YCBCRA -interlace line -- -size 23x17 -interlace line
+raw | YCBCRA-gray-plane | photo:23x17:gray | YCBCRA -interlace plane -- -size 23x17 -interlace plane
+raw | YCBCR-cmyk-none | photo:23x17:cmyk | YCBCR -interlace none -- -size 23x17 -interlace none
+raw | YCBCR-cmyk-line | photo:23x17:cmyk | YCBCR -interlace line -- -size 23x17 -interlace line
+raw | YCBCR-cmyk-plane | photo:23x17:cmyk | YCBCR -interlace plane -- -size 23x17 -interlace plane
+raw | YCBCRA-cmyk-none | photo:23x17:cmyk | YCBCRA -interlace none -- -size 23x17 -interlace none
+raw | YCBCRA-cmyk-line | photo:23x17:cmyk | YCBCRA -interlace line -- -size 23x17 -interlace line
+raw | YCBCRA-cmyk-plane | photo:23x17:cmyk | YCBCRA -interlace plane -- -size 23x17 -interlace plane
+raw | YCBCR-8-LSB | photo:23x17:rgb | YCBCR -depth 8 -endian LSB -- -size 23x17 -depth 8 -endian LSB
+raw | YCBCR-8-MSB | photo:23x17:rgb | YCBCR -depth 8 -endian MSB -- -size 23x17 -depth 8 -endian MSB
+raw | YCBCR-16-LSB | photo:23x17:rgb | YCBCR -depth 16 -endian LSB -- -size 23x17 -depth 16 -endian LSB
+raw | YCBCR-16-MSB | photo:23x17:rgb | YCBCR -depth 16 -endian MSB -- -size 23x17 -depth 16 -endian MSB
+raw | YCBCR-32-LSB | photo:23x17:rgb | YCBCR -depth 32 -endian LSB -- -size 23x17 -depth 32 -endian LSB
+raw | YCBCR-32-MSB | photo:23x17:rgb | YCBCR -depth 32 -endian MSB -- -size 23x17 -depth 32 -endian MSB
+
+# Photo CD; levels.pcd is made by make-pcd.py.
+cli | pcd-level-0 | - | pcd:{repo}/dotnet/tests/data/levels.pcd[0] {out}/a.miff | tol=0
+cli | pcd-level-1 | - | pcd:{repo}/dotnet/tests/data/levels.pcd[1] {out}/a.miff | tol=0
+cli | pcd-level-2 | - | pcd:{repo}/dotnet/tests/data/levels.pcd[2] {out}/a.miff | tol=0
+cli | pcd-level-3 | - | pcd:{repo}/dotnet/tests/data/levels.pcd[3] {out}/a.miff | tol=0
+cli | pcd-level-4 | - | pcd:{repo}/dotnet/tests/data/levels.pcd[4] {out}/a.miff | tol=0
+cli | pcd-level-5 | - | pcd:{repo}/dotnet/tests/data/levels.pcd[5] {out}/a.miff | tol=0
+# Level 6 is not compared: the original always fails with "corrupt image", because it checks the third plane against a limit for
+# half of the rows. For the same reason the file has no rows of that plane in the first level of detail.
+cli | pcds | - | pcds:{repo}/dotnet/tests/data/levels.pcd {out}/a.miff | tol=0
+cli | pcd-size | - | -size 500x100 pcd:{repo}/dotnet/tests/data/levels.pcd {out}/a.miff | tol=0
+# rmse: two or three resizings in a row in float, against double accumulation, put a few samples on the other side of .5.
+write | pcd-write | photo:900x600:rgb | PCD | tol=257 rmse=2 bench=1920x1080
+write | pcd-write-portrait | photo:71x123:rgb | PCD | bytes
+write | pcd-write-gray | photo:271x123:gray | PCD | bytes
+write | pcd-write-cmyk | photo:271x123:cmyk | PCD | tol=257 rmse=2
+read | pcd-read | photo:768x512:rgb | PCD | bench=768x512

@@ -1,0 +1,94 @@
+# kind | name | input | arguments | flags
+# The input image is dropped; the pseudo image is read with the settings before it.
+op | xc | photo:1x1:rgb | -delete 0 -size 123x77 xc:tomato | tol=0 bench=1x1
+op | xc-large | photo:1x1:rgb | -delete 0 -size 1920x1080 xc:tomato | tol=0 bench=1x1
+op | xc-default | photo:1x1:rgb | -delete 0 -size 12x7 xc: | tol=0
+op | xc-no-size | photo:1x1:rgb | -delete 0 xc:red | tol=0
+op | xc-width-only | photo:1x1:rgb | -delete 0 -size 12 xc:red | tol=0
+op | xc-background | photo:1x1:rgb | -delete 0 -size 12x7 -background '#12345678' xc: | tol=0
+op | xc-alpha | photo:1x1:rgb | -delete 0 -size 12x7 'xc:rgba(10,20,30,0.25)' | tol=0
+op | canvas-none | photo:1x1:rgb | -delete 0 -size 12x7 canvas:none | tol=0
+op | null | photo:1x1:rgb | -delete 0 -size 12x7 null: | tol=0
+op | null-background | photo:1x1:rgb | -delete 0 -size 12x7 -background tomato null: | tol=0
+op | null-transparent | photo:1x1:rgb | -delete 0 -size 12x7 -background '#12345678' null: | tol=0
+op | gradient | photo:1x1:rgb | -delete 0 -size 123x77 gradient: | tol=0.01
+op | gradient-large | photo:1x1:rgb | -delete 0 -size 1920x1080 gradient:red-blue | tol=0.01 bench=1x1
+op | gradient-colors | photo:1x1:rgb | -delete 0 -size 123x77 gradient:tomato-steelblue | tol=0.01
+op | gradient-one | photo:1x1:rgb | -delete 0 -size 123x77 gradient:navy | tol=0.01
+op | gradient-row | photo:1x1:rgb | -delete 0 -size 123x1 gradient:navy-white | tol=0.01
+op | gradient-pixel | photo:1x1:rgb | -delete 0 gradient:navy-white | tol=0.01
+op | gradient-alpha | photo:1x1:rgb | -delete 0 -size 123x77 gradient:none-red | tol=0.01
+op | gradient-functions | photo:1x1:rgb | -delete 0 -size 123x77 'gradient:rgba(10,20,30,0.2)-rgb(200,100,50)' | tol=0.01
+op | gradient-angle | photo:1x1:rgb | -delete 0 -size 123x77 -define gradient:angle=33 gradient:red-blue | tol=0.01
+op | gradient-angle-large | photo:1x1:rgb | -delete 0 -size 1920x1080 -define gradient:angle=33 gradient:red-blue | tol=0.01 bench=1x1
+op | gradient-east | photo:1x1:rgb | -delete 0 -size 123x77 -define gradient:direction=East gradient:red-blue | tol=0.01
+op | gradient-west | photo:1x1:rgb | -delete 0 -size 123x77 -define gradient:direction=West gradient:red-blue | tol=0.01
+op | gradient-north | photo:1x1:rgb | -delete 0 -size 123x77 -define gradient:direction=North gradient:red-blue | tol=0.01
+op | gradient-northwest | photo:1x1:rgb | -delete 0 -size 123x77 -define gradient:direction=NorthWest gradient:red-blue | tol=0.01
+op | gradient-vector | photo:1x1:rgb | -delete 0 -size 123x77 -define gradient:vector=20,10,90,60 gradient:red-blue | tol=0.01
+op | gradient-box | photo:1x1:rgb | -delete 0 -size 123x77 -define gradient:bounding-box=50x40+20+10 gradient:red-blue | tol=0.01
+op | radial | photo:1x1:rgb | -delete 0 -size 123x77 radial-gradient: | tol=0.01
+op | radial-large | photo:1x1:rgb | -delete 0 -size 1920x1080 radial-gradient:red-blue | tol=0.01 bench=1x1
+op | radial-alpha | photo:1x1:rgb | -delete 0 -size 123x77 radial-gradient:white-none | tol=0.01
+op | radial-ellipse | photo:1x1:rgb | -delete 0 -size 123x77 -define gradient:extent=Ellipse radial-gradient:red-blue | tol=0.01
+op | radial-diagonal | photo:1x1:rgb | -delete 0 -size 123x77 -define gradient:extent=Diagonal radial-gradient:red-blue | tol=0.01
+op | radial-minimum | photo:1x1:rgb | -delete 0 -size 123x77 -define gradient:extent=Minimum radial-gradient:red-blue | tol=0.01
+op | radial-center | photo:1x1:rgb | -delete 0 -size 123x77 -define gradient:center=30,20 -define gradient:radii=40,25 -define gradient:angle=25 radial-gradient:red-blue | tol=0.01
+op | pattern | photo:1x1:rgb | -delete 0 pattern:bricks | tol=0
+op | pattern-size | photo:1x1:rgb | -delete 0 -size 123x77 pattern:hexagons | tol=0
+op | pattern-gif | photo:1x1:rgb | -delete 0 -size 123x77 pattern:checkerboard | tol=0
+op | pattern-gif-plain | photo:1x1:rgb | -delete 0 pattern:checkerboard | tol=0
+op | pattern-gray | photo:1x1:rgb | -delete 0 -size 40x30 pattern:gray65 | tol=0
+op | tile-pattern | photo:1x1:rgb | -delete 0 -size 123x77 tile:pattern:bricks | tol=0
+op | tile-file | photo:1x1:rgb | -delete 0 -size 223x177 tile:{repo}/PerlMagick/t/input.miff | tol=0
+
+# Canvases in the colorspace of their colour; -border and -extent conform it to the image.
+cli | canvas-rgba-1-2-3-50 | - | -size 5x3 'xc:rgba(1,2,3,50%)' {out}/a.miff
+cli | canvas-rgba-10-20-30-0-3 | - | -size 5x3 'xc:rgba(10,20,30,0.3)' {out}/a.miff
+cli | canvas-rgb-10-20-30-0-5 | - | -size 5x3 'xc:rgb(10 20 30 / 0.5)' {out}/a.miff
+cli | canvas-rgb-10-20-30-50 | - | -size 5x3 'xc:rgb(10 20 30 / 50%)' {out}/a.miff
+cli | canvas-graya-50-0-5 | - | -size 5x3 'xc:graya(50%,0.5)' {out}/a.miff
+cli | canvas-lab-50-20-30 | - | -size 5x3 'xc:lab(50,20,-30)' {out}/a.miff
+cli | canvas-device-rgb-1-0-5-0 | - | -size 5x3 'xc:device-rgb(1,0.5,0)' {out}/a.miff
+cli | canvas-color-srgb-1-0-5-0 | - | -size 5x3 'xc:color(srgb 1 0.5 0)' {out}/a.miff
+cli | canvas-hsl-120-60-40 | - | -size 5x3 'xc:hsl(120,60%,40%)' {out}/a.miff
+cli | canvas-hsl-480deg-60-40 | - | -size 5x3 'xc:hsl(480deg,60%,40%)' {out}/a.miff
+cli | canvas-hsla-120-60-40-0-4 | - | -size 5x3 'xc:hsla(120,60%,40%,0.4)' {out}/a.miff
+cli | canvas-hwb-200-20-30 | - | -size 5x3 'xc:hwb(200,20%,30%)' {out}/a.miff
+cli | canvas-hcl-200-20-30 | - | -size 5x3 'xc:hcl(200,20%,30%)' {out}/a.miff
+cli | canvas-hsv-20-20-30 | - | -size 5x3 'xc:hsv(-20,20%,30%)' {out}/a.miff
+cli | canvas-hsi-20-20-30 | - | -size 5x3 'xc:hsi(20,20%,30%)' {out}/a.miff
+cli | canvas-123456789 | - | -size 5x3 'xc:#123456789' {out}/a.miff
+cli | canvas-123456789abcdef0 | - | -size 5x3 'xc:#123456789abcdef0' {out}/a.miff
+cli | canvas-fff-foo | - | -size 5x3 'xc:#fff foo' {out}/a.miff
+cli | canvas-rgb-300-20-0 | - | -size 5x3 'xc:rgb(300,-20,0)' {out}/a.miff
+cli | canvas-lch-50-20-30 | - | -size 5x3 'xc:lch(50,20,30)' {out}/a.miff
+cli | canvas-oklch-0-5-0-1-30 | - | -size 5x3 'xc:oklch(0.5,0.1,30)' {out}/a.miff
+cli | canvas-rgb-red | - | -size 5x3 'xc:rgb(red)' {out}/a.miff
+cli | canvas-xyz-50-20-30 | - | -size 5x3 'xc:xyz(50%,20%,30%)' {out}/a.miff
+cli | canvas-rgb-1-2 | - | -size 5x3 'xc:rgb(1,2)' {out}/a.miff
+cli | canvas-cmyka-10-20-30-40-0-5 | - | -size 5x3 'xc:cmyka(10,20,30,40,0.5)' {out}/a.miff
+cli | canvas-lineargray-50 | - | -size 5x3 'xc:lineargray(50%)' {out}/a.miff
+cli | canvas-rgba-10-20-30-5 | - | -size 5x3 'xc:rgba( 10% , 20% , 30% , .5 )' {out}/a.miff
+cli | extent-rgb-lab-50-20-30 | photo:9x7:rgb | {in} -background 'lab(50,20,-30)' -extent 12x9 {out}/a.miff
+cli | border-rgb-lab-50-20-30 | photo:9x7:rgb | {in} -bordercolor 'lab(50,20,-30)' -border 2 {out}/a.miff
+cli | extent-cmyk-lab-50-20-30 | photo:9x7:cmyk | {in} -background 'lab(50,20,-30)' -extent 12x9 {out}/a.miff
+cli | border-cmyk-lab-50-20-30 | photo:9x7:cmyk | {in} -bordercolor 'lab(50,20,-30)' -border 2 {out}/a.miff
+cli | extent-rgb-hsl-120-60-40 | photo:9x7:rgb | {in} -background 'hsl(120,60%,40%)' -extent 12x9 {out}/a.miff
+cli | border-rgb-hsl-120-60-40 | photo:9x7:rgb | {in} -bordercolor 'hsl(120,60%,40%)' -border 2 {out}/a.miff
+cli | extent-cmyk-hsl-120-60-40 | photo:9x7:cmyk | {in} -background 'hsl(120,60%,40%)' -extent 12x9 {out}/a.miff
+cli | border-cmyk-hsl-120-60-40 | photo:9x7:cmyk | {in} -bordercolor 'hsl(120,60%,40%)' -border 2 {out}/a.miff
+cli | extent-rgb-xyz-50-20-30 | photo:9x7:rgb | {in} -background 'xyz(50%,20%,30%)' -extent 12x9 {out}/a.miff
+cli | border-rgb-xyz-50-20-30 | photo:9x7:rgb | {in} -bordercolor 'xyz(50%,20%,30%)' -border 2 {out}/a.miff
+cli | extent-cmyk-xyz-50-20-30 | photo:9x7:cmyk | {in} -background 'xyz(50%,20%,30%)' -extent 12x9 {out}/a.miff
+cli | border-cmyk-xyz-50-20-30 | photo:9x7:cmyk | {in} -bordercolor 'xyz(50%,20%,30%)' -border 2 {out}/a.miff
+cli | extent-rgb-rgb-10-20-30-50 | photo:9x7:rgb | {in} -background 'rgb(10 20 30 / 50%)' -extent 12x9 {out}/a.miff
+cli | border-rgb-rgb-10-20-30-50 | photo:9x7:rgb | {in} -bordercolor 'rgb(10 20 30 / 50%)' -border 2 {out}/a.miff
+cli | extent-cmyk-rgb-10-20-30-50 | photo:9x7:cmyk | {in} -background 'rgb(10 20 30 / 50%)' -extent 12x9 {out}/a.miff
+cli | border-cmyk-rgb-10-20-30-50 | photo:9x7:cmyk | {in} -bordercolor 'rgb(10 20 30 / 50%)' -border 2 {out}/a.miff
+cli | canvas-g-gray50 | - | -size 5x3 'xc:gray50' {out}/a.miff
+cli | canvas-g-Gray-30 | - | -size 5x3 'xc:Gray(30%)' {out}/a.miff
+cli | canvas-g-gray | - | -size 5x3 'xc:gray' {out}/a.miff
+cli | canvas-g-graya-20 | - | -size 5x3 'xc:graya(20%)' {out}/a.miff
+op | caption-bench | photo:1x1:rgb | -delete 0 -font {repo}/PerlMagick/t/Generic.ttf -size 900x500 'caption:The quick brown fox jumps over the lazy dog and runs away from it' | tol=0 bench=1x1
+op | label-bench | photo:1x1:rgb | -delete 0 -font {repo}/PerlMagick/t/Generic.ttf -pointsize 72 'label:The quick brown fox' | tol=0 bench=1x1

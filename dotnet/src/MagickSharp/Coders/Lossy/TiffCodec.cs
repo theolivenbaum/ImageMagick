@@ -1,0 +1,489 @@
+using System.Buffers;
+using System.Buffers.Binary;
+using System.IO.Compression;
+using System.Numerics.Tensors;
+using System.Runtime.Intrinsics;
+using MagickSharp.Coders.Formats;
+
+namespace MagickSharp.Coders.Lossy;
+
+/// <summary>
+/// Decompresses strips and tiles. Damage that libtiff reports as an error makes the original refuse the image, so it
+/// throws; what only causes a warning makes <see cref="Decode"/> return false, with the good part in place.
+/// </summary>
+internal sealed class TiffCodec : IDisposable
+{
+    private readonly TiffLayout _layout;
+    private readonly ReadOnlyMemory<byte> _file;
+    private readonly JpegDecoder? _tables;
+    private readonly TiffOldJpeg? _old;
+    /// <summary>JPEG only: let the JPEG decoder upsample and convert YCbCr to RGB.</summary>
+    internal bool JpegToRgb { get; init; }
+
+    internal TiffCodec(TiffLayout layout, ReadOnlyMemory<byte> file)
+    {
+        _layout = layout;
+        _file = file;
+        switch (layout.Compression)
+        {
+            case TiffCompression.None or TiffCompression.PackBits or TiffCompression.Lzw or TiffCompression.AdobeDeflate or TiffCompression.Deflate
+                or TiffCompression.Zstd or TiffCompression.Lzma: break;
+            case TiffCompression.WebP:
+                if (layout.Bits != 8 || layout.Format != 1 || layout.SamplesPerPlane is not (3 or 4)) throw new MagickException("WebP in TIFF needs 3 or 4 samples of 8 bits");
+                break;
+            case TiffCompression.Rle or TiffCompression.RleWord or TiffCompression.Group3 or TiffCompression.Group4 or TiffCompression.Jbig:
+                if (layout.Bits != 1) throw new MagickException("bits per sample must be 1 for bilevel compression");
+                break;
+            case TiffCompression.Jpeg:
+                if (layout.Bits != 8) throw new MagickException("JPEG in TIFF needs 8 bits per sample");
+                _tables = new(default);
+                if (layout.Directory.Memory(TiffTag.JpegTables) is { Length: > 0 } t) _tables.LoadTables(t);
+                break;
+            case TiffCompression.SgiLog or TiffCompression.SgiLog24:
+                if (layout.Photometric is not (TiffPhotometric.LogL or TiffPhotometric.LogLuv)) throw new MagickException("inappropriate photometric interpretation for SGILog compression; must be either LogLUV or LogL");
+                if (layout.Photometric == TiffPhotometric.LogL && (layout.Samples != 1 || LogOutput() is null)) throw new MagickException("no support for converting user data format to LogL");
+                if (layout.Photometric == TiffPhotometric.LogLuv && (layout.Separate || layout.Samples != 3 || layout.Bits != 8)) throw new MagickException("SGILog compression cannot handle these samples");
+                break;
+            case TiffCompression.PixarLog:
+                if ((layout.Bits, layout.Format) is not ((32, 3) or (16, 1 or 4) or (12, 2 or 4) or (11, 1 or 4) or (8, 1 or 4)))
+                    throw new MagickException($"PixarLog compression can't handle bits depth/data format combination (depth: {layout.Bits})");
+                break;
+            case TiffCompression.Next:
+                if (layout.Bits != 2) throw new MagickException($"unsupported BitsPerSample = {layout.Bits}");
+                break;
+            case TiffCompression.ThunderScan:
+                if (layout.Bits != 4 || layout.Tiled) throw new MagickException($"wrong bitspersample value ({layout.Bits}), Thunder decoder only supports 4bits per sample.");
+                break;
+            case TiffCompression.Lerc:
+                if (LercType() == Lerc.DataType.Undefined) throw new MagickException("unsupported combination of SampleFormat and td_bitspersample");
+                break;
+            case TiffCompression.OldJpeg: _old = new(layout, file); break;
+            default: throw new MagickException($"compression {layout.Compression} is not supported");
+        }
+        if (HasPredictor && layout.Predictor != 1)
+        {
+            if (layout.Predictor == 2 && layout.Bits is not (8 or 16 or 32 or 64) || layout.Predictor == 3 && (layout.Format != 3 || layout.Bits is not (16 or 24 or 32 or 64))
+                || layout.Predictor is not (2 or 3)) throw new MagickException($"predictor {layout.Predictor} is not supported for these samples");
+        }
+    }
+
+    public void Dispose() => _old?.Dispose();
+
+    private bool HasPredictor => _layout.Compression is TiffCompression.Lzw or TiffCompression.AdobeDeflate or TiffCompression.Deflate or TiffCompression.Zstd
+        or TiffCompression.Lzma || _layout is { Compression: TiffCompression.PixarLog, Bits: 8 };
+
+    /// <summary>Whether decoded samples of more than one byte are big-endian. Predictors leave them little-endian.</summary>
+    internal bool BigEndian => _layout.Directory.BigEndian && !_layout.Logarithmic && _layout.Compression != TiffCompression.PixarLog
+        && !(HasPredictor && _layout.Predictor != 1);
+
+    private Lerc.DataType LercType() => (_layout.Bits, _layout.Format) switch
+    {
+        (8, 2) => Lerc.DataType.Char,
+        (8, 1) => Lerc.DataType.Byte,
+        (16, 2) => Lerc.DataType.Short,
+        (16, 1) => Lerc.DataType.UShort,
+        (32, 2) => Lerc.DataType.Int,
+        (32, 1) => Lerc.DataType.UInt,
+        (32, 3) => Lerc.DataType.Float,
+        (64, 3) => Lerc.DataType.Double,
+        _ => Lerc.DataType.Undefined,
+    };
+
+    private TiffLogLuv.Output? LogOutput() => (_layout.Bits, _layout.Format) switch
+    {
+        (32, 3) => TiffLogLuv.Output.Float,
+        (16, 1 or 2 or 4) => TiffLogLuv.Output.Raw16,
+        (8, _) => TiffLogLuv.Output.Bytes,
+        _ => null,
+    };
+
+    /// <summary>One Zstandard frame. False unless it ends within the target.</summary>
+    private static bool Unpack(ReadOnlySpan<byte> source, Span<byte> target, out int written)
+    {
+        using ZstandardDecoder z = new();
+        written = 0;
+        try
+        {
+            OperationStatus status = z.Decompress(source, target, out _, out int n);
+            if (status != OperationStatus.InvalidData) written = n;
+            return status == OperationStatus.Done;
+        }
+        // A window that is too large or a dictionary that is not there, as damage makes them.
+        catch (Exception e) when (e is IOException or InvalidDataException) { return false; }
+    }
+
+    private void DecodeLerc(ReadOnlySpan<byte> source, int rows, Span<byte> target)
+    {
+        int size = target.Length, samples = _layout.SamplesPerPlane, width = _layout.ChunkWidth, pixels = checked(width * rows);
+        byte[]? unpacked = null, bits = null;
+        try
+        {
+            int extra = _layout.Directory.Int(TiffTag.LercParameters, 0, 1);
+            if (extra != 0)
+            {
+                int room = CoderSupport.Size(100 + size + (long)size / 3), n;
+                unpacked = ArrayPool<byte>.Shared.Rent(room);
+                if (extra == 1)
+                {
+                    using ZLibDecoder z = new();
+                    if (z.Decompress(source, unpacked.AsSpan(0, room), out _, out n) != OperationStatus.Done) throw new MagickException("damaged LERC data");
+                }
+                else if (extra == 2)
+                {
+                    if (!Unpack(source, unpacked.AsSpan(0, room), out n)) throw new MagickException("damaged LERC data");
+                }
+                else throw new MagickException("unhandled additional compression");
+                source = unpacked.AsSpan(0, n);
+            }
+            Lerc.DataType type = LercType();
+            int mask = (pixels + 7) >> 3;
+            bits = ArrayPool<byte>.Shared.Rent(mask);
+            // Alpha that is on or off everywhere is stored as the mask of the pixels that exist.
+            bool alpha = !_layout.Separate && _layout.Extra.Length > 0 && _layout.Extra[^1] == 2 && type == Lerc.DataType.Byte && Lerc.Depth(source) == samples - 1;
+            int depth = alpha ? samples - 1 : samples;
+            Lerc.Decode(source, target[..(int)((long)pixels * depth * _layout.Bits / 8)], type, depth, width, rows, bits.AsSpan(0, mask));
+            if (alpha)
+            {
+                for (int i = pixels - 1; i >= 0; i--)
+                {
+                    target.Slice(i * depth, depth).CopyTo(target[(i * samples)..]);
+                    target[i * samples + depth] = (bits[i >> 3] & 0x80 >> (i & 7)) != 0 ? (byte)255 : (byte)0;
+                }
+            }
+            else if (samples == 1 && type >= Lerc.DataType.Float)
+            {
+                for (int i = 0; i < pixels; i++)
+                {
+                    if ((bits[i >> 3] & 0x80 >> (i & 7)) != 0) continue;
+                    if (type == Lerc.DataType.Float) BinaryPrimitives.WriteSingleLittleEndian(target[(4 * i)..], BitConverter.UInt32BitsToSingle(0x7FC00000));
+                    else BinaryPrimitives.WriteDoubleLittleEndian(target[(8 * i)..], BitConverter.UInt64BitsToDouble(0x7FF8000000000000));
+                }
+            }
+        }
+        finally
+        {
+            if (unpacked is not null) ArrayPool<byte>.Shared.Return(unpacked);
+            if (bits is not null) ArrayPool<byte>.Shared.Return(bits);
+        }
+    }
+
+    private bool DecodePixarLog(ReadOnlySpan<byte> source, Span<byte> target)
+    {
+        int stride = _layout.SamplesPerPlane, rowsPerStrip = Math.Min(_layout.Tiled ? _layout.Height : _layout.RowsPerStrip, _layout.Height);
+        long samples = target.Length / (_layout.Bits == 8 ? 1 : _layout.Bits == 32 ? 4 : 2);
+        return samples <= (long)stride * _layout.Width * rowsPerStrip + stride && TiffPixarLog.Decode(source, target, _layout.Width, stride, _layout.Bits, _layout.Directory.BigEndian);
+    }
+
+    private bool DecodeJbig(ReadOnlySpan<byte> source, Span<byte> target)
+    {
+        using JbigBitmap bitmap = JbigCodec.Decode(source);
+        int rowBytes = (bitmap.Width + 7) / 8;
+        if ((long)rowBytes * bitmap.Height > target.Length || rowBytes != _layout.RowBytes) return false;
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            ReadOnlySpan<byte> s = bitmap.Row(y);
+            Span<byte> t = target.Slice(y * rowBytes, rowBytes);
+            for (int x = 0; x < s.Length; x++) t[x >> 3] |= (byte)(s[x] << (7 - (x & 7)));
+        }
+        return true;
+    }
+
+    /// <summary>The stored bytes when they need no decoding.</summary>
+    internal bool TryGetRaw(int index, int length, out ReadOnlyMemory<byte> raw)
+    {
+        raw = default;
+        if (_layout.Compression != TiffCompression.None || _layout.FillOrder == 2) return false;
+        raw = _layout.Encoded(_file, index);
+        return raw.Length >= length;
+    }
+
+    /// <summary>Decodes a strip or tile into <paramref name="target"/>, which must be zeroed and exactly as long as the chunk.</summary>
+    internal bool Decode(int index, int rows, Span<byte> target)
+    {
+        if (_old is not null) { _old.Read(index, rows, target); return true; }
+        ReadOnlyMemory<byte> encoded = _layout.Encoded(_file, index);
+        if (encoded.IsEmpty) return false;
+        if (_layout.Compression == TiffCompression.Jpeg)
+        {
+            if (!DecodeJpeg(encoded, rows, target)) throw new MagickException("improper JPEG strip or tile");
+            return true;
+        }
+        TiffFax.Mode? fax = _layout.Compression switch
+        {
+            TiffCompression.Rle => TiffFax.Mode.Rle,
+            TiffCompression.RleWord => TiffFax.Mode.RleWord,
+            TiffCompression.Group3 => (_layout.Directory.Int(TiffTag.T4Options, 0) & 1) != 0 ? TiffFax.Mode.Group3TwoDimensional : TiffFax.Mode.Group3,
+            TiffCompression.Group4 => TiffFax.Mode.Group4,
+            _ => null,
+        };
+        // libtiff takes the -1 of the fax decoders for success where it reads tiles.
+        if (fax is { } mode) return TiffFax.Decode(encoded.Span, target, _layout.ChunkWidth, (int)_layout.RowBytes, mode, _layout.FillOrder == 2) || _layout.Tiled;
+        byte[]? reversed = null;
+        try
+        {
+            ReadOnlySpan<byte> source = encoded.Span;
+            // libtiff has it the wrong way round for JBIG, in its encoder too.
+            if (_layout.FillOrder == 2 != (_layout.Compression == TiffCompression.Jbig))
+            {
+                reversed = ArrayPool<byte>.Shared.Rent(source.Length);
+                for (int i = 0; i < source.Length; i++) reversed[i] = TiffFax.Reverse(source[i]);
+                source = reversed.AsSpan(0, source.Length);
+            }
+            bool good;
+            switch (_layout.Compression)
+            {
+                case TiffCompression.None:
+                    good = source.Length >= target.Length;
+                    if (good) source[..target.Length].CopyTo(target);
+                    break;
+                case TiffCompression.PackBits: good = UnpackBits(source, target); break;
+                case TiffCompression.Lzw: good = TiffLzw.Decode(source, target); break;
+                case TiffCompression.Jbig: good = DecodeJbig(source, target); break;
+                case TiffCompression.Lzma: good = LzmaDecoder.Decode(source, target); break;
+                case TiffCompression.WebP: good = WebPCoder.DecodeBytes(reversed is null ? encoded : reversed.AsMemory(0, source.Length), _layout.ChunkWidth, rows, _layout.SamplesPerPlane, target); break;
+                case TiffCompression.Lerc: DecodeLerc(source, rows, target); good = true; break;
+                case TiffCompression.SgiLog or TiffCompression.SgiLog24:
+                {
+                    bool color = _layout.Photometric == TiffPhotometric.LogLuv;
+                    good = TiffLogLuv.Decode(source, target, _layout.ChunkWidth, (int)_layout.RowBytes, color, color && _layout.Compression == TiffCompression.SgiLog24, LogOutput()!.Value);
+                    break;
+                }
+                case TiffCompression.PixarLog: good = DecodePixarLog(source, target); break;
+                case TiffCompression.Next: good = TiffRunCodes.DecodeNext(source, target, _layout.ChunkWidth, (_layout.Width * _layout.SamplesPerPlane * 2 + 7) / 8); break;
+                case TiffCompression.ThunderScan: good = TiffRunCodes.DecodeThunder(source, target, _layout.Width, (int)_layout.RowBytes); break;
+                case TiffCompression.Zstd:
+                    Unpack(source, target, out int filled);
+                    good = filled == target.Length;
+                    break;
+                default:
+                {
+                    using ZLibDecoder z = new();
+                    good = z.Decompress(source, target, out _, out int written) != OperationStatus.InvalidData && written == target.Length;
+                    break;
+                }
+            }
+            if (HasPredictor && _layout.Predictor != 1) Accumulate(target);
+            if (!good) throw new MagickException($"not enough or damaged data in strip or tile {index}");
+            return true;
+        }
+        finally { if (reversed is not null) ArrayPool<byte>.Shared.Return(reversed); }
+    }
+
+    private bool DecodeJpeg(ReadOnlyMemory<byte> encoded, int rows, Span<byte> target)
+    {
+        using JpegDecoder d = new(encoded);
+        d.CopyTables(_tables!);
+        d.ReadHeader();
+        int samples = _layout.SamplesPerPlane, width = _layout.ChunkWidth;
+        if (d.Components.Count != samples || d.Width > width || d.Height > rows && !(d.Height <= _layout.ChunkHeight || _layout.ChunksDown == 1)) return false;
+        bool convert = JpegToRgb && samples == 3;
+        d.ColorSpace = convert ? JpegColorSpace.YCbCr : JpegColorSpace.Unknown;
+        d.OutputSpace = convert ? JpegColorSpace.Rgb : JpegColorSpace.Unknown;
+        if (!convert) foreach (JpegComponent c in d.Components) if (c.H != 1 || c.V != 1) return false;
+        byte[] buffer = ArrayPool<byte>.Shared.Rent(target.Length);
+        int stride = width * samples, used = d.Width * samples, count = Math.Min(d.Height, rows);
+        try
+        {
+            buffer.AsSpan(0, target.Length).Clear();
+            d.Decode((decoder, from, to) =>
+            {
+                JpegDecoder.RowReader reader = new(decoder);
+                try { for (int y = from; y < Math.Min(to, count); y++) reader.Read(y, buffer.AsSpan(y * stride, used)); }
+                finally { reader.Dispose(); }
+            });
+            buffer.AsSpan(0, target.Length).CopyTo(target);
+        }
+        finally { ArrayPool<byte>.Shared.Return(buffer); }
+        return d.Height >= rows;
+    }
+
+    internal static bool UnpackBits(ReadOnlySpan<byte> s, Span<byte> d)
+    {
+        while (s.Length > 0 && d.Length > 0)
+        {
+            int n = (sbyte)s[0];
+            s = s[1..];
+            if (n == -128) continue;
+            if (n < 0)
+            {
+                if (s.Length == 0) break;
+                n = Math.Min(1 - n, d.Length);
+                d[..n].Fill(s[0]);
+                s = s[1..];
+            }
+            else
+            {
+                n = Math.Min(n + 1, d.Length);
+                if (s.Length < n) break;
+                s[..n].CopyTo(d);
+                s = s[n..];
+            }
+            d = d[n..];
+        }
+        return d.Length == 0;
+    }
+
+    // ---- Predictors ----------------------------------------------------------------------------------------------
+
+    private void Accumulate(Span<byte> data)
+    {
+        int row = (int)_layout.RowBytes, stride = _layout.SamplesPerPlane, bytes = _layout.Bits / 8;
+        bool big = _layout.Directory.BigEndian;
+        byte[]? scratch = _layout.Predictor == 3 ? ArrayPool<byte>.Shared.Rent(row) : null;
+        for (; data.Length >= row; data = data[row..])
+        {
+            Span<byte> r = data[..row];
+            if (scratch is not null)
+            {
+                SumBytes(r, stride);
+                int n = row / bytes;
+                r.CopyTo(scratch);
+                for (int b = 0; b < bytes; b++)
+                {
+                    ReadOnlySpan<byte> s = scratch.AsSpan((bytes - 1 - b) * n, n);
+                    for (int i = 0, o = b; i < s.Length; i++, o += bytes) r[o] = s[i];
+                }
+            }
+            else if (bytes == 1) SumBytes(r, stride);
+            else if (bytes == 2) Sum16(r, stride, big);
+            else if (bytes == 4) Sum32(r, stride, big);
+            else
+            {
+                for (int i = 0; i + 8 <= row; i += 8)
+                {
+                    ulong v = TiffDirectory.U64(r[i..], big);
+                    if (i >= 8 * stride) v += BinaryPrimitives.ReadUInt64LittleEndian(r[(i - 8 * stride)..]);
+                    BinaryPrimitives.WriteUInt64LittleEndian(r[i..], v);
+                }
+            }
+        }
+        if (scratch is not null) ArrayPool<byte>.Shared.Return(scratch);
+    }
+
+    /// <summary>Prefix sums of bytes that belong to <paramref name="stride"/> interleaved channels, in place.</summary>
+    internal static void SumBytes(Span<byte> d, int stride)
+    {
+        int i = 0;
+        if (stride <= 4 && d.Length >= 32)
+        {
+            int step = stride == 3 ? 12 : 16;
+            (Vector128<byte> one, Vector128<byte> two, Vector128<byte> four, Vector128<byte> eight, Vector128<byte> last) = SumMasks[stride];
+            Vector128<byte> carry = Vector128<byte>.Zero, next = Vector128.Create<byte>(d);
+            for (; i + step + 16 <= d.Length; i += step)
+            {
+                Vector128<byte> v = next;
+                next = Vector128.Create<byte>(d.Slice(i + step, 16));
+                v += Vector128.Shuffle(v, one);
+                v += Vector128.Shuffle(v, two);
+                if (stride <= 2) v += Vector128.Shuffle(v, four);
+                if (stride == 1) v += Vector128.Shuffle(v, eight);
+                v += carry;
+                v.CopyTo(d.Slice(i, 16));
+                carry = Vector128.Shuffle(v, last);
+            }
+            // The last store may have run past its step; "next" still holds the original bytes.
+            next.CopyTo(d.Slice(i, 16));
+        }
+        for (i = Math.Max(i, stride); i < d.Length; i++) d[i] += d[i - stride];
+    }
+
+    private static readonly (Vector128<byte>, Vector128<byte>, Vector128<byte>, Vector128<byte>, Vector128<byte>)[] SumMasks = BuildSumMasks(1);
+
+    /// <summary>Shuffles that shift by 1, 2, 4 and 8 pixels of 1 to 4 samples, and one that repeats the last pixel.</summary>
+    private static (Vector128<byte>, Vector128<byte>, Vector128<byte>, Vector128<byte>, Vector128<byte>)[] BuildSumMasks(int size)
+    {
+        var all = new (Vector128<byte>, Vector128<byte>, Vector128<byte>, Vector128<byte>, Vector128<byte>)[5];
+        for (int stride = 1; stride <= 4; stride++)
+        {
+            int bpp = stride * size, step = stride == 3 ? 12 : 16;
+            all[stride] = (Shift(bpp), Shift(2 * bpp), Shift(4 * bpp), Shift(8 * bpp), Repeat(bpp, step));
+        }
+        return all;
+
+        static Vector128<byte> Shift(int n)
+        {
+            Vector128<byte> m = Vector128<byte>.AllBitsSet;
+            for (int k = n; k < 16; k++) m = m.WithElement(k, (byte)(k - n));
+            return m;
+        }
+
+        static Vector128<byte> Repeat(int bpp, int step)
+        {
+            Vector128<byte> m = default;
+            for (int k = 0; k < 16; k++) m = m.WithElement(k, (byte)(step - bpp + k % bpp));
+            return m;
+        }
+    }
+
+    private static readonly (Vector128<byte>, Vector128<byte>, Vector128<byte>, Vector128<byte>, Vector128<byte>)[] SumMasks16 = BuildSumMasks(2);
+
+    /// <summary>Prefix sums of 16-bit samples; the result is little-endian.</summary>
+    private static void Sum16(Span<byte> d, int stride, bool big)
+    {
+        int i = 0, bpp = stride * 2;
+        if (stride <= 4 && d.Length >= 32)
+        {
+            int step = stride == 3 ? 12 : 16;
+            (Vector128<byte> one, Vector128<byte> two, Vector128<byte> four, _, Vector128<byte> last) = SumMasks16[stride];
+            Vector128<byte> swap = Vector128.Create((byte)1, 0, 3, 2, 5, 4, 7, 6, 9, 8, 11, 10, 13, 12, 15, 14);
+            Vector128<short> carry = default;
+            Vector128<byte> next = Vector128.Create<byte>(d);
+            for (; i + step + 16 <= d.Length; i += step)
+            {
+                Vector128<byte> b = next;
+                next = Vector128.Create<byte>(d.Slice(i + step, 16));
+                Vector128<short> v = (big ? Vector128.Shuffle(b, swap) : b).AsInt16();
+                v += Vector128.Shuffle(v.AsByte(), one).AsInt16();
+                if (stride <= 2) v += Vector128.Shuffle(v.AsByte(), two).AsInt16();
+                if (stride == 1) v += Vector128.Shuffle(v.AsByte(), four).AsInt16();
+                v += carry;
+                v.AsByte().CopyTo(d.Slice(i, 16));
+                carry = Vector128.Shuffle(v.AsByte(), last).AsInt16();
+            }
+            next.CopyTo(d.Slice(i, 16));
+        }
+        for (; i + 2 <= d.Length; i += 2)
+        {
+            int v = TiffDirectory.U16(d[i..], big);
+            if (i >= bpp) v += BinaryPrimitives.ReadUInt16LittleEndian(d[(i - bpp)..]);
+            BinaryPrimitives.WriteUInt16LittleEndian(d[i..], (ushort)v);
+        }
+    }
+
+    private static void Sum32(Span<byte> d, int stride, bool big)
+    {
+        for (int i = 0; i + 4 <= d.Length; i += 4)
+        {
+            uint v = TiffDirectory.U32(d[i..], big);
+            if (i >= 4 * stride) v += BinaryPrimitives.ReadUInt32LittleEndian(d[(i - 4 * stride)..]);
+            BinaryPrimitives.WriteUInt32LittleEndian(d[i..], v);
+        }
+    }
+
+    /// <summary>The encoder's side of predictor 2 for bytes: differences to the pixel on the left.</summary>
+    internal static void DifferenceBytes(ReadOnlySpan<byte> source, Span<byte> target, int stride)
+    {
+        source[..Math.Min(stride, source.Length)].CopyTo(target);
+        if (source.Length > stride) TensorPrimitives.Subtract<byte>(source[stride..], source[..^stride], target[stride..]);
+    }
+
+    /// <summary>Predictor 2 for 16-bit samples, <paramref name="source"/> little-endian.</summary>
+    internal static void Difference16(ReadOnlySpan<byte> source, Span<byte> target, int stride, bool big)
+    {
+        int bpp = 2 * stride, i = 0;
+        for (; i < source.Length && i < bpp; i += 2) Put(source, target, i, 0, big);
+        Vector256<byte> swap = Vector256.Create((byte)1, 0, 3, 2, 5, 4, 7, 6, 9, 8, 11, 10, 13, 12, 15, 14, 17, 16, 19, 18, 21, 20, 23, 22, 25, 24, 27, 26, 29, 28, 31, 30);
+        for (; i + 32 <= source.Length; i += 32)
+        {
+            Vector256<byte> v = (Vector256.Create<byte>(source[i..]).AsInt16() - Vector256.Create<byte>(source[(i - bpp)..]).AsInt16()).AsByte();
+            (big ? Vector256.Shuffle(v, swap) : v).CopyTo(target[i..]);
+        }
+        for (; i + 2 <= source.Length; i += 2) Put(source, target, i, BinaryPrimitives.ReadUInt16LittleEndian(source[(i - bpp)..]), big);
+
+        static void Put(ReadOnlySpan<byte> s, Span<byte> t, int i, int left, bool big)
+        {
+            ushort v = (ushort)(BinaryPrimitives.ReadUInt16LittleEndian(s[i..]) - left);
+            if (big) BinaryPrimitives.WriteUInt16BigEndian(t[i..], v); else BinaryPrimitives.WriteUInt16LittleEndian(t[i..], v);
+        }
+    }
+}

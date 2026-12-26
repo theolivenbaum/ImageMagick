@@ -1,0 +1,119 @@
+# kind | name | input | arguments | flags
+read | qoi-rgb | photo:123x77:rgb | QOI | tol=0 bench
+read | qoi-rgba | photo:123x77:rgba | QOI | tol=0 bench
+read | qoi-gray | photo:123x77:gray | QOI | tol=0
+read | qoi-flat | flat:123x77:rgba | QOI | tol=0
+read | qoi-pixel | photo:1x1:rgb | QOI | tol=0
+write | qoi-rgb | photo:123x77:rgb | QOI | bytes bench
+write | qoi-rgba | photo:123x77:rgba | QOI | bytes bench
+write | qoi-noise | noise:123x77:rgba | QOI | bytes
+write | qoi-flat | flat:123x77:rgba | QOI | bytes
+write | qoi-graya | photo:123x77:graya | QOI | bytes
+write | qoi-pixel | photo:1x1:rgb | QOI | bytes
+read | farbfeld-rgb | photo:123x77:rgb | FARBFELD | tol=0
+read | farbfeld-rgba | photo:123x77:rgba | FARBFELD | tol=0 bench
+write | farbfeld-rgb | photo:123x77:rgb | FARBFELD | bytes
+write | farbfeld-rgba | photo:123x77:rgba | FARBFELD | bytes bench
+write | farbfeld-gray | photo:123x77:gray | FF | bytes
+# TGA has no signature, and the reference decoder cannot be told the format, so reading cannot be benchmarked.
+read | tga-rgb | photo:123x77:rgb | TGA | tol=0
+read | tga-rgba | photo:123x77:rgba | TGA | tol=0
+read | tga-gray | photo:123x77:gray | TGA | tol=0
+read | tga-palette | flat:123x77:rgb | TGA -type Palette | tol=0
+read | tga-rle | flat:123x77:rgb | TGA -compress RLE | tol=0
+read | tga-rle-photo | photo:123x77:rgba | TGA -compress RLE | tol=0
+read | tga-rle-gray | photo:123x77:gray | TGA -compress RLE | tol=0
+read | tga-rle-palette | flat:123x77:rgb | TGA -compress RLE -type Palette | tol=0
+read | tga-555 | photo:123x77:rgb | TGA -depth 5 | tol=0
+read | tga-1555 | photo:123x77:rgba | TGA -depth 5 | tol=0
+read | tga-page | photo:33x17:rgb | TGA -repage 100x90+5+7 | tol=0
+write | tga-rgb | photo:123x77:rgb | TGA | bytes bench
+write | tga-rgba | photo:123x77:rgba | TGA | bytes
+write | tga-gray | photo:123x77:gray | TGA | bytes
+write | tga-palette | flat:123x77:rgb | TGA -type Palette | tol=0 size=1
+write | tga-rle | flat:123x77:rgb | TGA -compress RLE | bytes bench
+write | tga-rle-photo | photo:123x77:rgba | TGA -compress RLE | bytes
+write | tga-rle-gray | photo:123x77:gray | TGA -compress RLE | bytes
+write | tga-rle-palette | flat:123x77:rgb | TGA -compress RLE -type Palette | tol=0 size=1
+write | tga-555 | photo:123x77:rgb | TGA -depth 5 | bytes
+write | tga-1555 | photo:123x77:rgba | TGA -depth 5 | bytes
+write | tga-footer | photo:33x17:rgb | TGA -define tga:write-footer=true | bytes
+write | tga-page | photo:33x17:rgb | TGA -repage 100x90+5+7 | bytes
+file | tga-input | PerlMagick/t/input.tga |  | tol=0
+read | pcx-rgb | photo:123x77:rgb | PCX | tol=0 bench
+read | pcx-rgba | photo:123x77:rgba | PCX | tol=0
+read | pcx-gray | photo:123x77:gray | PCX | tol=0
+read | pcx-raw | photo:123x77:rgb | PCX -compress None | tol=0
+read | pcx-palette4 | flat:123x77:rgb | PCX -type Palette | tol=0
+read | pcx-palette8 | photo:15x17:rgb | PCX -type Palette | tol=0
+read | pcx-bilevel | photo:123x77:bilevel | PCX -type Palette | tol=0
+read | dcx | photo:33x17:rgb | DCX | tol=0
+write | pcx-rgb | photo:123x77:rgb | PCX | bytes bench
+write | pcx-rgba | photo:123x77:rgba | PCX | bytes
+write | pcx-gray | photo:123x77:gray | PCX | bytes
+write | pcx-raw | photo:123x77:rgb | PCX -compress None | bytes
+write | pcx-palette4 | flat:123x77:rgb | PCX -type Palette | tol=0 size=1
+write | pcx-palette8 | photo:9x11:rgb | PCX -type Palette | tol=0 size=1
+write | pcx-bilevel | photo:123x77:bilevel | PCX -type Palette | tol=0 size=1
+write | dcx | photo:33x17:rgb | DCX | bytes
+file | pcx-input | PerlMagick/t/input.pcx |  | tol=0
+file | dcx-input | PerlMagick/t/input.dcx |  | tol=0
+read | sgi-rgb8 | photo:123x77:rgb | SGI -depth 8 | tol=0 bench
+read | sgi-rgb16 | photo:123x77:rgb | SGI | tol=0 bench
+read | sgi-rgba8 | photo:123x77:rgba | SGI -depth 8 | tol=0
+read | sgi-rgba16 | photo:123x77:rgba | SGI | tol=0
+read | sgi-gray8 | photo:123x77:gray | SGI -depth 8 | tol=0
+read | sgi-gray16 | photo:123x77:gray | SGI | tol=0
+read | sgi-flat | flat:123x77:rgb | SGI -depth 8 | tol=0
+read | sgi-raw | photo:123x77:rgb | SGI -depth 8 -compress None | tol=0
+write | sgi-rgb8 | photo:123x77:rgb | SGI -depth 8 | bytes bench
+write | sgi-rgb16 | photo:123x77:rgb | SGI | bytes bench
+write | sgi-rgba8 | photo:123x77:rgba | SGI -depth 8 | bytes
+write | sgi-gray8 | photo:123x77:gray | SGI -depth 8 | bytes
+write | sgi-flat | flat:123x77:rgb | SGI -depth 8 | bytes
+write | sgi-raw | photo:123x77:rgb | SGI -depth 8 -compress None | bytes
+write | sgi-tiny | photo:1x1:rgb | SGI -depth 8 | bytes
+file | sgi-input | PerlMagick/t/input.sgi |  | tol=0
+# Raw samples: written files must be identical; reading goes through the CLI because it needs -size and -depth.
+write | raw-rgb8 | photo:123x77:rgb | RGB -depth 8 | bytes bench
+write | raw-rgb16 | photo:123x77:rgb | RGB | bytes bench
+write | raw-rgb16-msb | photo:123x77:rgb | RGB -endian MSB | bytes
+write | raw-rgb32 | photo:123x77:rgb | RGB -depth 32 | bytes
+write | raw-rgb-float | photo:123x77:rgb | RGB -depth 32 -define quantum:format=floating-point | bytes
+write | raw-rgb-half | photo:123x77:rgb | RGB -depth 16 -define quantum:format=floating-point | bytes
+write | raw-rgba8 | photo:123x77:rgba | RGBA -depth 8 | bytes
+write | raw-rgba-opaque | photo:123x77:rgb | RGBA -depth 8 | bytes
+write | raw-rgbo8 | photo:123x77:rgba | RGBO -depth 8 | bytes
+write | raw-bgr8 | photo:123x77:rgb | BGR -depth 8 | bytes
+write | raw-bgra16 | photo:123x77:rgba | BGRA | bytes
+write | raw-gray8 | photo:123x77:gray | GRAY -depth 8 | bytes
+write | raw-gray-of-rgb | photo:123x77:rgb | GRAY -depth 8 | bytes
+write | raw-gray1 | photo:123x77:bilevel | GRAY -depth 1 | bytes
+write | raw-gray4 | photo:123x77:gray | GRAY -depth 4 | bytes
+write | raw-gray2 | photo:121x77:gray | GRAY -depth 2 | bytes
+write | raw-graya8 | photo:123x77:graya | GRAYA -depth 8 | bytes
+write | raw-line | photo:123x77:rgba | RGBA -depth 8 -interlace Line | bytes
+write | raw-plane | photo:123x77:rgb | RGB -depth 16 -interlace Plane | bytes
+write | raw-bgr-plane | photo:123x77:rgb | BGR -depth 8 -interlace Plane | bytes
+op | raw-read-rgb | photo:1x1:rgb | -delete 0 -size 70x46 -depth 8 rgb:{repo}/PerlMagick/t/input_70x46.rgb | tol=0
+op | raw-read-rgba | photo:1x1:rgb | -delete 0 -size 70x46 -depth 8 rgba:{repo}/PerlMagick/t/input_70x46.rgba | tol=0
+op | raw-read-bgr | photo:1x1:rgb | -delete 0 -size 70x46 -depth 8 bgr:{repo}/PerlMagick/t/input_70x46.rgb | tol=0
+op | raw-read-gray | photo:1x1:rgb | -delete 0 -size 70x46 -depth 8 gray:{repo}/PerlMagick/t/input_70x46.gray | tol=0
+op | raw-read-cmyk | photo:1x1:rgb | -delete 0 -size 70x46 -depth 8 cmyk:{repo}/PerlMagick/t/input_70x46.cmyk | tol=0
+op | raw-read-gray16 | photo:1x1:rgb | -delete 0 -size 35x46 -depth 16 gray:{repo}/PerlMagick/t/input_70x46.gray | tol=0
+op | raw-read-gray16-msb | photo:1x1:rgb | -delete 0 -size 35x46 -depth 16 -endian MSB gray:{repo}/PerlMagick/t/input_70x46.gray | tol=0
+op | raw-read-gray4 | photo:1x1:rgb | -delete 0 -size 140x46 -depth 4 gray:{repo}/PerlMagick/t/input_70x46.gray | tol=0
+op | raw-read-gray1 | photo:1x1:rgb | -delete 0 -size 560x46 -depth 1 gray:{repo}/PerlMagick/t/input_70x46.gray | tol=0
+op | raw-read-plane | photo:1x1:rgb | -delete 0 -size 70x46 -depth 8 -interlace Plane rgb:{repo}/PerlMagick/t/input_70x46.rgb | tol=0
+op | raw-read-line | photo:1x1:rgb | -delete 0 -size 70x46 -depth 8 -interlace Line rgba:{repo}/PerlMagick/t/input_70x46.rgba | tol=0
+op | raw-read-offset | photo:1x1:rgb | -delete 0 -size 70x44+420 -depth 8 rgb:{repo}/PerlMagick/t/input_70x46.rgb | tol=0
+op | raw-read-frames | photo:1x1:rgb | -delete 0 -size 70x23 -depth 8 rgb:{repo}/PerlMagick/t/input_70x46.rgb | tol=0
+write | tga-palette-photo | photo:123x77:rgb | TGA -type Palette | tol=0 size=1
+write | tga-palette-photo-rle | photo:123x77:rgb | TGA +dither -type Palette -compress RLE | tol=0 size=1
+write | tga-palettealpha | photo:123x77:rgba | TGA -type PaletteAlpha | tol=0 size=1
+write | tga-colors | photo:123x77:rgb | TGA -colors 10 | tol=0 size=1
+write | tga-gray-colors | photo:123x77:gray | TGA -colors 10 | tol=0 size=1
+write | pcx-palette-photo | photo:123x77:rgb | PCX -type Palette | tol=0 size=1
+write | pcx-colors-13 | photo:123x77:rgb | PCX -colors 13 | tol=0 size=1
+write | pcx-monochrome | photo:123x77:rgb | PCX -monochrome | tol=0 size=1
+write | pcx-palettealpha | photo:123x77:rgba | PCX -type PaletteAlpha | tol=0 size=1

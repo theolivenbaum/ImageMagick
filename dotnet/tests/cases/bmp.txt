@@ -1,0 +1,55 @@
+# kind | name | input | arguments | flags
+read | rgb24 | photo:123x77:rgb | BMP | tol=0 bench
+read | rgba32 | photo:123x77:rgba | BMP | tol=0 bench
+read | rgb24-v3 | photo:122x77:rgb | BMP3 | tol=0
+read | rgb24-v2 | photo:121x77:rgb | BMP2 | tol=0
+read | rgba32-v3 | photo:123x77:rgba | BMP3 -define bmp3:alpha=true | tol=0
+read | rgb32-dib-alpha | photo:123x77:rgba | DIB | tol=0
+read | gray | photo:123x77:gray | BMP | tol=0
+read | bilevel | photo:123x77:bilevel | BMP | tol=0
+read | rgb565 | photo:123x77:rgb | BMP -define bmp:subtype=RGB565 | tol=0 bench
+read | rgb555 | photo:123x77:rgb | BMP -define bmp:subtype=RGB555 | tol=0
+read | argb4444 | photo:123x77:rgba | BMP -define bmp:subtype=ARGB4444 | tol=0
+read | argb1555 | photo:123x77:rgba | BMP -define bmp:subtype=ARGB1555 | tol=0
+read | pixel | photo:1x1:rgb | BMP | tol=0
+read | dib24 | photo:123x77:rgb | DIB | tol=0
+write | rgb24 | photo:123x77:rgb | BMP | tol=0 size=1.001 bench
+write | rgba32 | photo:123x77:rgba | BMP | tol=0 size=1.001 bench
+write | rgb24-v3 | photo:122x77:rgb | BMP3 | tol=0 size=1
+write | rgb24-v2 | photo:121x77:rgb | BMP2 | tol=0 size=1
+write | rgba-v3 | photo:123x77:rgba | BMP3 | tol=0 size=1
+write | rgba32-v3 | photo:123x77:rgba | BMP3 -define bmp3:alpha=true | tol=0 size=1
+write | gray | photo:123x77:gray | BMP | tol=0 size=1.001
+write | graya | photo:123x77:graya | BMP | tol=0 size=1.001
+write | rgb565 | photo:123x77:rgb | BMP -define bmp:subtype=RGB565 | tol=0 size=1.001 bench
+write | rgb555 | photo:123x77:rgb | BMP -define bmp:subtype=RGB555 | tol=0 size=1.001
+write | argb4444 | photo:123x77:rgba | BMP -define bmp:subtype=ARGB4444 | tol=0 size=1.001
+write | argb1555 | photo:123x77:rgba | BMP -define bmp:subtype=ARGB1555 | tol=0 size=1.001
+write | pixel | photo:1x1:rgb | BMP | tol=0 size=1.05
+write | dib24 | photo:123x77:rgb | DIB | tol=0 size=1
+write | dib32 | photo:123x77:rgba | DIB | tol=0 size=1
+file | input-bmp | PerlMagick/t/input.bmp |  | tol=0
+file | input-bmp24 | PerlMagick/t/input.bmp24 |  | tol=0
+file | input-dib | PerlMagick/t/input.dib |  | tol=0
+read | palette-rle8 | flat:123x77:rgb | BMP -type Palette -compress RLE | tol=0 bench
+read | palette4 | flat:123x77:rgb | BMP -type Palette | tol=0 bench
+read | palette4-v2 | flat:121x77:rgb | BMP2 -type Palette | tol=0
+read | palette8 | photo:15x17:rgb | BMP -type Palette -compress None | tol=0
+read | palette1 | photo:123x77:bilevel | BMP3 -type Palette | tol=0
+read | dib-palette | flat:123x77:rgb | DIB -type Palette | tol=0
+read | dib-rle | flat:123x77:rgb | DIB -type Palette -compress RLE | tol=0
+write | palette4 | flat:123x77:rgb | BMP -type Palette | tol=0 size=1.001 bench
+write | palette-rle8 | flat:123x77:rgb | BMP -type Palette -compress RLE | tol=0 size=1.001 bench
+write | palette4-v2 | flat:121x77:rgb | BMP2 -type Palette | tol=0 size=1
+write | palette8 | photo:9x11:rgb | BMP -type Palette -compress None | tol=0 size=1.001
+write | palette1 | photo:123x77:bilevel | BMP3 -type Palette | tol=0 size=1
+write | dib-palette | flat:123x77:rgb | DIB -type Palette | tol=0 size=1
+write | dib-rle | flat:123x77:rgb | DIB -type Palette -compress RLE | tol=0 size=1
+write | palette-photo | photo:123x77:rgb | BMP -type Palette | tol=0 size=1.001
+write | palette-photo-none | photo:123x77:rgb | BMP +dither -type Palette | tol=0 size=1.001
+write | palette-photo-gray | photo:123x77:gray | BMP -type Palette -compress None | tol=0 size=1.001
+write | palette-alpha | photo:123x77:rgba | BMP -type PaletteAlpha | tol=0 size=1.001
+write | colors-13 | photo:123x77:rgb | BMP3 -colors 13 | tol=0 size=1.001
+write | colors-then-blur | photo:123x77:rgb | BMP -colors 13 -gamma 1.3 | tol=0 size=1.001
+write | monochrome | photo:123x77:rgb | BMP -monochrome | tol=0 size=1.001
+write | type-truecolor | photo:123x77:gray | BMP -type TrueColor | tol=0 size=1.001

@@ -1,0 +1,252 @@
+# Filters of MagickCore/effect.c, plus -canny from feature.c.
+op | blur | photo:131x77:rgb | -blur 0x2 | bench
+op | blur-rgba | photo:131x77:rgba | -blur 0x3 | bench
+op | blur-gray | photo:63x64:gray | -blur 0x1.2 | bench
+op | blur-radius | photo:63x64:rgb | -blur 3x5
+op | blur-default-sigma | photo:63x64:graya | -blur 2
+op | blur-large | photo:57x31:cmyk | -blur 0x12
+op | blur-tiny-image | photo:3x2:rgba | -blur 0x4
+op | blur-channel | photo:63x64:rgba | -channel RA -blur 0x2
+op | blur-zero-sigma | photo:63x64:rgb | -blur 0x0
+op | gaussian-blur | photo:131x77:rgb | -gaussian-blur 0x1.5 | bench
+op | gaussian-blur-rgba | photo:61x47:rgba | -gaussian-blur 3x2
+op | sharpen | photo:131x77:rgb | -sharpen 0x1 | bench
+op | sharpen-rgba | photo:61x47:rgba | -sharpen 0x2
+op | sharpen-radius | noise:61x47:rgb | -sharpen 2x4
+op | sharpen-cmyk | photo:61x47:cmyk | -channel CK -sharpen 0x1.5
+op | unsharp | photo:131x77:rgb | -unsharp 0x1.5 | bench
+op | unsharp-full | photo:61x47:rgba | -unsharp 0x3+1.7+0.02
+op | unsharp-channel | photo:61x47:rgba | -channel GA -unsharp 0x3+1.7+0
+op | unsharp-gray | noise:61x47:gray | -unsharp 2x1+0.5+0.1
+op | edge | photo:131x77:rgb | -edge 1 | bench
+op | edge-rgba | photo:61x47:rgba | -edge 2
+op | edge-0 | photo:61x47:gray | -edge 0
+op | emboss | photo:131x77:rgb | -emboss 0x1 | bench
+op | emboss-rgba | photo:61x47:rgba | -emboss 0x1.5
+op | emboss-gray | photo:61x47:gray | -emboss 2x1
+op | emboss-channel | photo:61x47:rgb | -channel RG -emboss 1x1
+op | motion-blur | photo:131x77:rgb | -motion-blur 0x4+30 | bench
+op | motion-blur-rgba | photo:61x47:rgba | -motion-blur 0x3-45
+op | motion-blur-90 | photo:61x47:gray | -motion-blur 5x3+90
+op | motion-blur-0 | photo:61x47:cmyk | -motion-blur 5x3
+op | motion-blur-steep | photo:61x47:graya | -motion-blur 9x4+200.5
+op | motion-blur-transparent | photo:61x47:rgba | -motion-blur 0x3-30
+op | motion-blur-60 | photo:61x47:rgb | -motion-blur 0x4+60
+op | motion-blur-30 | photo:63x64:gray | -motion-blur 7x4+330
+op | motion-blur-120 | photo:63x64:gray | -motion-blur 0x5+120
+op | rotational-blur | photo:131x77:rgb | -rotational-blur 10 | bench
+op | rotational-blur-rgba | photo:61x47:rgba | -rotational-blur 25
+op | rotational-blur-negative | photo:60x47:gray | -rotational-blur -40
+op | rotational-blur-360 | photo:33x48:cmyk | -channel CMY -rotational-blur 360
+op | selective-blur | photo:131x77:rgb | -selective-blur 0x2+10% | bench
+op | selective-blur-rgba | photo:61x47:rgba | -selective-blur 0x3+15%
+op | selective-blur-gray | photo:61x47:gray | -selective-blur 5x2+3000
+op | selective-blur-none | photo:61x47:rgb | -selective-blur 2x1+0
+op | selective-blur-channel | noise:61x47:rgba | -channel BA -selective-blur 2x1+30%
+op | bilateral-blur | photo:131x77:rgb | -bilateral-blur 9x9 | bench
+op | bilateral-blur-rgba | photo:61x47:rgba | -bilateral-blur 6x4+20+3
+op | bilateral-blur-even | photo:61x47:gray | -bilateral-blur 4x4+2+0.5
+op | bilateral-blur-noise | noise:61x47:rgb | -bilateral-blur 5x7+60+8
+op | adaptive-blur | photo:131x77:rgb | -adaptive-blur 0x2 | bench
+op | adaptive-blur-rgba | photo:61x47:rgba | -adaptive-blur 0x1.5
+op | adaptive-blur-radius | photo:61x47:gray | -adaptive-blur 4x3
+op | adaptive-blur-0 | photo:61x47:gray | -adaptive-blur 4x0
+op | adaptive-blur-channel | photo:61x47:rgba | -channel RB -adaptive-blur 0x1.5
+op | adaptive-sharpen | photo:131x77:rgb | -adaptive-sharpen 0x2 | bench
+op | adaptive-sharpen-rgba | photo:61x47:rgba | -adaptive-sharpen 0x1.5
+op | adaptive-sharpen-radius | photo:61x47:cmyk | -adaptive-sharpen 3x1
+op | despeckle | photo:131x77:rgb | -despeckle | bench
+op | despeckle-noise | noise:61x47:rgba | -despeckle
+op | despeckle-gray | noise:62x47:gray | -despeckle
+op | despeckle-channel | noise:62x47:rgb | -channel G -despeckle
+op | despeckle-small | noise:1x1:rgb | -despeckle
+op | kuwahara | photo:131x77:rgb | -kuwahara 3 | bench
+op | kuwahara-even | photo:61x47:rgb | -kuwahara 2x1
+op | kuwahara-rgba | photo:61x47:rgba | -kuwahara 4x2
+op | kuwahara-gray | photo:61x47:gray | -kuwahara 1.5x1
+op | canny | photo:131x77:rgb | -canny 0x1+10%+30% | bench
+op | canny-default | photo:61x47:gray | -canny 0x1
+op | canny-rgba | photo:61x47:rgba | -canny 0x2+5%+12%
+op | canny-noise | noise:61x47:rgb | -canny 0x1+20%+40%
+op | shade | photo:131x77:rgb | -shade 120x45 | bench
+op | shade-rgba | photo:61x47:rgba | -shade 30x30
+op | shade-gray | photo:61x47:gray | -shade 0x90
+op | shade-channel | photo:61x47:rgba | -channel RA -shade 200x-20
+op | spread | photo:131x77:rgb | -seed 42 -spread 3 | bench
+op | spread-rgba | photo:61x47:rgba | -seed 7 -spread 5
+op | spread-nearest | photo:62x47:rgb | -interpolate Nearest -seed 123456789 -spread 2
+# Larger, to run on several threads and to catch rare differences in per-pixel choices.
+op | adaptive-blur-size | photo:517x389:rgb | -adaptive-blur 0x2
+op | adaptive-sharpen-size | photo:517x389:rgba | -adaptive-sharpen 0x1.5
+op | kuwahara-size | photo:517x389:rgba | -kuwahara 3
+op | canny-size | photo:517x389:rgb | -canny 0x1.3+8%+25%
+op | selective-blur-size | photo:253x389:rgb | -selective-blur 0x2+7%
+op | emboss-size | photo:517x389:rgb | -emboss 0x1.2
+op | motion-blur-size | photo:253x389:rgba | -motion-blur 0x4-30
+
+# ---- other colorspaces and inactive alpha
+op | space-CMYK-rgb-4-emboss | photo:61x47:rgb | -colorspace CMYK -emboss 0x1
+op | space-CMYK-rgb-6-canny | photo:61x47:rgb | -colorspace CMYK -canny 0x1+5%+15%
+op | space-CMYK-rgb-7-selective-blur | photo:61x47:rgb | -colorspace CMYK -selective-blur 0x2+10%
+op | space-CMYK-rgb-8-bilateral-blur | photo:61x47:rgb | -colorspace CMYK -bilateral-blur 5x5
+op | space-CMYK-rgb-9-adaptive-blur | photo:61x47:rgb | -colorspace CMYK -adaptive-blur 0x1.5
+op | space-CMYK-rgb-10-kuwahara | photo:61x47:rgb | -colorspace CMYK -kuwahara 2
+op | space-CMYK-rgb-11-shade | photo:61x47:rgb | -colorspace CMYK -shade 30x30
+op | space-CMYK-rgb-25-despeckle | photo:61x47:rgb | -colorspace CMYK -despeckle
+op | space-CMYK-rgba-31-emboss | photo:61x47:rgba | -colorspace CMYK -emboss 0x1
+op | space-CMYK-rgba-33-canny | photo:61x47:rgba | -colorspace CMYK -canny 0x1+5%+15%
+op | space-CMYK-rgba-34-selective-blur | photo:61x47:rgba | -colorspace CMYK -selective-blur 0x2+10%
+op | space-CMYK-rgba-35-bilateral-blur | photo:61x47:rgba | -colorspace CMYK -bilateral-blur 5x5
+op | space-CMYK-rgba-36-adaptive-blur | photo:61x47:rgba | -colorspace CMYK -adaptive-blur 0x1.5
+op | space-CMYK-rgba-37-kuwahara | photo:61x47:rgba | -colorspace CMYK -kuwahara 2
+op | space-CMYK-rgba-38-shade | photo:61x47:rgba | -colorspace CMYK -shade 30x30
+op | space-CMYK-rgba-52-despeckle | photo:61x47:rgba | -colorspace CMYK -despeckle
+op | space-Lab-rgb-58-emboss | photo:61x47:rgb | -colorspace Lab -emboss 0x1
+op | space-Lab-rgb-60-canny | photo:61x47:rgb | -colorspace Lab -canny 0x1+5%+15%
+op | space-Lab-rgb-61-selective-blur | photo:61x47:rgb | -colorspace Lab -selective-blur 0x2+10%
+op | space-Lab-rgb-62-bilateral-blur | photo:61x47:rgb | -colorspace Lab -bilateral-blur 5x5
+op | space-Lab-rgb-63-adaptive-blur | photo:61x47:rgb | -colorspace Lab -adaptive-blur 0x1.5
+op | space-Lab-rgb-64-kuwahara | photo:61x47:rgb | -colorspace Lab -kuwahara 2
+op | space-Lab-rgb-65-shade | photo:61x47:rgb | -colorspace Lab -shade 30x30
+op | space-Lab-rgb-79-despeckle | photo:61x47:rgb | -colorspace Lab -despeckle
+op | space-Lab-rgba-85-emboss | photo:61x47:rgba | -colorspace Lab -emboss 0x1
+op | space-Lab-rgba-87-canny | photo:61x47:rgba | -colorspace Lab -canny 0x1+5%+15%
+op | space-Lab-rgba-88-selective-blur | photo:61x47:rgba | -colorspace Lab -selective-blur 0x2+10%
+op | space-Lab-rgba-89-bilateral-blur | photo:61x47:rgba | -colorspace Lab -bilateral-blur 5x5
+op | space-Lab-rgba-90-adaptive-blur | photo:61x47:rgba | -colorspace Lab -adaptive-blur 0x1.5
+op | space-Lab-rgba-91-kuwahara | photo:61x47:rgba | -colorspace Lab -kuwahara 2
+op | space-Lab-rgba-92-shade | photo:61x47:rgba | -colorspace Lab -shade 30x30
+op | space-Lab-rgba-106-despeckle | photo:61x47:rgba | -colorspace Lab -despeckle
+op | space-RGB-rgb-112-emboss | photo:61x47:rgb | -colorspace RGB -emboss 0x1
+op | space-RGB-rgb-114-canny | photo:61x47:rgb | -colorspace RGB -canny 0x1+5%+15%
+op | space-RGB-rgb-115-selective-blur | photo:61x47:rgb | -colorspace RGB -selective-blur 0x2+10%
+op | space-RGB-rgb-116-bilateral-blur | photo:61x47:rgb | -colorspace RGB -bilateral-blur 5x5
+op | space-RGB-rgb-117-adaptive-blur | photo:61x47:rgb | -colorspace RGB -adaptive-blur 0x1.5
+op | space-RGB-rgb-118-kuwahara | photo:61x47:rgb | -colorspace RGB -kuwahara 2
+op | space-RGB-rgb-119-shade | photo:61x47:rgb | -colorspace RGB -shade 30x30
+op | space-RGB-rgb-133-despeckle | photo:61x47:rgb | -colorspace RGB -despeckle
+op | space-RGB-rgba-139-emboss | photo:61x47:rgba | -colorspace RGB -emboss 0x1
+op | space-RGB-rgba-141-canny | photo:61x47:rgba | -colorspace RGB -canny 0x1+5%+15%
+op | space-RGB-rgba-142-selective-blur | photo:61x47:rgba | -colorspace RGB -selective-blur 0x2+10%
+op | space-RGB-rgba-143-bilateral-blur | photo:61x47:rgba | -colorspace RGB -bilateral-blur 5x5
+op | space-RGB-rgba-144-adaptive-blur | photo:61x47:rgba | -colorspace RGB -adaptive-blur 0x1.5
+op | space-RGB-rgba-145-kuwahara | photo:61x47:rgba | -colorspace RGB -kuwahara 2
+op | space-RGB-rgba-146-shade | photo:61x47:rgba | -colorspace RGB -shade 30x30
+op | space-RGB-rgba-160-despeckle | photo:61x47:rgba | -colorspace RGB -despeckle
+op | space-LinearGray-rgb-166-emboss | photo:61x47:rgb | -colorspace LinearGray -emboss 0x1
+op | space-LinearGray-rgb-168-canny | photo:61x47:rgb | -colorspace LinearGray -canny 0x1+5%+15%
+op | space-LinearGray-rgb-169-selective-blur | photo:61x47:rgb | -colorspace LinearGray -selective-blur 0x2+10%
+op | space-LinearGray-rgb-170-bilateral-blur | photo:61x47:rgb | -colorspace LinearGray -bilateral-blur 5x5
+op | space-LinearGray-rgb-171-adaptive-blur | photo:61x47:rgb | -colorspace LinearGray -adaptive-blur 0x1.5
+op | space-LinearGray-rgb-172-kuwahara | photo:61x47:rgb | -colorspace LinearGray -kuwahara 2
+op | space-LinearGray-rgb-173-shade | photo:61x47:rgb | -colorspace LinearGray -shade 30x30
+op | space-LinearGray-rgb-187-despeckle | photo:61x47:rgb | -colorspace LinearGray -despeckle
+op | space-LinearGray-rgba-193-emboss | photo:61x47:rgba | -colorspace LinearGray -emboss 0x1
+op | space-LinearGray-rgba-195-canny | photo:61x47:rgba | -colorspace LinearGray -canny 0x1+5%+15%
+op | space-LinearGray-rgba-196-selective-blur | photo:61x47:rgba | -colorspace LinearGray -selective-blur 0x2+10%
+op | space-LinearGray-rgba-197-bilateral-blur | photo:61x47:rgba | -colorspace LinearGray -bilateral-blur 5x5
+op | space-LinearGray-rgba-198-adaptive-blur | photo:61x47:rgba | -colorspace LinearGray -adaptive-blur 0x1.5
+op | space-LinearGray-rgba-199-kuwahara | photo:61x47:rgba | -colorspace LinearGray -kuwahara 2
+op | space-LinearGray-rgba-200-shade | photo:61x47:rgba | -colorspace LinearGray -shade 30x30
+op | space-LinearGray-rgba-214-despeckle | photo:61x47:rgba | -colorspace LinearGray -despeckle
+op | space-HSL-rgb-220-emboss | photo:61x47:rgb | -colorspace HSL -emboss 0x1
+op | space-HSL-rgb-222-canny | photo:61x47:rgb | -colorspace HSL -canny 0x1+5%+15%
+op | space-HSL-rgb-223-selective-blur | photo:61x47:rgb | -colorspace HSL -selective-blur 0x2+10%
+op | space-HSL-rgb-224-bilateral-blur | photo:61x47:rgb | -colorspace HSL -bilateral-blur 5x5
+op | space-HSL-rgb-225-adaptive-blur | photo:61x47:rgb | -colorspace HSL -adaptive-blur 0x1.5
+op | space-HSL-rgb-226-kuwahara | photo:61x47:rgb | -colorspace HSL -kuwahara 2
+op | space-HSL-rgb-227-shade | photo:61x47:rgb | -colorspace HSL -shade 30x30
+op | space-HSL-rgb-241-despeckle | photo:61x47:rgb | -colorspace HSL -despeckle
+op | space-HSL-rgba-247-emboss | photo:61x47:rgba | -colorspace HSL -emboss 0x1
+op | space-HSL-rgba-249-canny | photo:61x47:rgba | -colorspace HSL -canny 0x1+5%+15%
+op | space-HSL-rgba-250-selective-blur | photo:61x47:rgba | -colorspace HSL -selective-blur 0x2+10%
+op | space-HSL-rgba-251-bilateral-blur | photo:61x47:rgba | -colorspace HSL -bilateral-blur 5x5
+op | space-HSL-rgba-252-adaptive-blur | photo:61x47:rgba | -colorspace HSL -adaptive-blur 0x1.5
+op | space-HSL-rgba-253-kuwahara | photo:61x47:rgba | -colorspace HSL -kuwahara 2
+op | space-HSL-rgba-254-shade | photo:61x47:rgba | -colorspace HSL -shade 30x30
+op | space-HSL-rgba-268-despeckle | photo:61x47:rgba | -colorspace HSL -despeckle
+op | space-off-277-emboss 0x1 | photo:61x47:rgba | -alpha off -emboss 0x1
+op | space-offon-278-emboss 0x1 | photo:61x47:rgba | -alpha off -emboss 0x1 -alpha on
+op | space-off-281-canny 0x1+5%+15% | photo:61x47:rgba | -alpha off -canny 0x1+5%+15%
+op | space-offon-282-canny 0x1+5%+15% | photo:61x47:rgba | -alpha off -canny 0x1+5%+15% -alpha on
+op | space-off-283-selective-blur 0x2+10% | photo:61x47:rgba | -alpha off -selective-blur 0x2+10%
+op | space-offon-284-selective-blur 0x2+10% | photo:61x47:rgba | -alpha off -selective-blur 0x2+10% -alpha on
+op | space-off-285-bilateral-blur 5x5 | photo:61x47:rgba | -alpha off -bilateral-blur 5x5
+op | space-offon-286-bilateral-blur 5x5 | photo:61x47:rgba | -alpha off -bilateral-blur 5x5 -alpha on
+op | space-off-287-adaptive-blur 0x1.5 | photo:61x47:rgba | -alpha off -adaptive-blur 0x1.5
+op | space-offon-288-adaptive-blur 0x1.5 | photo:61x47:rgba | -alpha off -adaptive-blur 0x1.5 -alpha on
+op | space-off-289-kuwahara 2 | photo:61x47:rgba | -alpha off -kuwahara 2
+op | space-offon-290-kuwahara 2 | photo:61x47:rgba | -alpha off -kuwahara 2 -alpha on
+op | space-off-291-shade 30x30 | photo:61x47:rgba | -alpha off -shade 30x30
+op | space-offon-292-shade 30x30 | photo:61x47:rgba | -alpha off -shade 30x30 -alpha on
+op | space-off-319-despeckle | photo:61x47:rgba | -alpha off -despeckle
+op | space-offon-320-despeckle | photo:61x47:rgba | -alpha off -despeckle -alpha on
+
+# ---- local contrast
+op | local-contrast | photo:123x77:rgb | -local-contrast 10x12.5 | bench
+op | local-contrast-large | photo:517x389:rgba | -local-contrast 40x60
+op | local-contrast-gray | photo:123x77:gray | -local-contrast 100x30
+op | local-contrast-cmyk | photo:123x77:cmyk | -local-contrast 50x100
+op | local-contrast-wide | photo:9x120:rgb | -local-contrast 100x50
+op | local-contrast-huge | photo:23x20:graya | -local-contrast 2000x50
+op | local-contrast-zero | photo:61x47:rgb | -local-contrast 0x50
+op | local-contrast-default | photo:123x77:rgb | -local-contrast 0
+op | local-contrast-negative | noise:123x77:rgb | -local-contrast 30x-50
+op | local-contrast-channel | photo:123x77:rgba | -channel GA -local-contrast 40x40
+op | local-contrast-tile | photo:123x77:rgb | -virtual-pixel tile -local-contrast 80x40
+op | local-contrast-column | photo:1x99:rgb | -local-contrast 50x40
+
+# ---- guided filter
+op | guided | photo:123x77:rgb | -guided-filter 4 | bench
+op | guided-alpha | photo:123x77:rgba | -guided-filter 5x0.1 | bench
+op | guided-gray | photo:123x77:gray | -guided-filter 3x0.001
+op | guided-graya | noise:61x47:graya | -guided-filter 200x0.2
+op | guided-cmyk | photo:123x77:cmyk | -guided-filter 2x0.05
+op | guided-sub | photo:123x77:rgb | -guided-filter 8x0.02x4 | bench
+op | guided-sub-offset | photo:123x77:rgba | -guided-filter 8x0.02+3
+op | guided-sub-huge | photo:41x30:rgb | -guided-filter 8x0.02x100
+op | guided-mode-gray | photo:123x77:rgb | -define guided-filter:mode=gray -guided-filter 4x0.02 | bench
+op | guided-mode-color | photo:123x77:rgb | -define guided-filter:mode=color -guided-filter 4x0.02 | bench
+# tol: one sample is divided by a filtered alpha close to 0 and reaches 1048829, where running-sum rounding shows (5e-6 of it).
+op | guided-mode-color-alpha | photo:517x389:rgba | -define guided-filter:mode=color -guided-filter 9x0.001x2 | tol=8
+op | guided-channel | photo:123x77:rgba | -channel R -guided-filter 5x0.1
+op | guided-channel-alpha | photo:123x77:rgba | -channel A -guided-filter 5x0.1
+op | guided-guide | file:PerlMagick/t/input.miff | -define guided-filter:guide={repo}/PerlMagick/t/input.miff -guided-filter 5x0.1
+op | guided-guide-channel | file:PerlMagick/t/input.miff | -define guided-filter:guide={repo}/PerlMagick/t/input.miff -define guided-filter:mode=channel -guided-filter 5x0.1
+op | guided-linear | photo:123x77:rgb | -colorspace RGB -define guided-filter:mode=gray -guided-filter 4x0.02
+# Every interpolation method, for the operators that move pixels.
+op | spread-Average | photo:53x47:rgb | -interpolate Average -seed 3 -spread 3
+op | kuwahara-Average | photo:61x47:rgba | -interpolate Average -kuwahara 1.5x1
+op | spread-Average9 | photo:54x47:rgba | -interpolate Average9 -seed 4 -spread 3
+op | kuwahara-Average9 | photo:61x47:gray | -interpolate Average9 -kuwahara 2.5x1
+op | spread-Average16 | photo:55x47:gray | -interpolate Average16 -seed 5 -spread 3
+op | kuwahara-Average16 | photo:61x47:cmyk | -interpolate Average16 -kuwahara 3.5x1
+op | spread-Background | photo:56x47:cmyk | -interpolate Background -seed 6 -spread 3
+op | kuwahara-Background | photo:61x47:graya | -interpolate Background -kuwahara 1.5x1
+op | spread-Blend | photo:57x47:graya | -interpolate Blend -seed 7 -spread 3
+op | kuwahara-Blend | photo:61x47:rgb | -interpolate Blend -kuwahara 2.5x1
+op | spread-Catrom | photo:58x47:rgb | -interpolate Catrom -seed 8 -spread 3
+op | kuwahara-Catrom | photo:61x47:rgba | -interpolate Catrom -kuwahara 3.5x1
+op | spread-Integer | photo:59x47:rgba | -interpolate Integer -seed 9 -spread 3
+op | kuwahara-Integer | photo:61x47:gray | -interpolate Integer -kuwahara 1.5x1
+op | spread-Mesh | photo:60x47:gray | -interpolate Mesh -seed 10 -spread 3
+op | kuwahara-Mesh | photo:61x47:cmyk | -interpolate Mesh -kuwahara 2.5x1
+op | spread-Nearest | photo:61x47:cmyk | -interpolate Nearest -seed 11 -spread 3
+op | kuwahara-Nearest | photo:61x47:graya | -interpolate Nearest -kuwahara 3.5x1
+op | spread-Spline | photo:62x47:graya | -interpolate Spline -seed 12 -spread 3
+op | kuwahara-Spline | photo:61x47:rgb | -interpolate Spline -kuwahara 1.5x1
+# Alpha weights the colours only if the image blends, not after -alpha Copy or Associate.
+op | alpha-trait-1 | photo:53x37:gray | -alpha Copy -blur 0x1
+op | alpha-trait-2 | photo:53x37:rgb | -alpha Copy -blur 0x1
+op | alpha-trait-3 | photo:53x37:rgb | -alpha Associate -blur 0x1
+op | alpha-trait-4 | photo:53x37:rgba | -alpha Associate -blur 0x1
+op | alpha-trait-5 | photo:53x37:rgba | -alpha Discrete -blur 0x1
+op | alpha-trait-6 | photo:53x37:rgba | -alpha Associate -sharpen 0x1
+op | alpha-trait-7 | photo:53x37:rgba | -alpha Associate -morphology Convolve Disk:2
+# Gray with alpha has more than one channel, so its intensity goes through the luma formula.
+op | selective-graya | photo:53x37:graya | -selective-blur 0x2+20%
+op | selective-graya-noise | noise:53x37:graya | -selective-blur 0x2+20%
+# Squares of one colour each: only the last digit of the blur and of the mean decides.
+op | kuwahara-ties-gray | photo:53x37:gray | -kuwahara 1.5
+op | kuwahara-ties-flat | flat:153x137:rgb | -kuwahara 3
+op | canny-ties-flat | flat:153x137:rgb | -canny 0x1+10%+30%

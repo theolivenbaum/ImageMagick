@@ -1,0 +1,197 @@
+# -profile against Little CMS. config/ has a matrix profile and a CMYK one with 16-bit tables; tests/profiles/ was made with
+# lcms2 to cover gamma and parametric curves, gray profiles, version 2 and 4 tables, Lab and XYZ, and a device link.
+
+op | srgb-to-gamma-v2 | photo:61x47:rgb | -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/gamma-v2.icc
+op | srgb-to-parametric-v4 | photo:61x47:rgb | -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/parametric-v4.icc
+op | srgb-to-lut-v2 | photo:61x47:rgb | -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/lut-v2.icc
+op | srgb-to-lut-v4 | photo:61x47:rgb | -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/lut-v4.icc
+op | srgb-to-cmyk | photo:61x47:rgb | -profile {repo}/config/sRGB.icm -profile {repo}/config/cmyk.icm
+op | srgb-to-gray-v4 | photo:61x47:rgb | -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/gray-v4.icc
+op | srgb-to-gray-table-v2 | photo:61x47:rgb | -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/gray-table-v2.icc
+op | srgb-to-lab-v4 | photo:61x47:rgb | -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/lab-v4.icc
+op | srgb-to-lab-v2 | photo:61x47:rgb | -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/lab-v2.icc
+op | srgb-to-xyz-v4 | photo:61x47:rgb | -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/xyz-v4.icc
+op | gamma-v2-to-srgb | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/gamma-v2.icc -profile {repo}/config/sRGB.icm
+op | gamma-v2-to-parametric-v4 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/gamma-v2.icc -profile {repo}/dotnet/tests/profiles/parametric-v4.icc
+op | gamma-v2-to-lut-v2 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/gamma-v2.icc -profile {repo}/dotnet/tests/profiles/lut-v2.icc
+op | gamma-v2-to-lut-v4 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/gamma-v2.icc -profile {repo}/dotnet/tests/profiles/lut-v4.icc
+op | gamma-v2-to-cmyk | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/gamma-v2.icc -profile {repo}/config/cmyk.icm
+op | gamma-v2-to-gray-v4 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/gamma-v2.icc -profile {repo}/dotnet/tests/profiles/gray-v4.icc
+op | gamma-v2-to-gray-table-v2 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/gamma-v2.icc -profile {repo}/dotnet/tests/profiles/gray-table-v2.icc
+op | gamma-v2-to-lab-v4 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/gamma-v2.icc -profile {repo}/dotnet/tests/profiles/lab-v4.icc
+op | gamma-v2-to-lab-v2 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/gamma-v2.icc -profile {repo}/dotnet/tests/profiles/lab-v2.icc
+op | gamma-v2-to-xyz-v4 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/gamma-v2.icc -profile {repo}/dotnet/tests/profiles/xyz-v4.icc
+op | parametric-v4-to-srgb | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/parametric-v4.icc -profile {repo}/config/sRGB.icm
+op | parametric-v4-to-gamma-v2 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/parametric-v4.icc -profile {repo}/dotnet/tests/profiles/gamma-v2.icc
+op | parametric-v4-to-lut-v2 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/parametric-v4.icc -profile {repo}/dotnet/tests/profiles/lut-v2.icc
+op | parametric-v4-to-lut-v4 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/parametric-v4.icc -profile {repo}/dotnet/tests/profiles/lut-v4.icc
+op | parametric-v4-to-cmyk | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/parametric-v4.icc -profile {repo}/config/cmyk.icm
+op | parametric-v4-to-gray-v4 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/parametric-v4.icc -profile {repo}/dotnet/tests/profiles/gray-v4.icc
+op | parametric-v4-to-gray-table-v2 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/parametric-v4.icc -profile {repo}/dotnet/tests/profiles/gray-table-v2.icc
+op | parametric-v4-to-lab-v4 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/parametric-v4.icc -profile {repo}/dotnet/tests/profiles/lab-v4.icc
+op | parametric-v4-to-lab-v2 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/parametric-v4.icc -profile {repo}/dotnet/tests/profiles/lab-v2.icc
+op | parametric-v4-to-xyz-v4 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/parametric-v4.icc -profile {repo}/dotnet/tests/profiles/xyz-v4.icc
+op | lut-v2-to-srgb | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/lut-v2.icc -profile {repo}/config/sRGB.icm
+op | lut-v2-to-gamma-v2 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/lut-v2.icc -profile {repo}/dotnet/tests/profiles/gamma-v2.icc
+op | lut-v2-to-parametric-v4 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/lut-v2.icc -profile {repo}/dotnet/tests/profiles/parametric-v4.icc
+op | lut-v2-to-lut-v4 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/lut-v2.icc -profile {repo}/dotnet/tests/profiles/lut-v4.icc
+op | lut-v2-to-cmyk | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/lut-v2.icc -profile {repo}/config/cmyk.icm
+op | lut-v2-to-gray-v4 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/lut-v2.icc -profile {repo}/dotnet/tests/profiles/gray-v4.icc
+op | lut-v2-to-gray-table-v2 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/lut-v2.icc -profile {repo}/dotnet/tests/profiles/gray-table-v2.icc
+op | lut-v2-to-lab-v4 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/lut-v2.icc -profile {repo}/dotnet/tests/profiles/lab-v4.icc
+op | lut-v2-to-lab-v2 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/lut-v2.icc -profile {repo}/dotnet/tests/profiles/lab-v2.icc
+op | lut-v2-to-xyz-v4 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/lut-v2.icc -profile {repo}/dotnet/tests/profiles/xyz-v4.icc
+op | lut-v4-to-srgb | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/lut-v4.icc -profile {repo}/config/sRGB.icm
+op | lut-v4-to-gamma-v2 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/lut-v4.icc -profile {repo}/dotnet/tests/profiles/gamma-v2.icc
+op | lut-v4-to-parametric-v4 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/lut-v4.icc -profile {repo}/dotnet/tests/profiles/parametric-v4.icc
+op | lut-v4-to-lut-v2 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/lut-v4.icc -profile {repo}/dotnet/tests/profiles/lut-v2.icc
+op | lut-v4-to-cmyk | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/lut-v4.icc -profile {repo}/config/cmyk.icm
+op | lut-v4-to-gray-v4 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/lut-v4.icc -profile {repo}/dotnet/tests/profiles/gray-v4.icc
+op | lut-v4-to-gray-table-v2 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/lut-v4.icc -profile {repo}/dotnet/tests/profiles/gray-table-v2.icc
+op | lut-v4-to-lab-v4 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/lut-v4.icc -profile {repo}/dotnet/tests/profiles/lab-v4.icc
+op | lut-v4-to-lab-v2 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/lut-v4.icc -profile {repo}/dotnet/tests/profiles/lab-v2.icc
+op | lut-v4-to-xyz-v4 | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/lut-v4.icc -profile {repo}/dotnet/tests/profiles/xyz-v4.icc
+op | cmyk-to-srgb | photo:61x47:cmyk | -profile {repo}/config/cmyk.icm -profile {repo}/config/sRGB.icm
+op | cmyk-to-gamma-v2 | photo:61x47:cmyk | -profile {repo}/config/cmyk.icm -profile {repo}/dotnet/tests/profiles/gamma-v2.icc
+op | cmyk-to-parametric-v4 | photo:61x47:cmyk | -profile {repo}/config/cmyk.icm -profile {repo}/dotnet/tests/profiles/parametric-v4.icc
+op | cmyk-to-lut-v2 | photo:61x47:cmyk | -profile {repo}/config/cmyk.icm -profile {repo}/dotnet/tests/profiles/lut-v2.icc
+op | cmyk-to-lut-v4 | photo:61x47:cmyk | -profile {repo}/config/cmyk.icm -profile {repo}/dotnet/tests/profiles/lut-v4.icc
+op | cmyk-to-gray-v4 | photo:61x47:cmyk | -profile {repo}/config/cmyk.icm -profile {repo}/dotnet/tests/profiles/gray-v4.icc
+op | cmyk-to-lab-v4 | photo:61x47:cmyk | -profile {repo}/config/cmyk.icm -profile {repo}/dotnet/tests/profiles/lab-v4.icc
+op | cmyk-to-xyz-v4 | photo:61x47:cmyk | -profile {repo}/config/cmyk.icm -profile {repo}/dotnet/tests/profiles/xyz-v4.icc
+op | gray-v4-to-srgb | photo:61x47:gray | -profile {repo}/dotnet/tests/profiles/gray-v4.icc -profile {repo}/config/sRGB.icm
+op | gray-v4-to-cmyk | photo:61x47:gray | -profile {repo}/dotnet/tests/profiles/gray-v4.icc -profile {repo}/config/cmyk.icm
+op | gray-v4-to-gamma-v2 | photo:61x47:gray | -profile {repo}/dotnet/tests/profiles/gray-v4.icc -profile {repo}/dotnet/tests/profiles/gamma-v2.icc
+op | gray-v4-to-lut-v2 | photo:61x47:gray | -profile {repo}/dotnet/tests/profiles/gray-v4.icc -profile {repo}/dotnet/tests/profiles/lut-v2.icc
+op | gray-v4-to-lab-v4 | photo:61x47:gray | -profile {repo}/dotnet/tests/profiles/gray-v4.icc -profile {repo}/dotnet/tests/profiles/lab-v4.icc
+op | gray-v4-to-gray-table-v2 | photo:61x47:gray | -profile {repo}/dotnet/tests/profiles/gray-v4.icc -profile {repo}/dotnet/tests/profiles/gray-table-v2.icc
+op | gray-table-v2-to-srgb | photo:61x47:gray | -profile {repo}/dotnet/tests/profiles/gray-table-v2.icc -profile {repo}/config/sRGB.icm
+op | gray-table-v2-to-cmyk | photo:61x47:gray | -profile {repo}/dotnet/tests/profiles/gray-table-v2.icc -profile {repo}/config/cmyk.icm
+op | gray-table-v2-to-gamma-v2 | photo:61x47:gray | -profile {repo}/dotnet/tests/profiles/gray-table-v2.icc -profile {repo}/dotnet/tests/profiles/gamma-v2.icc
+op | gray-table-v2-to-lut-v2 | photo:61x47:gray | -profile {repo}/dotnet/tests/profiles/gray-table-v2.icc -profile {repo}/dotnet/tests/profiles/lut-v2.icc
+op | gray-table-v2-to-lab-v4 | photo:61x47:gray | -profile {repo}/dotnet/tests/profiles/gray-table-v2.icc -profile {repo}/dotnet/tests/profiles/lab-v4.icc
+op | lab-v4-to-srgb | photo:61x47:rgb | -colorspace Lab -profile {repo}/dotnet/tests/profiles/lab-v4.icc -profile {repo}/config/sRGB.icm
+op | lab-v4-to-cmyk | photo:61x47:rgb | -colorspace Lab -profile {repo}/dotnet/tests/profiles/lab-v4.icc -profile {repo}/config/cmyk.icm
+op | lab-v4-to-lut-v2 | photo:61x47:rgb | -colorspace Lab -profile {repo}/dotnet/tests/profiles/lab-v4.icc -profile {repo}/dotnet/tests/profiles/lut-v2.icc
+op | lab-v4-to-gray-v4 | photo:61x47:rgb | -colorspace Lab -profile {repo}/dotnet/tests/profiles/lab-v4.icc -profile {repo}/dotnet/tests/profiles/gray-v4.icc
+op | lab-v2-to-srgb | photo:61x47:rgb | -colorspace Lab -profile {repo}/dotnet/tests/profiles/lab-v2.icc -profile {repo}/config/sRGB.icm
+op | lab-v2-to-cmyk | photo:61x47:rgb | -colorspace Lab -profile {repo}/dotnet/tests/profiles/lab-v2.icc -profile {repo}/config/cmyk.icm
+op | lab-v2-to-lut-v2 | photo:61x47:rgb | -colorspace Lab -profile {repo}/dotnet/tests/profiles/lab-v2.icc -profile {repo}/dotnet/tests/profiles/lut-v2.icc
+op | lab-v2-to-gray-v4 | photo:61x47:rgb | -colorspace Lab -profile {repo}/dotnet/tests/profiles/lab-v2.icc -profile {repo}/dotnet/tests/profiles/gray-v4.icc
+op | xyz-v4-to-srgb | photo:61x47:rgb | -colorspace XYZ -profile {repo}/dotnet/tests/profiles/xyz-v4.icc -profile {repo}/config/sRGB.icm
+op | xyz-v4-to-cmyk | photo:61x47:rgb | -colorspace XYZ -profile {repo}/dotnet/tests/profiles/xyz-v4.icc -profile {repo}/config/cmyk.icm
+op | xyz-v4-to-lut-v2 | photo:61x47:rgb | -colorspace XYZ -profile {repo}/dotnet/tests/profiles/xyz-v4.icc -profile {repo}/dotnet/tests/profiles/lut-v2.icc
+op | xyz-v4-to-gray-v4 | photo:61x47:rgb | -colorspace XYZ -profile {repo}/dotnet/tests/profiles/xyz-v4.icc -profile {repo}/dotnet/tests/profiles/gray-v4.icc
+op | perceptual-srgb-cmyk | photo:61x47:rgb | -intent Perceptual -profile {repo}/config/sRGB.icm -profile {repo}/config/cmyk.icm
+op | perceptual-cmyk-srgb | photo:61x47:cmyk | -intent Perceptual -profile {repo}/config/cmyk.icm -profile {repo}/config/sRGB.icm
+op | perceptual-gamma-v2-lut-v2 | photo:61x47:rgb | -intent Perceptual -profile {repo}/dotnet/tests/profiles/gamma-v2.icc -profile {repo}/dotnet/tests/profiles/lut-v2.icc
+op | perceptual-parametric-v4-lut-v4 | photo:61x47:rgb | -intent Perceptual -profile {repo}/dotnet/tests/profiles/parametric-v4.icc -profile {repo}/dotnet/tests/profiles/lut-v4.icc
+op | perceptual-lut-v2-cmyk | photo:61x47:rgb | -intent Perceptual -profile {repo}/dotnet/tests/profiles/lut-v2.icc -profile {repo}/config/cmyk.icm
+op | perceptual-lut-v4-gamma-v2 | photo:61x47:rgb | -intent Perceptual -profile {repo}/dotnet/tests/profiles/lut-v4.icc -profile {repo}/dotnet/tests/profiles/gamma-v2.icc
+op | perceptual-srgb-gray-v4 | photo:61x47:rgb | -intent Perceptual -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/gray-v4.icc
+op | perceptual-bpc-srgb-cmyk | photo:61x47:rgb | -intent Perceptual -black-point-compensation -profile {repo}/config/sRGB.icm -profile {repo}/config/cmyk.icm
+op | perceptual-bpc-cmyk-srgb | photo:61x47:cmyk | -intent Perceptual -black-point-compensation -profile {repo}/config/cmyk.icm -profile {repo}/config/sRGB.icm
+op | perceptual-bpc-gamma-v2-lut-v2 | photo:61x47:rgb | -intent Perceptual -black-point-compensation -profile {repo}/dotnet/tests/profiles/gamma-v2.icc -profile {repo}/dotnet/tests/profiles/lut-v2.icc
+op | perceptual-bpc-parametric-v4-lut-v4 | photo:61x47:rgb | -intent Perceptual -black-point-compensation -profile {repo}/dotnet/tests/profiles/parametric-v4.icc -profile {repo}/dotnet/tests/profiles/lut-v4.icc
+op | perceptual-bpc-lut-v2-cmyk | photo:61x47:rgb | -intent Perceptual -black-point-compensation -profile {repo}/dotnet/tests/profiles/lut-v2.icc -profile {repo}/config/cmyk.icm
+op | perceptual-bpc-lut-v4-gamma-v2 | photo:61x47:rgb | -intent Perceptual -black-point-compensation -profile {repo}/dotnet/tests/profiles/lut-v4.icc -profile {repo}/dotnet/tests/profiles/gamma-v2.icc
+op | perceptual-bpc-srgb-gray-v4 | photo:61x47:rgb | -intent Perceptual -black-point-compensation -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/gray-v4.icc
+op | relative-srgb-cmyk | photo:61x47:rgb | -intent Relative -profile {repo}/config/sRGB.icm -profile {repo}/config/cmyk.icm
+op | relative-cmyk-srgb | photo:61x47:cmyk | -intent Relative -profile {repo}/config/cmyk.icm -profile {repo}/config/sRGB.icm
+op | relative-gamma-v2-lut-v2 | photo:61x47:rgb | -intent Relative -profile {repo}/dotnet/tests/profiles/gamma-v2.icc -profile {repo}/dotnet/tests/profiles/lut-v2.icc
+op | relative-parametric-v4-lut-v4 | photo:61x47:rgb | -intent Relative -profile {repo}/dotnet/tests/profiles/parametric-v4.icc -profile {repo}/dotnet/tests/profiles/lut-v4.icc
+op | relative-lut-v2-cmyk | photo:61x47:rgb | -intent Relative -profile {repo}/dotnet/tests/profiles/lut-v2.icc -profile {repo}/config/cmyk.icm
+op | relative-lut-v4-gamma-v2 | photo:61x47:rgb | -intent Relative -profile {repo}/dotnet/tests/profiles/lut-v4.icc -profile {repo}/dotnet/tests/profiles/gamma-v2.icc
+op | relative-srgb-gray-v4 | photo:61x47:rgb | -intent Relative -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/gray-v4.icc
+op | relative-bpc-srgb-cmyk | photo:61x47:rgb | -intent Relative -black-point-compensation -profile {repo}/config/sRGB.icm -profile {repo}/config/cmyk.icm
+op | relative-bpc-cmyk-srgb | photo:61x47:cmyk | -intent Relative -black-point-compensation -profile {repo}/config/cmyk.icm -profile {repo}/config/sRGB.icm
+op | relative-bpc-gamma-v2-lut-v2 | photo:61x47:rgb | -intent Relative -black-point-compensation -profile {repo}/dotnet/tests/profiles/gamma-v2.icc -profile {repo}/dotnet/tests/profiles/lut-v2.icc
+op | relative-bpc-parametric-v4-lut-v4 | photo:61x47:rgb | -intent Relative -black-point-compensation -profile {repo}/dotnet/tests/profiles/parametric-v4.icc -profile {repo}/dotnet/tests/profiles/lut-v4.icc
+op | relative-bpc-lut-v2-cmyk | photo:61x47:rgb | -intent Relative -black-point-compensation -profile {repo}/dotnet/tests/profiles/lut-v2.icc -profile {repo}/config/cmyk.icm
+op | relative-bpc-lut-v4-gamma-v2 | photo:61x47:rgb | -intent Relative -black-point-compensation -profile {repo}/dotnet/tests/profiles/lut-v4.icc -profile {repo}/dotnet/tests/profiles/gamma-v2.icc
+op | relative-bpc-srgb-gray-v4 | photo:61x47:rgb | -intent Relative -black-point-compensation -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/gray-v4.icc
+op | saturation-srgb-cmyk | photo:61x47:rgb | -intent Saturation -profile {repo}/config/sRGB.icm -profile {repo}/config/cmyk.icm
+op | saturation-cmyk-srgb | photo:61x47:cmyk | -intent Saturation -profile {repo}/config/cmyk.icm -profile {repo}/config/sRGB.icm
+op | saturation-gamma-v2-lut-v2 | photo:61x47:rgb | -intent Saturation -profile {repo}/dotnet/tests/profiles/gamma-v2.icc -profile {repo}/dotnet/tests/profiles/lut-v2.icc
+op | saturation-parametric-v4-lut-v4 | photo:61x47:rgb | -intent Saturation -profile {repo}/dotnet/tests/profiles/parametric-v4.icc -profile {repo}/dotnet/tests/profiles/lut-v4.icc
+op | saturation-lut-v2-cmyk | photo:61x47:rgb | -intent Saturation -profile {repo}/dotnet/tests/profiles/lut-v2.icc -profile {repo}/config/cmyk.icm
+op | saturation-lut-v4-gamma-v2 | photo:61x47:rgb | -intent Saturation -profile {repo}/dotnet/tests/profiles/lut-v4.icc -profile {repo}/dotnet/tests/profiles/gamma-v2.icc
+op | saturation-srgb-gray-v4 | photo:61x47:rgb | -intent Saturation -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/gray-v4.icc
+op | saturation-bpc-srgb-cmyk | photo:61x47:rgb | -intent Saturation -black-point-compensation -profile {repo}/config/sRGB.icm -profile {repo}/config/cmyk.icm
+op | saturation-bpc-cmyk-srgb | photo:61x47:cmyk | -intent Saturation -black-point-compensation -profile {repo}/config/cmyk.icm -profile {repo}/config/sRGB.icm
+op | saturation-bpc-gamma-v2-lut-v2 | photo:61x47:rgb | -intent Saturation -black-point-compensation -profile {repo}/dotnet/tests/profiles/gamma-v2.icc -profile {repo}/dotnet/tests/profiles/lut-v2.icc
+op | saturation-bpc-parametric-v4-lut-v4 | photo:61x47:rgb | -intent Saturation -black-point-compensation -profile {repo}/dotnet/tests/profiles/parametric-v4.icc -profile {repo}/dotnet/tests/profiles/lut-v4.icc
+op | saturation-bpc-lut-v2-cmyk | photo:61x47:rgb | -intent Saturation -black-point-compensation -profile {repo}/dotnet/tests/profiles/lut-v2.icc -profile {repo}/config/cmyk.icm
+op | saturation-bpc-lut-v4-gamma-v2 | photo:61x47:rgb | -intent Saturation -black-point-compensation -profile {repo}/dotnet/tests/profiles/lut-v4.icc -profile {repo}/dotnet/tests/profiles/gamma-v2.icc
+op | saturation-bpc-srgb-gray-v4 | photo:61x47:rgb | -intent Saturation -black-point-compensation -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/gray-v4.icc
+op | absolute-srgb-cmyk | photo:61x47:rgb | -intent Absolute -profile {repo}/config/sRGB.icm -profile {repo}/config/cmyk.icm
+op | absolute-cmyk-srgb | photo:61x47:cmyk | -intent Absolute -profile {repo}/config/cmyk.icm -profile {repo}/config/sRGB.icm
+op | absolute-gamma-v2-lut-v2 | photo:61x47:rgb | -intent Absolute -profile {repo}/dotnet/tests/profiles/gamma-v2.icc -profile {repo}/dotnet/tests/profiles/lut-v2.icc
+op | absolute-parametric-v4-lut-v4 | photo:61x47:rgb | -intent Absolute -profile {repo}/dotnet/tests/profiles/parametric-v4.icc -profile {repo}/dotnet/tests/profiles/lut-v4.icc
+op | absolute-lut-v2-cmyk | photo:61x47:rgb | -intent Absolute -profile {repo}/dotnet/tests/profiles/lut-v2.icc -profile {repo}/config/cmyk.icm
+op | absolute-lut-v4-gamma-v2 | photo:61x47:rgb | -intent Absolute -profile {repo}/dotnet/tests/profiles/lut-v4.icc -profile {repo}/dotnet/tests/profiles/gamma-v2.icc
+op | absolute-srgb-gray-v4 | photo:61x47:rgb | -intent Absolute -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/gray-v4.icc
+op | absolute-bpc-srgb-cmyk | photo:61x47:rgb | -intent Absolute -black-point-compensation -profile {repo}/config/sRGB.icm -profile {repo}/config/cmyk.icm
+op | absolute-bpc-cmyk-srgb | photo:61x47:cmyk | -intent Absolute -black-point-compensation -profile {repo}/config/cmyk.icm -profile {repo}/config/sRGB.icm
+op | absolute-bpc-gamma-v2-lut-v2 | photo:61x47:rgb | -intent Absolute -black-point-compensation -profile {repo}/dotnet/tests/profiles/gamma-v2.icc -profile {repo}/dotnet/tests/profiles/lut-v2.icc
+op | absolute-bpc-parametric-v4-lut-v4 | photo:61x47:rgb | -intent Absolute -black-point-compensation -profile {repo}/dotnet/tests/profiles/parametric-v4.icc -profile {repo}/dotnet/tests/profiles/lut-v4.icc
+op | absolute-bpc-lut-v2-cmyk | photo:61x47:rgb | -intent Absolute -black-point-compensation -profile {repo}/dotnet/tests/profiles/lut-v2.icc -profile {repo}/config/cmyk.icm
+op | absolute-bpc-lut-v4-gamma-v2 | photo:61x47:rgb | -intent Absolute -black-point-compensation -profile {repo}/dotnet/tests/profiles/lut-v4.icc -profile {repo}/dotnet/tests/profiles/gamma-v2.icc
+op | absolute-bpc-srgb-gray-v4 | photo:61x47:rgb | -intent Absolute -black-point-compensation -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/gray-v4.icc
+op | rgba | photo:61x47:rgba | -profile {repo}/config/sRGB.icm -profile {repo}/config/cmyk.icm
+op | graya | photo:61x47:graya | -profile {repo}/dotnet/tests/profiles/gray-v4.icc -profile {repo}/config/sRGB.icm
+op | cmyka-gray | photo:61x47:cmyk | -alpha set -profile {repo}/config/cmyk.icm -profile {repo}/dotnet/tests/profiles/gray-v4.icc
+op | gray-image-rgb-profile | photo:61x47:gray | -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/gamma-v2.icc
+op | gray-image-to-cmyk | photo:61x47:graya | -profile {repo}/config/sRGB.icm -profile {repo}/config/cmyk.icm
+op | gray-image-to-lab | photo:61x47:gray | -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/lab-v4.icc
+op | rgb-image-gray-profile | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/gray-v4.icc -profile {repo}/config/sRGB.icm
+op | rgb-image-cmyk-profile | photo:61x47:rgb | -profile {repo}/config/cmyk.icm -profile {repo}/config/sRGB.icm
+op | cmyk-image-rgb-profile | photo:61x47:cmyk | -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/gamma-v2.icc
+op | attach-only | photo:61x47:rgb | -profile {repo}/config/sRGB.icm
+op | same-twice | photo:61x47:rgb | -profile {repo}/config/sRGB.icm -profile {repo}/config/sRGB.icm
+op | link | photo:61x47:rgb | -profile {repo}/dotnet/tests/profiles/link-v2.icc
+op | noise | noise:61x47:rgb | -profile {repo}/config/sRGB.icm -profile {repo}/config/cmyk.icm
+op | noise-cmyk | noise:61x47:cmyk | -profile {repo}/config/cmyk.icm -profile {repo}/config/sRGB.icm
+op | out-of-range | photo:61x47:rgb | -evaluate multiply 1.3 -evaluate subtract 5% -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/lut-v4.icc
+op | out-of-range-shaper | photo:61x47:rgb | -evaluate multiply 1.4 -evaluate subtract 20% -profile {repo}/dotnet/tests/profiles/parametric-v4.icc -profile {repo}/dotnet/tests/profiles/gamma-v2.icc
+op | remove | photo:61x47:rgb | -profile {repo}/config/sRGB.icm +profile !icc,* -profile {repo}/config/cmyk.icm
+op | remove-all | photo:61x47:rgb | -profile {repo}/config/sRGB.icm +profile * -profile {repo}/config/cmyk.icm
+op | three | photo:61x47:rgb | -profile {repo}/config/sRGB.icm -profile {repo}/config/cmyk.icm -profile {repo}/dotnet/tests/profiles/gamma-v2.icc
+op | bench-srgb-gamma-v2 | photo:301x203:rgb | -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/gamma-v2.icc | bench
+op | bench-srgb-cmyk | photo:301x203:rgb | -profile {repo}/config/sRGB.icm -profile {repo}/config/cmyk.icm | bench
+op | bench-cmyk-srgb | photo:301x203:cmyk | -profile {repo}/config/cmyk.icm -profile {repo}/config/sRGB.icm | bench
+op | bench-parametric-v4-lut-v4 | photo:301x203:rgb | -profile {repo}/dotnet/tests/profiles/parametric-v4.icc -profile {repo}/dotnet/tests/profiles/lut-v4.icc | bench
+op | bench-gray-v4-srgb | photo:301x203:gray | -profile {repo}/dotnet/tests/profiles/gray-v4.icc -profile {repo}/config/sRGB.icm | bench
+
+# Floating-point elements (multiProcessElementsType), written by a script: segmented curves with all functions, matrices
+# with offsets, tables with 1 to 6 inputs, Lab and XYZ as connection space.
+op | srgb-to-mpe-rgb-perceptual | photo:61x47:rgb | -intent Perceptual -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/mpe-rgb.icc
+op | mpe-rgb-to-srgb-perceptual | photo:61x47:rgb | -intent Perceptual -profile {repo}/dotnet/tests/profiles/mpe-rgb.icc -profile {repo}/config/sRGB.icm
+op | srgb-to-mpe-cmyk-perceptual | photo:61x47:rgb | -intent Perceptual -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/mpe-cmyk.icc
+op | mpe-cmyk-to-srgb-perceptual | photo:61x47:cmyk | -intent Perceptual -profile {repo}/dotnet/tests/profiles/mpe-cmyk.icc -profile {repo}/config/sRGB.icm
+op | srgb-to-mpe-gray-perceptual | photo:61x47:rgb | -intent Perceptual -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/mpe-gray.icc
+op | mpe-gray-to-srgb-perceptual | photo:61x47:gray | -intent Perceptual -profile {repo}/dotnet/tests/profiles/mpe-gray.icc -profile {repo}/config/sRGB.icm
+op | srgb-to-mpe-lab-perceptual | photo:61x47:rgb | -intent Perceptual -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/mpe-lab.icc
+op | mpe-lab-to-srgb-perceptual | photo:61x47:rgb | -intent Perceptual -profile {repo}/dotnet/tests/profiles/mpe-lab.icc -profile {repo}/config/sRGB.icm
+op | mpe-link-perceptual | photo:61x47:rgb | -intent Perceptual -profile {repo}/dotnet/tests/profiles/mpe-link.icc
+op | srgb-to-mpe-rgb-relative | photo:61x47:rgb | -intent Relative -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/mpe-rgb.icc
+op | mpe-rgb-to-srgb-relative | photo:61x47:rgb | -intent Relative -profile {repo}/dotnet/tests/profiles/mpe-rgb.icc -profile {repo}/config/sRGB.icm
+op | srgb-to-mpe-cmyk-relative | photo:61x47:rgb | -intent Relative -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/mpe-cmyk.icc
+op | mpe-cmyk-to-srgb-relative | photo:61x47:cmyk | -intent Relative -profile {repo}/dotnet/tests/profiles/mpe-cmyk.icc -profile {repo}/config/sRGB.icm
+op | mpe-link-relative | photo:61x47:rgb | -intent Relative -profile {repo}/dotnet/tests/profiles/mpe-link.icc
+op | srgb-to-mpe-cmyk-absolute | photo:61x47:rgb | -intent Absolute -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/mpe-cmyk.icc
+op | mpe-cmyk-to-srgb-absolute | photo:61x47:cmyk | -intent Absolute -profile {repo}/dotnet/tests/profiles/mpe-cmyk.icc -profile {repo}/config/sRGB.icm
+op | mpe-link-absolute | photo:61x47:rgb | -intent Absolute -profile {repo}/dotnet/tests/profiles/mpe-link.icc
+op | mpe-link-saturation | photo:61x47:rgb | -intent Saturation -profile {repo}/dotnet/tests/profiles/mpe-link.icc
+op | mpe-rgb-to-cmyk | photo:61x47:rgba | -profile {repo}/dotnet/tests/profiles/mpe-rgb.icc -profile {repo}/dotnet/tests/profiles/mpe-cmyk.icc
+op | mpe-rgb-to-cmyk-bpc | photo:61x47:rgb | -black-point-compensation -intent Relative -profile {repo}/dotnet/tests/profiles/mpe-rgb.icc -profile {repo}/dotnet/tests/profiles/mpe-cmyk.icc
+op | mpe-cmyk-to-mpe-cmyk-bpc | photo:61x47:cmyk | -black-point-compensation -intent Relative -profile {repo}/dotnet/tests/profiles/mpe-cmyk.icc -profile {repo}/dotnet/tests/profiles/mpe-cmyk.icc
+op | mpe-wide-range | photo:61x47:rgb | -evaluate Multiply 1.5 -evaluate Subtract 20% -profile {repo}/dotnet/tests/profiles/mpe-rgb.icc -profile {repo}/dotnet/tests/profiles/mpe-cmyk.icc
+
+# What ImageMagick rejects: other numbers of inks and named colours, as source or target.
+cli | to-two-inks | photo:61x47:rgb | {in} -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/two-inks.icc {out}/a.miff | errors
+cli | from-two-inks | photo:61x47:rgb | {in} -profile {repo}/dotnet/tests/profiles/two-inks.icc -profile {repo}/config/sRGB.icm {out}/a.miff | errors
+cli | to-five-inks | photo:61x47:rgb | {in} -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/five-inks.icc {out}/a.miff | errors
+cli | from-five-inks | photo:61x47:rgb | {in} -profile {repo}/dotnet/tests/profiles/five-inks.icc -profile {repo}/config/sRGB.icm {out}/a.miff | errors
+cli | to-named | photo:61x47:rgb | {in} -print start -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/named.icc {out}/a.miff
+cli | from-named | photo:61x47:rgb | {in} -print start -profile {repo}/dotnet/tests/profiles/named.icc -profile {repo}/config/sRGB.icm {out}/a.miff

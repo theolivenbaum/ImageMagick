@@ -1,0 +1,972 @@
+Tag/Message
+-------------------------------------------------------------------------------
+exception/blob/error/UnableToOpenBlob/
+  unable to open image
+exception/blob/error/UnableToOpenFile/
+  unable to open file
+exception/blob/error/UnableToReadBlob/
+  unable to read blob
+exception/blob/error/UnableToWriteBlob/
+  unable to write blob
+exception/blob/error/UnrecognizedImageFormat/
+  unrecognized image format
+exception/blob/error/ZeroLengthBlobNotPermitted/
+  zero-length blob not permitted
+exception/cache/error/CacheResourcesExhausted/
+  cache resources exhausted
+exception/cache/error/IncompatibleAPI/
+  incompatible API
+exception/cache/error/NoPixelsDefinedInCache/
+  no pixels defined in cache
+exception/cache/error/PixelCacheIsNotOpen/
+  pixel cache is not open
+exception/cache/error/PixelsAreNotAuthentic/
+  pixels are not authentic
+exception/cache/error/UnableToCloneCache/
+  unable to clone cache
+exception/cache/error/UnableToExtendCache/
+  unable to extend cache
+exception/cache/error/UnableToGetCacheNexus/
+  unable to get cache nexus
+exception/cache/error/UnableToOpenPixelCache/
+  unable to open pixel cache
+exception/cache/error/UnableToPersistPixelCache/
+  unable to persist pixel cache
+exception/cache/error/UnableToReadPixelCache/
+  unable to read pixel cache
+exception/cache/error/UnableToWritePixelCache/
+  unable to write pixel cache
+exception/cache/fatalerror/UnableToAcquireCacheView/
+  unable to acquire cache view
+exception/cache/fatalerror/UnableToExtendPixelCache/
+  unable to extend pixel cache
+exception/coder/error/CoderDoesNotSupportThisStreamType/
+  coder does not support this stream tyype
+exception/coder/error/CoderNestedTooDeeply/
+  coder nested too deeply
+exception/coder/error/ColormapTypeNotSupported/
+  colormap type not supported
+exception/coder/error/ColorspaceModelIsNotSupported/
+  colorspace model is not supported
+exception/coder/error/CompressNotSupported/
+  compression not supported
+exception/coder/error/DataEncodingSchemeIsNotSupported/
+  data encoding scheme is not supported
+exception/coder/error/DataStorageTypeIsNotSupported/
+  data storage type is not supported
+exception/coder/error/DeltaPNGNotSupported/
+  delta-PNG is not supported
+exception/coder/error/EncryptedWPGImageFileNotSupported/
+  encrypted WPG image file not supported
+exception/coder/error/FractalCompressNotSupported/
+  fractal compression not supported
+exception/coder/error/ImageColumnOrRowSizeIsNotSupported/
+  image column or row size is not supported
+exception/coder/error/ImageDoesNotHaveAClipMask/
+  image does not have a clip mask
+exception/coder/error/ImageDoesNotHaveAMaskChannel/
+  image does not have an mask channel
+exception/coder/error/ImageDoesNotHaveAnAlphaChannel/
+  image does not have an alpha channel
+exception/coder/error/ImageDoesNotHaveAThumbnail/
+  image does not have a EXIF thumbnail
+exception/coder/error/ImageIsNotTiled/
+  image is not tiled
+exception/coder/error/IrregularChannelGeometryNotSupported/
+  irregular channel geometry not supported
+exception/coder/error/JNGCompressNotSupported/
+  JNG compression not supported
+exception/coder/error/JPEGCompressNotSupported/
+  JPEG compression not supported
+exception/coder/error/JPEGEmbeddingFailed/
+  JPEG embedding failed
+exception/coder/error/LocationTypeIsNotSupported/
+  location type is not supported
+exception/coder/error/MapStorageTypeIsNotSupported/
+  map storage type is not supported
+exception/coder/error/MultidimensionalMatricesAreNotSupported/
+  multi-dimensional matrices are not supported
+exception/coder/error/MultipleRecordListNotSupported/
+  multiple record list not supported
+exception/coder/error/No8BIMDataIsAvailable/
+  no 8BIM data is available
+exception/coder/error/NoAPP1DataIsAvailable/
+  no APP1 data is available
+exception/coder/error/NoBitmapOnClipboard/
+  no bitmap on clipboard
+exception/coder/error/NoColorProfileIsAvailable/
+  no color profile is available
+exception/coder/error/NoDataReturned/
+  no data returned
+exception/coder/error/NoImageVectorGraphics/
+  no image vector graphics; unable to generate SVG
+exception/coder/error/NoIPTCProfileAvailable/
+  no IPTC profile available
+exception/coder/error/NumberOfImagesIsNotSupported/
+  number of images is not supported
+exception/coder/error/OnlyContinuousTonePictureSupported/
+  only continuous tone picture supported
+exception/coder/error/OnlyLevelZerofilesSupported/
+  only level zero files Supported
+exception/coder/error/PNGCompressNotSupported/
+  PNG compression not supported
+exception/coder/error/RLECompressNotSupported/
+  RLE compression not supported
+exception/coder/error/UnableToCopyProfile/
+  unable to copy profile
+exception/coder/error/UnableToCreateADC/
+  unable to create a DC
+exception/coder/error/UnableToCreateBitmap/
+  unable to create bitmap
+exception/coder/error/UnableToDecompressImage/
+  unable to decompress image
+exception/coder/error/UnableToWriteMPEGParameters/
+  unable to write MPEG parameters
+exception/coder/error/UnableToZipCompressImage/
+  unable to zip-compress image
+exception/coder/error/ZIPCompressNotSupported/
+  ZIP compression not supported
+exception/coder/warning/ExifProfileSizeExceedsLimit/
+  exif profile size exceeds limit and will be truncated
+exception/coder/warning/LosslessToLossyJPEGConversion/
+  lossless to lossy JPEG conversion
+exception/configure/error/IncludeElementNestedTooDeeply/
+  include element nested too deeply
+exception/configure/error/PolicyValidationException/
+  security policy failed to validate
+exception/configure/error/UnableToOpenConfigureFile/
+  unable to access configure file
+exception/configure/warning/UnableToOpenConfigureFile/
+  unable to access configure file
+exception/configure/warning/UnableToOpenModuleFile/
+  unable to open module file
+exception/corrupt/image/error/AnErrorHasOccurredReadingFromFile/
+  an error has occurred reading from file
+exception/corrupt/image/error/AnErrorHasOccurredWritingToFile/
+  an error has occurred writing to file
+exception/corrupt/image/error/CipherSupportNotEnabled/
+  cipher support not enabled
+exception/corrupt/image/error/ColormapExceeds256Colors/
+  colormap exceeded 256 colors
+exception/corrupt/image/error/CorruptImage/
+  corrupt image
+exception/corrupt/image/error/FileFormatVersionMismatch/
+  file format version mismatch
+exception/corrupt/image/error/ImageDepthNotSupported/
+  image depth not supported
+exception/corrupt/image/error/ImageFileDoesNotContainAnyImageData/
+  image file does not contain any image data
+exception/corrupt/image/error/ImproperImageHeader/
+  improper image header
+exception/corrupt/image/error/InsufficientImageDataInFile/
+  insufficient image data in file
+exception/corrupt/image/error/InvalidColormapIndex/
+  invalid colormap index
+exception/corrupt/image/error/InvalidPixel/
+  invalid pixel
+exception/corrupt/image/error/LengthAndFilesizeDoNotMatch/
+  length and filesize do not match
+exception/corrupt/image/error/MaximumChannelsExceeded/
+  maximum channels exceeded
+exception/corrupt/image/error/MissingImageChannel/
+  missing image channel
+exception/corrupt/image/error/NegativeOrZeroImageSize/
+  negative or zero image size
+exception/corrupt/image/error/NonOS2HeaderSizeError/
+  non OS2 BMP header size less than 40
+exception/corrupt/image/error/NotEnoughPixelData/
+  not enough pixel data
+exception/corrupt/image/error/NotEnoughTiles/
+  not enough tiles found in level
+exception/corrupt/image/error/StaticPlanesValueNotEqualToOne/
+  static planes value not equal to 1
+exception/corrupt/image/error/TooMuchImageDataInFile/
+  too much image data in file
+exception/corrupt/image/error/UnableToReadExtensionBlock/
+  unable to read extension block
+exception/corrupt/image/error/UnableToReadImageData/
+  unable to read image data
+exception/corrupt/image/error/UnableToReadImageHeader/
+  unable to read image header
+exception/corrupt/image/error/UnableToRunlengthDecodeImage/
+  unable to runlength decode image
+exception/corrupt/image/error/UnableToUncompressImage/
+  unable to uncompress image
+exception/corrupt/image/error/UnexpectedEndOfFile/
+  unexpected end-of-file
+exception/corrupt/image/error/UnexpectedSamplingFactor/
+  unexpected sampling factor
+exception/corrupt/image/error/UnknownPatternType/
+  unknown pattern type
+exception/corrupt/image/error/UnrecognizedAlphaChannelOption/
+  unrecognized alpha channel option
+exception/corrupt/image/error/UnrecognizedImageCompression/
+  unrecognized compression
+exception/corrupt/image/error/UnrecognizedNumberOfColors/
+  unrecognized number of colors
+exception/corrupt/image/error/UnsupportedBitsPerPixel/
+  unsupported bits per pixel
+exception/corrupt/image/fatalerror/UnableToPersistKey/
+  unable to persist key
+exception/corrupt/image/warning/InsufficientImageDataInFile/
+  insufficient image data in file
+exception/corrupt/image/warning/LengthAndFilesizeDoNotMatch/
+  length and filesize do not match
+exception/corrupt/image/warning/SkipToSyncByte/
+  corrupt PCD image, skipping to sync byte
+exception/delegate/error/DelegateFailed/
+  delegate failed
+exception/delegate/error/FailedToComputeOutputSize/
+  failed to compute output size
+exception/delegate/error/FailedToRenderFile/
+  failed to render file
+exception/delegate/error/FailedToScanFile/
+  failed to scan file
+exception/delegate/error/NoTagFound/
+  no tag found
+exception/delegate/error/PCLDelegateFailed/
+  PCL delegate failed
+exception/delegate/error/PostscriptDelegateFailed/
+  Postscript delegate failed
+exception/delegate/error/UnableToCreateImage/
+  unable to create image
+exception/delegate/error/UnableToDecodeImageFile/
+  unable to decode image file
+exception/delegate/error/UnableToEncodeImageFile/
+  unable to encode image file
+exception/delegate/error/UnableToInitializeFPXLibrary/
+  unable to initialize FPX library
+exception/delegate/error/UnableToInitializeWMFLibrary/
+  unable to initialize WMF library
+exception/delegate/error/UnableToManageJP2Stream/
+  unable to manage JP2 stream
+exception/delegate/error/UnableToReadAspectRatio/
+  unable to read aspect ratio
+exception/delegate/error/UnableToReadSummaryInfo/
+  unable to read summary info
+exception/delegate/error/UnableToSetAffineMatrix/
+  unable to set affine matrix
+exception/delegate/error/UnableToSetAspectRatio/
+  unable to set aspect ratio
+exception/delegate/error/UnableToSetColorTwist/
+  unable to set color twist
+exception/delegate/error/UnableToSetContrast/
+  unable to set contrast
+exception/delegate/error/UnableToSetFilteringValue/
+  unable to set filtering value
+exception/delegate/error/UnableToSetImageTitle/
+  unable to set image title
+exception/delegate/error/UnableToSetJPEGLevel/
+  unable to set JPEG level
+exception/delegate/error/UnableToSetRegionOfInterest/
+  unable to set region of interest
+exception/delegate/error/UnableToSetSummaryInfo/
+  unable to set summary info
+exception/delegate/error/UnableToWriteSVGFormat/
+  unable to write SVG format
+exception/delegate/error/XPSDelegateFailed/
+  XPS delegate failed
+exception/draw/error/AlreadyPushingPatternDefinition/
+  already pushing pattern definition
+exception/draw/error/NonconformingDrawingPrimitiveDefinition/
+  non-conforming drawing primitive definition
+exception/draw/error/NotARelativeURL/
+  not a relative URL
+exception/draw/error/NotCurrentlyPushingPatternDefinition/
+  not currently pushing pattern definition
+exception/draw/error/SegmentStackOverflow/
+  segment stack overflow
+exception/draw/error/TooManyBezierCoordinates/
+  too many bezier coordinates
+exception/draw/error/UnableToPrint/
+  unable to print
+exception/draw/error/UnbalancedGraphicContextPushPop/
+  unbalanced graphic context push-pop
+exception/draw/error/URLNotFound/
+  URL not found
+exception/draw/error/VectorGraphicsNestedTooDeeply/
+  vector graphics nested too deeply
+exception/file/open/error/AnErrorHasOccurredReadingFromFile/
+  an error has occurred reading from file
+exception/file/open/error/UnableToCreateTemporaryFile/
+  unable to create temporary file
+exception/file/open/error/UnableToOpenFile/
+  unable to open file
+exception/file/open/error/UnableToWriteFile/
+  unable to write file
+exception/filter/error/FilterFailed/
+  filter failed
+exception/image/error/AngleIsDiscontinuous/
+  angle is discontinuous
+exception/image/error/ColormappedImageRequired/
+  colormapped image required
+exception/image/error/ColorSeparatedImageRequired/
+  color separated image required
+exception/image/error/ColorspaceColorProfileMismatch/
+  color profile operates on another colorspace
+exception/image/error/ExplicitCoderNotAllowed/
+  explicit coder not allowed
+exception/image/error/ImageDepthNotSupported/
+  image depth not supported
+exception/image/error/ImageListRequired/
+  image list is required
+exception/image/error/ImageMorphologyDiffers/
+  image morphology differs
+exception/image/error/ImageSequenceRequired/
+  image sequence is required
+exception/image/error/ImageSizeDiffers/
+  image size differs
+exception/image/error/ImageSizeLimitExceeded/
+  Image dimension exceeds maximum supported size
+exception/image/error/ImageTypeNotSupported/
+  image type not supported
+exception/image/error/LeftAndRightImageSizesDiffer/
+  left and right image sizes differ
+exception/image/error/NegativeOrZeroImageSize/
+  negative or zero image size
+exception/image/error/NoImagesWereFound/
+  no images were found
+exception/image/error/NoImagesWereLoaded/
+  no images were loaded
+exception/image/error/TooManyClusters/
+  too many cluster
+exception/image/error/UnableToCreateColorTransform/
+  unable to create color transform
+exception/image/error/WidthOrHeightExceedsLimit/
+  width or height exceeds limit
+exception/image/warning/AssociateProfile/
+  associate profile with image, a source and destination color profile required for transform
+exception/image/warning/ImagesTooDissimilar/
+  images too dissimilar
+exception/image/warning/UnableToTransformColorspace/
+  unable to transform colorspace
+exception/missing/delegate/error/DelegateLibrarySupportNotBuiltIn/
+  delegate library support not built-in
+exception/missing/delegate/error/NoDecodeDelegateForThisImageFormat/
+  no decode delegate for this image format
+exception/missing/delegate/error/NoEncodeDelegateForThisImageFormat/
+  no encode delegate for this image format
+exception/missing/delegate/warning/DelegateLibrarySupportNotBuiltIn/
+  delegate library support not built-in
+exception/missing/delegate/warning/FreeTypeLibraryIsNotAvailable/
+  FreeType library is not available
+exception/missing/delegate/warning/LCMSLibraryIsNotAvailable/
+  LCMS color profile library is not available
+exception/missing/delegate/warning/NoEncodeDelegateForThisImageFormat/
+  no encode delegate for this image format
+exception/module/error/ImageCoderSignatureMismatch/
+  image coder signature mismatch
+exception/module/error/ImageFilterSignatureMismatch/
+  image filter signature mismatch
+exception/module/error/UnableToLoadModule/
+  unable to load module
+exception/module/error/UnableToRegisterImageFormat/
+  unable to register image format
+exception/module/fatalerror/UnableToInitializeModuleLoader/
+  unable to initialize module loader
+exception/module/warning/UnableToCloseModule/
+  unable to close module
+exception/option/error/ClutImageRequired/
+  color lookup table image required
+exception/option/error/CompositeImageRequired/
+  composite image required
+exception/option/error/CurlyBracesNestedTooDeeply/
+  curly braces nested too deeply
+exception/option/error/DeprecatedOptionNoCode/
+  option deprecated, unable to execute
+exception/option/error/DivideByZero/
+  divide by zero
+exception/option/error/FrameIsLessThanImageSize/
+  frame is less than image size
+exception/option/error/GeometryDimensionsAreZero/
+  geometry dimensions are zero
+exception/option/error/GeometryDoesNotContainImage/
+  geometry does not contain image
+exception/option/error/ImagePagesAreNotCoalesced/
+  image pages are not coalesced
+exception/option/error/ImagesAreNotTheSameSize/
+  images are not the same size
+exception/option/error/ImageSequenceRequired/
+  image sequence is required
+exception/option/error/ImageSizeMustExceedBevelWidth/
+  size must exceed bevel width
+exception/option/error/ImageWidthsOrHeightsDiffer/
+  image widths or heights differ
+exception/option/error/InterpretPropertyFailure/
+  failure to interpret image property escapes
+exception/option/error/InvalidArgument/
+  invalid argument for option
+exception/option/error/InvalidGeometry/
+  invalid geometry
+exception/option/error/InvalidImageIndex/
+  invalid image index
+exception/option/error/InvalidNumberList/
+  invalid list of numbers
+exception/option/error/InvalidSetting/
+  invalid setting
+exception/option/error/InvalidUseOfOption/
+  invalid use of option
+exception/option/error/KernelWidthMustBeAnOddNumber/
+  kernel width must be an odd number
+exception/option/error/LabelExpected/
+  label expected
+exception/option/error/MapImageRequired/
+  map image required
+exception/option/error/MissingAnImageFilename/
+  missing an image filename
+exception/option/error/MissingArgument/
+  missing required argument
+exception/option/error/MissingExpression/
+  missing expression
+exception/option/error/MissingNullSeparator/
+  missing Null Image List Separator
+exception/option/error/MissingOutputFilename/
+  missing output filename
+exception/option/error/MustSpecifyAnImageName/
+  must specify an image name
+exception/option/error/MustSpecifyImageDepth/
+  must specify image depth
+exception/option/error/MustSpecifyImageManifest/
+  must specify an image manifest
+exception/option/error/MustSpecifyImageSize/
+  must specify image size
+exception/option/error/NoBlobDefined/
+  no Binary Large OBjects defined
+exception/option/error/NoClipPathDefined/
+  no clip path defined
+exception/option/error/NoImagesDefined/
+  no images defined
+exception/option/error/NoImagesForWrite/
+  no images for write
+exception/option/error/NoImagesFound/
+  no images found for operation
+exception/option/error/NoImageVectorGraphics/
+  no image vector graphics
+exception/option/error/NonZeroWidthAndHeightRequired/
+  non-zero width and height required
+exception/option/error/NoSuchImage/
+  no such image
+exception/option/error/NoSuchImageChannel/
+  no such image channel
+exception/option/error/NoSuchOption/
+  no such option
+exception/option/error/NotEnoughParameters/
+  not enough parameters
+exception/option/error/ParenthesisNestedTooDeeply/
+  parenthesis nested too deeply
+exception/option/error/ReferenceImageRequired/
+  reference image required
+exception/option/error/ReferenceIsNotMyType/
+  reference is not my type
+exception/option/error/SetReadOnlyProperty/
+  attempt to set read-only property
+exception/option/error/SteganoImageRequired/
+  stegano image required
+exception/option/error/StereoImageRequired/
+  stereo image required
+exception/option/error/SubimageSpecificationReturnsNoImages/
+  subimage specification returns no images
+exception/option/error/TwoOrMoreImagesRequired/
+  two or more images required
+exception/option/error/UnableToAccessPath/
+  unable to access file path
+exception/option/error/UnableToOpenFile/
+  unable to open file
+exception/option/error/UnableToParseExpression/
+  unable to parse expression
+exception/option/error/UnableToParseKernel/
+  unable to parse kernel string
+exception/option/error/UnbalancedBraces/
+  unbalanced braces
+exception/option/error/UnbalancedParenthesis/
+  unbalanced parenthesis
+exception/option/error/UndefinedVariable/
+  undefined variable
+exception/option/error/UnrecognizedAttribute/
+  unrecognized attribute
+exception/option/error/UnrecognizedChannelType/
+  unrecognized channel type
+exception/option/error/UnrecognizedColor/
+  unrecognized color
+exception/option/error/UnrecognizedColorspace/
+  unrecognized colorspace
+exception/option/error/UnrecognizedComposeOperator/
+  unrecognized compose operator
+exception/option/error/UnrecognizedCompressType/
+  unrecognized compress type
+exception/option/error/UnrecognizedDirectionType/
+  unrecognized direction type
+exception/option/error/UnrecognizedDisposeMethod/
+  unrecognized dispose method
+exception/option/error/UnrecognizedDistortMethod/
+  unrecognized distortion method
+exception/option/error/UnrecognizedDitherMethod/
+  unrecognized dither method
+exception/option/error/UnrecognizedElement/
+  unrecognized element
+exception/option/error/UnrecognizedEndianType/
+  unrecognized endian type
+exception/option/error/UnrecognizedEvaluateOperator/
+  unrecognized evaluate operator
+exception/option/error/UnrecognizedEventType/
+  unrecognized event type
+exception/option/error/UnrecognizedFunction/
+  unrecognized function
+exception/option/error/UnrecognizedGravityType/
+  unrecognized gravity type
+exception/option/error/UnrecognizedImageCompression/
+  unrecognized image compression
+exception/option/error/UnrecognizedImageFilter/
+  unrecognized image filter
+exception/option/error/UnrecognizedImageFormat/
+  unrecognized image format
+exception/option/error/UnrecognizedImageMode/
+  unrecognized image mode
+exception/option/error/UnrecognizedImageOrientation/
+  unrecognized image orientation
+exception/option/error/UnrecognizedImageType/
+  unrecognized image type
+exception/option/error/UnrecognizedIntentType/
+  unrecognized intent type
+exception/option/error/UnrecognizedInterlaceType/
+  unrecognized interlace type
+exception/option/error/UnrecognizedInterpolateMethod/
+  unrecognized interpolate method
+exception/option/error/UnrecognizedKernelType/
+  unrecognized kernel type
+exception/option/error/UnrecognizedListType/
+  unrecognized list type
+exception/option/error/UnrecognizedMetricType/
+  unrecognized metric type
+exception/option/error/UnrecognizedModeType/
+  unrecognized mode type
+exception/option/error/UnrecognizedMorphologyMethod/
+  unrecognized morphology method
+exception/option/error/UnrecognizedOption/
+  unrecognized option
+exception/option/error/UnrecognizedPerlMagickMethod/
+  unrecognized PerlMagick method
+exception/option/error/UnrecognizedPixelMap/
+  unrecognized pixel map
+exception/option/error/UnrecognizedPreviewType/
+  unrecognized preview type
+exception/option/error/UnrecognizedResourceType/
+  unrecognized resource type
+exception/option/error/UnrecognizedSparseColorMethod/
+  unrecognized sparse color method
+exception/option/error/UnrecognizedStorageType/
+  unrecognized storage type
+exception/option/error/UnrecognizedStretchType/
+  unrecognized stretch type
+exception/option/error/UnrecognizedStyleType/
+  unrecognized style type
+exception/option/error/UnrecognizedType/
+  unrecognized type
+exception/option/error/UnrecognizedUnitsType/
+  unrecognized units type
+exception/option/error/UnrecognizedValidateType/
+  unrecognized validate type
+exception/option/error/UnrecognizedVirtualPixelMethod/
+  unrecognized virtual pixel method
+exception/option/error/XmlInvalidAttribute/
+  XML invalid attribute
+exception/option/error/XmlInvalidContent/
+  XML invalid content
+exception/option/error/XmlMissingAttribute/
+  XML missing required attribute
+exception/option/error/XmlMissingContent/
+  XML missing required content
+exception/option/error/XmlMissingElement/
+  XML missing required element
+exception/option/fatalerror/FilenameTruncated/
+  image filename truncated
+exception/option/fatalerror/MissingAnImageFilename/
+  missing an image filename
+exception/option/fatalerror/ScriptIsBinary/
+  script is binary
+exception/option/fatalerror/ScriptTokenMemoryFailed/
+  script token too big
+exception/option/fatalerror/ScriptUnbalancedQuotes/
+  script token with unbalanced quotes
+exception/option/fatalerror/UnableToOpenScript/
+  unable to open script
+exception/option/fatalerror/UnrecognizedColormapType/
+  unrecognized colormap type
+exception/option/fatalerror/UnrecognizedColorspaceType/
+  unrecognized colorspace type
+exception/option/fatalerror/UnrecognizedDisposeMethod/
+  unrecognized dispose method
+exception/option/fatalerror/UnrecognizedEndianType/
+  unrecognized endian type
+exception/option/fatalerror/UnrecognizedImageCompressionType/
+  unrecognized compression type
+exception/option/fatalerror/UnrecognizedImageType/
+  unrecognized image type
+exception/option/fatalerror/UnrecognizedInterlaceType/
+  unrecognized interlace type
+exception/option/fatalerror/UnrecognizedListType/
+  unrecognized list type
+exception/option/fatalerror/UnrecognizedOption/
+  unrecognized option
+exception/option/fatalerror/UnrecognizedResourceType/
+  unrecognized resource type
+exception/option/fatalerror/UnrecognizedVirtualPixelMethod/
+  unrecognized virtual pixel method
+exception/option/warning/GeometryDoesNotContainImage/
+  geometry does not contain image
+exception/option/warning/InterpretPropertyFailure/
+  failure in interpret image property escapes
+exception/option/warning/InvalidSetting/
+  invalid setting
+exception/option/warning/NoImageForProperty/
+  no image to apply a property
+exception/option/warning/NoImageInfoForProperty/
+  no image info (wand) to apply a property
+exception/option/warning/NoSuchElement/
+  no such element in list
+exception/option/warning/ReplacedOption/
+  option has been replaced
+exception/option/warning/SetReadOnlyProperty/
+  attempt to set read-only property
+exception/option/warning/UnknownImageProperty/
+  unknown image property
+exception/option/warning/UnrecognizedColor/
+  unrecognized color
+exception/option/warning/ZeroTimeAnimation/
+  animation only contains zero time delays
+exception/policy/error/NotAuthorized/
+  attempt to perform an operation not authorized by the security policy
+exception/registry/error/UnableToGetRegistryID/
+  unable to get registry ID
+exception/registry/error/UnableToSetRegistry/
+  unable to set registry
+exception/resource/limit/error/ListLengthExceedsLimit/
+  list length exceeds limit
+exception/resource/limit/error/MemoryAllocationFailed/
+  memory allocation failed
+exception/resource/limit/error/PixelCacheAllocationFailed/
+  pixel cache allocation failed
+exception/resource/limit/error/ProfileSizeExceedsLimit/
+  profile size exceeds limit
+exception/resource/limit/error/TimeLimitExceeded/
+  time limit exceeded
+exception/resource/limit/error/TooManyExceptions/
+  too many exceptions
+exception/resource/limit/error/TooManyObjects/
+  too many objects
+exception/resource/limit/error/UnableToAcquireString/
+  unable to acquire string
+exception/resource/limit/error/UnableToAllocateColormap/
+  unable to allocate colormap
+exception/resource/limit/error/UnableToClonePackageInfo/
+  unable to clone package info
+exception/resource/limit/error/UnableToConvertFont/
+  unable to convert font
+exception/resource/limit/error/UnableToCreateColormap/
+  unable to create colormap
+exception/resource/limit/error/UnableToDitherImage/
+  unable to dither image
+exception/resource/limit/error/UnableToGetPackageInfo/
+  unable to get package info
+exception/resource/limit/fatalerror/MemoryAllocationFailed/
+  Memory allocation failed
+exception/resource/limit/fatalerror/UnableToAcquireString/
+  unable to allocate string
+exception/resource/limit/fatalerror/UnableToAllocateDashPattern/
+  unable to allocate dash pattern
+exception/resource/limit/fatalerror/UnableToAllocateDerivatives/
+  unable to allocate derivates
+exception/resource/limit/fatalerror/UnableToAllocateGammaMap/
+  unable to allocate gamma map
+exception/resource/limit/fatalerror/UnableToAllocateImage/
+  unable to allocate image
+exception/resource/limit/fatalerror/UnableToAllocateImagePixels/
+  unable to allocate image pixels
+exception/resource/limit/fatalerror/UnableToCloneImage/
+  unable to clone image
+exception/resource/limit/fatalerror/UnableToConcatenateString/
+  unable to concatenate string
+exception/resource/limit/fatalerror/UnableToConvertText/
+  unable to convert text
+exception/resource/limit/fatalerror/UnableToCreateColormap/
+  unable to create colormap
+exception/resource/limit/fatalerror/UnableToDestroySemaphore/
+  unable to destroy semaphore
+exception/resource/limit/fatalerror/UnableToDisplayImage/
+  unable to display image
+exception/resource/limit/fatalerror/UnableToEscapeString/
+  unable to escape string
+exception/resource/limit/fatalerror/UnableToInstantiateSemaphore/
+  unable to instantiate semaphore
+exception/resource/limit/fatalerror/UnableToInterpretMSLImage/
+  unable to interpret MSL image
+exception/resource/limit/fatalerror/UnableToLockSemaphore/
+  unable to lock semaphore
+exception/resource/limit/fatalerror/UnableToUnlockSemaphore/
+  unable to unlock semaphore
+exception/resource/limit/warning/MemoryAllocationFailed/
+  memory allocation failed
+exception/stream/error/ImageDoesNotContainTheStreamGeometry/
+  image does not contain the stream geometry
+exception/stream/error/NoStreamHandlerIsDefined/
+  no stream handler is defined
+exception/stream/error/PixelCacheIsNotOpen/
+  pixel cache is not open
+exception/type/error/FontSubstitutionRequired/
+  font substitution required
+exception/type/error/UnableToGetTypeMetrics/
+  unable to get type metrics
+exception/type/error/UnableToInitializeFreetypeLibrary/
+  unable to initialize freetype library
+exception/type/error/UnableToReadFont/
+  unable to read font
+exception/type/error/UnrecognizedFontEncoding/
+  unrecognized font encoding
+exception/type/warning/UnableToReadFont/
+  unable to read font
+exception/wand/error/ContainsNoImages/
+  wand contains no images
+exception/wand/error/ContainsNoIterators/
+  wand contains no iterators
+exception/wand/error/InvalidColormapIndex/
+  invalid colormap index
+exception/wand/error/QuantumDepthMismatch/
+  wand quantum depth does not match that of the core API
+exception/wand/error/UnableToOpenFile/
+  unable to open file
+exception/wand/error/ZeroRegionSize/
+  zero region size
+exception/xserver/error/ColorIsNotKnownToServer/
+  color is not known to server
+exception/xserver/error/NoWindowWithSpecifiedIDExists/
+  no window with specified ID exists
+exception/xserver/error/StandardColormapIsNotInitialized/
+  standard Colormap is not initialized
+exception/xserver/error/UnableToConnectToRemoteDisplay/
+  unable to connect to remote display
+exception/xserver/error/UnableToCreateBitmap/
+  unable to create bitmap
+exception/xserver/error/UnableToCreateColormap/
+  unable to create colormap
+exception/xserver/error/UnableToCreatePixmap/
+  unable to create pixmap
+exception/xserver/error/UnableToCreateProperty/
+  unable to create property
+exception/xserver/error/UnableToCreateStandardColormap/
+  unable to create standard colormap
+exception/xserver/error/UnableToDisplayImageInfo/
+  unable to display image info
+exception/xserver/error/UnableToGetProperty/
+  unable to get property
+exception/xserver/error/UnableToGetStandardColormap/
+  unable to get Standard Colormap
+exception/xserver/error/UnableToGetVisual/
+  unable to get visual
+exception/xserver/error/UnableToGrabMouse/
+  unable to grab mouse
+exception/xserver/error/UnableToLoadFont/
+  unable to load font
+exception/xserver/error/UnableToMatchVisualToStandardColormap/
+  unable to match visual to Standard Colormap
+exception/xserver/error/UnableToOpenXServer/
+  unable to open X server
+exception/xserver/error/UnableToReadXWindowAttributes/
+  unable to read X window attributes
+exception/xserver/error/UnableToReadXWindowImage/
+  unable to read X window image
+exception/xserver/error/UnrecognizedColormapType/
+  unrecognized colormap type
+exception/xserver/error/UnrecognizedGravityType/
+  unrecognized gravity type
+exception/xserver/error/UnrecognizedVisualSpecifier/
+  unrecognized visual specifier
+exception/xserver/fatalerror/UnableToCreateCursor/
+  unable to create X cursor
+exception/xserver/fatalerror/UnableToCreateGraphicContext/
+  unable to create graphic context
+exception/xserver/fatalerror/UnableToCreateStandardColormap/
+  unable to create standard colormap
+exception/xserver/fatalerror/UnableToCreateTextProperty/
+  unable to create text property
+exception/xserver/fatalerror/UnableToCreateXImage/
+  unable to create X image
+exception/xserver/fatalerror/UnableToCreateXPixmap/
+  unable to create X pixmap
+exception/xserver/fatalerror/UnableToCreateXWindow/
+  unable to create X window
+exception/xserver/fatalerror/UnableToDisplayImage/
+  unable to display image
+exception/xserver/fatalerror/UnableToGetPixelInfo/
+  unable to get pixel info
+exception/xserver/fatalerror/UnableToGetVisual/
+  unable to get visual
+exception/xserver/fatalerror/UnableToLoadFont/
+  unable to load font
+exception/xserver/fatalerror/UnableToMakeXWindow/
+  unable to make X window
+exception/xserver/fatalerror/UnableToOpenXServer/
+  unable to open X server
+exception/xserver/fatalerror/UnableToViewFonts/
+  unable to view fonts
+exception/xserver/warning/UnableToGetVisual/
+  unable to get visual
+exception/xserver/warning/UsingDefaultVisual/
+  using default visual
+monitor/AddNoise/Image/
+  add noise to image
+monitor/Append/Image/
+  append image sequence
+monitor/assign/Image/
+  assign image colors
+monitor/Average/Image/
+  average image sequence
+monitor/Blur/Image/
+  blur image
+monitor/Chop/Image/
+  chop image
+monitor/Classify/Image/
+  classify image colors
+monitor/Colorize/Image/
+  colorize image
+monitor/ColorReplace/Image/
+  replace color in image
+monitor/Combine/Image/
+  combine image
+monitor/ContrastStretch/Image/
+  contrast-stretch image
+monitor/Convolve/Image/
+  convolve image
+monitor/Crop/Image/
+  crop image
+monitor/Decode/Image/
+  decode image
+monitor/Despeckle/Image/
+  despeckle image
+monitor/Distort/Image/
+  distort image
+monitor/Dither/Image/
+  dither image colors
+monitor/DullContrast/Image/
+  dull image contrast
+monitor/Encode/Image/
+  encode image
+monitor/Equalize/Image/
+  equalize image
+monitor/Flip/Image/
+  flip image
+monitor/Flop/Image/
+  flop image
+monitor/Frame/Image/
+  add frame to image
+monitor/Fx/Image/
+  fx image
+monitor/GammaCorrect/Image/
+  gamma correct image
+monitor/Histogram/Image/
+  compute image histogram
+monitor/Implode/Image/
+  implode image
+monitor/Level/Image/
+  level image
+monitor/Load/Image/
+  load image
+monitor/Load/Images/
+  load images
+monitor/Magnify/Image/
+  magnify image
+monitor/MedianFilter/Image/
+  filter image with neighborhood ranking
+monitor/Minify/Image/
+  minify image
+monitor/Modulate/Image/
+  modulate image
+monitor/Mogrify/Image/
+  mogrify image
+monitor/Montage/Image/
+  montage image
+monitor/Morph/Image/
+  morph image sequence
+monitor/Mosaic/Image/
+  mosaic image
+monitor/Negate/Image/
+  negate image
+monitor/OilPaint/Image/
+  oil paint image
+monitor/Opaque/Image/
+  set opaque color in image
+monitor/Plasma/Image/
+  plasma image
+monitor/Preview/Image/
+  preview image
+monitor/Raise/Image/
+  raise image
+monitor/Recolor/Image/
+  recolor color image
+monitor/Reduce/Image/
+  reduce image colors
+monitor/ReduceNoise/Image/
+  reduce the image noise
+monitor/Render/Image/
+  render image
+monitor/Resize/Image/
+  resize image
+monitor/RGBTransform/Image/
+  RGB transform image
+monitor/Roll/Image/
+  roll image
+monitor/Rotate/Image/
+  rotate image
+monitor/Sample/Image/
+  sample image
+monitor/Save/Image/
+  save image
+monitor/Save/Images/
+  save images
+monitor/Scale/Image/
+  scale image
+monitor/Segment/Image/
+  segment image
+monitor/Separate/Image/
+  extract a channel from image
+monitor/SepiaTone/Image/
+  sepia-tone image
+monitor/Shade/Image/
+  shade image
+monitor/Sharpen/Image/
+  sharpen image
+monitor/SharpenContrast/Image/
+  sharpen image contrast
+monitor/SigmoidalContrast/Image/
+  sigmoidal contrast image
+monitor/Solarize/Image/
+  solarize image
+monitor/Splice/Image/
+  splice image
+monitor/Spread/Image/
+  spread image
+monitor/Stegano/Image/
+  stegano image
+monitor/Stereo/Image/
+  stereo image
+monitor/Swirl/Image/
+  swirl image
+monitor/Texture/Image/
+  texture image
+monitor/Threshold/Image/
+  threshold image
+monitor/Tile/Image/
+  tile image
+monitor/Tint/Image/
+  tint image
+monitor/TransformRGB/Image/
+  transform RGB image
+monitor/Transparent/Image/
+  set transparent color in image
+monitor/Wave/Image/
+  wave image
+monitor/Write/Image/
+  write image
+monitor/XShear/Image/
+  x shear image
+monitor/YShear/Image/
+  y shear image

@@ -1,0 +1,64 @@
+# Profiles: -define xmp:validate and the clipping paths of Photoshop resources.
+cli | xmp-good | - | -define xmp:validate=true rose: -profile {repo}/dotnet/tests/data/xmp/good.xmp -format '[%[profiles]]' info: | errors
+cli | xmp-good-unchecked | - | rose: -profile {repo}/dotnet/tests/data/xmp/good.xmp -format '[%[profiles]]' info: | errors
+cli | xmp-unclosed | - | -define xmp:validate=true rose: -profile {repo}/dotnet/tests/data/xmp/unclosed.xmp -format '[%[profiles]]' info: | errors
+cli | xmp-packet | - | -define xmp:validate=true rose: -profile {repo}/dotnet/tests/data/xmp/packet.xmp -format '[%[profiles]]' info: | errors
+cli | xmp-trailing | - | -define xmp:validate=true rose: -profile {repo}/dotnet/tests/data/xmp/trailing.xmp -format '[%[profiles]]' info: | errors
+cli | xmp-trailing-unchecked | - | rose: -profile {repo}/dotnet/tests/data/xmp/trailing.xmp -format '[%[profiles]]' info: | errors
+cli | xmp-zeros | - | -define xmp:validate=true rose: -profile {repo}/dotnet/tests/data/xmp/zeros.xmp -format '[%[profiles]]' info: | errors
+cli | xmp-entity | - | -define xmp:validate=true rose: -profile {repo}/dotnet/tests/data/xmp/entity.xmp -format '[%[profiles]]' info: | errors
+cli | xmp-prefix | - | -define xmp:validate=true rose: -profile {repo}/dotnet/tests/data/xmp/prefix.xmp -format '[%[profiles]]' info: | errors
+cli | xmp-text | - | -define xmp:validate=true rose: -profile {repo}/dotnet/tests/data/xmp/text.xmp -format '[%[profiles]]' info: | errors
+cli | xmp-text-unchecked | - | rose: -profile {repo}/dotnet/tests/data/xmp/text.xmp -format '[%[profiles]]' info: | errors
+cli | xmp-attribute | - | -define xmp:validate=true rose: -profile {repo}/dotnet/tests/data/xmp/attribute.xmp -format '[%[profiles]]' info: | errors
+cli | xmp-twice | - | -define xmp:validate=true rose: -profile {repo}/dotnet/tests/data/xmp/twice.xmp -format '[%[profiles]]' info: | errors
+cli | xmp-dtd | - | -define xmp:validate=true rose: -profile {repo}/dotnet/tests/data/xmp/dtd.xmp -format '[%[profiles]]' info: | errors
+cli | xmp-external | - | -define xmp:validate=true rose: -profile {repo}/dotnet/tests/data/xmp/external.xmp -format '[%[profiles]]' info: | errors
+cli | xmp-newlines | - | -define xmp:validate=true rose: -profile {repo}/dotnet/tests/data/xmp/newlines.xmp -format '[%[profiles]]' info: | errors
+cli | xmp-middle | - | -define xmp:validate=true rose: -profile {repo}/dotnet/tests/data/xmp/middle.xmp -format '[%[profiles]]' info: | errors
+cli | xmp-cdata | - | -define xmp:validate=true rose: -profile {repo}/dotnet/tests/data/xmp/cdata.xmp -format '[%[profiles]]' info: | errors
+cli | xmp-angle | - | -define xmp:validate=true rose: -profile {repo}/dotnet/tests/data/xmp/angle.xmp -format '[%[profiles]]' info: | errors
+cli | xmp-deep | - | -define xmp:validate=true rose: -profile {repo}/dotnet/tests/data/xmp/deep.xmp -format '[%[profiles]]' info: | errors
+cli | xmp-latin | - | -define xmp:validate=true rose: -profile {repo}/dotnet/tests/data/xmp/latin.xmp -format '[%[profiles]]' info: | errors
+cli | 8bim-0 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:1999,2998:#1]]' info: | errors
+cli | 8bim-1 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:1999,2998:#2]]' info: | errors
+cli | 8bim-2 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:1999,2998:#3]]' info: | errors
+cli | 8bim-3 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:1999,2998:#0]]' info: | errors
+cli | 8bim-4 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:1999,2998:#-1]]' info: | errors
+cli | 8bim-5 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:1999,2998:#99]]' info: | errors
+cli | 8bim-6 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:1999,2998]]' info: | errors
+cli | 8bim-7 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:2000,2000]]' info: | errors
+cli | 8bim-8 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:2001,2001]]' info: | errors
+cli | 8bim-9 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:2000,2100:Path 1]]' info: | errors
+cli | 8bim-10 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:2000,2100:path 1]]' info: | errors
+cli | 8bim-11 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:2000,2100:Körper]]' info: | errors
+cli | 8bim-12 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:2000,2100:none]]' info: | errors
+cli | 8bim-13 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:2999,2999]]' info: | errors
+cli | 8bim-14 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:0,9999]]' info: | errors
+cli | 8bim-15 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:0,9999:#2]]' info: | errors
+cli | 8bim-16 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:1000,1999]]' info: | errors
+cli | 8bim-17 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM: 2000 , 2001]]' info: | errors
+cli | 8bim-18 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:2000, 2001]]' info: | errors
+cli | 8bim-19 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:2000]]' info: | errors
+cli | 8bim-20 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:]]' info: | errors
+cli | 8bim-21 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM]]' info: | errors
+cli | 8bim-22 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:x,y]]' info: | errors
+cli | 8bim-23 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:-1,3000]]' info: | errors
+cli | 8bim-24 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:2000,2100:]]' info: | errors
+cli | 8bim-25 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:*]]' info: | errors
+cli | 8bim-26 | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8bim:1999,2998:#1]]' info: | errors
+cli | 8bim-ps | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:1999,2998:#1\nPS]]' info: | errors
+cli | 8bim-ps-name | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[8BIM:1999,2998:Path 1\nPS]]' info: | errors
+cli | 8bim-none | photo:53x37:rgb | {in} -format '[%[8BIM:1999,2998:#1]]' info: | errors
+cli | 8bim-resized | photo:53x37:rgb | {in} -profile {repo}/dotnet/tests/data/8bim/paths.8bim -resize 20x20! -format '[%[8BIM:1999,2998:#1]]' info: | errors
+cli | profiles-none | - | rose: -format '[%[profiles]]' info: | errors
+cli | 8bim-profile | - | rose: -profile {repo}/dotnet/tests/data/8bim/paths.8bim -format '[%[profiles]] %x %y %U' info: | errors
+# A profile that is not well-formed: what comes before the mistake counts, and every program warns.
+cli | xmp-parse-closing | - | rose: -profile {repo}/dotnet/tests/data/xmp/bad-closing.xmp -format '%[profiles] %[tiff:Make] %[dc:title]\n' -write info: {out}/o.miff | errors
+cli | xmp-parse-open | - | rose: -profile {repo}/dotnet/tests/data/xmp/bad-open.xmp -write {out}/o.miff -delete 0 {out}/o.miff -format '%[tiff:Make] %[dc:title]\n' info: | errors
+cli | xmp-parse-text | - | rose: -profile {repo}/dotnet/tests/data/xmp/bad-text.xmp -write {out}/o.miff -delete 0 {out}/o.miff -format '%[tiff:Make] %[dc:title]\n' info: | errors
+cli | xmp-parse-trailing | - | rose: -profile {repo}/dotnet/tests/data/xmp/bad-trailing.xmp -write {out}/o.miff -delete 0 {out}/o.miff -format '%[tiff:Make] %[dc:title] <%[xmp:*]>\n' info: | errors
+cli | xmp-parse-write | - | rose: -profile {repo}/dotnet/tests/data/xmp/bad-open.xmp -write {out}/o.miff -delete 0 {out}/o.miff {out}/o.png | errors
+cli | xmp-parse-validate | - | rose: -profile {repo}/dotnet/tests/data/xmp/bad-open.xmp -write {out}/o.miff -delete 0 -define xmp:validate=true {out}/o.miff -format '[%[profiles]] %[tiff:Make]\n' info: | errors
+cli | xmp-parse-identify | - | identify {repo}/dotnet/tests/data/xmp/bad-closing.miff | errors
+cli | xmp-parse-verbose | - | {repo}/dotnet/tests/data/xmp/bad-closing.miff -negate {out}/o.miff | errors

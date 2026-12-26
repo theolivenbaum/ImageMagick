@@ -1,0 +1,1258 @@
+# Whole command lines: escapes, -set, reading and writing. See TestCase.cs for the kind "cli".
+cli | letter-b | photo:40x31:rgba | {in} -format '<%b>' info:
+cli | letter-gif-b | - | {repo}/PerlMagick/t/input.gif -format '<%b>' info:
+cli | letter-c | photo:40x31:rgba | {in} -format '<%c>' info:
+cli | letter-gif-c | - | {repo}/PerlMagick/t/input.gif -format '<%c>' info:
+cli | letter-d | photo:40x31:rgba | {in} -format '<%d>' info:
+cli | letter-gif-d | - | {repo}/PerlMagick/t/input.gif -format '<%d>' info:
+cli | letter-e | photo:40x31:rgba | {in} -format '<%e>' info:
+cli | letter-gif-e | - | {repo}/PerlMagick/t/input.gif -format '<%e>' info:
+cli | letter-f | photo:40x31:rgba | {in} -format '<%f>' info:
+cli | letter-gif-f | - | {repo}/PerlMagick/t/input.gif -format '<%f>' info:
+cli | letter-g | photo:40x31:rgba | {in} -format '<%g>' info:
+cli | letter-gif-g | - | {repo}/PerlMagick/t/input.gif -format '<%g>' info:
+cli | letter-h | photo:40x31:rgba | {in} -format '<%h>' info:
+cli | letter-gif-h | - | {repo}/PerlMagick/t/input.gif -format '<%h>' info:
+cli | letter-i | photo:40x31:rgba | {in} -format '<%i>' info:
+cli | letter-gif-i | - | {repo}/PerlMagick/t/input.gif -format '<%i>' info:
+cli | letter-k | photo:40x31:rgba | {in} -format '<%k>' info:
+cli | letter-gif-k | - | {repo}/PerlMagick/t/input.gif -format '<%k>' info:
+cli | letter-l | photo:40x31:rgba | {in} -format '<%l>' info:
+cli | letter-gif-l | - | {repo}/PerlMagick/t/input.gif -format '<%l>' info:
+cli | letter-m | photo:40x31:rgba | {in} -format '<%m>' info:
+cli | letter-gif-m | - | {repo}/PerlMagick/t/input.gif -format '<%m>' info:
+cli | letter-n | photo:40x31:rgba | {in} -format '<%n>' info:
+cli | letter-gif-n | - | {repo}/PerlMagick/t/input.gif -format '<%n>' info:
+cli | letter-o | photo:40x31:rgba | {in} -format '<%o>' info:
+cli | letter-gif-o | - | {repo}/PerlMagick/t/input.gif -format '<%o>' info:
+cli | letter-p | photo:40x31:rgba | {in} -format '<%p>' info:
+cli | letter-gif-p | - | {repo}/PerlMagick/t/input.gif -format '<%p>' info:
+cli | letter-q | photo:40x31:rgba | {in} -format '<%q>' info:
+cli | letter-r | photo:40x31:rgba | {in} -format '<%r>' info:
+cli | letter-gif-r | - | {repo}/PerlMagick/t/input.gif -format '<%r>' info:
+cli | letter-s | photo:40x31:rgba | {in} -format '<%s>' info:
+cli | letter-gif-s | - | {repo}/PerlMagick/t/input.gif -format '<%s>' info:
+cli | letter-t | photo:40x31:rgba | {in} -format '<%t>' info:
+cli | letter-gif-t | - | {repo}/PerlMagick/t/input.gif -format '<%t>' info:
+cli | letter-w | photo:40x31:rgba | {in} -format '<%w>' info:
+cli | letter-gif-w | - | {repo}/PerlMagick/t/input.gif -format '<%w>' info:
+cli | letter-x | photo:40x31:rgba | {in} -format '<%x>' info:
+cli | letter-gif-x | - | {repo}/PerlMagick/t/input.gif -format '<%x>' info:
+cli | letter-y | photo:40x31:rgba | {in} -format '<%y>' info:
+cli | letter-gif-y | - | {repo}/PerlMagick/t/input.gif -format '<%y>' info:
+cli | letter-z | photo:40x31:rgba | {in} -format '<%z>' info:
+cli | letter-gif-z | - | {repo}/PerlMagick/t/input.gif -format '<%z>' info:
+cli | letter-A-upper | photo:40x31:rgba | {in} -format '<%A>' info:
+cli | letter-gif-A-upper | - | {repo}/PerlMagick/t/input.gif -format '<%A>' info:
+cli | letter-B-upper | photo:40x31:rgba | {in} -format '<%B>' info:
+cli | letter-gif-B-upper | - | {repo}/PerlMagick/t/input.gif -format '<%B>' info:
+cli | letter-C-upper | photo:40x31:rgba | {in} -format '<%C>' info:
+cli | letter-gif-C-upper | - | {repo}/PerlMagick/t/input.gif -format '<%C>' info:
+cli | letter-D-upper | photo:40x31:rgba | {in} -format '<%D>' info:
+cli | letter-gif-D-upper | - | {repo}/PerlMagick/t/input.gif -format '<%D>' info:
+cli | letter-G-upper | photo:40x31:rgba | {in} -format '<%G>' info:
+cli | letter-gif-G-upper | - | {repo}/PerlMagick/t/input.gif -format '<%G>' info:
+cli | letter-H-upper | photo:40x31:rgba | {in} -format '<%H>' info:
+cli | letter-gif-H-upper | - | {repo}/PerlMagick/t/input.gif -format '<%H>' info:
+cli | letter-M-upper | photo:40x31:rgba | {in} -format '<%M>' info:
+cli | letter-gif-M-upper | - | {repo}/PerlMagick/t/input.gif -format '<%M>' info:
+cli | letter-N-upper | photo:40x31:rgba | {in} -format '<%N>' info:
+cli | letter-gif-N-upper | - | {repo}/PerlMagick/t/input.gif -format '<%N>' info:
+cli | letter-O-upper | photo:40x31:rgba | {in} -format '<%O>' info:
+cli | letter-gif-O-upper | - | {repo}/PerlMagick/t/input.gif -format '<%O>' info:
+cli | letter-P-upper | photo:40x31:rgba | {in} -format '<%P>' info:
+cli | letter-gif-P-upper | - | {repo}/PerlMagick/t/input.gif -format '<%P>' info:
+cli | letter-Q-upper | photo:40x31:rgba | {in} -format '<%Q>' info:
+cli | letter-gif-Q-upper | - | {repo}/PerlMagick/t/input.gif -format '<%Q>' info:
+cli | letter-S-upper | photo:40x31:rgba | {in} -format '<%S>' info:
+cli | letter-gif-S-upper | - | {repo}/PerlMagick/t/input.gif -format '<%S>' info:
+cli | letter-T-upper | photo:40x31:rgba | {in} -format '<%T>' info:
+cli | letter-gif-T-upper | - | {repo}/PerlMagick/t/input.gif -format '<%T>' info:
+cli | letter-U-upper | photo:40x31:rgba | {in} -format '<%U>' info:
+cli | letter-gif-U-upper | - | {repo}/PerlMagick/t/input.gif -format '<%U>' info:
+cli | letter-W-upper | photo:40x31:rgba | {in} -format '<%W>' info:
+cli | letter-gif-W-upper | - | {repo}/PerlMagick/t/input.gif -format '<%W>' info:
+cli | letter-X-upper | photo:40x31:rgba | {in} -format '<%X>' info:
+cli | letter-gif-X-upper | - | {repo}/PerlMagick/t/input.gif -format '<%X>' info:
+cli | letter-Y-upper | photo:40x31:rgba | {in} -format '<%Y>' info:
+cli | letter-gif-Y-upper | - | {repo}/PerlMagick/t/input.gif -format '<%Y>' info:
+cli | letter-box | photo:40x31:rgba | {in} -format '<%@>' info:
+cli | letter-gif-box | - | {repo}/PerlMagick/t/input.gif -format '<%@>' info:
+cli | letter-signature | photo:40x31:rgba | {in} -format '<%#>' info:
+cli | letter-gif-signature | - | {repo}/PerlMagick/t/input.gif -format '<%#>' info:
+cli | name-basename | photo:40x31:rgb | {in} -format '<%[basename]>' info:
+cli | name-bit-depth | photo:40x31:rgb | {in} -format '<%[bit-depth]>' info:
+cli | name-bounding-box | photo:40x31:rgb | {in} -format '<%[bounding-box]>' info:
+cli | name-channels | photo:40x31:rgb | {in} -format '<%[channels]>' info:
+cli | name-colors | photo:40x31:rgb | {in} -format '<%[colors]>' info:
+cli | name-colorspace | photo:40x31:rgb | {in} -format '<%[colorspace]>' info:
+cli | name-compose | photo:40x31:rgb | {in} -format '<%[compose]>' info:
+cli | name-compression | photo:40x31:rgb | {in} -format '<%[compression]>' info:
+cli | name-depth | photo:40x31:rgb | {in} -format '<%[depth]>' info:
+cli | name-directory | photo:40x31:rgb | {in} -format '<%[directory]>' info:
+cli | name-entropy | photo:40x31:rgb | {in} -format '<%[entropy]>' info:
+cli | name-extension | photo:40x31:rgb | {in} -format '<%[extension]>' info:
+cli | name-gamma | photo:40x31:rgb | {in} -format '<%[gamma]>' info:
+cli | name-height | photo:40x31:rgb | {in} -format '<%[height]>' info:
+cli | name-input | photo:40x31:rgb | {in} -format '<%[input]>' info:
+cli | name-interlace | photo:40x31:rgb | {in} -format '<%[interlace]>' info:
+cli | name-kurtosis | photo:40x31:rgb | {in} -format '<%[kurtosis]>' info:
+cli | name-magick | photo:40x31:rgb | {in} -format '<%[magick]>' info:
+cli | name-max | photo:40x31:rgb | {in} -format '<%[max]>' info:
+cli | name-maxima | photo:40x31:rgb | {in} -format '<%[maxima]>' info:
+cli | name-mean | photo:40x31:rgb | {in} -format '<%[mean]>' info:
+cli | name-median | photo:40x31:rgb | {in} -format '<%[median]>' info:
+cli | name-mime-type | photo:40x31:rgb | {in} -format '<%[mime:type]>' info:
+cli | name-min | photo:40x31:rgb | {in} -format '<%[min]>' info:
+cli | name-minima | photo:40x31:rgb | {in} -format '<%[minima]>' info:
+cli | name-opaque | photo:40x31:rgb | {in} -format '<%[opaque]>' info:
+cli | name-orientation | photo:40x31:rgb | {in} -format '<%[orientation]>' info:
+cli | name-output | photo:40x31:rgb | {in} -format '<%[output]>' info:
+cli | name-page | photo:40x31:rgb | {in} -format '<%[page]>' info:
+cli | name-papersize-a4 | photo:40x31:rgb | {in} -format '<%[papersize:a4]>' info:
+cli | name-printsize.x | photo:40x31:rgb | {in} -format '<%[printsize.x]>' info:
+cli | name-printsize.y | photo:40x31:rgb | {in} -format '<%[printsize.y]>' info:
+cli | name-profiles | photo:40x31:rgb | {in} -format '<%[profiles]>' info:
+cli | name-quality | photo:40x31:rgb | {in} -format '<%[quality]>' info:
+cli | name-resolution.x | photo:40x31:rgb | {in} -format '<%[resolution.x]>' info:
+cli | name-resolution.y | photo:40x31:rgb | {in} -format '<%[resolution.y]>' info:
+cli | name-scene | photo:40x31:rgb | {in} -format '<%[scene]>' info:
+cli | name-scenes | photo:40x31:rgb | {in} -format '<%[scenes]>' info:
+cli | name-size | photo:40x31:rgb | {in} -format '<%[size]>' info:
+cli | name-skewness | photo:40x31:rgb | {in} -format '<%[skewness]>' info:
+cli | name-standard-deviation | photo:40x31:rgb | {in} -format '<%[standard-deviation]>' info:
+cli | name-type | photo:40x31:rgb | {in} -format '<%[type]>' info:
+cli | name-unique | photo:40x31:rgb | {in} -format '<%[unique]>' info:
+cli | name-units | photo:40x31:rgb | {in} -format '<%[units]>' info:
+cli | name-width | photo:40x31:rgb | {in} -format '<%[width]>' info:
+cli | name-nothing | photo:40x31:rgb | {in} -format '<%[nothing]>' info:
+cli | name-w | photo:40x31:rgb | {in} -format '<%[w]>' info:
+cli | name-bit-depth-gray | photo:41x30:gray | {in} -format '%[bit-depth]' info:
+cli | name-bit-depth-graya | photo:41x30:graya | {in} -format '%[bit-depth]' info:
+cli | name-bit-depth-rgba | photo:41x30:rgba | {in} -format '%[bit-depth]' info:
+cli | name-bit-depth-cmyk | photo:41x30:cmyk | {in} -format '%[bit-depth]' info:
+cli | name-bit-depth-bilevel | photo:41x30:bilevel | {in} -format '%[bit-depth]' info:
+cli | name-bit-depth-palette | - | {repo}/PerlMagick/t/input.gif -format '%[bit-depth]' info:
+cli | name-channels-gray | photo:41x30:gray | {in} -format '%[channels]' info:
+cli | name-channels-graya | photo:41x30:graya | {in} -format '%[channels]' info:
+cli | name-channels-rgba | photo:41x30:rgba | {in} -format '%[channels]' info:
+cli | name-channels-cmyk | photo:41x30:cmyk | {in} -format '%[channels]' info:
+cli | name-channels-bilevel | photo:41x30:bilevel | {in} -format '%[channels]' info:
+cli | name-channels-palette | - | {repo}/PerlMagick/t/input.gif -format '%[channels]' info:
+cli | name-colors-gray | photo:41x30:gray | {in} -format '%[colors]' info:
+cli | name-colors-graya | photo:41x30:graya | {in} -format '%[colors]' info:
+cli | name-colors-rgba | photo:41x30:rgba | {in} -format '%[colors]' info:
+cli | name-colors-cmyk | photo:41x30:cmyk | {in} -format '%[colors]' info:
+cli | name-colors-bilevel | photo:41x30:bilevel | {in} -format '%[colors]' info:
+cli | name-colors-palette | - | {repo}/PerlMagick/t/input.gif -format '%[colors]' info:
+cli | name-kurtosis-gray | photo:41x30:gray | {in} -format '%[kurtosis]' info:
+cli | name-kurtosis-graya | photo:41x30:graya | {in} -format '%[kurtosis]' info:
+cli | name-kurtosis-rgba | photo:41x30:rgba | {in} -format '%[kurtosis]' info:
+cli | name-kurtosis-cmyk | photo:41x30:cmyk | {in} -format '%[kurtosis]' info:
+cli | name-kurtosis-bilevel | photo:41x30:bilevel | {in} -format '%[kurtosis]' info:
+cli | name-kurtosis-palette | - | {repo}/PerlMagick/t/input.gif -format '%[kurtosis]' info:
+cli | name-entropy-gray | photo:41x30:gray | {in} -format '%[entropy]' info:
+cli | name-entropy-graya | photo:41x30:graya | {in} -format '%[entropy]' info:
+cli | name-entropy-rgba | photo:41x30:rgba | {in} -format '%[entropy]' info:
+cli | name-entropy-cmyk | photo:41x30:cmyk | {in} -format '%[entropy]' info:
+cli | name-entropy-bilevel | photo:41x30:bilevel | {in} -format '%[entropy]' info:
+cli | name-entropy-palette | - | {repo}/PerlMagick/t/input.gif -format '%[entropy]' info:
+cli | name-mean-gray | photo:41x30:gray | {in} -format '%[mean]' info:
+cli | name-mean-graya | photo:41x30:graya | {in} -format '%[mean]' info:
+cli | name-mean-rgba | photo:41x30:rgba | {in} -format '%[mean]' info:
+cli | name-mean-cmyk | photo:41x30:cmyk | {in} -format '%[mean]' info:
+cli | name-mean-bilevel | photo:41x30:bilevel | {in} -format '%[mean]' info:
+cli | name-mean-palette | - | {repo}/PerlMagick/t/input.gif -format '%[mean]' info:
+cli | name-median-gray | photo:41x30:gray | {in} -format '%[median]' info:
+cli | name-median-graya | photo:41x30:graya | {in} -format '%[median]' info:
+cli | name-median-rgba | photo:41x30:rgba | {in} -format '%[median]' info:
+cli | name-median-cmyk | photo:41x30:cmyk | {in} -format '%[median]' info:
+cli | name-median-bilevel | photo:41x30:bilevel | {in} -format '%[median]' info:
+cli | name-median-palette | - | {repo}/PerlMagick/t/input.gif -format '%[median]' info:
+cli | name-skewness-gray | photo:41x30:gray | {in} -format '%[skewness]' info:
+cli | name-skewness-graya | photo:41x30:graya | {in} -format '%[skewness]' info:
+cli | name-skewness-rgba | photo:41x30:rgba | {in} -format '%[skewness]' info:
+cli | name-skewness-cmyk | photo:41x30:cmyk | {in} -format '%[skewness]' info:
+cli | name-skewness-bilevel | photo:41x30:bilevel | {in} -format '%[skewness]' info:
+cli | name-skewness-palette | - | {repo}/PerlMagick/t/input.gif -format '%[skewness]' info:
+cli | name-standard-deviation-gray | photo:41x30:gray | {in} -format '%[standard-deviation]' info:
+cli | name-standard-deviation-graya | photo:41x30:graya | {in} -format '%[standard-deviation]' info:
+cli | name-standard-deviation-rgba | photo:41x30:rgba | {in} -format '%[standard-deviation]' info:
+cli | name-standard-deviation-cmyk | photo:41x30:cmyk | {in} -format '%[standard-deviation]' info:
+cli | name-standard-deviation-bilevel | photo:41x30:bilevel | {in} -format '%[standard-deviation]' info:
+cli | name-standard-deviation-palette | - | {repo}/PerlMagick/t/input.gif -format '%[standard-deviation]' info:
+cli | name-type-gray | photo:41x30:gray | {in} -format '%[type]' info:
+cli | name-type-graya | photo:41x30:graya | {in} -format '%[type]' info:
+cli | name-type-rgba | photo:41x30:rgba | {in} -format '%[type]' info:
+cli | name-type-cmyk | photo:41x30:cmyk | {in} -format '%[type]' info:
+cli | name-type-bilevel | photo:41x30:bilevel | {in} -format '%[type]' info:
+cli | name-type-palette | - | {repo}/PerlMagick/t/input.gif -format '%[type]' info:
+cli | name-opaque-gray | photo:41x30:gray | {in} -format '%[opaque]' info:
+cli | name-opaque-graya | photo:41x30:graya | {in} -format '%[opaque]' info:
+cli | name-opaque-rgba | photo:41x30:rgba | {in} -format '%[opaque]' info:
+cli | name-opaque-cmyk | photo:41x30:cmyk | {in} -format '%[opaque]' info:
+cli | name-opaque-bilevel | photo:41x30:bilevel | {in} -format '%[opaque]' info:
+cli | name-opaque-palette | - | {repo}/PerlMagick/t/input.gif -format '%[opaque]' info:
+cli | name-colorspace-gray | photo:41x30:gray | {in} -format '%[colorspace]' info:
+cli | name-colorspace-graya | photo:41x30:graya | {in} -format '%[colorspace]' info:
+cli | name-colorspace-rgba | photo:41x30:rgba | {in} -format '%[colorspace]' info:
+cli | name-colorspace-cmyk | photo:41x30:cmyk | {in} -format '%[colorspace]' info:
+cli | name-colorspace-bilevel | photo:41x30:bilevel | {in} -format '%[colorspace]' info:
+cli | name-colorspace-palette | - | {repo}/PerlMagick/t/input.gif -format '%[colorspace]' info:
+cli | file-png | - | {repo}/PerlMagick/t/input.gif -format '%m %C %z %r %x %y %U %Q %[type] %[interlace] %[orientation] %g %b %e %t|' info:
+cli | identify-png | - | identify {repo}/PerlMagick/t/input.gif
+cli | file-bmp | - | {repo}/PerlMagick/t/input.bmp -format '%m %C %z %r %x %y %U %Q %[type] %[interlace] %[orientation] %g %b %e %t|' info:
+cli | identify-bmp | - | identify {repo}/PerlMagick/t/input.bmp
+cli | file-tga | - | {repo}/PerlMagick/t/input.tga -format '%m %C %z %r %x %y %U %Q %[type] %[interlace] %[orientation] %g %b %e %t|' info:
+cli | identify-tga | - | identify {repo}/PerlMagick/t/input.tga
+cli | file-sgi | - | {repo}/PerlMagick/t/input.sgi -format '%m %C %z %r %x %y %U %Q %[type] %[interlace] %[orientation] %g %b %e %t|' info:
+cli | identify-sgi | - | identify {repo}/PerlMagick/t/input.sgi
+cli | file-pcx | - | {repo}/PerlMagick/t/input.pcx -format '%m %C %z %r %x %y %U %Q %[type] %[interlace] %[orientation] %g %b %e %t|' info:
+cli | identify-pcx | - | identify {repo}/PerlMagick/t/input.pcx
+cli | file-ico | - | {repo}/PerlMagick/t/input.ico -format '%m %C %z %r %x %y %U %Q %[type] %[interlace] %[orientation] %g %b %e %t|' info:
+cli | identify-ico | - | identify {repo}/PerlMagick/t/input.ico
+cli | file-miff | - | {repo}/PerlMagick/t/input.miff -format '%m %C %z %r %x %y %U %Q %[type] %[interlace] %[orientation] %g %b %e %t|' info:
+cli | identify-miff | - | identify {repo}/PerlMagick/t/input.miff
+cli | file-miff16 | - | {repo}/PerlMagick/t/input_16.miff -format '%m %C %z %r %x %y %U %Q %[type] %[interlace] %[orientation] %g %b %e %t|' info:
+cli | identify-miff16 | - | identify {repo}/PerlMagick/t/input_16.miff
+cli | file-ppm | - | {repo}/PerlMagick/t/input_p6.ppm -format '%m %C %z %r %x %y %U %Q %[type] %[interlace] %[orientation] %g %b %e %t|' info:
+cli | identify-ppm | - | identify {repo}/PerlMagick/t/input_p6.ppm
+cli | file-pbm | - | {repo}/PerlMagick/t/input_p1.pbm -format '%m %C %z %r %x %y %U %Q %[type] %[interlace] %[orientation] %g %b %e %t|' info:
+cli | identify-pbm | - | identify {repo}/PerlMagick/t/input_p1.pbm
+cli | file-gif | - | {repo}/PerlMagick/t/input.gif -format '%m %C %z %r %x %y %U %Q %[type] %[interlace] %[orientation] %g %b %e %t|' info:
+cli | identify-gif | - | identify {repo}/PerlMagick/t/input.gif
+cli | text-percent | photo:40x31:rgb | {in}  -format '100% %% 50%w %w% 5%[w]' info:
+cli | text-backslash | photo:40x31:rgb | {in}  -format 'a\nb\rc\\d\%w\q\t' info:
+cli | text-entities | photo:40x31:rgb | {in}  -format '&lt;%w&gt; &amp; &quot; &LT;' info:
+cli | text-blanks | photo:40x31:rgb | {in}  -format '   %w %h  ' info:
+cli | text-empty-name | photo:40x31:rgb | {in}  -format '[%[]]' info:
+cli | text-nested | photo:40x31:rgb | {in}  -format '%[a[b]c]x' info:
+cli | text-unknown | photo:40x31:rgb | {in}  -format '<%y%[zzz]%j%V>' info:
+cli | text-option | photo:40x31:rgb | {in} -define foo=bar -format '%[option:foo] %[foo] %[artifact:foo]' info:
+cli | text-option-late | photo:40x31:rgb | {in} -define foo=bar +define foo -format '%[option:foo]|%[foo]' info:
+cli | text-property-glob | photo:40x31:rgb | {in} -set abc 1 -set axc 2 -set b 3 -set bb 4 -format '%[a*]%[property:*c]' info:
+cli | text-precision | photo:40x31:rgb | {in} -precision 10 -format '%[mean] %[gamma]' info:
+cli | text-list | photo:20x10:rgb+photo:21x11:gray+flat:9x9:rgba | {in}  -format '%p/%n %s %[scenes] %N' info:
+cli | set-comment-hiw | photo:40x31:rgb | {in} -set comment 'hi %w' -format '<%c>' info:
+cli | set-label-fh | photo:40x31:rgb | {in} -set label '%f %h' -format '<%l>' info:
+cli | set-foo-bar-mean | photo:40x31:rgb | {in} -set foo:bar '%[mean]' -format '<%[foo:bar]>' info:
+cli | set-page-100x90_5-6 | photo:40x31:rgb | {in} -set page '100x90+5-6' -format '<%g>' info:
+cli | set-page-_5_6 | photo:40x31:rgb | {in} -set page '+5+6' -format '<%g>' info:
+cli | set-page-a4 | photo:40x31:rgb | {in} -set page 'a4' -format '<%g>' info:
+cli | set-delay-12x30 | photo:40x31:rgb | {in} -set delay '12x30' -format '<%T>' info:
+cli | set-dispose-background | photo:40x31:rgb | {in} -set dispose 'Background' -format '<%D>' info:
+cli | set-depth-8 | photo:40x31:rgb | {in} -set depth '8' -format '<%z>' info:
+cli | set-density-300x200 | photo:40x31:rgb | {in} -set density '300x200' -format '<%x %y>' info:
+cli | set-units-pixelsperinch | photo:40x31:rgb | {in} -set units 'PixelsPerInch' -format '<%U>' info:
+cli | set-gamma-0.5 | photo:40x31:rgb | {in} -set gamma '0.5' -format '<%[gamma]>' info:
+cli | set-compress-rle | photo:40x31:rgb | {in} -set compress 'rle' -format '<%C>' info:
+cli | set-type-palette | photo:40x31:rgb | {in} -set type 'Palette' -format '<%[type]>' info:
+cli | set-colorspace-lab | photo:40x31:rgb | {in} -set colorspace 'Lab' -format '<%r>' info:
+cli | set-colorspace-gray | photo:40x31:rgb | {in} -set colorspace 'Gray' -format '<%r>' info:
+cli | set-option-zip-w | photo:40x31:rgb | {in} -set option:zip '%w' -format '<%[zip] %[option:zip]>' info:
+cli | set-artifact-zip-w | photo:40x31:rgb | {in} -set artifact:zip '%w' -format '<%[zip] %[artifact:zip]>' info:
+cli | set-property-zip-w | photo:40x31:rgb | {in} -set property:zip '%w' -format '<%[zip] %[property:zip]>' info:
+cli | set-width-5 | photo:40x31:rgb | {in} -set width '5' -format '<%w %[width]>' info:
+cli | set-x-5 | photo:40x31:rgb | {in} -set x '5' -format '<%[x]>' info:
+cli | set-intent-absolute | photo:40x31:rgb | {in} -set intent 'Absolute' -format '<%[intent]>' info:
+cli | set-loop-3 | photo:40x31:rgb | {in} -set loop '3' -format '<%[loop]>' info:
+cli | set-colorspace-bogus | photo:40x31:rgb | {in} -set colorspace 'bogus' -format '<%r>' info:
+cli | set-dispose-bogus | photo:40x31:rgb | {in} -set dispose 'bogus' -format '<%D>' info:
+cli | set-background-red | photo:40x31:rgb | {in} -set background 'red' -format '<%[background]>' info:
+cli | set-interpolate-nearest | photo:40x31:rgb | {in} -set interpolate 'Nearest' -format '<%[interpolate]>' info:
+cli | set-quality-50 | photo:40x31:rgb | {in} -set quality '50' -format '<%Q %[quality]>' info:
+cli | set-list | photo:20x10:rgb+photo:21x11:gray | {in} -set label '%p of %n, %wx%h' -format '%l\n' info:
+cli | set-plus | photo:20x10:rgb | {in} -set foo 1 -set option:bar 2 +set foo +set option:bar -format '<%[foo]%[bar]>' info:
+cli | set-delay-less | - | -delay 20 {repo}/PerlMagick/t/input.gif -set delay '10>' -format '%T ' -write info: -set delay '30>' -write info: -set delay '50<' info:
+cli | set-key-escape | photo:20x10:rgb | {in} -set 'k%w' 5 -format '%[k20]' info:
+cli | page-before | photo:20x10:rgb | -page 50x60+3+4 {in} -format '%g ' -write info: -page 9x9 info:
+cli | page-xc | - | -size 20x10 -page 50x60+3+4 xc:red xc:blue -format '%g ' info:
+cli | page-xc-offset | - | -size 20x10 -page +3-4 xc:red +page xc:blue -format '%g ' info:
+cli | page-after | photo:20x10:rgb | {in} -page +7+8 {in} -format '%g ' info:
+cli | page-file | - | -page 200x200+1+2 {repo}/PerlMagick/t/input.gif {repo}/PerlMagick/t/input_p6.ppm -format '%g ' info:
+cli | page-plus | photo:20x10:rgb | -page 50x60+3+4 {in} +page {in} -format '%g ' info:
+cli | delay | - | -size 9x9 -delay 5x20 xc:red -delay 7 -dispose Previous xc:blue +delay +dispose xc:white -format '%T %D|' info:
+cli | label | photo:20x10:rgb | -label 'n %w' {in} +label {in} -format '<%l>' info:
+cli | comment | photo:20x10:rgb | -comment 'n %w' {in} -format '<%c>' info:
+cli | density-units | photo:20x10:rgb | -density 72 -units PixelsPerInch {in} -units PixelsPerCentimeter +density -format '%x %y %U' info:
+cli | print | photo:20x10:rgb | {in} -print '%w %h\n' null:
+cli | identify-option | photo:20x10:rgb+photo:21x11:gray | {in} -format '%w,' -identify null:
+cli | identify-option-line | photo:20x10:rgb+photo:21x11:gray | {in} -identify null:
+cli | identify-changed | photo:20x10:rgb | {in} -flip -crop 9x9+1+1 -colors 5 -identify null:
+cli | info-line | photo:20x10:rgb+photo:21x11:gray | {in} -crop 9x9+1+1 info:
+cli | identify-format | - | identify -format '%f %w %s\n' {repo}/PerlMagick/t/input.gif {repo}/PerlMagick/t/input.bmp
+cli | scene | photo:20x10:rgb+photo:21x11:gray | {in} -scene 5 -format '%s ' info:
+cli | scenes-0 | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba+noise:17x16:rgb | '{in}[0]' -format '%wx%h %s %p|' -write info: {out}/a.miff
+cli | scenes-2 | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba+noise:17x16:rgb | '{in}[2]' -format '%wx%h %s %p|' -write info: {out}/a.miff
+cli | scenes--1 | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba+noise:17x16:rgb | '{in}[-1]' -format '%wx%h %s %p|' -write info: {out}/a.miff
+cli | scenes-1-2 | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba+noise:17x16:rgb | '{in}[1-2]' -format '%wx%h %s %p|' -write info: {out}/a.miff
+cli | scenes-2-0 | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba+noise:17x16:rgb | '{in}[2-0]' -format '%wx%h %s %p|' -write info: {out}/a.miff
+cli | scenes-0_3 | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba+noise:17x16:rgb | '{in}[0,3]' -format '%wx%h %s %p|' -write info: {out}/a.miff
+cli | scenes-3_0-1 | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba+noise:17x16:rgb | '{in}[3,0-1]' -format '%wx%h %s %p|' -write info: {out}/a.miff
+cli | scenes--2--1 | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba+noise:17x16:rgb | '{in}[-2--1]' -format '%wx%h %s %p|' -write info: {out}/a.miff
+cli | scenes-1-9 | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba+noise:17x16:rgb | '{in}[1-9]' -format '%wx%h %s %p|' -write info: {out}/a.miff
+cli | scenes-0_2 | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba+noise:17x16:rgb | '{in}[0 ,2]' -format '%wx%h %s %p|' -write info: {out}/a.miff
+cli | extract-20x10_3_4 | photo:33x21:rgba | '{in}[20x10+3+4]' -format '%wx%h %g %G|' -write info: {out}/a.miff
+cli | extract-20x10 | photo:33x21:rgba | '{in}[20x10]' -format '%wx%h %g %G|' -write info: {out}/a.miff
+cli | extract-20x10f | photo:33x21:rgba | '{in}[20x10!]' -format '%wx%h %g %G|' -write info: {out}/a.miff
+cli | extract-50p | photo:33x21:rgba | '{in}[50%]' -format '%wx%h %g %G|' -write info: {out}/a.miff
+cli | extract-99x99_5_5 | photo:33x21:rgba | '{in}[99x99+5+5]' -format '%wx%h %g %G|' -write info: {out}/a.miff
+cli | extract-x9 | photo:33x21:rgba | '{in}[x9]' -format '%wx%h %g %G|' -write info: {out}/a.miff
+cli | extract-8x8-3-3 | photo:33x21:rgba | '{in}[8x8-3-3]' -format '%wx%h %g %G|' -write info: {out}/a.miff
+cli | extract-200x200 | photo:33x21:rgba | '{in}[200x200]' -format '%wx%h %g %G|' -write info: {out}/a.miff
+cli | extract-33x21 | photo:33x21:rgba | '{in}[33x21]' -format '%wx%h %g %G|' -write info: {out}/a.miff
+cli | extract-option | photo:33x21:rgb | -extract 20x10+3+4 {in} {out}/a.miff
+cli | extract-file | - | '{repo}/PerlMagick/t/input.gif[20x20+5+5]' '{repo}/PerlMagick/t/input.bmp[0]' -format '%wx%h %g %f %t %e %M|' -write info: {out}/a.miff
+cli | extract-pseudo | - | -size 30x20 'gradient:red-blue[10x10+3+3]' {out}/a.miff
+cli | list-png | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba | {in} {out}/a.png
+cli | list-ppm | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba | {in} {out}/a.ppm
+cli | list-miff | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba | {in} {out}/a.miff
+cli | list-gif | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba | {in} {out}/a.gif
+cli | list-tga | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba | {in} {out}/a.tga
+cli | list-d | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba | {in} {out}/a%d.miff
+cli | list-03d | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba | {in} {out}/a%03d.png
+cli | list-5d | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba | {in} {out}/a%5d.png
+cli | list-x | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba | {in} {out}/a%x.miff
+cli | list-noext | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba | {in} {out}/b
+cli | list-bmp-dots | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba | {in} {out}/a.b.bmp
+cli | list-scene | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba | -scene 7 {in} {out}/a%02d.png
+cli | list-scene-set | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba | {in} -scene 7 {out}/a.png
+cli | list-no-adjoin | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba | {in} +adjoin {out}/a.miff
+cli | list-prefix | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba | {in} PNG:{out}/a.dat
+cli | list-prefix-gif | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba | {in} GIF:{out}/a
+cli | name-property | photo:9x9:rgb | {in} -set filename:n 'x%w' '{out}/%[filename:n]-%[nope].png'
+cli | name-property-list | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba | {in} -set filename:n 'x%w' '{out}/%[filename:n].png'
+cli | name-single-d | photo:9x9:rgb | {in} {out}/a%d.png
+cli | name-percent | photo:9x9:rgb | {in} '{out}/a%%b%q.png'
+cli | write-middle | photo:33x21:rgb | {in} -flip -write {out}/a.png -flop {out}/b.png
+cli | write-plus | photo:33x21:rgb | {in} +write {out}/a.png -negate {out}/b.png
+cli | write-parentheses | photo:33x21:rgb | {in} '(' +clone -flip -write {out}/a.png +delete ')' {out}/b.png
+cli | read-numbered | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba | {in} -write {out}/a%d.png -delete 0--1 '{out}/a%d.png[1-2]' {out}/b.miff
+cli | read-option | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba | -read {in} {out}/b.miff
+cli | read-numbered-name | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba | {in} -write {out}/a%02d.png -delete 0--1 '{out}/a%02d.png[0-1]' -format '%f %M %s|' info:
+cli | null-middle | photo:9x9:rgb | {in} -write null: -format %w info:
+cli | mpr | photo:33x21:rgb | {in} -write mpr:x -flip mpr:x -format '%f %i %m %M|' -write info: {out}/a.miff
+cli | mpr-list | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba | {in} -write mpr:x -delete 0--1 mpr:x -format '%w ' -write info: {out}/a.miff
+cli | mpr-only-first | photo:33x21:rgb+photo:20x20:gray+flat:19x18:rgba | {in} +write mpr:x +delete 'mpr:x[0]' {out}/a.miff
+cli | mpr-delete | photo:33x21:rgb | {in} -write mpr:x -delete 0 mpr:x -negate mpr:x {out}/a.miff
+op | mpr-op | photo:33x21:rgba | -write mpr:abc -negate mpr:abc -composite
+op | set-colorspace | photo:33x21:rgb | -set colorspace HSL -colorspace sRGB
+op | set-page | photo:33x21:rgb | -set page 100x90+5-6 -flip
+op | null-composite | photo:33x21:rgb+flat:15x15:rgba | '(' -size 5x5 xc:red ')' null: '(' -size 7x7 xc:blue ')' -layers composite
+op | page-option | photo:33x21:rgb | -page 60x50+7+8 -flip -page +1+1
+write | page-write | photo:33x21:rgb | GIF -page 60x50+7+8 | tol=0
+write | page-write-png | photo:33x21:rgb | PNG -page 60x50+7+8 | tol=0
+cli | colorspace-Adobe98 | photo:9x9:rgb | {in} -set colorspace Adobe98 -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-CAT02LMS | photo:9x9:rgb | {in} -set colorspace CAT02LMS -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-CIELab | photo:9x9:rgb | {in} -set colorspace CIELab -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-CMY | photo:9x9:rgb | {in} -set colorspace CMY -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-DisplayP3 | photo:9x9:rgb | {in} -set colorspace DisplayP3 -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-HCL | photo:9x9:rgb | {in} -set colorspace HCL -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-HCLp | photo:9x9:rgb | {in} -set colorspace HCLp -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-HSB | photo:9x9:rgb | {in} -set colorspace HSB -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-HSI | photo:9x9:rgb | {in} -set colorspace HSI -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-HSL | photo:9x9:rgb | {in} -set colorspace HSL -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-HSV | photo:9x9:rgb | {in} -set colorspace HSV -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-HWB | photo:9x9:rgb | {in} -set colorspace HWB -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-Jzazbz | photo:9x9:rgb | {in} -set colorspace Jzazbz -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-LCH | photo:9x9:rgb | {in} -set colorspace LCH -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-LCHab | photo:9x9:rgb | {in} -set colorspace LCHab -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-LCHuv | photo:9x9:rgb | {in} -set colorspace LCHuv -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-LinearGray | photo:9x9:rgb | {in} -set colorspace LinearGray -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-LMS | photo:9x9:rgb | {in} -set colorspace LMS -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-Log | photo:9x9:rgb | {in} -set colorspace Log -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-Luv | photo:9x9:rgb | {in} -set colorspace Luv -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-OHTA | photo:9x9:rgb | {in} -set colorspace OHTA -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-Oklab | photo:9x9:rgb | {in} -set colorspace Oklab -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-Oklch | photo:9x9:rgb | {in} -set colorspace Oklch -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-ProPhoto | photo:9x9:rgb | {in} -set colorspace ProPhoto -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-Rec601YCbCr | photo:9x9:rgb | {in} -set colorspace Rec601YCbCr -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-Rec709YCbCr | photo:9x9:rgb | {in} -set colorspace Rec709YCbCr -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-RGB | photo:9x9:rgb | {in} -set colorspace RGB -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-scRGB | photo:9x9:rgb | {in} -set colorspace scRGB -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-xyY | photo:9x9:rgb | {in} -set colorspace xyY -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-XYZ | photo:9x9:rgb | {in} -set colorspace XYZ -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-YCbCr | photo:9x9:rgb | {in} -set colorspace YCbCr -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-YDbDr | photo:9x9:rgb | {in} -set colorspace YDbDr -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-YCC | photo:9x9:rgb | {in} -set colorspace YCC -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-YIQ | photo:9x9:rgb | {in} -set colorspace YIQ -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-YPbPr | photo:9x9:rgb | {in} -set colorspace YPbPr -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | colorspace-YUV | photo:9x9:rgb | {in} -set colorspace YUV -format '%[colorspace] %r %[channels] %[gamma]' info:
+cli | extract-pseudo-info | - | -size 30x20 'xc:red[10x10+3+3]' 'xc:red[10x10]' -format '%wx%h %g %G|' info:
+cli | animation-size | flat:9x9:rgb+flat:9x9:rgba | {in} -write {out}/a.gif -delete 0--1 {out}/a.gif -format '%b %B %s %T|' info:
+# Everything the header of a MIFF file says about an image.
+cli | header-rgb | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage MIFF:-
+cli | header-rgba | flat:9x9:rgba | {in} -crop 2x1+0+0 +repage MIFF:-
+cli | header-gray | flat:9x9:gray | {in} -crop 2x1+0+0 +repage MIFF:-
+cli | header-graya | flat:9x9:graya | {in} -crop 2x1+0+0 +repage MIFF:-
+cli | header-cmyk | flat:9x9:cmyk | {in} -crop 2x1+0+0 +repage MIFF:-
+cli | header-bilevel | flat:9x9:bilevel | {in} -crop 2x1+0+0 +repage MIFF:-
+cli | header-list | flat:9x9:rgb+flat:9x9:gray+flat:9x9:rgba | {in} -crop 2x1+0+0 +repage -set delay 5x20 -loop 3 MIFF:-
+cli | header-settings | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -set comment 'a b{c' -set zip 1 -set Alpha x -density 90x80 -units PixelsPerInch -gravity center -dispose Background -intensity Rec601Luma -orient LeftTop -depth 8 -type TrueColorAlpha -quality 50 -compress None MIFF:-
+cli | header-primaries | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -red-primary .68,.32 -green-primary .265,.69 -blue-primary .15,.06 -white-point .3127,.329 -intent Absolute -set gamma 0.6 MIFF:-
+cli | header-primary-single | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -red-primary .6 -white-point .3 MIFF:-
+cli | header-colorspace-Gray | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -colorspace Gray -evaluate set 40% MIFF:-
+cli | header-set-colorspace-Gray | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -set colorspace Gray -evaluate set 40% MIFF:-
+cli | header-colorspace-RGB | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -colorspace RGB -evaluate set 40% MIFF:-
+cli | header-set-colorspace-RGB | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -set colorspace RGB -evaluate set 40% MIFF:-
+cli | header-colorspace-LinearGray | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -colorspace LinearGray -evaluate set 40% MIFF:-
+cli | header-set-colorspace-LinearGray | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -set colorspace LinearGray -evaluate set 40% MIFF:-
+cli | header-colorspace-HSL | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -colorspace HSL -evaluate set 40% MIFF:-
+cli | header-set-colorspace-HSL | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -set colorspace HSL -evaluate set 40% MIFF:-
+cli | header-colorspace-Lab | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -colorspace Lab -evaluate set 40% MIFF:-
+cli | header-set-colorspace-Lab | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -set colorspace Lab -evaluate set 40% MIFF:-
+cli | header-colorspace-CMYK | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -colorspace CMYK -evaluate set 40% MIFF:-
+cli | header-set-colorspace-CMYK | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -set colorspace CMYK -evaluate set 40% MIFF:-
+cli | header-colorspace-scRGB | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -colorspace scRGB -evaluate set 40% MIFF:-
+cli | header-set-colorspace-scRGB | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -set colorspace scRGB -evaluate set 40% MIFF:-
+cli | header-colorspace-XYZ | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -colorspace XYZ -evaluate set 40% MIFF:-
+cli | header-set-colorspace-XYZ | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -set colorspace XYZ -evaluate set 40% MIFF:-
+cli | header-colorspace-xyY | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -colorspace xyY -evaluate set 40% MIFF:-
+cli | header-set-colorspace-xyY | flat:9x9:rgb | {in} -crop 2x1+0+0 +repage -set colorspace xyY -evaluate set 40% MIFF:-
+cli | header-png-rgb | flat:9x9:rgb | {in} -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-gray | flat:9x9:gray | {in} -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-rgba | flat:9x9:rgba | {in} -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-bilevel | flat:9x9:bilevel | {in} -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-rgb | flat:9x9:rgb | {in} -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-gray | flat:9x9:gray | {in} -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-rgba | flat:9x9:rgba | {in} -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-bilevel | flat:9x9:bilevel | {in} -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-rgb | flat:9x9:rgb | {in} -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-gray | flat:9x9:gray | {in} -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-rgba | flat:9x9:rgba | {in} -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-bilevel | flat:9x9:bilevel | {in} -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-gif-rgb | flat:9x9:rgb | {in} -write {out}/a.gif -delete 0 {out}/a.gif -crop 2x1+0+0 +repage MIFF:-
+cli | header-gif-gray | flat:9x9:gray | {in} -write {out}/a.gif -delete 0 {out}/a.gif -crop 2x1+0+0 +repage MIFF:-
+cli | header-gif-rgba | flat:9x9:rgba | {in} -write {out}/a.gif -delete 0 {out}/a.gif -crop 2x1+0+0 +repage MIFF:-
+cli | header-gif-bilevel | flat:9x9:bilevel | {in} -write {out}/a.gif -delete 0 {out}/a.gif -crop 2x1+0+0 +repage MIFF:-
+cli | header-ppm-rgb | flat:9x9:rgb | {in} -write {out}/a.ppm -delete 0 {out}/a.ppm -crop 2x1+0+0 +repage MIFF:-
+cli | header-ppm-gray | flat:9x9:gray | {in} -write {out}/a.ppm -delete 0 {out}/a.ppm -crop 2x1+0+0 +repage MIFF:-
+cli | header-ppm-rgba | flat:9x9:rgba | {in} -write {out}/a.ppm -delete 0 {out}/a.ppm -crop 2x1+0+0 +repage MIFF:-
+cli | header-ppm-bilevel | flat:9x9:bilevel | {in} -write {out}/a.ppm -delete 0 {out}/a.ppm -crop 2x1+0+0 +repage MIFF:-
+cli | header-tga-rgb | flat:9x9:rgb | {in} -write {out}/a.tga -delete 0 {out}/a.tga -crop 2x1+0+0 +repage MIFF:-
+cli | header-tga-gray | flat:9x9:gray | {in} -write {out}/a.tga -delete 0 {out}/a.tga -crop 2x1+0+0 +repage MIFF:-
+cli | header-tga-rgba | flat:9x9:rgba | {in} -write {out}/a.tga -delete 0 {out}/a.tga -crop 2x1+0+0 +repage MIFF:-
+cli | header-tga-bilevel | flat:9x9:bilevel | {in} -write {out}/a.tga -delete 0 {out}/a.tga -crop 2x1+0+0 +repage MIFF:-
+cli | header-sgi-rgb | flat:9x9:rgb | {in} -write {out}/a.sgi -delete 0 {out}/a.sgi -crop 2x1+0+0 +repage MIFF:-
+cli | header-sgi-gray | flat:9x9:gray | {in} -depth 8 -write {out}/a.sgi -delete 0 {out}/a.sgi -crop 2x1+0+0 +repage MIFF:-
+cli | header-qoi-rgb | flat:9x9:rgb | {in} -write {out}/a.qoi -delete 0 {out}/a.qoi -crop 2x1+0+0 +repage MIFF:-
+cli | header-qoi-gray | flat:9x9:gray | {in} -write {out}/a.qoi -delete 0 {out}/a.qoi -crop 2x1+0+0 +repage MIFF:-
+cli | header-qoi-rgba | flat:9x9:rgba | {in} -write {out}/a.qoi -delete 0 {out}/a.qoi -crop 2x1+0+0 +repage MIFF:-
+cli | header-qoi-bilevel | flat:9x9:bilevel | {in} -write {out}/a.qoi -delete 0 {out}/a.qoi -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-intent-Saturation | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Saturation -write {out}/a.png ')' -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-intent-Perceptual | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Perceptual -write {out}/a.png ')' -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-intent-Absolute | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Absolute -write {out}/a.png ')' -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-intent-Relative | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Relative -write {out}/a.png ')' -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-intent-Undefined | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Undefined -write {out}/a.png ')' -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-primaries | flat:9x9:rgb | -respect-parenthesis '(' {in} -red-primary .68,.32 -green-primary .265,.69 -blue-primary .15,.06 -white-point .3127,.329 -write {out}/a.png ')' -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-gamma-0 | flat:9x9:rgb | {in} -set gamma 0 -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-gamma-0.5 | flat:9x9:rgb | {in} -set gamma 0.5 -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-gamma-1 | flat:9x9:rgb | {in} -set gamma 1 -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-gamma-0.7 | flat:9x9:rgb | {in} -set gamma 0.7 -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-gamma-0.8 | flat:9x9:rgb | {in} -set gamma 0.8 -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-RGB | flat:9x9:rgb | {in} -colorspace RGB -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-LinearGray | flat:9x9:rgb | {in} -colorspace LinearGray -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-png-Gray | flat:9x9:rgb | {in} -colorspace Gray -write {out}/a.png -delete 0 {out}/a.png -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-intent-Saturation | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Saturation -write {out}/a.bmp ')' -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-intent-Perceptual | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Perceptual -write {out}/a.bmp ')' -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-intent-Absolute | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Absolute -write {out}/a.bmp ')' -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-intent-Relative | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Relative -write {out}/a.bmp ')' -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-intent-Undefined | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Undefined -write {out}/a.bmp ')' -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-primaries | flat:9x9:rgb | -respect-parenthesis '(' {in} -red-primary .68,.32 -green-primary .265,.69 -blue-primary .15,.06 -white-point .3127,.329 -write {out}/a.bmp ')' -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-gamma-0 | flat:9x9:rgb | {in} -set gamma 0 -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-gamma-0.5 | flat:9x9:rgb | {in} -set gamma 0.5 -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-gamma-1 | flat:9x9:rgb | {in} -set gamma 1 -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-gamma-0.7 | flat:9x9:rgb | {in} -set gamma 0.7 -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-gamma-0.8 | flat:9x9:rgb | {in} -set gamma 0.8 -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-RGB | flat:9x9:rgb | {in} -colorspace RGB -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-LinearGray | flat:9x9:rgb | {in} -colorspace LinearGray -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-bmp-Gray | flat:9x9:rgb | {in} -colorspace Gray -write {out}/a.bmp -delete 0 {out}/a.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-intent-Saturation | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Saturation -write {out}/a.miff ')' -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-intent-Perceptual | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Perceptual -write {out}/a.miff ')' -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-intent-Absolute | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Absolute -write {out}/a.miff ')' -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-intent-Relative | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Relative -write {out}/a.miff ')' -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-intent-Undefined | flat:9x9:rgb | -respect-parenthesis '(' {in} -intent Undefined -write {out}/a.miff ')' -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-primaries | flat:9x9:rgb | -respect-parenthesis '(' {in} -red-primary .68,.32 -green-primary .265,.69 -blue-primary .15,.06 -white-point .3127,.329 -write {out}/a.miff ')' -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-gamma-0 | flat:9x9:rgb | {in} -set gamma 0 -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-gamma-0.5 | flat:9x9:rgb | {in} -set gamma 0.5 -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-gamma-1 | flat:9x9:rgb | {in} -set gamma 1 -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-gamma-0.7 | flat:9x9:rgb | {in} -set gamma 0.7 -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-gamma-0.8 | flat:9x9:rgb | {in} -set gamma 0.8 -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-RGB | flat:9x9:rgb | {in} -colorspace RGB -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-LinearGray | flat:9x9:rgb | {in} -colorspace LinearGray -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-miff-Gray | flat:9x9:rgb | {in} -colorspace Gray -write {out}/a.miff -delete 0 {out}/a.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-file-input-gif | - | {repo}/PerlMagick/t/input.gif -crop 2x1+0+0 +repage MIFF:-
+cli | header-file-input-bmp | - | {repo}/PerlMagick/t/input.bmp -crop 2x1+0+0 +repage MIFF:-
+cli | header-file-input-miff | - | {repo}/PerlMagick/t/input.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-file-input_16-miff | - | {repo}/PerlMagick/t/input_16.miff -crop 2x1+0+0 +repage MIFF:-
+cli | header-file-input-sgi | - | {repo}/PerlMagick/t/input.sgi -crop 2x1+0+0 +repage MIFF:-
+cli | header-file-input_p3-ppm | - | {repo}/PerlMagick/t/input_p3.ppm -crop 2x1+0+0 +repage MIFF:-
+cli | header-file-input_p1-pbm | - | {repo}/PerlMagick/t/input_p1.pbm -crop 2x1+0+0 +repage MIFF:-
+cli | header-data-gray-chrm-srgb | - | {repo}/dotnet/tests/data/png/gray-chrm-srgb.png MIFF:-
+cli | header-data-gray-chrm | - | {repo}/dotnet/tests/data/png/gray-chrm.png MIFF:-
+cli | header-data-gray-linear | - | {repo}/dotnet/tests/data/png/gray-linear.png MIFF:-
+cli | header-data-gray-meta | - | {repo}/dotnet/tests/data/png/gray-meta.png MIFF:-
+cli | header-data-gray-phys | - | {repo}/dotnet/tests/data/png/gray-phys.png MIFF:-
+cli | header-data-gray-srgb-chrm | - | {repo}/dotnet/tests/data/png/gray-srgb-chrm.png MIFF:-
+cli | header-data-gray-srgb | - | {repo}/dotnet/tests/data/png/gray-srgb.png MIFF:-
+cli | header-data-gray1 | - | {repo}/dotnet/tests/data/png/gray1.png MIFF:-
+cli | header-data-gray2-trns | - | {repo}/dotnet/tests/data/png/gray2-trns.png MIFF:-
+cli | header-data-gray4-bkgd | - | {repo}/dotnet/tests/data/png/gray4-bkgd.png MIFF:-
+cli | header-data-gray8-trns | - | {repo}/dotnet/tests/data/png/gray8-trns.png MIFF:-
+cli | header-data-graya-chrm-srgb | - | {repo}/dotnet/tests/data/png/graya-chrm-srgb.png MIFF:-
+cli | header-data-graya-chrm | - | {repo}/dotnet/tests/data/png/graya-chrm.png MIFF:-
+cli | header-data-graya-linear | - | {repo}/dotnet/tests/data/png/graya-linear.png MIFF:-
+cli | header-data-graya-meta | - | {repo}/dotnet/tests/data/png/graya-meta.png MIFF:-
+cli | header-data-graya-phys | - | {repo}/dotnet/tests/data/png/graya-phys.png MIFF:-
+cli | header-data-graya-srgb-chrm | - | {repo}/dotnet/tests/data/png/graya-srgb-chrm.png MIFF:-
+cli | header-data-graya-srgb | - | {repo}/dotnet/tests/data/png/graya-srgb.png MIFF:-
+cli | header-data-palette-chrm-srgb | - | {repo}/dotnet/tests/data/png/palette-chrm-srgb.png MIFF:-
+cli | header-data-palette-chrm | - | {repo}/dotnet/tests/data/png/palette-chrm.png MIFF:-
+cli | header-data-palette-linear | - | {repo}/dotnet/tests/data/png/palette-linear.png MIFF:-
+cli | header-data-palette-meta | - | {repo}/dotnet/tests/data/png/palette-meta.png MIFF:-
+cli | header-data-palette-phys | - | {repo}/dotnet/tests/data/png/palette-phys.png MIFF:-
+cli | header-data-palette-srgb-chrm | - | {repo}/dotnet/tests/data/png/palette-srgb-chrm.png MIFF:-
+cli | header-data-palette-srgb | - | {repo}/dotnet/tests/data/png/palette-srgb.png MIFF:-
+cli | header-data-palette-trns | - | {repo}/dotnet/tests/data/png/palette-trns.png MIFF:-
+cli | header-data-rgb-bad-chrm | - | {repo}/dotnet/tests/data/png/rgb-bad-chrm.png MIFF:-
+cli | header-data-rgb-chrm-srgb | - | {repo}/dotnet/tests/data/png/rgb-chrm-srgb.png MIFF:-
+cli | header-data-rgb-chrm | - | {repo}/dotnet/tests/data/png/rgb-chrm.png MIFF:-
+cli | header-data-rgb-linear | - | {repo}/dotnet/tests/data/png/rgb-linear.png MIFF:-
+cli | header-data-rgb-meta | - | {repo}/dotnet/tests/data/png/rgb-meta.png MIFF:-
+cli | header-data-rgb-near-chrm | - | {repo}/dotnet/tests/data/png/rgb-near-chrm.png MIFF:-
+cli | header-data-rgb-phys | - | {repo}/dotnet/tests/data/png/rgb-phys.png MIFF:-
+cli | header-data-rgb-srgb-chrm | - | {repo}/dotnet/tests/data/png/rgb-srgb-chrm.png MIFF:-
+cli | header-data-rgb-srgb | - | {repo}/dotnet/tests/data/png/rgb-srgb.png MIFF:-
+cli | header-data-rgba-chrm-srgb | - | {repo}/dotnet/tests/data/png/rgba-chrm-srgb.png MIFF:-
+cli | header-data-rgba-chrm | - | {repo}/dotnet/tests/data/png/rgba-chrm.png MIFF:-
+cli | header-data-rgba-linear | - | {repo}/dotnet/tests/data/png/rgba-linear.png MIFF:-
+cli | header-data-rgba-meta | - | {repo}/dotnet/tests/data/png/rgba-meta.png MIFF:-
+cli | header-data-rgba-phys | - | {repo}/dotnet/tests/data/png/rgba-phys.png MIFF:-
+cli | header-data-rgba-srgb-chrm | - | {repo}/dotnet/tests/data/png/rgba-srgb-chrm.png MIFF:-
+cli | header-data-rgba-srgb | - | {repo}/dotnet/tests/data/png/rgba-srgb.png MIFF:-
+# "+NAME" sets some options to a value and removes others.
+cli | plus-compress-gif | - | {repo}/PerlMagick/t/input.gif -compress Zip -format '%C %[interlace] %D %T %U %Q %[orientation] %[compress] %[type] %x|' -write info: +compress info:
+cli | plus-compress-bmp | - | {repo}/PerlMagick/t/input.bmp -compress Zip -format '%C %[interlace] %D %T %U %Q %[orientation] %[compress] %[type] %x|' -write info: +compress info:
+cli | plus-interlace-gif | - | {repo}/PerlMagick/t/input.gif -interlace Line -format '%C %[interlace] %D %T %U %Q %[orientation] %[interlace] %[type] %x|' -write info: +interlace info:
+cli | plus-interlace-bmp | - | {repo}/PerlMagick/t/input.bmp -interlace Line -format '%C %[interlace] %D %T %U %Q %[orientation] %[interlace] %[type] %x|' -write info: +interlace info:
+cli | plus-dispose-gif | - | {repo}/PerlMagick/t/input.gif -dispose Previous -format '%C %[interlace] %D %T %U %Q %[orientation] %[dispose] %[type] %x|' -write info: +dispose info:
+cli | plus-dispose-bmp | - | {repo}/PerlMagick/t/input.bmp -dispose Previous -format '%C %[interlace] %D %T %U %Q %[orientation] %[dispose] %[type] %x|' -write info: +dispose info:
+cli | plus-delay-gif | - | {repo}/PerlMagick/t/input.gif -delay 5 -format '%C %[interlace] %D %T %U %Q %[orientation] %[delay] %[type] %x|' -write info: +delay info:
+cli | plus-delay-bmp | - | {repo}/PerlMagick/t/input.bmp -delay 5 -format '%C %[interlace] %D %T %U %Q %[orientation] %[delay] %[type] %x|' -write info: +delay info:
+cli | plus-units-gif | - | {repo}/PerlMagick/t/input.gif -units PixelsPerInch -format '%C %[interlace] %D %T %U %Q %[orientation] %[units] %[type] %x|' -write info: +units info:
+cli | plus-units-bmp | - | {repo}/PerlMagick/t/input.bmp -units PixelsPerInch -format '%C %[interlace] %D %T %U %Q %[orientation] %[units] %[type] %x|' -write info: +units info:
+cli | plus-quality-gif | - | {repo}/PerlMagick/t/input.gif -quality 3 -format '%C %[interlace] %D %T %U %Q %[orientation] %[quality] %[type] %x|' -write info: +quality info:
+cli | plus-quality-bmp | - | {repo}/PerlMagick/t/input.bmp -quality 3 -format '%C %[interlace] %D %T %U %Q %[orientation] %[quality] %[type] %x|' -write info: +quality info:
+cli | plus-orient-gif | - | {repo}/PerlMagick/t/input.gif -orient LeftTop -format '%C %[interlace] %D %T %U %Q %[orientation] %[orient] %[type] %x|' -write info: +orient info:
+cli | plus-orient-bmp | - | {repo}/PerlMagick/t/input.bmp -orient LeftTop -format '%C %[interlace] %D %T %U %Q %[orientation] %[orient] %[type] %x|' -write info: +orient info:
+cli | plus-gravity-gif | - | {repo}/PerlMagick/t/input.gif -gravity Center -format '%C %[interlace] %D %T %U %Q %[orientation] %[gravity] %[type] %x|' -write info: +gravity info:
+cli | plus-gravity-bmp | - | {repo}/PerlMagick/t/input.bmp -gravity Center -format '%C %[interlace] %D %T %U %Q %[orientation] %[gravity] %[type] %x|' -write info: +gravity info:
+cli | plus-type-gif | - | {repo}/PerlMagick/t/input.gif -type Palette -format '%C %[interlace] %D %T %U %Q %[orientation] %[type] %[type] %x|' -write info: +type info:
+cli | plus-type-bmp | - | {repo}/PerlMagick/t/input.bmp -type Palette -format '%C %[interlace] %D %T %U %Q %[orientation] %[type] %[type] %x|' -write info: +type info:
+cli | plus-loop-gif | - | {repo}/PerlMagick/t/input.gif -loop 4 -format '%C %[interlace] %D %T %U %Q %[orientation] %[loop] %[type] %x|' -write info: +loop info:
+cli | plus-loop-bmp | - | {repo}/PerlMagick/t/input.bmp -loop 4 -format '%C %[interlace] %D %T %U %Q %[orientation] %[loop] %[type] %x|' -write info: +loop info:
+cli | plus-density-gif | - | {repo}/PerlMagick/t/input.gif -density 50 -format '%C %[interlace] %D %T %U %Q %[orientation] %[density] %[type] %x|' -write info: +density info:
+cli | plus-density-bmp | - | {repo}/PerlMagick/t/input.bmp -density 50 -format '%C %[interlace] %D %T %U %Q %[orientation] %[density] %[type] %x|' -write info: +density info:
+cli | plus-intensity-gif | - | {repo}/PerlMagick/t/input.gif -intensity Average -format '%C %[interlace] %D %T %U %Q %[orientation] %[intensity] %[type] %x|' -write info: +intensity info:
+cli | plus-intensity-bmp | - | {repo}/PerlMagick/t/input.bmp -intensity Average -format '%C %[interlace] %D %T %U %Q %[orientation] %[intensity] %[type] %x|' -write info: +intensity info:
+cli | plus-interpolate-gif | - | {repo}/PerlMagick/t/input.gif -interpolate Nearest -format '%C %[interlace] %D %T %U %Q %[orientation] %[interpolate] %[type] %x|' -write info: +interpolate info:
+cli | plus-interpolate-bmp | - | {repo}/PerlMagick/t/input.bmp -interpolate Nearest -format '%C %[interlace] %D %T %U %Q %[orientation] %[interpolate] %[type] %x|' -write info: +interpolate info:
+cli | plus-filter-gif | - | {repo}/PerlMagick/t/input.gif -filter Point -format '%C %[interlace] %D %T %U %Q %[orientation] %[filter] %[type] %x|' -write info: +filter info:
+cli | plus-filter-bmp | - | {repo}/PerlMagick/t/input.bmp -filter Point -format '%C %[interlace] %D %T %U %Q %[orientation] %[filter] %[type] %x|' -write info: +filter info:
+cli | plus-intent-gif | - | {repo}/PerlMagick/t/input.gif -intent Absolute -format '%C %[interlace] %D %T %U %Q %[orientation] %[intent] %[type] %x|' -write info: +intent info:
+cli | plus-intent-bmp | - | {repo}/PerlMagick/t/input.bmp -intent Absolute -format '%C %[interlace] %D %T %U %Q %[orientation] %[intent] %[type] %x|' -write info: +intent info:
+cli | plus-fuzz-gif | - | {repo}/PerlMagick/t/input.gif -fuzz 5 -format '%C %[interlace] %D %T %U %Q %[orientation] %[fuzz] %[type] %x|' -write info: +fuzz info:
+cli | plus-fuzz-bmp | - | {repo}/PerlMagick/t/input.bmp -fuzz 5 -format '%C %[interlace] %D %T %U %Q %[orientation] %[fuzz] %[type] %x|' -write info: +fuzz info:
+cli | plus-fill-gif | - | {repo}/PerlMagick/t/input.gif -fill red -format '%C %[interlace] %D %T %U %Q %[orientation] %[fill] %[type] %x|' -write info: +fill info:
+cli | plus-fill-bmp | - | {repo}/PerlMagick/t/input.bmp -fill red -format '%C %[interlace] %D %T %U %Q %[orientation] %[fill] %[type] %x|' -write info: +fill info:
+cli | plus-stroke-gif | - | {repo}/PerlMagick/t/input.gif -stroke blue -format '%C %[interlace] %D %T %U %Q %[orientation] %[stroke] %[type] %x|' -write info: +stroke info:
+cli | plus-stroke-bmp | - | {repo}/PerlMagick/t/input.bmp -stroke blue -format '%C %[interlace] %D %T %U %Q %[orientation] %[stroke] %[type] %x|' -write info: +stroke info:
+cli | plus-dither-gif | - | {repo}/PerlMagick/t/input.gif -dither Riemersma -format '%C %[interlace] %D %T %U %Q %[orientation] %[dither] %[type] %x|' -write info: +dither info:
+cli | plus-dither-bmp | - | {repo}/PerlMagick/t/input.bmp -dither Riemersma -format '%C %[interlace] %D %T %U %Q %[orientation] %[dither] %[type] %x|' -write info: +dither info:
+cli | braces | photo:9x9:rgb | {in} '{' -define b=3 -define a=1 -format '%[a] %[b] ' -write info: '}' -format '%[a] %w' info:
+cli | parenthesis-settings | photo:9x9:rgb | {in} '(' -define a=1 ')' -respect-parenthesis '(' -define b=2 ')' -format '%[a] %[b]' info:
+
+# ---- messages and exit codes
+cli | error-missing-first | - | {out}/missing.png xc:red {out}/o.png | errors
+cli | error-missing-second | - | xc:red {out}/missing.png -format '%w\n' info: | errors
+cli | error-missing-numbered | - | '{out}/miss%d.png[0-2]' {out}/o.png | errors
+cli | error-missing-parenthesis | - | xc:red ( {out}/missing.png ) null: | errors
+cli | error-unknown-format | - | nope:x {out}/o.png | errors
+cli | error-unknown-output | - | xc:red nope:x | errors
+cli | error-missing-mpr | - | mpr:x {out}/o.png | errors
+cli | error-unrecognized | - | xc:red -nope 3 {out}/o.png | errors
+cli | error-argument | - | xc:red -resize {out}/o.png | errors
+cli | error-argument-set | - | xc:red -set delay {out}/o.png | errors
+cli | error-setting-only | - | -size 1x1 | errors
+cli | error-open-parenthesis | - | xc:red ( xc:blue {out}/o.png | errors
+cli | error-close-parenthesis | - | xc:red ) {out}/o.png | errors
+cli | error-close-brace | - | xc:red } {out}/o.png | errors
+cli | error-open-brace | - | xc:red { {out}/o.png | errors
+cli | error-no-images | - | -blur 1 xc:red {out}/o.png | errors
+cli | error-no-images-list | - | -append {out}/o.png | errors
+cli | error-output-option | - | xc:red -format | errors
+cli | error-color | - | xc:notacolor {out}/o.png | errors
+cli | error-fx | - | xc:red -format 'a%[fx:1/0]b\n' info:
+cli | error-braces | - | xc:red -format '%[fx:w+' info: | errors
+cli | error-identify | - | identify {out}/missing.png | errors
+cli | error-identify-option | - | identify -blur 1 {out}/missing.png | errors
+cli | error-identify-one | photo:20x10:rgb | identify -format '%w\n' {out}/missing.png {in} | errors
+cli | warn-read-only | photo:20x10:rgb | {in} -set width 5 -format '%w\n' info: | errors
+cli | warn-read-only-letter | photo:20x10:rgb | {in} -set w 5 -format '%w\n' info: | errors
+cli | warn-read-only-glob | - | xc:red -set 'date:*' 5 null: | errors
+cli | warn-set-unknown | - | xc:red -set '%[foo]' 5 null: | errors
+cli | warn-set-no-image | - | -set a 5 xc:red -format '%[a]\n' info: | errors
+cli | warn-set-background | - | xc:red -set background nocolor {out}/o.png | errors
+cli | warn-set-colorspace | - | xc:red -set colorspace foo -format '%[colorspace]\n' info: | errors
+cli | warn-quiet | - | xc:red -quiet -set width 5 {out}/o.png | errors
+cli | warn-quiet-late | - | xc:red -set width 5 -quiet {out}/o.png | errors
+cli | warn-regard | - | -regard-warnings xc:red -set width 5 {out}/o.png | errors
+cli | warn-unknown | - | xc:red -format '%v|%R|%w%%|%[nope]|%[]|%[option:x]|%[label]|%c|%l\n' info: | errors
+cli | warn-no-image | - | -print '%w|%[mean]|%n\n' xc:red null: | errors
+cli | registry | - | xc:red -set registry:a b -format '%[a]|%[registry:a]\n' info: | errors
+cli | registry-remove | - | xc:red -set registry:a b +set registry:a {out}/o.png | errors
+cli | registry-precision | photo:20x10:rgb | {in} -set registry:precision 3 +precision -format '%[mean]\n' info: | errors
+
+# ---- precision belongs to the process
+cli | precision-braces | photo:20x10:rgb | {in} { -precision 12 } -format '%[mean]\n' info:
+cli | precision-parentheses | photo:20x10:rgb | -respect-parentheses ( {in} -precision 12 ) -format '%[mean]\n' info:
+cli | precision-zero | photo:20x10:rgb | {in} -precision 9 -precision 0 -format '%[mean]\n' info:
+cli | precision-plus | photo:20x10:rgb | {in} -precision 9 +precision -format '%[mean]\n' info:
+
+# ---- fx escapes
+cli | fx-number | photo:20x10:rgb+photo:30x9:rgba | {in} -format '%[fx:w*h] %[fx:mean] %[fx:u[1].w] %[fx:t]\n' info:
+cli | fx-precision | photo:20x10:rgb | {in} -precision 15 -format '%[fx:pi]\n' info:
+cli | fx-pixel | photo:20x10:rgb | {in} -format '%[pixel:p{3,4}] %[pixel:mean] %[hex:p{3,4}] %[hex:u]\n' info:
+cli | fx-pixel-alpha | photo:20x10:rgba | {in} -format '%[pixel:p{3,4}] %[hex:p{3,4}]\n' info:
+cli | fx-pixel-gray | photo:20x10:gray | {in} -format '%[pixel:p{3,4}] %[hex:p{3,4}]\n' info:
+cli | fx-pixel-graya | photo:20x10:graya | {in} -format '%[pixel:p{3,4}] %[hex:p{3,4}]\n' info:
+cli | fx-pixel-cmyk | photo:20x10:cmyk | {in} -format '%[pixel:p{3,4}] %[hex:p{3,4}]\n' info:
+cli | fx-pixel-8 | photo:20x10:rgb | {in} -depth 8 -format '%[pixel:p{3,4}] %[hex:p{3,4}]\n' info:
+cli | fx-pixel-32 | photo:20x10:rgb | {in} -depth 32 -format '%[pixel:p{3,4}] %[hex:p{3,4}]\n' info:
+cli | fx-pixel-64 | photo:20x10:rgb | {in} -depth 64 -format '%[hex:p{3,4}]\n' info:
+cli | fx-pixel-hsl | photo:20x10:rgb | {in} -colorspace HSL -format '%[pixel:p{3,4}]\n' info:
+cli | fx-pixel-lab | photo:20x10:rgb | {in} -colorspace Lab -format '%[pixel:p{3,4}]\n' info:
+cli | fx-pixel-lch | photo:20x10:rgb | {in} -colorspace LCH -format '%[pixel:p{3,4}]\n' info:
+cli | fx-pixel-oklch | photo:20x10:rgb | {in} -colorspace Oklch -format '%[pixel:p{3,4}]\n' info:
+cli | fx-pixel-xyz | photo:20x10:rgb | {in} -colorspace XYZ -format '%[pixel:p{3,4}]\n' info:
+cli | fx-pixel-linear | photo:20x10:rgb | {in} -colorspace RGB -format '%[pixel:p{3,4}]\n' info:
+cli | fx-pixel-ycbcr | photo:20x10:rgb | {in} -colorspace YCbCr -format '%[pixel:p{3,4}]\n' info:
+cli | fx-compliance | - | xc:red -define pixel:compliance=svg -format '%[pixel:u]\n' info:
+cli | fx-compliance-x11 | - | xc:#a0522d -define pixel:compliance=x11 -format '%[pixel:u]\n' info:
+cli | fx-compliance-xpm | - | xc:lime -define pixel:compliance=xpm -format '%[pixel:u]\n' info:
+cli | fx-compliance-none | photo:20x10:rgb | {in} -define pixel:compliance=x11 -format '%[pixel:u]\n' info:
+cli | fx-compliance-alias | - | xc:aqua -define pixel:compliance=svg -format '%[pixel:u]\n' info:
+cli | fx-compliance-alias-2 | - | xc:cyan xc:fuchsia xc:grey -define pixel:compliance=svg -format '%[pixel:u]\n' info:
+cli | fx-set | photo:20x10:rgb | {in} -set option:size '%[fx:w*2]x%[fx:h/2]' -format '%[size]\n' info:
+
+# ---- every way to name a colour
+cli | color-1-gray | - | -size 3x2 'xc:gray' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-2-grey50 | - | -size 3x2 'xc:grey50' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-3-gray | - | -size 3x2 'xc:gray(50%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-4-gray | - | -size 3x2 'xc:gray(10,0.5)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-5-graya | - | -size 3x2 'xc:graya(10,0.5)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-6-gray | - | -size 3x2 'xc:gray(10%/50%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-7-hsl | - | -size 3x2 'xc:hsl(10,20,30)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-8-hsl | - | -size 3x2 'xc:hsl(200,50%,40%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-9-hsla | - | -size 3x2 'xc:hsla(200,50%,40%,0.3)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-10-hsl | - | -size 3x2 'xc:hsl(-40,80%,60%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-11-hsb | - | -size 3x2 'xc:hsb(100,40%,70%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-12-hsv | - | -size 3x2 'xc:hsv(280deg,40%,70%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-13-hwb | - | -size 3x2 'xc:hwb(280,10%,30%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-14-hcl | - | -size 3x2 'xc:hcl(130,20%,50%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-15-rgb | - | -size 3x2 'xc:rgb(10%,20%,30%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-16-rgba | - | -size 3x2 'xc:rgba(10,20,30,0.4)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-17-rgb | - | -size 3x2 'xc:rgb(10 20 30 / 0.4)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-18-rgb | - | -size 3x2 'xc:rgb(10 20 30 / 40%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-19-srgb | - | -size 3x2 'xc:srgb(1.5,2.25,300)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-20-rgb | - | -size 3x2 'xc:rgb(1,2)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-21-cmyk | - | -size 3x2 'xc:cmyk(10,20,30,40)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-22-cmyka | - | -size 3x2 'xc:cmyka(10%,20%,30%,40%,0.5)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-23-lab | - | -size 3x2 'xc:lab(50%,10,-20)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-24-laba | - | -size 3x2 'xc:laba(50,10,-20,0.5)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-25-lch | - | -size 3x2 'xc:lch(50,30,200)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-26-xyz | - | -size 3x2 'xc:xyz(10%,20%,30%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-27-oklch | - | -size 3x2 'xc:oklch(0.5,0.2,200)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-28-oklab | - | -size 3x2 'xc:oklab(50%,10,20)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-29-color | - | -size 3x2 'xc:color(srgb 0.1 0.2 0.3)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-30-color | - | -size 3x2 'xc:color(rgb 0.1 0.2 0.3)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-31-icc-color | - | -size 3x2 'xc:icc-color(cmyk,0.1,0.2,0.3,0.4)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-32-device-gray | - | -size 3x2 'xc:device-gray(0.3)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-33-device-rgb | - | -size 3x2 'xc:device-rgb(0.1,0.2,0.3)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-34-device-rgb | - | -size 3x2 'xc:device-rgb(10%,20%,30%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-35-device-cmyk | - | -size 3x2 'xc:device-cmyk(0.1,0.2,0.3,0.4)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-36-ycbcr | - | -size 3x2 'xc:ycbcr(100,110,120)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-37-luv | - | -size 3x2 'xc:luv(20,30,40)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-38-lineargray | - | -size 3x2 'xc:lineargray(100)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-39-hex-123 | - | -size 3x2 'xc:#123' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-40-hex-1234 | - | -size 3x2 'xc:#1234' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-41-hex-123456789 | - | -size 3x2 'xc:#123456789' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-42-hex-11112222333344 | - | -size 3x2 'xc:#11112222333344' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-43-hex-1111222233334444 | - | -size 3x2 'xc:#1111222233334444' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-44-hex-111111112222222233333333 | - | -size 3x2 'xc:#111111112222222233333333' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-45-hex-aBcDeF80 | - | -size 3x2 'xc:#aBcDeF80' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-46-none | - | -size 3x2 'xc:none' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-47-transparent | - | -size 3x2 'xc:transparent' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-48-light-blue | - | -size 3x2 'xc:light blue' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-49-DARKSLATEGRAY3 | - | -size 3x2 'xc:DARKSLATEGRAY3' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-50-cmy | - | -size 3x2 'xc:cmy(1,2,3)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-51-rgb | - | -size 3x2 'xc:rgb(red)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+cli | color-52-hsi | - | -size 3x2 'xc:hsi(10,20%,30%)' -format '%[colorspace] %[channels] %A %[pixel:u] %[hex:u]\n' -write info: {out}/a.miff | errors
+
+# ---- the number of colours that a former palette leaves behind; the ramp of a 16-bit gray SGI file
+cli | header-pcx-rgb | flat:9x9:rgb | {in} -write {out}/a.pcx -delete 0 {out}/a.pcx -crop 2x1+0+0 +repage MIFF:-
+cli | header-pcx-palette | flat:9x9:rgb | {in} -colors 5 -write {out}/a.pcx -delete 0 {out}/a.pcx -crop 2x1+0+0 +repage MIFF:-
+cli | header-file-input-pcx-crop | - | {repo}/PerlMagick/t/input.pcx -crop 2x1+0+0 +repage MIFF:-
+cli | header-file-input-ico-crop | - | {repo}/PerlMagick/t/input.ico -crop 2x1+0+0 +repage MIFF:-
+cli | header-file-input-gif-blur | - | {repo}/PerlMagick/t/input.gif -blur 1 -crop 2x1+0+0 +repage MIFF:-
+cli | header-colors-blur | photo:20x10:rgb | {in} -colors 5 -blur 1 -crop 2x1+0+0 +repage MIFF:-
+cli | header-colors-resize | photo:20x10:rgb | {in} -colors 5 -resize 5x -crop 2x1+0+0 +repage MIFF:-
+cli | header-colors-truecolor | photo:20x10:rgb | {in} -colors 5 -type TrueColor -crop 2x1+0+0 +repage MIFF:-
+cli | header-colors-hsl | photo:20x10:rgb | {in} -colors 5 -colorspace HSL -crop 2x1+0+0 +repage MIFF:-
+cli | sgi-gray-16 | photo:20x10:gray | {in} -depth 16 -write {out}/a.sgi -delete 0 {out}/a.sgi -format '%r %k %[type] %z %[bit-depth]\n' info:
+cli | identify-sgi-gray-16 | photo:20x10:gray | {in} -depth 16 -write {out}/a.sgi -delete 0 {out}/a.sgi -identify null:
+cli | sgi-gray-16-png | photo:20x10:gray | {in} -depth 16 -write {out}/a.sgi -delete 0 {out}/a.sgi {out}/a.png
+cli | sgi-gray-16-gif | photo:20x10:gray | {in} -depth 16 -write {out}/a.sgi -delete 0 {out}/a.sgi {out}/a.gif
+cli | sgi-gray-16-tiff | photo:20x10:gray | {in} -depth 16 -write {out}/a.sgi -delete 0 {out}/a.sgi {out}/a.tiff
+cli | sgi-gray-16-miff | photo:20x10:gray | {in} -depth 16 -write {out}/a.sgi -delete 0 {out}/a.sgi {out}/a.miff
+cli | sgi-gray-16-blur | photo:20x10:gray | {in} -depth 16 -write {out}/a.sgi -delete 0 {out}/a.sgi -blur 1 {out}/a.miff
+
+# ---- operators that keep the colormap, and those that do not
+cli | class-adaptive-blur-0x1 | photo:20x12:rgb | {in} -colors 5 -adaptive-blur 0x1 -format '%r %[type]\n' info: | errors
+cli | class-adaptive-resize-5x5 | photo:20x12:rgb | {in} -colors 5 -adaptive-resize 5x5 -format '%r %[type]\n' info: | errors
+cli | class-adaptive-sharpen-0x1 | photo:20x12:rgb | {in} -colors 5 -adaptive-sharpen 0x1 -format '%r %[type]\n' info: | errors
+cli | class-alpha-on | photo:20x12:rgb | {in} -colors 5 -alpha on -format '%r %[type]\n' info: | errors
+cli | class-alpha-off | photo:20x12:rgb | {in} -colors 5 -alpha off -format '%r %[type]\n' info: | errors
+cli | class-alpha-extract | photo:20x12:rgb | {in} -colors 5 -alpha extract -format '%r %[type]\n' info: | errors
+cli | class-alpha-background | photo:20x12:rgb | {in} -colors 5 -alpha background -format '%r %[type]\n' info: | errors
+cli | class-append | photo:20x12:rgb | {in} -colors 5 -append -format '%r %[type]\n' info: | errors
+cli | class-auto-gamma | photo:20x12:rgb | {in} -colors 5 -auto-gamma -format '%r %[type]\n' info: | errors
+cli | class-auto-level | photo:20x12:rgb | {in} -colors 5 -auto-level -format '%r %[type]\n' info: | errors
+cli | class-auto-orient | photo:20x12:rgb | {in} -colors 5 -auto-orient -format '%r %[type]\n' info: | errors
+cli | class-auto-threshold-otsu | photo:20x12:rgb | {in} -colors 5 -auto-threshold otsu -format '%r %[type]\n' info: | errors
+cli | class-bilateral-blur-3x3 | photo:20x12:rgb | {in} -colors 5 -bilateral-blur 3x3 -format '%r %[type]\n' info: | errors
+cli | class-black-threshold-50p | photo:20x12:rgb | {in} -colors 5 -black-threshold 50% -format '%r %[type]\n' info: | errors
+cli | class-blue-shift-1.5 | photo:20x12:rgb | {in} -colors 5 -blue-shift 1.5 -format '%r %[type]\n' info: | errors
+cli | class-blur-1 | photo:20x12:rgb | {in} -colors 5 -blur 1 -format '%r %[type]\n' info: | errors
+cli | class-border-2 | photo:20x12:rgb | {in} -colors 5 -border 2 -format '%r %[type]\n' info: | errors
+cli | class-brightness-contrast-5x5 | photo:20x12:rgb | {in} -colors 5 -brightness-contrast 5x5 -format '%r %[type]\n' info: | errors
+cli | class-canny-0x1+10p+30p | photo:20x12:rgb | {in} -colors 5 -canny 0x1+10%+30% -format '%r %[type]\n' info: | errors
+cli | class-channel-fx-red | photo:20x12:rgb | {in} -colors 5 -channel-fx red -format '%r %[type]\n' info: | errors
+cli | class-charcoal-1 | photo:20x12:rgb | {in} -colors 5 -charcoal 1 -format '%r %[type]\n' info: | errors
+cli | class-chop-2x2 | photo:20x12:rgb | {in} -colors 5 -chop 2x2 -format '%r %[type]\n' info: | errors
+cli | class-clahe-5x5+16+2 | photo:20x12:rgb | {in} -colors 5 -clahe 5x5+16+2 -format '%r %[type]\n' info: | errors
+cli | class-clamp | photo:20x12:rgb | {in} -colors 5 -clamp -format '%r %[type]\n' info: | errors
+cli | class-coalesce | photo:20x12:rgb | {in} -colors 5 -coalesce -format '%r %[type]\n' info: | errors
+cli | class-color-matrix-1.0.0.0.1.0.0.0.1 | photo:20x12:rgb | {in} -colors 5 -color-matrix 1,0,0,0,1,0,0,0,1 -format '%r %[type]\n' info: | errors
+cli | class-color-threshold-black-gray | photo:20x12:rgb | {in} -colors 5 -color-threshold black-gray -format '%r %[type]\n' info: | errors
+cli | class-colorize-20 | photo:20x12:rgb | {in} -colors 5 -colorize 20 -format '%r %[type]\n' info: | errors
+cli | class-contrast | photo:20x12:rgb | {in} -colors 5 -contrast -format '%r %[type]\n' info: | errors
+cli | class+contrast | photo:20x12:rgb | {in} -colors 5 +contrast -format '%r %[type]\n' info: | errors
+cli | class-contrast-stretch-1p | photo:20x12:rgb | {in} -colors 5 -contrast-stretch 1% -format '%r %[type]\n' info: | errors
+cli | class-convolve-1.1.1.1.1.1.1.1.1 | photo:20x12:rgb | {in} -colors 5 -convolve 1,1,1,1,1,1,1,1,1 -format '%r %[type]\n' info: | errors
+cli | class-crop-3x3+1+1 | photo:20x12:rgb | {in} -colors 5 -crop 3x3+1+1 -format '%r %[type]\n' info: | errors
+cli | class-deskew-40p | photo:20x12:rgb | {in} -colors 5 -deskew 40% -format '%r %[type]\n' info: | errors
+cli | class-despeckle | photo:20x12:rgb | {in} -colors 5 -despeckle -format '%r %[type]\n' info: | errors
+cli | class-distort-SRT-10 | photo:20x12:rgb | {in} -colors 5 -distort SRT 10 -format '%r %[type]\n' info: | errors
+cli | class-draw-point_1.1 | photo:20x12:rgb | {in} -colors 5 -draw 'point 1,1' -format '%r %[type]\n' info: | errors
+cli | class-edge-1 | photo:20x12:rgb | {in} -colors 5 -edge 1 -format '%r %[type]\n' info: | errors
+cli | class-emboss-1 | photo:20x12:rgb | {in} -colors 5 -emboss 1 -format '%r %[type]\n' info: | errors
+cli | class-equalize | photo:20x12:rgb | {in} -colors 5 -equalize -format '%r %[type]\n' info: | errors
+cli | class-evaluate-add-3 | photo:20x12:rgb | {in} -colors 5 -evaluate add 3 -format '%r %[type]\n' info: | errors
+cli | class-evaluate-sequence-mean | photo:20x12:rgb | {in} -colors 5 -evaluate-sequence mean -format '%r %[type]\n' info: | errors
+cli | class-extent-12x12 | photo:20x12:rgb | {in} -colors 5 -extent 12x12 -format '%r %[type]\n' info: | errors
+cli | class-flatten | photo:20x12:rgb | {in} -colors 5 -flatten -format '%r %[type]\n' info: | errors
+cli | class-flip | photo:20x12:rgb | {in} -colors 5 -flip -format '%r %[type]\n' info: | errors
+cli | class-floodfill-+1+1-red | photo:20x12:rgb | {in} -colors 5 -floodfill +1+1 red -format '%r %[type]\n' info: | errors
+cli | class-flop | photo:20x12:rgb | {in} -colors 5 -flop -format '%r %[type]\n' info: | errors
+cli | class-frame-2x2 | photo:20x12:rgb | {in} -colors 5 -frame 2x2 -format '%r %[type]\n' info: | errors
+cli | class-function-polynomial-1.0 | photo:20x12:rgb | {in} -colors 5 -function polynomial 1,0 -format '%r %[type]\n' info: | errors
+cli | class-fx-u | photo:20x12:rgb | {in} -colors 5 -fx u -format '%r %[type]\n' info: | errors
+cli | class-gamma-2 | photo:20x12:rgb | {in} -colors 5 -gamma 2 -format '%r %[type]\n' info: | errors
+cli | class-gaussian-blur-1 | photo:20x12:rgb | {in} -colors 5 -gaussian-blur 1 -format '%r %[type]\n' info: | errors
+cli | class-grayscale-Average | photo:20x12:rgb | {in} -colors 5 -grayscale Average -format '%r %[type]\n' info: | errors
+cli | class-implode-0.2 | photo:20x12:rgb | {in} -colors 5 -implode 0.2 -format '%r %[type]\n' info: | errors
+cli | class-interpolative-resize-5x5 | photo:20x12:rgb | {in} -colors 5 -interpolative-resize 5x5 -format '%r %[type]\n' info: | errors
+cli | class-kmeans-3 | photo:20x12:rgb | {in} -colors 5 -kmeans 3 -format '%r %[type]\n' info: | errors
+cli | class-kuwahara-1 | photo:20x12:rgb | {in} -colors 5 -kuwahara 1 -format '%r %[type]\n' info: | errors
+cli | class-lat-3x3 | photo:20x12:rgb | {in} -colors 5 -lat 3x3 -format '%r %[type]\n' info: | errors
+cli | class-layers-merge | photo:20x12:rgb | {in} -colors 5 -layers merge -format '%r %[type]\n' info: | errors
+cli | class-level-10p.90p | photo:20x12:rgb | {in} -colors 5 -level 10%,90% -format '%r %[type]\n' info: | errors
+cli | class-level-colors-red.blue | photo:20x12:rgb | {in} -colors 5 -level-colors red,blue -format '%r %[type]\n' info: | errors
+cli | class-linear-stretch-1p | photo:20x12:rgb | {in} -colors 5 -linear-stretch 1% -format '%r %[type]\n' info: | errors
+cli | class-local-contrast-3x20 | photo:20x12:rgb | {in} -colors 5 -local-contrast 3x20 -format '%r %[type]\n' info: | errors
+cli | class-magnify | photo:20x12:rgb | {in} -colors 5 -magnify -format '%r %[type]\n' info: | errors
+cli | class-median-1 | photo:20x12:rgb | {in} -colors 5 -median 1 -format '%r %[type]\n' info: | errors
+cli | class-mode-1 | photo:20x12:rgb | {in} -colors 5 -mode 1 -format '%r %[type]\n' info: | errors
+cli | class-modulate-110 | photo:20x12:rgb | {in} -colors 5 -modulate 110 -format '%r %[type]\n' info: | errors
+cli | class-monochrome | photo:20x12:rgb | {in} -colors 5 -monochrome -format '%r %[type]\n' info: | errors
+cli | class-morph-1 | photo:20x12:rgb | {in} -colors 5 -morph 1 -format '%r %[type]\n' info: | errors
+cli | class-morphology-erode-disk:1 | photo:20x12:rgb | {in} -colors 5 -morphology erode disk:1 -format '%r %[type]\n' info: | errors
+cli | class-mosaic | photo:20x12:rgb | {in} -colors 5 -mosaic -format '%r %[type]\n' info: | errors
+cli | class-motion-blur-0x1+3 | photo:20x12:rgb | {in} -colors 5 -motion-blur 0x1+3 -format '%r %[type]\n' info: | errors
+cli | class-negate | photo:20x12:rgb | {in} -colors 5 -negate -format '%r %[type]\n' info: | errors
+cli | class-noise-1 | photo:20x12:rgb | {in} -colors 5 -noise 1 -format '%r %[type]\n' info: | errors
+cli | class+noise-gaussian | photo:20x12:rgb | {in} -colors 5 +noise gaussian -format '%r %[type]\n' info: | errors
+cli | class-normalize | photo:20x12:rgb | {in} -colors 5 -normalize -format '%r %[type]\n' info: | errors
+cli | class-opaque-red | photo:20x12:rgb | {in} -colors 5 -opaque red -format '%r %[type]\n' info: | errors
+cli | class-ordered-dither-o2x2 | photo:20x12:rgb | {in} -colors 5 -ordered-dither o2x2 -format '%r %[type]\n' info: | errors
+cli | class-paint-1 | photo:20x12:rgb | {in} -colors 5 -paint 1 -format '%r %[type]\n' info: | errors
+cli | class-perceptible-0.1 | photo:20x12:rgb | {in} -colors 5 -perceptible 0.1 -format '%r %[type]\n' info: | errors
+cli | class-posterize-3 | photo:20x12:rgb | {in} -colors 5 -posterize 3 -format '%r %[type]\n' info: | errors
+cli | class-raise-1 | photo:20x12:rgb | {in} -colors 5 -raise 1 -format '%r %[type]\n' info: | errors
+cli | class-random-threshold-10p.60p | photo:20x12:rgb | {in} -colors 5 -random-threshold 10%,60% -format '%r %[type]\n' info: | errors
+cli | class-range-threshold-1p.2p.3p.4p | photo:20x12:rgb | {in} -colors 5 -range-threshold 1%,2%,3%,4% -format '%r %[type]\n' info: | errors
+cli | class-resample-50p | photo:20x12:rgb | {in} -colors 5 -resample 50% -format '%r %[type]\n' info: | errors
+cli | class-resize-5x5 | photo:20x12:rgb | {in} -colors 5 -resize 5x5 -format '%r %[type]\n' info: | errors
+cli | class-roll-+1+1 | photo:20x12:rgb | {in} -colors 5 -roll +1+1 -format '%r %[type]\n' info: | errors
+cli | class-rotate-90 | photo:20x12:rgb | {in} -colors 5 -rotate 90 -format '%r %[type]\n' info: | errors
+cli | class-rotate-10 | photo:20x12:rgb | {in} -colors 5 -rotate 10 -format '%r %[type]\n' info: | errors
+cli | class-rotate-180 | photo:20x12:rgb | {in} -colors 5 -rotate 180 -format '%r %[type]\n' info: | errors
+cli | class-rotational-blur-5 | photo:20x12:rgb | {in} -colors 5 -rotational-blur 5 -format '%r %[type]\n' info: | errors
+cli | class-sample-5x5 | photo:20x12:rgb | {in} -colors 5 -sample 5x5 -format '%r %[type]\n' info: | errors
+cli | class-scale-5x5 | photo:20x12:rgb | {in} -colors 5 -scale 5x5 -format '%r %[type]\n' info: | errors
+cli | class-selective-blur-0x1+10p | photo:20x12:rgb | {in} -colors 5 -selective-blur 0x1+10% -format '%r %[type]\n' info: | errors
+cli | class-separate | photo:20x12:rgb | {in} -colors 5 -separate -format '%r %[type]\n' info: | errors
+cli | class-sepia-tone-80p | photo:20x12:rgb | {in} -colors 5 -sepia-tone 80% -format '%r %[type]\n' info: | errors
+cli | class-shade-30x30 | photo:20x12:rgb | {in} -colors 5 -shade 30x30 -format '%r %[type]\n' info: | errors
+cli | class-shadow-50x1+1+1 | photo:20x12:rgb | {in} -colors 5 -shadow 50x1+1+1 -format '%r %[type]\n' info: | errors
+cli | class-sharpen-1 | photo:20x12:rgb | {in} -colors 5 -sharpen 1 -format '%r %[type]\n' info: | errors
+cli | class-shave-1x1 | photo:20x12:rgb | {in} -colors 5 -shave 1x1 -format '%r %[type]\n' info: | errors
+cli | class-shear-5x5 | photo:20x12:rgb | {in} -colors 5 -shear 5x5 -format '%r %[type]\n' info: | errors
+cli | class-sigmoidal-contrast-3 | photo:20x12:rgb | {in} -colors 5 -sigmoidal-contrast 3 -format '%r %[type]\n' info: | errors
+cli | class-smush-1 | photo:20x12:rgb | {in} -colors 5 -smush 1 -format '%r %[type]\n' info: | errors
+cli | class-solarize-50p | photo:20x12:rgb | {in} -colors 5 -solarize 50% -format '%r %[type]\n' info: | errors
+cli | class-splice-2x2 | photo:20x12:rgb | {in} -colors 5 -splice 2x2 -format '%r %[type]\n' info: | errors
+cli | class-spread-1 | photo:20x12:rgb | {in} -colors 5 -spread 1 -format '%r %[type]\n' info: | errors
+cli | class-statistic-median-3x3 | photo:20x12:rgb | {in} -colors 5 -statistic median 3x3 -format '%r %[type]\n' info: | errors
+cli | class-swirl-20 | photo:20x12:rgb | {in} -colors 5 -swirl 20 -format '%r %[type]\n' info: | errors
+cli | class-threshold-50p | photo:20x12:rgb | {in} -colors 5 -threshold 50% -format '%r %[type]\n' info: | errors
+cli | class-thumbnail-5x5 | photo:20x12:rgb | {in} -colors 5 -thumbnail 5x5 -format '%r %[type]\n' info: | errors
+cli | class-tint-20 | photo:20x12:rgb | {in} -colors 5 -tint 20 -format '%r %[type]\n' info: | errors
+cli | class-transparent-red | photo:20x12:rgb | {in} -colors 5 -transparent red -format '%r %[type]\n' info: | errors
+cli | class-transpose | photo:20x12:rgb | {in} -colors 5 -transpose -format '%r %[type]\n' info: | errors
+cli | class-transverse | photo:20x12:rgb | {in} -colors 5 -transverse -format '%r %[type]\n' info: | errors
+cli | class-trim | photo:20x12:rgb | {in} -colors 5 -trim -format '%r %[type]\n' info: | errors
+cli | class-type-TrueColor | photo:20x12:rgb | {in} -colors 5 -type TrueColor -format '%r %[type]\n' info: | errors
+cli | class-type-Grayscale | photo:20x12:rgb | {in} -colors 5 -type Grayscale -format '%r %[type]\n' info: | errors
+cli | class-unique-colors | photo:20x12:rgb | {in} -colors 5 -unique-colors -format '%r %[type]\n' info: | errors
+cli | class-unsharp-1 | photo:20x12:rgb | {in} -colors 5 -unsharp 1 -format '%r %[type]\n' info: | errors
+cli | class-vignette-0x1 | photo:20x12:rgb | {in} -colors 5 -vignette 0x1 -format '%r %[type]\n' info: | errors
+cli | class-wave-1x5 | photo:20x12:rgb | {in} -colors 5 -wave 1x5 -format '%r %[type]\n' info: | errors
+cli | class-wavelet-denoise-5p | photo:20x12:rgb | {in} -colors 5 -wavelet-denoise 5% -format '%r %[type]\n' info: | errors
+cli | class-white-balance | photo:20x12:rgb | {in} -colors 5 -white-balance -format '%r %[type]\n' info: | errors
+cli | class-white-threshold-60p | photo:20x12:rgb | {in} -colors 5 -white-threshold 60% -format '%r %[type]\n' info: | errors
+cli | class-strip | photo:20x12:rgb | {in} -colors 5 -strip -format '%r %[type]\n' info: | errors
+cli | class-colorspace-Gray | photo:20x12:rgb | {in} -colors 5 -colorspace Gray -format '%r %[type]\n' info: | errors
+cli | class-colorspace-RGB | photo:20x12:rgb | {in} -colors 5 -colorspace RGB -format '%r %[type]\n' info: | errors
+cli | class-depth-8 | photo:20x12:rgb | {in} -colors 5 -depth 8 -format '%r %[type]\n' info: | errors
+cli | class+repage | photo:20x12:rgb | {in} -colors 5 +repage -format '%r %[type]\n' info: | errors
+cli | class-guided-filter-3 | photo:20x12:rgb | {in} -colors 5 -guided-filter 3 -format '%r %[type]\n' info: | errors
+cli | class-alpha-extract-2 | photo:20x12:rgb | {in} -colors 5 -alpha extract -format '%r %[type]\n' info: | errors
+cli | class-alpha-copy-2 | photo:20x12:rgb | {in} -colors 5 -alpha copy -format '%r %[type]\n' info: | errors
+cli | class-alpha-shape-2 | photo:20x12:rgb | {in} -colors 5 -alpha shape -format '%r %[type]\n' info: | errors
+cli | class-alpha-associate-2 | photo:20x12:rgb | {in} -colors 5 -alpha associate -format '%r %[type]\n' info: | errors
+cli | class-alpha-disassociate-2 | photo:20x12:rgb | {in} -colors 5 -alpha disassociate -format '%r %[type]\n' info: | errors
+cli | header-sgi-gray-16 | photo:9x9:gray | {in} -depth 16 -write {out}/a.sgi -delete 0 {out}/a.sgi -crop 2x1+0+0 +repage {out}/b.miff
+cli | header-colors-1000 | photo:60x45:rgb | {in} -colors 1000 -write {out}/a.miff -delete 0 {out}/a.miff -format '%r %k %[type]\n' info:
+cli | header-colors-1000-float | photo:60x45:rgb | {in} -colors 1000 -define quantum:format=floating-point -write {out}/a.miff -delete 0 {out}/a.miff -format '%r %k %[type]\n' info:
+
+# identify -verbose, JSON: and YAML: descriptions
+#
+# moments, the hash of blurred images and texture features: the last printed digit may round differently
+cli | verbose-rgb | photo:37x23:rgb | {in} -verbose info:- | errors
+cli | json-rgb | photo:37x23:rgb | {in} json:- | errors
+cli | yaml-rgb | photo:37x23:rgb | {in} yaml:- | errors
+cli | verbose-features-rgb | photo:37x23:rgb | {in} -define identify:features=1 -define identify:convex-hull=true -verbose info:- | digits=6
+cli | locate-rgb | photo:37x23:rgb | {in} -define identify:locate=maximum -define identify:limit=3 info:- | errors
+cli | json-locate-rgb | photo:37x23:rgb | {in} -define identify:locate=minimum json:- | errors
+cli | yaml-locate-rgb | photo:37x23:rgb | {in} -define identify:locate=maximum -define identify:limit=2 yaml:- | errors
+cli | histogram-rgb | photo:37x23:rgb | {in} histogram:{out}/h.miff | errors
+cli | verbose-moments-rgb | photo:37x23:rgb | {in} -define identify:moments=true -verbose info:- | digits=6
+cli | json-moments-rgb | photo:37x23:rgb | {in} -define json:moments=true json:- | digits=6
+cli | yaml-moments-rgb | photo:37x23:rgb | {in} -define identify:moments=true yaml:- | digits=6
+cli | json-features-rgb | photo:37x23:rgb | {in} -define json:features=2 json:- | digits=6
+cli | yaml-features-rgb | photo:37x23:rgb | {in} -define identify:features=2 yaml:- | digits=6
+cli | verbose-write-rgb | photo:37x23:rgb | {in} -verbose {out}/a.miff | errors
+cli | identify-operator-rgb | photo:37x23:rgb | {in} -crop 9x7+2+1 -verbose -identify null: | errors
+cli | verbose-colors-rgb | photo:37x23:rgb | {in} -colors 5 -verbose info:- | errors
+cli | verbose-colors-error-rgb | photo:37x23:rgb | {in} -verbose -colors 5 info:- | errors
+cli | verbose-negate-palette-rgb | photo:37x23:rgb | {in} +dither -colors 7 -negate -verbose info:- | errors
+cli | verbose-rgba | photo:19x27:rgba | {in} -verbose info:- | errors
+cli | json-rgba | photo:19x27:rgba | {in} json:- | errors
+cli | yaml-rgba | photo:19x27:rgba | {in} yaml:- | errors
+cli | verbose-features-rgba | photo:19x27:rgba | {in} -define identify:features=1 -define identify:convex-hull=true -verbose info:- | digits=6
+cli | locate-rgba | photo:19x27:rgba | {in} -define identify:locate=maximum -define identify:limit=3 info:- | errors
+cli | json-locate-rgba | photo:19x27:rgba | {in} -define identify:locate=minimum json:- | errors
+cli | yaml-locate-rgba | photo:19x27:rgba | {in} -define identify:locate=maximum -define identify:limit=2 yaml:- | errors
+cli | histogram-rgba | photo:19x27:rgba | {in} histogram:{out}/h.miff | errors
+cli | verbose-moments-rgba | photo:19x27:rgba | {in} -define identify:moments=true -verbose info:- | digits=6
+cli | json-moments-rgba | photo:19x27:rgba | {in} -define json:moments=true json:- | digits=6
+cli | yaml-moments-rgba | photo:19x27:rgba | {in} -define identify:moments=true yaml:- | digits=6
+cli | json-features-rgba | photo:19x27:rgba | {in} -define json:features=2 json:- | digits=6
+cli | yaml-features-rgba | photo:19x27:rgba | {in} -define identify:features=2 yaml:- | digits=6
+cli | verbose-write-rgba | photo:19x27:rgba | {in} -verbose {out}/a.miff | errors
+cli | identify-operator-rgba | photo:19x27:rgba | {in} -crop 9x7+2+1 -verbose -identify null: | errors
+cli | verbose-colors-rgba | photo:19x27:rgba | {in} -colors 5 -verbose info:- | errors
+cli | verbose-colors-error-rgba | photo:19x27:rgba | {in} -verbose -colors 5 info:- | errors
+cli | verbose-negate-palette-rgba | photo:19x27:rgba | {in} +dither -colors 7 -negate -verbose info:- | errors
+cli | verbose-gray | photo:21x13:gray | {in} -verbose info:- | errors
+cli | json-gray | photo:21x13:gray | {in} json:- | errors
+cli | yaml-gray | photo:21x13:gray | {in} yaml:- | errors
+cli | verbose-features-gray | photo:21x13:gray | {in} -define identify:features=1 -define identify:convex-hull=true -verbose info:- | digits=6
+cli | locate-gray | photo:21x13:gray | {in} -define identify:locate=maximum -define identify:limit=3 info:- | errors
+cli | json-locate-gray | photo:21x13:gray | {in} -define identify:locate=minimum json:- | errors
+cli | yaml-locate-gray | photo:21x13:gray | {in} -define identify:locate=maximum -define identify:limit=2 yaml:- | errors
+cli | histogram-gray | photo:21x13:gray | {in} histogram:{out}/h.miff | errors
+cli | verbose-write-gray | photo:21x13:gray | {in} -verbose {out}/a.miff | errors
+cli | identify-operator-gray | photo:21x13:gray | {in} -crop 9x7+2+1 -verbose -identify null: | errors
+cli | verbose-colors-gray | photo:21x13:gray | {in} -colors 5 -verbose info:- | errors
+cli | verbose-colors-error-gray | photo:21x13:gray | {in} -verbose -colors 5 info:- | errors
+cli | verbose-negate-palette-gray | photo:21x13:gray | {in} +dither -colors 7 -negate -verbose info:- | errors
+cli | verbose-graya | noise:17x9:graya | {in} -verbose info:- | errors
+cli | json-graya | noise:17x9:graya | {in} json:- | errors
+cli | yaml-graya | noise:17x9:graya | {in} yaml:- | errors
+cli | verbose-features-graya | noise:17x9:graya | {in} -define identify:features=1 -define identify:convex-hull=true -verbose info:- | digits=6
+cli | locate-graya | noise:17x9:graya | {in} -define identify:locate=maximum -define identify:limit=3 info:- | errors
+cli | json-locate-graya | noise:17x9:graya | {in} -define identify:locate=minimum json:- | errors
+cli | yaml-locate-graya | noise:17x9:graya | {in} -define identify:locate=maximum -define identify:limit=2 yaml:- | errors
+cli | histogram-graya | noise:17x9:graya | {in} histogram:{out}/h.miff | errors
+cli | verbose-write-graya | noise:17x9:graya | {in} -verbose {out}/a.miff | errors
+cli | identify-operator-graya | noise:17x9:graya | {in} -crop 9x7+2+1 -verbose -identify null: | errors
+cli | verbose-colors-graya | noise:17x9:graya | {in} -colors 5 -verbose info:- | errors
+cli | verbose-colors-error-graya | noise:17x9:graya | {in} -verbose -colors 5 info:- | errors
+cli | verbose-negate-palette-graya | noise:17x9:graya | {in} +dither -colors 7 -negate -verbose info:- | errors
+cli | verbose-cmyk | photo:23x11:cmyk | {in} -verbose info:- | errors
+cli | json-cmyk | photo:23x11:cmyk | {in} json:- | errors
+cli | yaml-cmyk | photo:23x11:cmyk | {in} yaml:- | errors
+cli | verbose-features-cmyk | photo:23x11:cmyk | {in} -define identify:features=1 -define identify:convex-hull=true -verbose info:- | digits=6
+cli | locate-cmyk | photo:23x11:cmyk | {in} -define identify:locate=maximum -define identify:limit=3 info:- | errors
+cli | json-locate-cmyk | photo:23x11:cmyk | {in} -define identify:locate=minimum json:- | errors
+cli | yaml-locate-cmyk | photo:23x11:cmyk | {in} -define identify:locate=maximum -define identify:limit=2 yaml:- | errors
+cli | histogram-cmyk | photo:23x11:cmyk | {in} histogram:{out}/h.miff | errors
+cli | verbose-moments-cmyk | photo:23x11:cmyk | {in} -define identify:moments=true -verbose info:- | digits=6
+cli | json-moments-cmyk | photo:23x11:cmyk | {in} -define json:moments=true json:- | digits=6
+cli | yaml-moments-cmyk | photo:23x11:cmyk | {in} -define identify:moments=true yaml:- | digits=6
+cli | json-features-cmyk | photo:23x11:cmyk | {in} -define json:features=2 json:- | digits=6
+cli | yaml-features-cmyk | photo:23x11:cmyk | {in} -define identify:features=2 yaml:- | digits=6
+cli | verbose-write-cmyk | photo:23x11:cmyk | {in} -verbose {out}/a.miff | errors
+cli | identify-operator-cmyk | photo:23x11:cmyk | {in} -crop 9x7+2+1 -verbose -identify null: | errors
+cli | verbose-colors-cmyk | photo:23x11:cmyk | {in} -colors 5 -verbose info:- | errors
+cli | verbose-colors-error-cmyk | photo:23x11:cmyk | {in} -verbose -colors 5 info:- | errors
+cli | verbose-negate-palette-cmyk | photo:23x11:cmyk | {in} +dither -colors 7 -negate -verbose info:- | errors
+cli | verbose-bilevel | noise:15x9:bilevel | {in} -verbose info:- | errors
+cli | json-bilevel | noise:15x9:bilevel | {in} json:- | errors
+cli | yaml-bilevel | noise:15x9:bilevel | {in} yaml:- | errors
+cli | verbose-features-bilevel | noise:15x9:bilevel | {in} -define identify:features=1 -define identify:convex-hull=true -verbose info:- | digits=6
+cli | locate-bilevel | noise:15x9:bilevel | {in} -define identify:locate=maximum -define identify:limit=3 info:- | errors
+cli | json-locate-bilevel | noise:15x9:bilevel | {in} -define identify:locate=minimum json:- | errors
+cli | yaml-locate-bilevel | noise:15x9:bilevel | {in} -define identify:locate=maximum -define identify:limit=2 yaml:- | errors
+cli | histogram-bilevel | noise:15x9:bilevel | {in} histogram:{out}/h.miff | errors
+cli | verbose-write-bilevel | noise:15x9:bilevel | {in} -verbose {out}/a.miff | errors
+cli | identify-operator-bilevel | noise:15x9:bilevel | {in} -crop 9x7+2+1 -verbose -identify null: | errors
+cli | verbose-colors-bilevel | noise:15x9:bilevel | {in} -colors 5 -verbose info:- | errors
+cli | verbose-colors-error-bilevel | noise:15x9:bilevel | {in} -verbose -colors 5 info:- | errors
+cli | verbose-negate-palette-bilevel | noise:15x9:bilevel | {in} +dither -colors 7 -negate -verbose info:- | errors
+cli | verbose-flat | flat:16x9:rgb | {in} -verbose info:- | errors
+cli | json-flat | flat:16x9:rgb | {in} json:- | errors
+cli | yaml-flat | flat:16x9:rgb | {in} yaml:- | errors
+cli | verbose-features-flat | flat:16x9:rgb | {in} -define identify:features=1 -define identify:convex-hull=true -verbose info:- | digits=6
+cli | locate-flat | flat:16x9:rgb | {in} -define identify:locate=maximum -define identify:limit=3 info:- | errors
+cli | json-locate-flat | flat:16x9:rgb | {in} -define identify:locate=minimum json:- | errors
+cli | yaml-locate-flat | flat:16x9:rgb | {in} -define identify:locate=maximum -define identify:limit=2 yaml:- | errors
+cli | histogram-flat | flat:16x9:rgb | {in} histogram:{out}/h.miff | errors
+cli | verbose-write-flat | flat:16x9:rgb | {in} -verbose {out}/a.miff | errors
+cli | identify-operator-flat | flat:16x9:rgb | {in} -crop 9x7+2+1 -verbose -identify null: | errors
+cli | verbose-colors-flat | flat:16x9:rgb | {in} -colors 5 -verbose info:- | errors
+cli | verbose-colors-error-flat | flat:16x9:rgb | {in} -verbose -colors 5 info:- | errors
+cli | verbose-negate-palette-flat | flat:16x9:rgb | {in} +dither -colors 7 -negate -verbose info:- | errors
+cli | verbose-space-HSL | photo:13x11:rgb | {in} -colorspace HSL -verbose info:- | digits=6
+cli | json-space-HSL | photo:13x11:rgb | {in} -colorspace HSL json:- | digits=6
+cli | verbose-space-Lab | photo:13x11:rgb | {in} -colorspace Lab -verbose info:- | digits=6
+cli | json-space-Lab | photo:13x11:rgb | {in} -colorspace Lab json:- | digits=6
+cli | verbose-space-LinearGray | photo:13x11:rgb | {in} -colorspace LinearGray -verbose info:- | digits=6
+cli | json-space-LinearGray | photo:13x11:rgb | {in} -colorspace LinearGray json:- | digits=6
+cli | verbose-space-RGB | photo:13x11:rgb | {in} -colorspace RGB -verbose info:- | digits=6
+cli | json-space-RGB | photo:13x11:rgb | {in} -colorspace RGB json:- | digits=6
+cli | verbose-space-xyY | photo:13x11:rgb | {in} -colorspace xyY -verbose info:- | digits=6
+cli | json-space-xyY | photo:13x11:rgb | {in} -colorspace xyY json:- | digits=6
+cli | palette-level | photo:13x11:rgb | {in} +dither -colors 6 -level 10%,80% -verbose info:- | digits=6
+cli | palette-level-colors | photo:13x11:rgb | {in} +dither -colors 6 -level-colors red,blue -verbose info:- | digits=6
+cli | palette-normalize | photo:13x11:rgb | {in} +dither -colors 6 -normalize -verbose info:- | digits=6
+cli | palette-modulate | photo:13x11:rgb | {in} +dither -colors 6 -modulate 80,50,70 -verbose info:- | digits=6
+cli | palette-solarize | photo:13x11:rgb | {in} +dither -colors 6 -solarize 40% -verbose info:- | digits=6
+cli | palette-sigmoidal-contrast | photo:13x11:rgb | {in} +dither -colors 6 -sigmoidal-contrast 5x40% -verbose info:- | digits=6
+cli | palette-contrast-stretch | photo:13x11:rgb | {in} +dither -colors 6 -contrast-stretch 5% -verbose info:- | digits=6
+cli | palette-equalize | photo:13x11:rgb | {in} +dither -colors 6 -equalize -verbose info:- | digits=6
+cli | palette-auto-gamma | photo:13x11:rgb | {in} +dither -colors 6 -auto-gamma -verbose info:- | digits=6
+cli | palette-auto-level | photo:13x11:rgb | {in} +dither -colors 6 -auto-level -verbose info:- | digits=6
+cli | palette-plus-level | photo:13x11:rgb | {in} +dither -colors 6 +level 10%,80% -verbose info:- | digits=6
+cli | palette-clamp | photo:13x11:rgb | {in} +dither -colors 6 -clamp -verbose info:- | digits=6
+cli | verbose-settings | photo:13x11:rgb | {in} -density 72x96 -units PixelsPerInch -page 40x30+3+4 -set comment two_words -set foo:bar baz -delay 5x50 -loop 3 -dispose previous -quality 77 -orient LeftTop -verbose info:- | errors
+cli | json-settings | photo:13x11:rgb | {in} -density 72x96 -units PixelsPerInch -page 40x30+3+4 -set comment "a\b'c -set foo:bar - -delay 5x50 -loop 3 -dispose previous -quality 77 -orient LeftTop -define a:b=c -set option:x y -set registry:k v json:- | errors
+cli | yaml-settings | photo:13x11:rgb | {in} -density 72x96 -units PixelsPerInch -page 40x30+3+4 -set comment "a\b'c -set foo:bar - -delay 5x50 -loop 3 -dispose previous -quality 77 -orient LeftTop -define a:b=c -set option:x y -set registry:k v yaml:- | errors
+cli | json-list | photo:13x11:rgb+photo:9x7:gray+photo:5x8:rgba | {in} json:- | errors
+cli | yaml-list | photo:13x11:rgb+photo:9x7:gray+photo:5x8:rgba | {in} yaml:- | errors
+cli | verbose-list | photo:13x11:rgb+photo:9x7:gray+photo:5x8:rgba | {in} -verbose info:- | errors
+cli | json-version-0.9 | photo:13x11:rgb | {in} -define json:version=0.9 json:- | errors
+cli | verbose-precision | photo:13x11:rgb | {in} -precision 12 -verbose info:- | digits=9
+cli | verbose-unique | photo:13x11:rgb | {in} -verbose -unique info:- | errors
+cli | moments-operator | photo:13x11:rgb | {in} -moments info:- | errors
+cli | identify-plus | photo:13x11:rgb | {in} +identify info:- | errors
+cli | plus-negate-text | photo:13x11:rgb | {in} +flip info:- | errors
+cli | histogram-size | photo:13x11:rgb | {in} -density 90x50 histogram:{out}/h.miff | errors
+cli | histogram-unique | flat:16x9:rgb | {in} -define histogram:unique-colors=true histogram:{out}/h.miff | errors
+cli | histogram-comment | flat:16x9:rgb | {in} -write histogram:{out}/h.miff +delete {out}/h.miff -format %c info:- | errors
+cli | histogram-verbose | flat:16x9:rgb | {in} -verbose histogram:{out}/h.miff | errors
+cli | convex-hull-0 | flat:40x30:rgb | {in} -background white -rotate 0 -fuzz 5% -format %[convex-hull]%[convex-hull:extreme-points]%[minimum-bounding-box] info:- | errors
+cli | convex-hull-30 | photo:40x30:rgb | {in} -background white -rotate 30 -format %[convex-hull]%[convex-hull:extreme-points]%[minimum-bounding-box] info:-
+cli | convex-hull-90 | flat:40x30:rgb | {in} -background white -rotate 90 -fuzz 5% -format %[convex-hull]%[convex-hull:extreme-points]%[minimum-bounding-box] info:- | errors
+cli | convex-hull-123 | photo:40x30:rgb | {in} -background white -rotate 123 -format %[convex-hull]%[convex-hull:extreme-points]%[minimum-bounding-box] info:-
+cli | identify-verbose | photo:13x11:rgb | identify -verbose {in} | errors
+cli | identify-moments | photo:13x11:rgb | identify -moments {in} | errors
+cli | identify-verbose-moments | photo:13x11:rgb | identify -verbose -moments {in} | digits=6
+cli | identify-verbose-unique | photo:13x11:rgb | identify -verbose -unique {in} | errors
+cli | identify-crop | photo:13x11:rgb | identify -crop 5x4+1+1 {in} | errors
+cli | identify-negate | photo:13x11:rgb | identify -negate -format %[pixel:p{1,1}]\n {in} | errors
+cli | identify-missing-first | photo:13x11:rgb | identify {out}/none.miff {in} {out}/nothing.miff | errors
+cli | identify-missing-last | photo:13x11:rgb | identify {in} {out}/none.miff | errors
+
+# ---- the older programs. HDRI results in MIFF are half floats, where rounding steps are 32 wide; those after two
+# interpolations are written as PNG instead, so that the last bit of a float does not decide.
+cli | compare-AE | photo:21x13:rgb | compare -metric AE {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-AE | photo:21x13:rgb | compare -verbose -metric AE {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-DPC | photo:21x13:rgb | compare -metric DPC {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-DPC | photo:21x13:rgb | compare -verbose -metric DPC {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-DSSIM | photo:21x13:rgb | compare -metric DSSIM {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-DSSIM | photo:21x13:rgb | compare -verbose -metric DSSIM {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-Fuzz | photo:21x13:rgb | compare -metric Fuzz {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-Fuzz | photo:21x13:rgb | compare -verbose -metric Fuzz {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-MAE | photo:21x13:rgb | compare -metric MAE {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-MAE | photo:21x13:rgb | compare -verbose -metric MAE {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-MEPP | photo:21x13:rgb | compare -metric MEPP {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-MEPP | photo:21x13:rgb | compare -verbose -metric MEPP {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-MSE | photo:21x13:rgb | compare -metric MSE {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-MSE | photo:21x13:rgb | compare -verbose -metric MSE {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-NCC | photo:21x13:rgb | compare -metric NCC {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-NCC | photo:21x13:rgb | compare -verbose -metric NCC {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-PAE | photo:21x13:rgb | compare -metric PAE {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-PAE | photo:21x13:rgb | compare -verbose -metric PAE {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-PDC | photo:21x13:rgb | compare -metric PDC {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-PDC | photo:21x13:rgb | compare -verbose -metric PDC {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-PHASE | photo:21x13:rgb | compare -metric PHASE {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-PHASE | photo:21x13:rgb | compare -verbose -metric PHASE {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-PHASH | photo:21x13:rgb | compare -metric PHASH {in} {in}[17x9+3+1] {out}/d.miff | errors
+cli | compare-verbose-PHASH | photo:21x13:rgb | compare -verbose -metric PHASH {in} {in}[17x9+3+1] null: | errors digits=6
+cli | compare-PSNR | photo:21x13:rgb | compare -metric PSNR {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-PSNR | photo:21x13:rgb | compare -verbose -metric PSNR {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-RMSE | photo:21x13:rgb | compare -metric RMSE {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-RMSE | photo:21x13:rgb | compare -verbose -metric RMSE {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-SSIM | photo:21x13:rgb | compare -metric SSIM {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-verbose-SSIM | photo:21x13:rgb | compare -verbose -metric SSIM {in} -size 21x13 gradient:red-blue null: | errors digits=6
+cli | compare-default | photo:21x13:rgb | compare {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-identical | photo:21x13:rgb | compare {in} {in} {out}/d.miff | errors
+cli | compare-identical-psnr | photo:21x13:rgb | compare -metric PSNR {in} {in} {out}/d.miff | errors
+cli | compare-colors | photo:21x13:rgb | compare -highlight-color blue -lowlight-color white {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-fuzz | photo:21x13:rgb | compare -fuzz 30% -metric AE {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-compose | photo:21x13:rgb | compare -compose src {in} -size 21x13 gradient:red-blue {out}/d.miff | errors
+cli | compare-sizes | photo:21x13:rgb | compare -metric MAE {in} -size 9x7 radial-gradient:white-green {out}/d.miff | errors
+cli | compare-search-rmse | photo:21x13:rgb | compare -metric RMSE -subimage-search {in} {in}[9x7+5+3] {out}/d.miff | errors
+cli | compare-search-ncc | photo:21x13:rgb | compare -metric NCC -subimage-search {in} {in}[9x7+5+3] {out}/d.miff | errors
+cli | compare-search-unlike | photo:21x13:rgb | compare -metric RMSE -subimage-search -dissimilarity-threshold 0.05 {in} -size 9x7 radial-gradient:white-green {out}/d.miff | errors
+cli | compare-constant | photo:21x13:rgb | compare -metric NCC {in} xc:red null: | errors
+cli | compare-bad-metric | photo:21x13:rgb | compare -metric foo {in} {in} null: | errors
+cli | compare-missing-file | photo:21x13:rgb | compare {in} {out}/none.png null: | errors
+cli | compare-one-image | photo:21x13:rgb | compare {in} null: | errors
+cli | compare-unknown-option | photo:21x13:rgb | compare -blah {in} {in} null: | errors
+cli | compare-operators | photo:21x13:rgb | compare -negate -metric MAE {in} -size 21x13 gradient:red-blue null: | errors
+cli | compare-format | photo:21x13:rgb | compare -metric MAE {in} -size 21x13 gradient:red-blue -negate -format '%w %[distortion]' null: | errors
+cli | composite-small | photo:21x13:rgb | composite -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-rgba-small | photo:21x13:rgba | composite -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-geometry | photo:21x13:rgb | composite -geometry +3+4 -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-center | photo:21x13:rgb | composite -gravity center -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-southeast | photo:21x13:rgb | composite -gravity southeast -geometry +1+2 -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-resized | photo:21x13:rgb | composite -geometry 5x5+1+1 -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-blend | photo:21x13:rgb | composite -blend 30 -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-rgba-blend | photo:21x13:rgba | composite -blend 30 -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-blend-two | photo:21x13:rgb | composite -blend 30x80 -gravity center -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-dissolve | photo:21x13:rgb | composite -dissolve 40 -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-watermark | photo:21x13:rgb | composite -watermark 30x50 -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-displace | photo:21x13:rgb | composite -displace 3x4 -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-distort | photo:21x13:rgb | composite -distort 3x4 -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+# The map of the blur was itself interpolated; its last bits choose entries of a table of weights.
+cli | composite-blur | photo:21x13:rgb | composite -blur 3x4 -size 21x13 gradient:red-blue {in} {out}/d.png | errors tol=10
+cli | composite-multiply | photo:21x13:rgb | composite -compose multiply -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-rgba-multiply | photo:21x13:rgba | composite -compose multiply -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-src-in | photo:21x13:rgb | composite -compose src-in -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-rgba-src-in | photo:21x13:rgba | composite -compose src-in -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-tile | photo:21x13:rgb | composite -tile -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-rgba-tile | photo:21x13:rgba | composite -tile -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-mask | photo:21x13:rgb | composite -size 21x13 gradient:red-blue {in} -size 21x13 radial-gradient: {out}/d.miff | errors
+cli | composite-rgba-mask | photo:21x13:rgba | composite -size 21x13 gradient:red-blue {in} -size 21x13 radial-gradient: {out}/d.miff | errors
+cli | composite-mask-multiply | photo:21x13:rgb | composite -compose multiply -size 21x13 gradient:red-blue {in} -size 21x13 radial-gradient: {out}/d.miff | errors
+cli | composite-stegano | photo:21x13:rgb | composite -stegano 5 -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-stereo | photo:21x13:rgb | composite -stereo +2+1 -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-stereo-x | photo:21x13:rgb | composite -stereo 2 -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-channel | photo:21x13:rgb | composite -channel R -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-negate | photo:21x13:rgb | composite -negate -size 21x13 gradient:red-blue {in} {out}/d.miff | errors
+cli | composite-resize-between | photo:21x13:rgb | composite -size 9x7 radial-gradient:white-green -resize 200% {in} {out}/d.png | errors
+cli | composite-no-overlay | photo:21x13:rgb | composite -geometry +3+4 -define compose:outside-overlay=false -compose src -size 9x7 radial-gradient:white-green {in} {out}/d.miff | errors
+cli | composite-unknown-option | photo:21x13:rgb | composite -size 9x7 radial-gradient:white-green -flip {in} null: | errors
+cli | composite-missing-first | photo:21x13:rgb | composite {out}/none.png {in} {in} info: | errors
+cli | composite-info | photo:21x13:rgb | composite -size 21x13 gradient:red-blue {in} info: | errors
+cli | convert-info | photo:21x13:rgb | convert {in} -negate info: | errors
+cli | convert-verbose | photo:21x13:rgb | convert {in} -verbose info: | errors
+cli | convert-missing | photo:21x13:rgb | convert {in} {out}/none.png -negate info: | errors
+cli | convert-missing-between | photo:21x13:rgb | convert {in} {out}/none.png {in} info: | errors
+cli | convert-missing-only | photo:21x13:rgb | convert {out}/none.png info: | errors
+cli | convert-unknown | photo:21x13:rgb | convert {in} -blah info: | errors
+cli | convert-no-value | photo:21x13:rgb | convert {in} -resize | errors
+cli | convert-parenthesis | photo:21x13:rgb | convert {in} '(' -size 9x7 radial-gradient:white-green -resize 50% ')' -append {out}/d.miff | errors
+cli | convert-clone | photo:21x13:rgb | convert {in} '(' +clone -resize 50% ')' -append {out}/d.miff | errors
+cli | convert-unbalanced | photo:21x13:rgb | convert {in} '(' {in} info: | errors
+cli | convert-unbalanced-close | photo:21x13:rgb | convert {in} ')' info: | errors
+cli | convert-lists | photo:21x13:rgb | convert {in} -clone 0 -swap 0,1 +repage info: | errors
+cli | convert-average | photo:21x13:rgb | convert {in} -average info: | errors
+cli | convert-settings-first | photo:21x13:rgb | convert -blur 0x1 {in} {out}/d.miff | errors
+cli | convert-two-files | photo:21x13:rgb | convert {in} -blur 0x1 {in} -flip {out}/d.miff | errors
+cli | convert-nested | photo:21x13:rgb | convert {in} '(' {in} -flip ')' -append -negate {out}/d.miff | errors
+cli | convert-background-before | photo:21x13:rgb | convert {in} -background blue -extent 30x30 {out}/d.miff | errors
+cli | convert-background-after | photo:21x13:rgb | convert {in} -extent 30x30 -background blue {out}/d.miff | errors
+cli | convert-filter-after | photo:21x13:rgb | convert {in} -resize 50% -filter box {out}/d.miff | errors
+cli | convert-channel | photo:21x13:rgb | convert {in} -channel R -negate +channel -flop {out}/d.miff | errors
+cli | convert-composite | photo:21x13:rgb | convert {in} '(' +clone -blur 0x1 ')' -compose multiply -composite {out}/d.miff | errors
+cli | convert-delete | photo:21x13:rgb | convert {in} -size 5x5 xc:red -delete 0 {out}/d.miff | errors
+cli | convert-append-first | photo:21x13:rgb | convert -append {in} -size 5x5 xc:red {out}/d.miff | errors
+cli | convert-crop | photo:21x13:rgb | convert {in} -crop 10x10 +repage {out}/d.miff | errors
+cli | convert-registry | photo:21x13:rgb | convert {in} -write mpr:x +delete mpr:x -flip {out}/d.miff | errors
+cli | convert-mean | photo:21x13:rgb | convert {in} '(' -clone 0 -negate ')' '(' -clone 0 -flip ')' -evaluate-sequence mean {out}/d.miff | errors
+cli | convert-gaussian | photo:21x13:rgb | convert {in} -gaussian 0x1 {out}/d.miff | errors
+cli | convert-matte | photo:21x13:rgb | convert {in} -matte {out}/d.miff | errors
+cli | mogrify-path | photo:21x13:rgb | mogrify -path {out} -blur 0x1 {in} | errors
+cli | mogrify-path-format | photo:21x13:rgb | mogrify -path {out} -format gif {in} | errors
+cli | mogrify-format-path | photo:21x13:rgb | mogrify -format miff -path {out} -negate {in} | errors
+cli | mogrify-missing-first | photo:21x13:rgb | mogrify -path {out} {out}/none.png -flip {in} | errors
+cli | mogrify-missing-last | photo:21x13:rgb | mogrify -path {out} -flip {in} {out}/none.png | errors
+cli | mogrify-unknown-option | photo:21x13:rgb | mogrify -path {out} -bogus {in} | errors
+cli | mogrify-unknown-format | photo:21x13:rgb | mogrify -path {out} -format blah {in} | errors
+cli | mogrify-write | photo:21x13:rgb | mogrify -path {out} -write {out}/x.gif -flip {in} | errors
+cli | mogrify-map | photo:21x13:rgb | mogrify -path {out} -format gif +map {in} | errors
+cli | mogrify-colors | photo:21x13:rgb | mogrify -path {out} -colors 5 -depth 8 {in} | errors
+cli | mogrify-region | photo:21x13:rgb | mogrify -path {out} {in}[5x5+1+1] | errors
+cli | mogrify-set | photo:21x13:rgb | mogrify -path {out} -define foo=1 -set comment 'a %w' {in} | errors
+cli | mogrify-nothing | photo:21x13:rgb | mogrify -path {out} {in} | errors
+cli | mogrify-frames | photo:21x13:rgba+photo:21x13:rgb | mogrify -path {out} -format png -flip {in} | errors
+cli | verbose-write-two | photo:21x13:rgb | {in} {in} -verbose {out}/d.bmp | errors
+# digits: the size of the compressed PNG file is printed
+cli | verbose-write-two-png | photo:21x13:rgb | {in} {in} -verbose {out}/d.png | digits=2
+cli | verbose-write-two-ppm | photo:21x13:rgb | {in} {in} -verbose {out}/d.ppm | errors
+cli | verbose-write-two-tga | photo:21x13:rgb | {in} {in} -verbose {out}/d.tga | errors
+
+# ---- built-in images
+cli | built-in-rose | - | rose: {out}/d.miff | errors
+cli | built-in-rose-info | - | rose: -write info: -format '%m,%f,%i,%d,%t,%e,%b,%M,%[type],%k,%Q,%C,%x,%y,%[depth]' info: | errors
+cli | built-in-logo | - | logo: {out}/d.miff | errors
+cli | built-in-logo-info | - | logo: -write info: -format '%m,%f,%i,%d,%t,%e,%b,%M,%[type],%k,%Q,%C,%x,%y,%[depth]' info: | errors
+cli | built-in-wizard | - | wizard: {out}/d.miff | errors
+cli | built-in-wizard-info | - | wizard: -write info: -format '%m,%f,%i,%d,%t,%e,%b,%M,%[type],%k,%Q,%C,%x,%y,%[depth]' info: | errors
+cli | built-in-granite | - | granite: {out}/d.miff | errors
+cli | built-in-granite-info | - | granite: -write info: -format '%m,%f,%i,%d,%t,%e,%b,%M,%[type],%k,%Q,%C,%x,%y,%[depth]' info: | errors
+cli | built-in-netscape | - | netscape: {out}/d.miff | errors
+cli | built-in-netscape-info | - | netscape: -write info: -format '%m,%f,%i,%d,%t,%e,%b,%M,%[type],%k,%Q,%C,%x,%y,%[depth]' info: | errors
+cli | built-in-by-name | - | magick:rose info: | errors
+cli | built-in-unknown | - | magick:foo info: | errors
+cli | built-in-region | - | rose:[20x20+4+4] {out}/d.miff | errors
+cli | built-in-identify | - | identify logo: rose:foo | errors
+cli | built-in-verbose | - | identify -verbose granite: | errors digits=6
+cli | built-in-write-verbose | - | rose: -verbose null: | errors
+cli | identify-region | photo:21x13:rgb | identify {in}[5x5+1+1] -depth 8 {in}[5x5+1+1] | errors
+cli | identify-resized | photo:21x13:rgb | identify {in}[5x5] +ping {in}[5x5] | errors
+
+# ---- icon:auto-resize
+cli | icon-resize-sizes | photo:100x70:rgba | {in} -define icon:auto-resize=64,48,16 {out}/d.ico | errors tol=1
+cli | icon-resize-compression | photo:100x70:rgba | {in} -define icon:auto-resize=300 {out}/d.ico | errors tol=1
+cli | icon-resize-png | photo:100x70:rgba | {in} -define icon:auto-resize=256,20 -define icon:png-compression-size=100 {out}/d.ico | errors tol=1
+cli | icon-resize-default | photo:100x70:rgba | {in} -define icon:auto-resize {out}/d.ico | errors tol=1
+cli | icon-resize-word | photo:100x70:rgba | {in} -write info: -define icon:auto-resize=true ico:- | tol=1
+cli | icon-resize-small | photo:100x70:rgba | {in} -write info: -define icon:auto-resize=8 ico:- | tol=1
+cli | icon-resize-large | photo:100x70:rgba | {in} -write info: -define icon:auto-resize=16,513 ico:- | tol=1
+cli | icon-resize-spaces | photo:100x70:rgba | {in} -define 'icon:auto-resize=32, 16 ,24' {out}/d.ico | errors tol=1
+
+# MNG and JNG: descriptions, messages, and geometry that only the command line sets.
+cli | mng-verbose-srgb | - | identify -verbose {repo}/dotnet/tests/data/mng/s_srgb.mng
+cli | mng-verbose-loop | - | identify -verbose {repo}/dotnet/tests/data/mng/s_loop.mng
+cli | mng-verbose-obj | - | identify -verbose {repo}/dotnet/tests/data/mng/s_obj.mng
+cli | mng-verbose-bg | - | identify -verbose {repo}/dotnet/tests/data/mng/s_bg.mng
+cli | mng-verbose-jng | - | identify -verbose {repo}/dotnet/tests/data/mng/s_jng.mng
+cli | mng-verbose-difference | - | identify -verbose {repo}/dotnet/tests/data/mng/s_difference.mng
+cli | mng-identify-fram | - | identify {repo}/dotnet/tests/data/mng/s_fram.mng
+cli | mng-identify-jng | - | identify {repo}/dotnet/tests/data/mng/s_jng.mng
+cli | jng-verbose | - | identify -verbose {repo}/dotnet/tests/data/mng/j_offs.jng
+cli | verbose-rgb-chrm | - | {repo}/dotnet/tests/data/png/rgb-chrm.png -verbose info:
+cli | verbose-gray-chrm | - | {repo}/dotnet/tests/data/png/gray-chrm.png -verbose info:
+cli | mng-error-clon | - | {repo}/dotnet/tests/data/mng/s_clon.mng info: | errors
+cli | mng-error-dhdr | - | {repo}/dotnet/tests/data/mng/s_dhdr.mng info: | errors
+cli | mng-error-gp0 | - | {repo}/dotnet/tests/data/mng/s_gp0.mng info: | errors
+cli | mng-error-m23 | - | {repo}/dotnet/tests/data/mng/s_m23.mng info: | errors
+cli | mng-error-none1 | - | {repo}/dotnet/tests/data/mng/s_none1.mng info: | errors
+cli | mng-error-defi3 | - | {repo}/dotnet/tests/data/mng/s_defi3.mng info: | errors
+cli | jng-error-size | - | {repo}/dotnet/tests/data/mng/j_size.jng info: | errors
+cli | jng-error-meth | - | {repo}/dotnet/tests/data/mng/j_meth.jng info: | errors
+cli | mng-write-offsets | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -delay 10 -loop 0 {out}/a.mng | errors
+cli | mng-write-delay-1 | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -delay 1 {out}/a.mng | errors
+cli | mng-write-delay-60 | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -delay 60 {out}/a.mng | errors
+cli | mng-write-delay-200 | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -delay 200 {out}/a.mng | errors
+cli | mng-write-delay-7 | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -delay 7 {out}/a.mng | errors
+cli | mng-write-background | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -set dispose background -set delay 5 {out}/a.mng | errors
+cli | mng-write-zero | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -set delay 0 -loop 4 {out}/a.mng | errors
+cli | mng-write-mixed | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -set delay %[fx:t*10+5] {out}/a.mng | errors
+cli | mng-write-jpeg | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -set dispose background -compress JPEG {out}/a.mng | errors
+cli | mng-write-cacheoff | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -define mng:need-cacheoff=1 {out}/a.mng | errors
+cli | mng-write-previous | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -set dispose previous -delay 3 {out}/a.mng | errors
+cli | mng-write-density | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -density 30x40 -units PixelsPerInch {out}/a.mng | errors
+cli | mng-write-intent | - | -size 30x20 gradient:red-blue ( -size 12x9 gradient:green-yellow -repage +5+4 ) -depth 8 -intent absolute -gamma 1.2 -set gamma 0.6 {out}/a.mng | errors
+cli | mng-write-page | - | -page 40x40+2+2 -size 30x20 gradient:red-blue -page 20x20 -size 12x9 gradient: -set dispose background -depth 8 {out}/a.mng
+cli | jng-write-offset | - | -size 30x20 gradient:red-blue -repage 50x40+5+6 -density 100 {out}/a.jng
+
+# The layout of a montage survives in MIFF files.
+cli | montage-miff | photo:40x31:rgb | montage -label '' {in} {in} -geometry +2+3 {out}/a.miff
+cli | scenes-0 | - | -size 1x1 xc:red xc:blue xc:lime -delete 1- -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-1 | - | -size 1x1 xc:red xc:blue xc:lime -delete 5 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-2 | - | -size 1x1 xc:red xc:blue xc:lime -delete 0-9 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-3 | - | -size 1x1 xc:red xc:blue xc:lime -delete 1-0 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-4 | - | -size 1x1 xc:red xc:blue xc:lime -delete x -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-5 | - | -size 1x1 xc:red xc:blue xc:lime -delete -9 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-6 | - | -size 1x1 xc:red xc:blue xc:lime -delete 0,,2 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-7 | - | -size 1x1 xc:red xc:blue xc:lime -clone 5 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-8 | - | -size 1x1 xc:red xc:blue xc:lime -clone 1,9 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-9 | - | -size 1x1 xc:red xc:blue xc:lime -clone 1- -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-10 | - | -size 1x1 xc:red xc:blue xc:lime -clone x -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-11 | - | -size 1x1 xc:red xc:blue xc:lime -clone 0-9 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-12 | - | -size 1x1 xc:red xc:blue xc:lime -clone 2-0 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-13 | - | -size 1x1 xc:red xc:blue xc:lime -clone -7 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-14 | - | -size 1x1 xc:red xc:blue xc:lime -duplicate 1,7 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-15 | - | -size 1x1 xc:red xc:blue xc:lime -duplicate 2,0- -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-16 | - | -size 1x1 xc:red xc:blue xc:lime -duplicate 2,1 -print %n:%[pixel:u.p]\n null: | errors
+cli | scenes-17 | - | -size 1x1 xc:red xc:blue xc:lime -duplicate 1,x -print %n:%[pixel:u.p]\n null: | errors
+
+# Patterns with -verbose, the lines about the file within.
+cli | verbose-pattern | - | -verbose -size 40x30 pattern:bricks {out}/o.miff | errors
+cli | verbose-pattern-gif | - | -verbose -size 40x30 pattern:checkerboard {out}/o.miff | errors
+cli | verbose-pattern-gray | - | -verbose -size 40x30 pattern:GRAY50 {out}/o.miff | errors
+cli | verbose-pattern-plain | - | -verbose pattern:hexagons {out}/o.miff | errors
+# Raw files that end within an image, and one with a trailing part of a row.
+cli | raw-short | photo:24x18:rgb | -size 40x30 -depth 8 rgb:{repo}/dotnet/tests/data/xmp/bad-text.xmp {out}/o.miff | errors
+cli | raw-short-gray | photo:24x18:rgb | -size 5x4 -depth 8 gray:{repo}/dotnet/tests/data/xmp/bad-trailing.xmp {out}/o.miff | errors
+cli | raw-short-cmyk | photo:24x18:rgb | -size 3x4 -depth 8 cmyk:{repo}/dotnet/tests/data/xmp/bad-trailing.xmp {out}/o.miff | errors
+cli | raw-trailing | photo:24x18:rgb | -size 50x1 -depth 8 gray:{repo}/dotnet/tests/data/xmp/bad-trailing.xmp {out}/o.miff | errors
+cli | rgb565 | - | -size 5x4 rgb565:{repo}/dotnet/tests/data/xmp/bad-closing.xmp -depth 16 {out}/o.miff | errors
+cli | rgb565-msb | - | -size 5x8 -endian MSB rgb565:{repo}/dotnet/tests/data/xmp/bad-closing.xmp -format '%m %z %[endian] %#\n' info: | errors
+cli | rgb565-short | - | -size 5x7 rgb565:{repo}/dotnet/tests/data/xmp/bad-closing.xmp {out}/o.miff | errors
+cli | rgb565-write | - | rose: rgb565:{out}/a.raw | errors
+# Files that cannot be written.
+cli | write-no-directory | - | rose: {out}/none/x.miff | errors
+cli | write-no-directory-png | - | rose: {out}/none/x.png | errors
+cli | write-to-directory | - | rose: miff:{out} | errors
+cli | write-to-directory-png | - | rose: png:{out} | errors
+cli | convert-no-directory-png | - | convert rose: {out}/none/x.png | errors
+cli | mogrify-no-directory-png | - | mogrify -format png -path {out}/none rose: | errors

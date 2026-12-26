@@ -1,0 +1,122 @@
+# Tolerance 0: a dithered choice depends on every earlier one, so anything but an exact port drifts visibly.
+op | colors-16 | photo:123x77:rgb | -colors 16 | tol=0 bench
+op | colors-256 | photo:123x77:rgb | -colors 256 | tol=0 bench
+op | colors-2 | photo:123x77:rgb | -colors 2 | tol=0
+op | colors-1 | photo:31x17:rgb | -colors 1 | tol=0
+op | colors-noise | noise:123x77:rgb | -colors 64 | tol=0 bench
+op | colors-noise-big | noise:601x503:rgb | -colors 200 | tol=0
+op | colors-many | noise:123x77:rgb | -colors 5000 | tol=0
+op | colors-more-than-used | flat:123x77:rgb | -colors 256 | tol=0 bench
+op | colors-huge | photo:41x23:rgb | -colors 100000 | tol=0
+op | colors-rgba | photo:123x77:rgba | -colors 32 | tol=0 bench
+op | colors-rgba-256 | photo:123x77:rgba | -colors 256 | tol=0
+op | colors-noise-rgba | noise:123x77:rgba | -colors 50 | tol=0
+op | colors-gray | photo:123x77:gray | -colors 8 | tol=0 bench
+op | colors-graya | photo:123x77:graya | -colors 8 | tol=0
+op | colors-gray-rgba | photo:123x77:graya | -colorspace sRGB -colors 8 | tol=0
+op | colors-bilevel | flat:123x77:bilevel | -colors 2 | tol=0
+op | colors-cmyk | photo:123x77:cmyk | -colors 16 | tol=0
+op | colors-cmyka | photo:123x77:rgba | -colorspace CMYK -colors 16 | tol=0
+op | colors-lab | photo:123x77:rgb | -colorspace Lab -colors 16
+op | colors-linear | photo:123x77:rgb | -colorspace RGB -colors 16 | tol=0
+op | colors-1x1 | photo:1x1:rgb | -colors 4 | tol=0
+op | colors-wide | photo:200x1:rgb | -colors 7 | tol=0
+op | colors-tall | photo:3x150:rgb | -colors 7 | tol=0
+op | colors-hdri | photo:123x77:rgb | -evaluate multiply 1.7 -evaluate subtract 20% -colors 20 | tol=0
+op | colors-none | photo:123x77:rgb | +dither -colors 16 | tol=0 bench
+op | colors-none-256 | photo:123x77:rgb | -dither None -colors 256 | tol=0 bench
+op | colors-none-noise | noise:123x77:rgb | +dither -colors 256 | tol=0 bench
+op | colors-none-rgba | photo:123x77:rgba | +dither -colors 32 | tol=0 bench
+op | colors-none-gray | photo:123x77:gray | +dither -colors 8 | tol=0
+op | colors-none-hdri | noise:123x77:rgb | -evaluate multiply 3 -evaluate subtract 90% +dither -colors 20 | tol=0
+op | colors-fs | photo:123x77:rgb | -dither FloydSteinberg -colors 16 | tol=0 bench
+op | colors-fs-256 | photo:123x77:rgb | -dither FloydSteinberg -colors 256 | tol=0
+op | colors-fs-rgba | photo:123x77:rgba | -dither FloydSteinberg -colors 32 | tol=0 bench
+op | colors-fs-gray | photo:123x77:gray | -dither FloydSteinberg -colors 5 | tol=0 bench
+op | colors-fs-graya | photo:123x77:graya | -dither FloydSteinberg -colors 5 | tol=0
+op | colors-fs-1-column | photo:1x99:rgb | -dither FloydSteinberg -colors 5 | tol=0
+op | colors-diffusion | photo:123x77:rgb | -define dither:diffusion-amount=55% -colors 8 | tol=0
+op | colors-fs-diffusion | photo:123x77:rgb | -define dither:diffusion-amount=0.4 -dither FloydSteinberg -colors 8 | tol=0
+op | colors-channel | photo:123x77:rgb | -channel G -colors 8 | tol=0
+op | colors-twice | photo:123x77:rgb | -colors 32 -colors 5 | tol=0
+op | colors-compress | photo:123x77:rgb | -colors 32 -colors 64 | tol=0
+op | colors-treedepth | photo:123x77:rgb | -treedepth 3 -colors 50 | tol=0
+op | colors-quantize-gray | photo:123x77:rgb | -quantize Gray -colors 6 | tol=0
+op | colors-quantize-mono | photo:123x77:rgba | -quantize Gray -colors 2 | tol=0
+op | colors-quantize-mono-none | photo:123x77:rgb | -quantize Gray +dither -colors 2 | tol=0
+op | colors-quantize-ycbcr | photo:123x77:rgb | -quantize YCbCr -colors 16
+op | colors-quantize-lab | photo:123x77:rgba | -quantize Lab -colors 16
+op | posterize-4 | photo:123x77:rgb | -posterize 4 | tol=0 bench
+op | posterize-4-fs | photo:123x77:rgb | -dither FloydSteinberg -posterize 4 | tol=0
+op | posterize-4-none | photo:123x77:rgb | +dither -posterize 4 | tol=0 bench
+op | posterize-16 | photo:123x77:rgb | -posterize 16 | tol=0
+op | posterize-2 | noise:123x77:rgb | -posterize 2 | tol=0
+op | posterize-1 | photo:41x23:rgb | -posterize 1 | tol=0
+op | posterize-0 | photo:41x23:rgb | -posterize 0 | tol=0
+op | posterize-20 | photo:123x77:rgb | -posterize 20 | tol=0
+op | posterize-100 | photo:123x77:rgb | -posterize 100 | tol=0
+op | posterize-rgba | photo:123x77:rgba | -posterize 5 | tol=0
+op | posterize-rgba-16 | noise:123x77:rgba | -posterize 16 | tol=0
+op | posterize-gray | photo:123x77:gray | -posterize 6 | tol=0
+op | posterize-graya | photo:123x77:graya | -posterize 6 | tol=0
+op | posterize-cmyk | photo:123x77:cmyk | -posterize 4 | tol=0
+op | posterize-cmyk-none | photo:123x77:cmyk | +dither -posterize 4
+op | posterize-channel | photo:123x77:rgba | -channel RB -posterize 4 | tol=0
+op | posterize-hdri | photo:123x77:rgb | -evaluate multiply 1.7 -evaluate subtract 20% -channel RG -posterize 4 | tol=0
+op | remap-one | photo:123x77:rgb | +remap | tol=0
+op | remap-list | photo:123x77:rgb+noise:41x23:rgb+flat:55x55:rgb | +remap | tol=0
+op | remap-list-colors | photo:123x77:rgb+noise:41x23:rgb | -colors 9 +remap | tol=0
+op | remap-list-none | photo:123x77:rgb+noise:41x23:rgb | +dither +remap | tol=0
+op | remap-list-mixed | photo:123x77:rgb+noise:41x23:rgba+photo:33x34:gray | +remap | tol=0
+op | remap-list-fs | photo:123x77:rgba+noise:41x23:rgb | -dither FloydSteinberg +remap | tol=0
+op | kmeans-5 | photo:123x77:rgb | -kmeans 5 | bench
+op | kmeans-20 | photo:123x77:rgb | -kmeans 20x30 | bench
+op | kmeans-1 | photo:41x23:rgb | -kmeans 1
+op | kmeans-tolerance | noise:123x77:rgb | -kmeans 13x50+0.1
+op | kmeans-rgba | photo:123x77:rgba | -kmeans 7x20 | bench
+op | kmeans-gray | photo:123x77:gray | -kmeans 4x20
+op | kmeans-graya | photo:123x77:graya | -kmeans 4x20
+op | kmeans-cmyk | photo:123x77:cmyk | -kmeans 6x20
+op | kmeans-cmyka | photo:123x77:rgba | -colorspace CMYK -kmeans 6x20
+op | kmeans-hsl | photo:123x77:rgb | -colorspace HSL -kmeans 6x20
+op | kmeans-flat | flat:123x77:rgb | -kmeans 8x20
+op | kmeans-seeds | photo:123x77:rgb | -define 'kmeans:seed-colors=red;lime;blue;gray50' -kmeans 4x20
+op | kmeans-seeds-rgba | photo:123x77:rgba | -define 'kmeans:seed-colors=red;#00ff0080;blue' -kmeans 3x20
+op | unique | photo:123x77:rgb | -unique-colors | tol=0 bench
+op | unique-noise | noise:123x77:rgb | -unique-colors | tol=0 bench
+op | unique-flat | flat:123x77:rgb | -unique-colors | tol=0 bench
+op | unique-rgba | photo:123x77:rgba | -unique-colors | tol=0
+op | unique-noise-rgba | noise:123x77:rgba | -unique-colors | tol=0
+op | unique-gray | photo:123x77:gray | -unique-colors | tol=0
+op | unique-graya | photo:123x77:graya | -unique-colors | tol=0
+op | unique-cmyk | photo:123x77:cmyk | -unique-colors | tol=0
+op | unique-hdri | photo:123x77:rgb | -evaluate multiply 1.313 -evaluate subtract 20% -unique-colors | tol=0
+op | unique-colors | photo:123x77:rgb | -colors 12 -unique-colors | tol=0
+
+# -remap FILE: palettes from repository images, read by both sides.
+op | remap-file-gif | photo:123x77:rgb | -remap '{repo}/PerlMagick/t/input.gif' | tol=0
+op | remap-file-gif87 | photo:123x77:rgb | -remap '{repo}/PerlMagick/t/input.gif87' | tol=0
+op | remap-file-ico | photo:123x77:rgb | -remap '{repo}/PerlMagick/t/input.ico' | tol=0
+op | remap-file-pcx | photo:123x77:rgb | -remap '{repo}/PerlMagick/t/input.pcx' | tol=0
+op | remap-file-ppm | photo:123x77:rgb | -remap '{repo}/PerlMagick/t/MasterImage_70x46.ppm' | tol=0
+op | remap-file-miff | photo:123x77:rgb | -remap '{repo}/PerlMagick/t/input_16.miff' | tol=0
+op | remap-file-pbm | photo:123x77:rgb | -remap '{repo}/PerlMagick/t/input_p1.pbm' | tol=0
+op | remap-file-bmp | photo:123x77:rgb | -remap '{repo}/PerlMagick/t/input.bmp' | tol=0
+op | remap-file-tga | photo:123x77:rgb | -remap '{repo}/PerlMagick/t/input.tga' | tol=0
+op | remap-file-rgba | photo:123x77:rgba | -remap '{repo}/PerlMagick/t/input.gif' | tol=0
+op | remap-file-gray | photo:123x77:gray | -remap '{repo}/PerlMagick/t/input.gif' | tol=0
+op | remap-file-graya | photo:123x77:graya | -remap '{repo}/PerlMagick/t/input.gif' | tol=0
+op | remap-file-cmyk | photo:123x77:cmyk | -remap '{repo}/PerlMagick/t/input.gif'
+op | remap-file-bilevel | photo:123x77:bilevel | -remap '{repo}/PerlMagick/t/input.gif' | tol=0
+op | remap-file-noise | noise:61x45:rgb | -remap '{repo}/PerlMagick/t/input.gif' | tol=0
+op | remap-file-flat | flat:123x77:rgb | -remap '{repo}/PerlMagick/t/input.gif' | tol=0
+op | remap-file-plus-dither | photo:123x77:rgb | +dither -remap '{repo}/PerlMagick/t/input.gif' | tol=0
+op | remap-file-none | photo:123x77:rgba | -dither None -remap '{repo}/PerlMagick/t/input.gif' | tol=0
+op | remap-file-fs | photo:123x77:rgb | -dither FloydSteinberg -remap '{repo}/PerlMagick/t/input.gif' | tol=0
+op | remap-file-fs-gray | photo:123x77:gray | -dither FloydSteinberg -remap '{repo}/PerlMagick/t/input.gif' | tol=0
+op | remap-file-list | photo:123x77:rgb+noise:41x23:rgba+photo:33x34:gray | -remap '{repo}/PerlMagick/t/input.gif' | tol=0
+op | remap-file-twice | photo:123x77:rgb | -remap '{repo}/PerlMagick/t/input.gif' -remap '{repo}/PerlMagick/t/input_p1.pbm' | tol=0
+op | remap-file-colors | photo:123x77:rgb | -remap '{repo}/PerlMagick/t/input.gif' -colors 8 | tol=0
+op | remap-file-lab | photo:123x77:rgb | -quantize Lab -remap '{repo}/PerlMagick/t/input.gif'
+op | remap-file-bench | photo:123x77:rgb | -remap '{repo}/PerlMagick/t/input.gif' | tol=0 bench
+op | remap-file-bench-none | photo:123x77:rgb | +dither -remap '{repo}/PerlMagick/t/input.gif' | tol=0 bench

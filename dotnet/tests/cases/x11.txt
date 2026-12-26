@@ -1,0 +1,30 @@
+# SUN rasterfiles, XBM and XPM.
+file | sun-im1 | PerlMagick/t/input.im1 | SUN: | tol=0
+file | sun-im8 | PerlMagick/t/input.im8 | SUN: | tol=0
+file | sun-im24 | PerlMagick/t/input.im24 | SUN: | tol=0
+file | xbm-sample | PerlMagick/t/input.xbm |  | tol=0
+file | xpm-sample | PerlMagick/t/input.xpm |  | tol=0
+read | sun-rgb | photo:71x47:rgb | SUN | bench
+read | sun-rgba | photo:71x47:rgba | SUN
+read | sun-palette | photo:71x47:rgb | SUN -colors 20
+read | sun-bilevel | photo:71x47:bilevel | SUN -type Palette
+write | sun-write-rgb | photo:71x47:rgb | SUN | bytes bench
+write | sun-write-rgba | photo:71x47:rgba | SUN | bytes
+write | sun-write-gray | photo:70x47:gray | SUN | bytes
+write | sun-write-palette | photo:71x47:rgb | SUN -colors 20 | bytes
+write | sun-write-bilevel | photo:71x47:bilevel | SUN -type Palette | bytes
+write | sun-write-cmyk | photo:33x47:cmyk | SUN | bytes
+read | xbm-rgb | photo:71x47:rgb | XBM
+read | xbm-bilevel | photo:64x47:bilevel | XBM
+read | xpm-rgb | photo:71x47:rgb | XPM -colors 30
+read | xpm-many | photo:71x47:rgb | XPM | bench=480x270
+read | xpm-alpha | photo:71x47:rgba | XPM -colors 30
+read | xpm-gray | photo:71x47:gray | XPM -depth 4
+cli | xbm-write | photo:71x47:rgb | {in} {out}/a-b.xbm | bytes
+cli | xbm-write-bilevel | photo:64x47:bilevel | {in} {out}/1st.xbm | bytes
+cli | xpm-write | photo:71x47:rgb | {in} -colors 30 {out}/some.name.xpm | bytes
+cli | xpm-write-many | photo:71x47:rgb | {in} {out}/a.xpm | bytes
+cli | xpm-write-alpha | photo:71x47:rgba | {in} -colors 30 {out}/a.xpm | bytes
+cli | xpm-write-gray | photo:71x47:gray | {in} -depth 4 {out}/a.xpm | bytes
+cli | xpm-write-names | flat:71x47:rgb | {in} {out}/a.xpm | bytes
+cli | x11-info | - | {repo}/PerlMagick/t/input.xbm {repo}/PerlMagick/t/input.xpm SUN:{repo}/PerlMagick/t/input.im1 SUN:{repo}/PerlMagick/t/input.im8 SUN:{repo}/PerlMagick/t/input.im24 -format '%m %wx%h %z %[type] %[colorspace] %[channels] %k %r\n' info:

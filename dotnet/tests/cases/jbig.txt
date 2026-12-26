@@ -1,0 +1,44 @@
+# JBIG1. The original uses jbigkit; ours is written from ITU-T T.82.
+file | input | PerlMagick/t/input.bie | BIE: | tol=0
+read | read-small | photo:71x47:rgb | JBIG | tol=0
+read | read-layers | photo:1301x763:rgb | JBIG | tol=0
+read | read-odd | photo:171x147:rgb | JBIG -scene 4 | tol=0
+read | read-tiny | photo:3x5:rgb | JBIG -scene 2 | tol=0
+read | read-line | photo:300x1:rgb | JBIG -scene 1 | tol=0
+read | read-column | photo:1x300:rgb | JBIG -scene 3 | tol=0
+read | read-dither | photo:900x700:rgb | JBIG -monochrome | tol=0
+read | read-ordered | photo:900x700:rgb | JBIG -ordered-dither h4x4a | tol=0
+read | read-ordered8 | photo:400x300:rgb | JBIG -ordered-dither h8x8a | tol=0
+read | read-noise | noise:200x130:rgb | JBIG -scene 2 | tol=0
+write | write-small | photo:71x47:rgb | JBIG | bytes
+write | write-layers | photo:1301x763:rgb | JBIG | bytes
+write | write-odd | photo:171x147:gray | JBIG -scene 4 | bytes
+write | write-tiny | photo:3x5:rgba | JBIG -scene 2 | bytes
+write | write-line | photo:300x1:rgb | JBIG -scene 1 | bytes
+write | write-column | photo:1x300:rgb | JBIG -scene 3 | bytes
+write | write-cmyk | photo:171x147:cmyk | JBG | bytes
+write | write-dither | photo:900x700:gray | JBIG -monochrome | bytes
+write | write-ordered | photo:900x700:rgb | JBIG -ordered-dither h4x4a | bytes
+write | write-ordered8 | photo:400x300:rgb | JBIG -ordered-dither h8x8a | bytes
+write | write-density | photo:900x700:gray | JBIG -density 100x30 | bytes
+write | write-density-cm | photo:900x700:gray | JBIG -density 100 -units PixelsPerCentimeter | bytes
+write | write-noise | noise:200x130:rgb | JBIG -scene 2 | bytes
+write | write | photo:71x47:rgb | JBIG | bytes bench
+write | write-monochrome | photo:71x47:rgb | JBIG -monochrome | bytes bench
+raw | read | photo:71x47:rgb | JBIG -- | bench
+raw | read-monochrome | photo:71x47:rgb | JBIG -monochrome -- | bench
+cli | info | - | {repo}/PerlMagick/t/input.bie -format '%m %wx%h %z %C %x %y %U %[type] %[colorspace]' info:
+file | comment | dotnet/tests/data/readonly/jbig-comment.jbg | JBIG: | tol=0
+file | order-dps | dotnet/tests/data/readonly/jbig-order-dps.jbg | JBIG: | tol=0
+file | order-dsp | dotnet/tests/data/readonly/jbig-order-dsp.jbg | JBIG: | tol=0
+file | order-pds | dotnet/tests/data/readonly/jbig-order-pds.jbg | JBIG: | tol=0
+file | plain | dotnet/tests/data/readonly/jbig-plain.jbg | JBIG: | tol=0
+file | private | dotnet/tests/data/readonly/jbig-private.jbg | JBIG: | tol=0
+file | reset | dotnet/tests/data/readonly/jbig-reset.jbg | JBIG: | tol=0
+file | template | dotnet/tests/data/readonly/jbig-template.jbg | JBIG: | tol=0
+file | two-lines | dotnet/tests/data/readonly/jbig-two-lines.jbg | JBIG: | tol=0
+file | two-lines-layers | dotnet/tests/data/readonly/jbig-two-lines-layers.jbg | JBIG: | tol=0
+file | tiff-white | dotnet/tests/data/readonly/jbig-tiff-white.tif | TIFF: | tol=0
+file | tiff-black | dotnet/tests/data/readonly/jbig-tiff-black.tif | TIFF: | tol=0
+file | tiff-lsb | dotnet/tests/data/readonly/jbig-tiff-lsb.tif | TIFF: | tol=0
+cli | tiff-info | - | {repo}/dotnet/tests/data/readonly/jbig-tiff-lsb.tif -format '%m %C %z %[type] %[tiff:photometric]' info:

@@ -1,0 +1,148 @@
+# kind | name | input | arguments | flags
+op | flip-rgb | photo:123x77:rgb | -flip | tol=0 bench
+op | flip-rgba | photo:64x65:rgba | -flip | tol=0
+op | flip-cmyk | photo:33x17:cmyk | -flip | tol=0
+op | flop-rgb | photo:123x77:rgb | -flop | tol=0 bench
+op | flop-rgba-page | photo:64x65:rgba | -repage 100x90+7+9 -flop | tol=0
+op | flop-gray | noise:1x9:gray | -flop | tol=0
+op | flop-cmyk | photo:33x17:cmyk | -flop | tol=0
+op | transpose-rgb | photo:123x77:rgb | -transpose | tol=0 bench
+op | transpose-graya-page | photo:200x65:graya | -repage 300x90+7+9 -transpose | tol=0
+op | transpose-gray | noise:131x259:gray | -transpose | tol=0 bench
+op | transverse-rgba-page | photo:64x165:rgba | -repage 100x190+7+9 -transverse | tol=0 bench
+op | transverse-cmyk | photo:33x17:cmyk | -transverse | tol=0
+op | rotate90-rgb | photo:123x77:rgb | -rotate 90 | tol=0 bench
+op | rotate90-page | photo:123x77:rgba | -repage 200x100+13+5 -rotate 90 | tol=0
+op | rotate180-page | photo:123x77:rgba | -repage 200x100+13+5 -rotate 180 | tol=0 bench
+op | rotate270-page | photo:123x77:cmyk | -repage 200x100+13+5 -rotate -90 | tol=0
+op | rotate270-gray | noise:131x259:gray | -rotate 270 | tol=0 bench
+op | rotate-810 | photo:23x57:rgb | -rotate 810 | tol=0
+op | rotate-0 | photo:23x57:rgb | -repage 50x60+1+2 -rotate 360 | tol=0
+op | rotate-only-wide | photo:23x57:rgb | -rotate '90>' | tol=0
+op | rotate-only-tall | photo:23x57:rgb | -rotate '90<' | tol=0
+op | auto-orient-none | photo:23x57:rgb | -auto-orient | tol=0
+op | auto-orient-TopLeft | photo:23x57:rgb | -repage 40x80+3+5 -orient TopLeft -auto-orient | tol=0
+op | auto-orient-TopRight | photo:23x57:rgb | -repage 40x80+3+5 -orient TopRight -auto-orient | tol=0
+op | auto-orient-BottomRight | photo:23x57:rgb | -repage 40x80+3+5 -orient BottomRight -auto-orient | tol=0
+op | auto-orient-BottomLeft | photo:23x57:rgb | -repage 40x80+3+5 -orient BottomLeft -auto-orient | tol=0
+op | auto-orient-LeftTop | photo:23x57:rgb | -repage 40x80+3+5 -orient LeftTop -auto-orient | tol=0
+op | auto-orient-RightTop | photo:23x57:rgb | -repage 40x80+3+5 -orient RightTop -auto-orient | tol=0
+op | auto-orient-RightBottom | photo:23x57:rgb | -repage 40x80+3+5 -orient RightBottom -auto-orient | tol=0
+op | auto-orient-LeftBottom | photo:23x57:rgb | -repage 40x80+3+5 -orient LeftBottom -auto-orient | tol=0
+op | crop-offset | photo:123x77:rgb | -crop 40x30+11+13 | tol=0
+op | crop-bench | photo:123x77:rgb | -crop 100%x100%+1+1 | tol=0 bench
+op | crop-gravity | photo:123x77:rgba | -gravity Center -crop 41x30+3-2 | tol=0
+op | crop-gravity-southeast | photo:123x77:gray | -gravity SouthEast -crop 41x30+3+2 +repage | tol=0
+op | crop-gravity-northwest | photo:123x77:gray | -gravity NorthWest -crop 41x30 | tol=0
+op | crop-percent | photo:123x77:rgb | -crop 50%x25%+5+5 | tol=0
+op | crop-percent-gravity | photo:123x77:rgb | -gravity East -crop 50% | tol=0
+op | crop-negative | photo:123x77:rgb | -crop 60x40-20-10 | tol=0
+op | crop-overhang | photo:123x77:rgb | -crop 60x40+100+60 | tol=0
+op | crop-aspect-flag | photo:123x77:rgb | -crop 60x40+10+20! | tol=0
+op | crop-aspect-negative | photo:123x77:rgb | -crop 200x140-10-20! | tol=0
+op | crop-page | photo:123x77:rgb | -repage 200x150+30+20 -crop 60x40+40+30 | tol=0
+op | crop-page-negative | photo:123x77:rgb | -repage 200x150-30-20 -crop 60x40+0+0 | tol=0
+op | crop-page-miss | photo:123x77:rgb | -repage 200x150+60+20 -crop 40x40+0+0 | tol=0
+op | crop-miss-gray | photo:23x17:gray | -crop 40x40+100+100 | tol=0
+op | crop-miss-gray-color | photo:23x17:gray | -background red -crop 40x40+100+100 | tol=0
+op | crop-touch | photo:23x17:rgb | -crop 40x40+23+0 | tol=0
+op | crop-zero | photo:23x17:rgb | -crop 0x0+3+4 | tol=0
+op | crop-width-only | photo:23x17:rgb | -crop 7x+3+4 | tol=0
+op | crop-tiles | photo:123x77:rgb | -crop 50x30 | tol=0
+op | crop-tiles-page | photo:123x77:rgba | -repage 150x90+10+5 -crop 50x30 | tol=0
+op | crop-tiles-columns | photo:123x77:rgb | -crop 50x | tol=0
+op | crop-tiles-gravity | photo:123x77:rgb | -gravity Center -crop 50x30 | tol=0
+op | crop-grid | photo:123x77:rgb | -crop 4x3@ | tol=0
+op | crop-grid-overlap | photo:123x77:rgb | -crop 4x3+5+7@ | tol=0
+op | crop-grid-extend | photo:123x77:rgb | -crop 3x3+6+4@! | tol=0
+op | crop-grid-negative | photo:123x77:rgb | -crop 3x3-6-4@ | tol=0
+op | crop-grid-extend-negative | photo:123x77:rgb | -crop 3x3-6-1@! | tol=0
+op | crop-grid-tiny | photo:5x3:rgb | -crop 9x9@ | tol=0
+op | crop-ratio | photo:123x77:rgb | -gravity Center -crop 1:1 | tol=0
+op | crop-ratio-wide | photo:123x77:rgb | -gravity North -crop 16:9 | tol=0
+op | crop-ratio-max | photo:123x77:rgb | -gravity North -crop 16:9# | tol=0
+op | crop-greater | photo:123x77:rgb | -crop '200x100+1+1>' | tol=0
+op | crop-list | photo:23x17:rgb+noise:30x40:gray | -crop 10x10+2+2 | tol=0
+op | chop-offset | photo:123x77:rgb | -chop 20x10+5+7 | tol=0 bench
+op | chop-columns | photo:123x77:rgba | -chop 20x0+5+7 | tol=0
+op | chop-gravity | photo:123x77:gray | -gravity SouthEast -chop 20x10 | tol=0
+op | chop-negative | photo:123x77:rgb | -chop 20x10-5-7 | tol=0
+op | chop-page | photo:123x77:rgb | -repage 200x100+9+9 -chop 20x10+1+1 | tol=0
+op | chop-overhang | photo:123x77:rgb | -chop 50x50+100+60 | tol=0
+op | chop-too-large | photo:23x17:rgb | -chop 50x50+0+0 | tol=0
+op | shave-rgb | photo:123x77:rgb | -shave 10x5 | tol=0 bench
+op | shave-one-page | photo:123x77:cmyk | -repage 200x100+9+9 -shave 10 | tol=0
+op | shave-percent | photo:123x77:rgb | -shave 10%x5% | tol=0
+op | shave-too-large | photo:23x17:rgb | -shave 12x1 | tol=0
+op | splice-rgb | photo:123x77:rgb | -splice 20x10+5+7 | tol=0 bench
+op | splice-color | photo:123x77:rgb | -background red -splice 20x10+5+7 | tol=0
+op | splice-gray-color | photo:123x77:graya | -background red -splice 20x10+5+7 | tol=0
+op | splice-transparent | photo:123x77:rgb | -background '#ff000080' -splice 20x10+5+7 | tol=0
+op | splice-cmyk | photo:123x77:cmyk | -background '#ff8000' -splice 20x10+5+7 | tol=1
+op | splice-center | photo:123x77:rgba | -gravity Center -splice 21x11 | tol=0
+op | splice-west | photo:123x77:rgb | -gravity West -splice 21x11 | tol=0
+op | splice-southeast | photo:123x77:rgb | -gravity SouthEast -splice 21x11+3+4 | tol=0
+op | splice-negative | photo:123x77:rgb | -splice 21x11-9-4 | tol=0
+op | splice-beyond | photo:23x17:rgb | -splice 5x4+40+30 | tol=0
+op | extent-larger | photo:123x77:rgb | -extent 200x100-20-10 | tol=0 bench=1900x1000
+op | extent-alpha | photo:123x77:rgba | -background blue -gravity Center -extent 150x60 | tol=1 bench
+op | extent-alpha-transparent | photo:123x77:rgba | -background none -gravity Center -extent 150x60 | tol=1
+op | extent-alpha-half | photo:123x77:rgba | -background '#20f04080' -extent 150x160 | tol=1
+op | extent-gray-color | photo:123x77:gray | -background yellow -gravity South -extent 150x160 | tol=1
+op | extent-graya-color | photo:123x77:graya | -background yellow -gravity South -extent 150x160 | tol=1
+op | extent-cmyk | photo:123x77:cmyk | -background '#4080c0' -gravity South -extent 150x160 | tol=1
+op | extent-crop | photo:123x77:rgb | -extent 50x40+30+20 | tol=1
+op | extent-ratio | photo:123x77:rgb | -gravity Center -background black -extent 1:1# | tol=1
+op | extent-outside | photo:23x17:rgb | -extent 20x20+50+50 | tol=1
+op | trim-border | photo:103x77:rgb | -background white -gravity Center -extent 141x97 +repage -trim | tol=1 bench
+op | trim-flat | flat:123x77:rgb | -trim | tol=0
+op | trim-alpha | photo:123x77:rgba | -trim | tol=0
+op | trim-fuzz | photo:123x77:rgb | -fuzz 12% -trim | tol=0
+op | trim-fuzz-cmyk | photo:123x77:cmyk | -fuzz 12% -trim | tol=0
+op | trim-fuzz-gray-page | photo:123x77:gray | -repage 200x100+5+6 -fuzz 8% -trim | tol=0
+op | trim-empty | photo:123x77:rgb | -fuzz 100% -trim | tol=0
+op | trim-edges | photo:103x77:rgb | -gravity Center -extent 141x97 -define trim:edges=north,west -trim | tol=1
+op | trim-minsize | photo:103x77:rgb | -gravity Center -extent 141x97 -define trim:minSize=120x90 -trim | tol=1
+op | trim-percent | photo:103x77:rgb | -gravity Center -extent 141x97 -define trim:percent-background=0% -trim | tol=1
+op | trim-percent-color | photo:103x77:rgb | -background red -gravity Center -extent 141x97 -define trim:percent-background=40% -define trim:background-color=red -trim | tol=1
+op | roll-rgb | photo:123x77:rgb | -roll +20+10 | tol=0 bench
+op | roll-negative | photo:123x77:rgba | -roll -20-210 | tol=0
+op | roll-percent | photo:123x77:gray | -roll +25%+50% | tol=0
+# Compose operators other than Over.
+op | extent-Copy | photo:41x33:rgba | -background white -compose Copy -extent 60x50-7-9
+op | extent-Copy-crop | photo:41x33:cmyk | -background '#ff8000' -compose Copy -extent 30x50+17-9
+op | extent-Src | photo:41x33:gray | -background '#ff8000' -compose Src -extent 60x50-7-9
+op | extent-Src-crop | photo:41x33:graya | -background none -compose Src -extent 30x50+17-9
+op | extent-Atop | photo:41x33:cmyk | -background none -compose Atop -extent 60x50-7-9
+op | extent-Atop-crop | photo:41x33:rgb | -background '#20406080' -compose Atop -extent 30x50+17-9
+op | extent-Xor | photo:41x33:graya | -background '#20406080' -compose Xor -extent 60x50-7-9
+op | extent-Xor-crop | photo:41x33:rgba | -background white -compose Xor -extent 30x50+17-9
+op | extent-DstOver | photo:41x33:rgb | -background white -compose DstOver -extent 60x50-7-9
+op | extent-DstOver-crop | photo:41x33:gray | -background '#ff8000' -compose DstOver -extent 30x50+17-9
+op | extent-Multiply | photo:41x33:rgba | -background '#ff8000' -compose Multiply -extent 60x50-7-9
+op | extent-Multiply-crop | photo:41x33:cmyk | -background none -compose Multiply -extent 30x50+17-9
+op | extent-Screen | photo:41x33:gray | -background none -compose Screen -extent 60x50-7-9
+op | extent-Screen-crop | photo:41x33:graya | -background '#20406080' -compose Screen -extent 30x50+17-9
+op | extent-Plus | photo:41x33:cmyk | -background '#20406080' -compose Plus -extent 60x50-7-9
+op | extent-Plus-crop | photo:41x33:rgb | -background white -compose Plus -extent 30x50+17-9
+op | extent-Difference | photo:41x33:graya | -background white -compose Difference -extent 60x50-7-9
+op | extent-Difference-crop | photo:41x33:rgba | -background '#ff8000' -compose Difference -extent 30x50+17-9
+op | extent-CopyAlpha | photo:41x33:rgb | -background '#ff8000' -compose CopyAlpha -extent 60x50-7-9
+op | extent-CopyAlpha-crop | photo:41x33:gray | -background none -compose CopyAlpha -extent 30x50+17-9
+op | extent-Dissolve | photo:41x33:rgba | -background none -compose Dissolve -extent 60x50-7-9
+op | extent-Dissolve-crop | photo:41x33:cmyk | -background '#20406080' -compose Dissolve -extent 30x50+17-9
+op | extent-Undefined | photo:41x33:gray | -background '#20406080' -compose Undefined -extent 60x50-7-9
+op | extent-Undefined-crop | photo:41x33:graya | -background white -compose Undefined -extent 30x50+17-9
+op | extent-None | photo:41x33:cmyk | -background white -compose None -extent 60x50-7-9
+op | extent-None-crop | photo:41x33:rgb | -background '#ff8000' -compose None -extent 30x50+17-9
+op | extent-Clear | photo:41x33:graya | -background '#ff8000' -compose Clear -extent 60x50-7-9
+op | extent-Clear-crop | photo:41x33:rgba | -background none -compose Clear -extent 30x50+17-9
+# Grids whose overlap exceeds the image.
+op | crop-grid-over-x | photo:41x33:rgb | -repage 60x60+5+7 -crop 2x2@+50+3
+op | crop-grid-over-y | photo:41x33:rgb | -repage 60x60+5+7 -crop 3x2@+3+40
+op | crop-grid-over-both | photo:41x33:rgb | -repage 60x60+5+7 -crop 2x3@+45+60
+op | crop-grid-over-negative | photo:41x33:rgb | -repage 60x60+5+7 -crop 2x2@-60-5
+op | crop-grid-over-equal | photo:41x33:rgb | -repage 60x60+5+7 -crop 2x2@+41+0
+op | crop-grid-over-extend | photo:41x33:rgb | -repage 60x60+5+7 -crop 2x2@!+60+50
+op | crop-grid-over-three | photo:41x33:rgb | -crop 3x4@+50+60
+op | crop-grid-over-one | photo:41x33:rgb | -crop 1x3@+50+60

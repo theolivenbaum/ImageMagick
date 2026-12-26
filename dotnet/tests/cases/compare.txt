@@ -1,0 +1,160 @@
+# -compare: the difference picture. The metrics are checked in ImageComparisonTests.
+# kind | name | input | arguments | flags
+op | rgb | photo:61x43:rgb+flat:61x43:rgb | -compare | bench
+op | rgb-fuzz | photo:61x43:rgb+flat:61x43:rgb | -fuzz 15% -compare | bench
+op | rgb-channel | photo:61x43:rgb+flat:61x43:rgb | -channel RA -fuzz 5% -compare
+op | rgb-colors | photo:61x43:rgb+flat:61x43:rgb | -fuzz 10% -highlight-color #00ff0080 -lowlight-color #0000ff40 -compare
+op | rgb-src | photo:61x43:rgb+flat:61x43:rgb | -fuzz 15% -compose Src -compare
+op | rgb-equal | photo:61x43:rgb+photo:61x43:rgb | -compare
+op | rgb-smaller | photo:61x43:rgb+flat:40x50:rgb | -fuzz 15% -compare
+op | rgb-virtual | photo:51x33:rgb+flat:40x50:rgb | -fuzz 15% -define compare:virtual-pixels=true -compare
+op | rgba | photo:61x43:rgba+flat:61x43:rgba | -compare | bench
+op | rgba-fuzz | photo:61x43:rgba+flat:61x43:rgba | -fuzz 15% -compare | bench
+op | rgba-channel | photo:61x43:rgba+flat:61x43:rgba | -channel RA -fuzz 5% -compare
+op | rgba-colors | photo:61x43:rgba+flat:61x43:rgba | -fuzz 10% -highlight-color #00ff0080 -lowlight-color #0000ff40 -compare
+op | rgba-src | photo:61x43:rgba+flat:61x43:rgba | -fuzz 15% -compose Src -compare
+op | rgba-equal | photo:61x43:rgba+photo:61x43:rgba | -compare
+op | rgba-smaller | photo:61x43:rgba+flat:40x50:rgba | -fuzz 15% -compare
+op | rgba-virtual | photo:51x33:rgba+flat:40x50:rgba | -fuzz 15% -define compare:virtual-pixels=true -compare
+op | gray | photo:61x43:gray+flat:61x43:gray | -compare
+op | gray-fuzz | photo:61x43:gray+flat:61x43:gray | -fuzz 15% -compare
+op | gray-channel | photo:61x43:gray+flat:61x43:gray | -channel RA -fuzz 5% -compare
+op | gray-colors | photo:61x43:gray+flat:61x43:gray | -fuzz 10% -highlight-color #00ff0080 -lowlight-color #0000ff40 -compare
+op | gray-src | photo:61x43:gray+flat:61x43:gray | -fuzz 15% -compose Src -compare
+op | gray-equal | photo:61x43:gray+photo:61x43:gray | -compare
+op | gray-smaller | photo:61x43:gray+flat:40x50:gray | -fuzz 15% -compare
+op | gray-virtual | photo:51x33:gray+flat:40x50:gray | -fuzz 15% -define compare:virtual-pixels=true -compare
+op | graya | photo:61x43:graya+flat:61x43:graya | -compare
+op | graya-fuzz | photo:61x43:graya+flat:61x43:graya | -fuzz 15% -compare
+op | graya-channel | photo:61x43:graya+flat:61x43:graya | -channel RA -fuzz 5% -compare
+op | graya-colors | photo:61x43:graya+flat:61x43:graya | -fuzz 10% -highlight-color #00ff0080 -lowlight-color #0000ff40 -compare
+op | graya-src | photo:61x43:graya+flat:61x43:graya | -fuzz 15% -compose Src -compare
+op | graya-equal | photo:61x43:graya+photo:61x43:graya | -compare
+op | graya-smaller | photo:61x43:graya+flat:40x50:graya | -fuzz 15% -compare
+op | graya-virtual | photo:51x33:graya+flat:40x50:graya | -fuzz 15% -define compare:virtual-pixels=true -compare
+op | cmyk | photo:61x43:cmyk+flat:61x43:cmyk | -compare
+op | cmyk-fuzz | photo:61x43:cmyk+flat:61x43:cmyk | -fuzz 15% -compare
+op | cmyk-channel | photo:61x43:cmyk+flat:61x43:cmyk | -channel RA -fuzz 5% -compare
+op | cmyk-colors | photo:61x43:cmyk+flat:61x43:cmyk | -fuzz 10% -highlight-color #00ff0080 -lowlight-color #0000ff40 -compare
+op | cmyk-src | photo:61x43:cmyk+flat:61x43:cmyk | -fuzz 15% -compose Src -compare
+op | cmyk-equal | photo:61x43:cmyk+photo:61x43:cmyk | -compare
+op | cmyk-smaller | photo:61x43:cmyk+flat:40x50:cmyk | -fuzz 15% -compare
+op | cmyk-virtual | photo:51x33:cmyk+flat:40x50:cmyk | -fuzz 15% -define compare:virtual-pixels=true -compare
+op | bilevel | photo:61x43:bilevel+flat:61x43:bilevel | -compare
+op | bilevel-fuzz | photo:61x43:bilevel+flat:61x43:bilevel | -fuzz 15% -compare
+op | bilevel-channel | photo:61x43:bilevel+flat:61x43:bilevel | -channel RA -fuzz 5% -compare
+op | bilevel-colors | photo:61x43:bilevel+flat:61x43:bilevel | -fuzz 10% -highlight-color #00ff0080 -lowlight-color #0000ff40 -compare
+op | bilevel-src | photo:61x43:bilevel+flat:61x43:bilevel | -fuzz 15% -compose Src -compare
+op | bilevel-equal | photo:61x43:bilevel+photo:61x43:bilevel | -compare
+op | bilevel-smaller | photo:61x43:bilevel+flat:40x50:bilevel | -fuzz 15% -compare
+op | bilevel-virtual | photo:51x33:bilevel+flat:40x50:bilevel | -fuzz 15% -define compare:virtual-pixels=true -compare
+op | rgb-with-rgba | photo:47x31:rgb+flat:47x31:rgba | -fuzz 12% -compare
+op | rgb-with-gray | photo:47x31:rgb+flat:47x31:gray | -fuzz 12% -compare
+op | rgb-with-graya | photo:47x31:rgb+flat:47x31:graya | -fuzz 12% -compare
+op | rgb-with-cmyk | photo:47x31:rgb+flat:47x31:cmyk | -fuzz 12% -compare
+op | rgba-with-rgb | photo:47x31:rgba+flat:47x31:rgb | -fuzz 12% -compare
+op | rgba-with-gray | photo:47x31:rgba+flat:47x31:gray | -fuzz 12% -compare
+op | rgba-with-graya | photo:47x31:rgba+flat:47x31:graya | -fuzz 12% -compare
+op | rgba-with-cmyk | photo:47x31:rgba+flat:47x31:cmyk | -fuzz 12% -compare
+op | gray-with-rgb | photo:47x31:gray+flat:47x31:rgb | -fuzz 12% -compare
+op | gray-with-rgba | photo:47x31:gray+flat:47x31:rgba | -fuzz 12% -compare
+op | gray-with-graya | photo:47x31:gray+flat:47x31:graya | -fuzz 12% -compare
+op | gray-with-cmyk | photo:47x31:gray+flat:47x31:cmyk | -fuzz 12% -compare
+op | graya-with-rgb | photo:47x31:graya+flat:47x31:rgb | -fuzz 12% -compare
+op | graya-with-rgba | photo:47x31:graya+flat:47x31:rgba | -fuzz 12% -compare
+op | graya-with-gray | photo:47x31:graya+flat:47x31:gray | -fuzz 12% -compare
+op | graya-with-cmyk | photo:47x31:graya+flat:47x31:cmyk | -fuzz 12% -compare
+op | cmyk-with-rgb | photo:47x31:cmyk+flat:47x31:rgb | -fuzz 12% -compare
+op | cmyk-with-rgba | photo:47x31:cmyk+flat:47x31:rgba | -fuzz 12% -compare
+op | cmyk-with-gray | photo:47x31:cmyk+flat:47x31:gray | -fuzz 12% -compare
+op | cmyk-with-graya | photo:47x31:cmyk+flat:47x31:graya | -fuzz 12% -compare
+op | three | photo:20x15:rgb+flat:20x15:rgb+noise:20x15:rgb | -compare
+op | page | photo:30x20:rgb+flat:30x20:rgb | -repage 50x50+4+5 -compare
+op | metric-ncc | photo:61x43:rgb+flat:61x43:rgb | -metric NCC -compare | bench
+op | metric-ssim | photo:61x43:rgb+flat:61x43:rgb | -metric SSIM -compare | bench
+op | metric-pae | photo:61x43:rgb+flat:61x43:rgb | -metric PAE -compare | bench
+op | metric-pdc | photo:61x43:rgb+flat:61x43:rgb | -metric PDC -compare | bench
+# Hashes of gray areas depend on every last bit; the original does not print the value here, so see ImageComparisonTests.
+op | metric-phash | photo:61x43:rgb+flat:61x43:rgb | -metric PHASH -compare | bench
+op | metric-ssim-rgba | photo:61x43:rgba+flat:61x43:rgba | -metric SSIM -compare | bench
+op | metric | photo:30x20:rgb+flat:30x20:rgb | -metric SSIM -compare
+op | opaque-colors | photo:30x20:rgb+flat:30x20:rgb | -fuzz 20% -highlight-color red -lowlight-color white -compare
+op | background | photo:30x20:rgba+flat:36x26:rgba | -background orange -fuzz 20% -define compare:virtual-pixels=true -compare
+
+# -subimage: the search map. Metrics where higher is better stop at the first row with a similarity of 0 or more in
+# "magick" (it passes a threshold of 0), racing with other threads; SubimageSearchTests covers them.
+op | subimage | photo:61x43:rgb+photo:17x11:rgb | -subimage | bench=160x100
+op | subimage-found | photo:61x43:rgb | ( +clone -crop 19x13+20+11 +repage ) -subimage
+op | subimage-rmse-rgb | photo:41x33:rgb+flat:14x9:rgb | -fuzz 10% -metric rmse -subimage
+op | subimage-mse-rgb | photo:41x33:rgb+flat:14x9:rgb | -fuzz 10% -metric mse -subimage
+op | subimage-mae-rgb | photo:41x33:rgb+flat:14x9:rgb | -fuzz 10% -metric mae -subimage
+op | subimage-mepp-rgb | photo:41x33:rgb+flat:14x9:rgb | -fuzz 10% -metric mepp -subimage
+op | subimage-ae-rgb | photo:41x33:rgb+flat:14x9:rgb | -fuzz 10% -metric ae -subimage
+op | subimage-pae-rgb | photo:41x33:rgb+flat:14x9:rgb | -fuzz 10% -metric pae -subimage
+op | subimage-pdc-rgb | photo:41x33:rgb+flat:14x9:rgb | -fuzz 10% -metric pdc -subimage
+op | subimage-fuzz-rgb | photo:41x33:rgb+flat:14x9:rgb | -fuzz 10% -metric fuzz -subimage
+op | subimage-rmse-rgba | photo:41x33:rgba+flat:14x9:rgba | -fuzz 10% -metric rmse -subimage
+op | subimage-mse-rgba | photo:41x33:rgba+flat:14x9:rgba | -fuzz 10% -metric mse -subimage
+op | subimage-mae-rgba | photo:41x33:rgba+flat:14x9:rgba | -fuzz 10% -metric mae -subimage
+op | subimage-mepp-rgba | photo:41x33:rgba+flat:14x9:rgba | -fuzz 10% -metric mepp -subimage
+op | subimage-ae-rgba | photo:41x33:rgba+flat:14x9:rgba | -fuzz 10% -metric ae -subimage
+op | subimage-pae-rgba | photo:41x33:rgba+flat:14x9:rgba | -fuzz 10% -metric pae -subimage
+op | subimage-pdc-rgba | photo:41x33:rgba+flat:14x9:rgba | -fuzz 10% -metric pdc -subimage
+op | subimage-fuzz-rgba | photo:41x33:rgba+flat:14x9:rgba | -fuzz 10% -metric fuzz -subimage
+op | subimage-rmse-gray | photo:41x33:gray+flat:14x9:gray | -fuzz 10% -metric rmse -subimage
+op | subimage-mse-gray | photo:41x33:gray+flat:14x9:gray | -fuzz 10% -metric mse -subimage
+op | subimage-mae-gray | photo:41x33:gray+flat:14x9:gray | -fuzz 10% -metric mae -subimage
+op | subimage-mepp-gray | photo:41x33:gray+flat:14x9:gray | -fuzz 10% -metric mepp -subimage
+op | subimage-ae-gray | photo:41x33:gray+flat:14x9:gray | -fuzz 10% -metric ae -subimage
+op | subimage-pae-gray | photo:41x33:gray+flat:14x9:gray | -fuzz 10% -metric pae -subimage
+op | subimage-pdc-gray | photo:41x33:gray+flat:14x9:gray | -fuzz 10% -metric pdc -subimage
+op | subimage-fuzz-gray | photo:41x33:gray+flat:14x9:gray | -fuzz 10% -metric fuzz -subimage
+op | subimage-rmse-graya | photo:41x33:graya+flat:14x9:graya | -fuzz 10% -metric rmse -subimage
+op | subimage-mse-graya | photo:41x33:graya+flat:14x9:graya | -fuzz 10% -metric mse -subimage
+op | subimage-mae-graya | photo:41x33:graya+flat:14x9:graya | -fuzz 10% -metric mae -subimage
+op | subimage-mepp-graya | photo:41x33:graya+flat:14x9:graya | -fuzz 10% -metric mepp -subimage
+op | subimage-ae-graya | photo:41x33:graya+flat:14x9:graya | -fuzz 10% -metric ae -subimage
+op | subimage-pae-graya | photo:41x33:graya+flat:14x9:graya | -fuzz 10% -metric pae -subimage
+op | subimage-pdc-graya | photo:41x33:graya+flat:14x9:graya | -fuzz 10% -metric pdc -subimage
+op | subimage-fuzz-graya | photo:41x33:graya+flat:14x9:graya | -fuzz 10% -metric fuzz -subimage
+op | subimage-rmse-cmyk | photo:41x33:cmyk+flat:14x9:cmyk | -fuzz 10% -metric rmse -subimage
+op | subimage-mse-cmyk | photo:41x33:cmyk+flat:14x9:cmyk | -fuzz 10% -metric mse -subimage
+op | subimage-mae-cmyk | photo:41x33:cmyk+flat:14x9:cmyk | -fuzz 10% -metric mae -subimage
+op | subimage-mepp-cmyk | photo:41x33:cmyk+flat:14x9:cmyk | -fuzz 10% -metric mepp -subimage
+op | subimage-ae-cmyk | photo:41x33:cmyk+flat:14x9:cmyk | -fuzz 10% -metric ae -subimage
+op | subimage-pae-cmyk | photo:41x33:cmyk+flat:14x9:cmyk | -fuzz 10% -metric pae -subimage
+op | subimage-pdc-cmyk | photo:41x33:cmyk+flat:14x9:cmyk | -fuzz 10% -metric pdc -subimage
+op | subimage-fuzz-cmyk | photo:41x33:cmyk+flat:14x9:cmyk | -fuzz 10% -metric fuzz -subimage
+op | subimage-dssim | photo:31x23:rgb+flat:14x12:rgb | -metric DSSIM -subimage
+op | subimage-overlap-0 | photo:31x23:rgb+flat:14x12:rgb | -define compare:subimage-overlap=0 -subimage
+op | subimage-overlap-all | photo:31x23:rgba+flat:14x12:rgba | -define compare:subimage-overlap=100% -metric mse -subimage
+op | subimage-overlap-80 | photo:31x23:rgba+flat:14x12:rgba | -define compare:subimage-overlap=0.8 -metric mae -subimage
+op | subimage-same-size | photo:31x23:rgb+flat:31x23:rgb | -metric mse -subimage
+op | subimage-1x1 | photo:31x23:rgb+flat:1x1:rgb | -subimage
+op | subimage-row | photo:31x23:rgb+flat:20x1:rgb | -subimage
+op | subimage-mixed | photo:31x23:rgb+flat:10x11:gray | -subimage
+op | subimage-mixed-gray | photo:31x23:gray+flat:10x11:rgb | -subimage
+op | subimage-mixed-alpha | photo:31x23:rgba+flat:10x11:rgb | -subimage
+op | subimage-channel | photo:31x23:rgba+flat:10x11:rgba | -channel RA -subimage
+op | subimage-virtual-white | photo:31x23:rgb+flat:10x11:rgb | -virtual-pixel white -subimage
+op | subimage-virtual-tile | photo:31x23:rgb+flat:10x11:rgb | -virtual-pixel tile -metric mse -subimage
+op | subimage-virtual-mirror | photo:31x23:rgb+flat:10x11:rgb | -virtual-pixel mirror -metric mae -subimage
+op | subimage-no-virtual | photo:31x23:rgb+flat:10x11:rgb | -define compare:virtual-pixels=false -subimage
+op | subimage-blocks | photo:301x203:rgb+photo:9x8:rgb | -subimage
+op | subimage-large-template | photo:301x203:rgba+photo:97x61:rgba | -metric MSE -subimage
+op | subimage-large-gray | photo:211x203:gray+photo:131x77:gray | -metric RMSE -subimage
+
+# -subimage ends in the first row with a correlation of at least 0. Kind cli runs the original on one thread: with more it stops
+# anywhere; and only the rows searched, because the others are uninitialised memory there.
+cli | subimage-ncc-stop | photo:61x43:rgb+photo:17x11:rgb | {in} -metric NCC -subimage -crop 61x1+0+0 +repage -depth 8 pgm:-
+cli | subimage-dpc-stop | photo:61x43:rgb+photo:17x11:rgb | {in} -metric DPC -subimage -crop 61x1+0+0 +repage -depth 8 pgm:-
+cli | subimage-psnr-stop | photo:61x43:rgba+flat:17x11:rgba | {in} -metric PSNR -subimage -crop 61x1+0+0 +repage -depth 8 pgm:-
+cli | subimage-ssim-stop | photo:61x43:rgb+flat:17x11:rgb | {in} -metric SSIM -subimage -crop 61x1+0+0 +repage -depth 8 pgm:-
+cli | subimage-phase-stop | photo:31x23:rgb+flat:14x12:rgb | {in} -metric PHASE -subimage -crop 31x1+0+0 +repage -depth 8 pgm:-
+op | subimage-bench-mae | photo:61x43:rgb+photo:17x11:rgb | -metric MAE -subimage | bench=160x100
+op | subimage-bench-rgba | photo:61x43:rgba+photo:17x11:rgba | -metric MSE -subimage | bench=160x100
+cli | subimage-ncc-place | photo:61x43:rgb+photo:17x11:rgb | {in} -metric ncc -subimage -format '%[subimage:similarity] %[subimage:offset]' info:
+cli | subimage-dpc-place | photo:61x43:gray+noise:17x11:gray | {in} -metric dpc -subimage -format '%[subimage:similarity] %[subimage:offset]' info:
+cli | subimage-psnr-place | photo:61x43:rgba+flat:17x11:rgba | {in} -metric psnr -subimage -format '%[subimage:similarity] %[subimage:offset]' info:
+cli | subimage-ssim-place | photo:61x43:rgb+flat:17x11:rgb | {in} -metric ssim -subimage -format '%[subimage:similarity] %[subimage:offset]' info:
+cli | subimage-phase-place | photo:31x23:rgb+flat:14x12:rgb | {in} -metric phase -subimage -format '%[subimage:similarity] %[subimage:offset]' info:

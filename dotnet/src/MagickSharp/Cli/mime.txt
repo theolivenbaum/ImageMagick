@@ -1,0 +1,1304 @@
+Type                   Description
+-------------------------------------------------------------------------------
+application/andrew-inset    Andrew Toolkit
+application/atom+xml        Atom syndication feed
+application/atom+xml        Atom syndication feed
+application/dicom           Digital Imaging and Communications in Medicine
+application/dicom           Digital Imaging and Communications in Medicine
+application/docbook+xml     DocBook document
+application/docbook+xml     DocBook document
+application/ecmascript      ECMAScript program
+application/illustrator     Adobe Illustrator document
+application/javascript      JavaScript program
+application/mac-binhex40    Macintosh BinHex-encoded file
+application/mathematica     Mathematica Notebook
+application/mathematica     Mathematica Notebook
+application/mathematica     Mathematica Notebook
+application/mathematica     Mathematica Notebook
+application/mbox            mailbox file
+application/msword          Word document
+application/msword          Word document
+application/msword          Word document
+application/msword          Word document
+application/msword          Word document
+application/msword          Word document
+application/msword          Word document
+application/msword          Word document
+application/octet-stream    unknown
+application/oda             Office Document Architecture
+application/ogg             Ogg multimedia
+application/ogg             Ogg multimedia
+application/ogg             Ogg multimedia
+application/pdf             Portable Document Format
+application/pdf             Portable Document Format
+application/pgp-encrypted   PGP/MIME-encrypted message header
+application/pgp-encrypted   PGP/MIME-encrypted message header
+application/pgp-encrypted   PGP/MIME-encrypted message header
+application/pgp-encrypted   PGP/MIME-encrypted message header
+application/pgp-keys        Pretty Good Privacy
+application/pgp-keys        Pretty Good Privacy
+application/pgp-keys        Pretty Good Privacy
+application/pgp-keys        Pretty Good Privacy
+application/pgp-keys        Pretty Good Privacy
+application/pgp-keys        Pretty Good Privacy
+application/pgp-keys        Pretty Good Privacy
+application/pgp-keys        Pretty Good Privacy
+application/pgp-keys        Pretty Good Privacy
+application/pgp-signature   detached OpenPGP signature
+application/pgp-signature   detached OpenPGP signature
+application/pkcs10          PKCS#10 certification request
+application/pkcs7-signature
+                            detached S/MIME signature
+application/postscript      PostScript
+application/postscript      PostScript
+application/postscript      PostScript
+application/prs.plucker     Plucker document
+application/ram             RealMedia Metafile
+application/rss+xml         RDF Site Summary
+application/rss+xml         RDF Site Summary
+application/rss+xml         RDF Site Summary
+application/rtf             Rich Text Format
+application/rtf             Rich Text Format
+application/sdp             Session Description Protocol
+application/sdp             Session Description Protocol
+application/sieve           Sieve mail filter script
+application/smil            Synchronized Multimedia Integration Language
+application/smil            Synchronized Multimedia Integration Language
+application/smil            Synchronized Multimedia Integration Language
+application/smil            Synchronized Multimedia Integration Language
+application/smil            Synchronized Multimedia Integration Language
+application/stuffit         StuffIt archive
+application/stuffit         StuffIt archive
+application/vnd.corel-draw
+                            Corel Draw drawing
+application/vnd.corel-draw
+                            Corel Draw drawing
+application/vnd.emusic-emusic_package
+                            eMusic download package
+application/vnd.emusic-emusic_package
+                            eMusic download package
+application/vnd.hp-hpgl     HP Graphics Language
+application/vnd.hp-pcl      HP Printer Control Language
+application/vnd.lotus-1-2-3
+                            Lotus 1-2-3 spreadsheet
+application/vnd.lotus-1-2-3
+                            Lotus 1-2-3 spreadsheet
+application/vnd.lotus-1-2-3
+                            Lotus 1-2-3 spreadsheet
+application/vnd.lotus-1-2-3
+                            Lotus 1-2-3 spreadsheet
+application/vnd.lotus-1-2-3
+                            Lotus 1-2-3 spreadsheet
+application/vnd.lotus-1-2-3
+                            Lotus 1-2-3 spreadsheet
+application/vnd.mozilla.xul+xml
+                            XML User Interface Language
+application/vnd.mozilla.xul+xml
+                            XML User interface markup Language
+application/vnd.ms-access   Joint Engine Technology
+application/vnd.ms-access   Joint Engine Technology
+application/vnd.ms-excel    Excel spreadsheet
+application/vnd.ms-excel    Excel spreadsheet
+application/vnd.ms-excel    Excel spreadsheet
+application/vnd.ms-excel    Excel spreadsheet
+application/vnd.ms-excel    Excel spreadsheet
+application/vnd.ms-excel    Excel spreadsheet
+application/vnd.ms-excel    Excel spreadsheet
+application/vnd.ms-excel    Excel spreadsheet
+application/vnd.ms-excel    Excel spreadsheet
+application/vnd.ms-powerpoint
+                            PowerPoint presentation
+application/vnd.ms-powerpoint
+                            PowerPoint presentation
+application/vnd.ms-powerpoint
+                            PowerPoint presentation
+application/vnd.ms-powerpoint
+                            PowerPoint presentation
+application/vnd.ms-tnef     Transport Neutral Encapsulation Format
+application/vnd.ms-tnef     Transport Neutral Encapsulation Format
+application/vnd.ms-tnef     Transport Neutral Encapsulation Format
+application/vnd.ms-tnef     Transport Neutral Encapsulation Format
+application/vnd.ms-xpsdocument
+                            XML Paper Specification
+application/vnd.oasis.opendocument.chart
+                            OpenDocument Chart
+application/vnd.oasis.opendocument.chart
+                            OpenDocument Chart
+application/vnd.oasis.opendocument.database
+                            OpenDocument Database
+application/vnd.oasis.opendocument.formula
+                            OpenDocument Formula
+application/vnd.oasis.opendocument.formula
+                            OpenDocument Formula
+application/vnd.oasis.opendocument.graphics
+                            OpenDocument Drawing
+application/vnd.oasis.opendocument.graphics
+                            OpenDocument Drawing
+application/vnd.oasis.opendocument.graphics-template
+                            OpenDocument Drawing Template
+application/vnd.oasis.opendocument.graphics-template
+                            OpenDocument Drawing Template
+application/vnd.oasis.opendocument.image
+                            OpenDocument Image
+application/vnd.oasis.opendocument.image
+                            OpenDocument Image
+application/vnd.oasis.opendocument.presentation
+                            OpenDocument Presentation
+application/vnd.oasis.opendocument.presentation
+                            OpenDocument Presentation
+application/vnd.oasis.opendocument.presentation-template
+                            OpenDocument Presentation Template
+application/vnd.oasis.opendocument.presentation-template
+                            OpenDocument Presentation Template
+application/vnd.oasis.opendocument.spreadsheet
+                            OpenDocument Spreadsheet
+application/vnd.oasis.opendocument.spreadsheet
+                            OpenDocument Spreadsheet
+application/vnd.oasis.opendocument.spreadsheet-template
+                            OpenDocument Spreadsheet Template
+application/vnd.oasis.opendocument.spreadsheet-template
+                            OpenDocument Spreadsheet Template
+application/vnd.oasis.opendocument.text
+                            OpenDocument Text
+application/vnd.oasis.opendocument.text
+                            OpenDocument Text
+application/vnd.oasis.opendocument.text-master
+                            OpenDocument Master
+application/vnd.oasis.opendocument.text-master
+                            OpenDocument Master
+application/vnd.oasis.opendocument.text-template
+                            OpenDocument Text Template
+application/vnd.oasis.opendocument.text-template
+                            OpenDocument Text Template
+application/vnd.oasis.opendocument.text-web
+                            OpenDocument HTML
+application/vnd.oasis.opendocument.text-web
+                            OpenDocument HTML
+application/vnd.rn-realmedia
+                            RealMedia document
+application/vnd.rn-realmedia
+                            RealMedia document
+application/vnd.rn-realmedia
+                            RealMedia document
+application/vnd.rn-realmedia
+                            RealMedia document
+application/vnd.rn-realmedia
+                            RealMedia document
+application/vnd.rn-realmedia
+                            RealMedia document
+application/vnd.stardivision.calc
+                            StarCalc spreadsheet
+application/vnd.stardivision.chart
+                            StarChart chart
+application/vnd.stardivision.draw
+                            StarDraw drawing
+application/vnd.stardivision.impress
+                            StarImpress presentation
+application/vnd.stardivision.impress
+                            StarImpress presentation
+application/vnd.stardivision.mail
+                            StarMail email
+application/vnd.stardivision.math
+                            StarMath formula
+application/vnd.stardivision.writer
+                            StarWriter document
+application/vnd.stardivision.writer
+                            StarWriter document
+application/vnd.stardivision.writer
+                            StarWriter document
+application/vnd.stardivision.writer
+                            StarWriter document
+application/vnd.sun.xml.calc
+                            OpenOffice Calc spreadsheet
+application/vnd.sun.xml.calc
+                            OpenOffice Calc spreadsheet
+application/vnd.sun.xml.calc.template
+                            OpenOffice Calc template
+application/vnd.sun.xml.calc.template
+                            OpenOffice Calc template
+application/vnd.sun.xml.draw
+                            OpenOffice Draw drawing
+application/vnd.sun.xml.draw
+                            OpenOffice Draw drawing
+application/vnd.sun.xml.draw.template
+                            OpenOffice Draw template
+application/vnd.sun.xml.draw.template
+                            OpenOffice Draw template
+application/vnd.sun.xml.impress
+                            OpenOffice Impress presentation
+application/vnd.sun.xml.impress
+                            OpenOffice Impress presentation
+application/vnd.sun.xml.impress.template
+                            OpenOffice Impress template
+application/vnd.sun.xml.impress.template
+                            OpenOffice Impress template
+application/vnd.sun.xml.math
+                            OpenOffice Math formula
+application/vnd.sun.xml.math
+                            OpenOffice Math formula
+application/vnd.sun.xml.writer
+                            OpenOffice Writer document
+application/vnd.sun.xml.writer
+                            OpenOffice Writer document
+application/vnd.sun.xml.writer.global
+                            OpenOffice Writer global document
+application/vnd.sun.xml.writer.global
+                            OpenOffice Writer global document
+application/vnd.sun.xml.writer.template
+                            OpenOffice Writer template
+application/vnd.sun.xml.writer.template
+                            OpenOffice Writer template
+application/vnd.symbian.install
+                            Symbian Installation File
+application/vnd.symbian.install
+                            Symbian Installation File
+application/vnd.wordperfect
+                            WordPerfect document
+application/vnd.wordperfect
+                            WordPerfect document
+application/vnd.wordperfect
+                            WordPerfect document
+application/vnd.wordperfect
+                            WordPerfect document
+application/vnd.wordperfect
+                            WordPerfect document
+application/vnd.wordperfect
+                            WordPerfect document
+application/vnd.wordperfect
+                            WordPerfect document
+application/x-7z-compressed
+                            7-zip archive
+application/x-abiword       AbiWord document
+application/x-abiword       AbiWord document
+application/x-abiword       AbiWord document
+application/x-abiword       AbiWord document
+application/x-abiword       AbiWord document
+application/x-abiword       AbiWord document
+application/x-ace           ACE archive
+application/x-ace           ACE archive
+application/x-amipro        Lotus AmiPro document
+application/x-applix-spreadsheet
+                            Applix Spreadsheets spreadsheet
+application/x-applix-spreadsheet
+                            Applix Spreadsheets spreadsheet
+application/x-applix-spreadsheet
+                            Applix Spreadsheets spreadsheet
+application/x-applix-word   Applix Words document
+application/x-applix-word   Applix Words document
+application/x-arc           ARC archive
+application/x-arc           ARC archive
+application/x-arc           ARC archive
+application/x-arc           ARC archive
+application/x-arc           ARC archive
+application/x-arc           ARC archive
+application/x-archive       AR archive
+application/x-archive       AR archive
+application/x-archive       AR archive
+application/x-arj           ARJ archive
+application/x-arj           ARJ archive
+application/x-asp           Active Server Page
+application/x-awk           AWK script
+application/x-awk           AWK script
+application/x-awk           AWK script
+application/x-awk           AWK script
+application/x-awk           AWK script
+application/x-awk           AWK script
+application/x-awk           AWK script
+application/x-awk           AWK script
+application/x-awk           AWK script
+application/x-awk           AWK script
+application/x-bcpio         BCPIO document
+application/x-bittorrent    BitTorrent seed file
+application/x-bittorrent    BitTorrent seed file
+application/x-blender       Blender scene
+application/x-blender       Blender scene
+application/x-blender       Blender scene
+application/x-blender       Blender scene
+application/x-bzdvi         TeX DVI document (bzip-compressed)
+application/x-bzip          Bzip archive
+application/x-bzip          Bzip archive
+application/x-bzip          Bzip archive
+application/x-bzip-compressed-tar
+                            Tar archive (bzip-compressed)
+application/x-bzip-compressed-tar
+                            Tar archive (bzip-compressed)
+application/x-bzip-compressed-tar
+                            Tar archive (bzip-compressed)
+application/x-bzip-compressed-tar
+                            Tar archive (bzip-compressed)
+application/x-bzpdf         PDF document (bzip-compressed)
+application/x-bzpostscript
+                            PostScript document (bzip-compressed)
+application/x-cbr           comic book archive
+application/x-cbz           comic book archive
+application/x-cd-image      raw CD image
+application/x-cd-image      raw CD image
+application/x-cgi           CGI script
+application/x-chess-pgn     PGN chess game notation
+application/x-chess-pgn     PGN chess game notation
+application/x-chm           Compiled Help Modules
+application/x-cisco-vpn-settings
+                            Cisco VPN Settings
+application/x-cisco-vpn-settings
+                            Cisco VPN Settings
+application/x-compress      UNIX-compressed file
+application/x-compress      UNIX-compressed file
+application/x-compressed-tar
+                            Tar archive (gzip-compressed)
+application/x-compressed-tar
+                            Tar archive (gzip-compressed)
+application/x-core          program crash data
+application/x-core          program crash data
+application/x-core          program crash data
+application/x-core          program crash data
+application/x-core          program crash data
+application/x-core          program crash data
+application/x-cpio          CPIO archive
+application/x-cpio          CPIO archive
+application/x-cpio          CPIO archive
+application/x-cpio          CPIO archive
+application/x-cpio          CPIO archive
+application/x-cpio-compressed
+                            CPIO archive (gzip-compressed)
+application/x-csh           C shell script
+application/x-csh           C shell script
+application/x-csh           C shell script
+application/x-csh           C shell script
+application/x-csh           C shell script
+application/x-cue           CD image cuesheet
+application/x-dar           DAR archive
+application/x-dar           DAR archive
+application/x-dbf           Xbase document
+application/x-dbm           
+application/x-dc-rom        Dreamcast ROM
+application/x-deb           Debian package
+application/x-deb           Debian package
+application/x-designer      Qt Designer file
+application/x-desktop       desktop configuration file
+application/x-desktop       desktop configuration file
+application/x-desktop       desktop configuration file
+application/x-desktop       desktop configuration file
+application/x-desktop       desktop configuration file
+application/x-desktop       desktop configuration file
+application/x-desktop       desktop configuration file
+application/x-dia-diagram   Dia diagram
+application/x-dia-diagram   Dia diagram
+application/x-dvi           TeX DVI document
+application/x-dvi           TeX DVI document
+application/x-e-theme       Enlightenment theme
+application/x-egon          Egon Animator animation
+application/x-executable    executable
+application/x-executable    executable
+application/x-executable    executable
+application/x-executable    executable
+application/x-executable    executable
+application/x-executable    executable
+application/x-executable    executable
+application/x-executable    executable
+application/x-flash-video   Flash video
+application/x-flash-video   Flash video
+application/x-font-afm      Adobe font metrics
+application/x-font-bdf      BDF font
+application/x-font-bdf      BDF font
+application/x-font-dos      DOS font
+application/x-font-dos      DOS font
+application/x-font-dos      DOS font
+application/x-font-framemaker
+                            Adobe FrameMaker font
+application/x-font-libgrx   LIBGRX font
+application/x-font-linux-psf
+                            Linux PSF console font
+application/x-font-linux-psf
+                            Linux PSF console font
+application/x-font-otf      OpenType font
+application/x-font-pcf      PCF font
+application/x-font-pcf      PCF font
+application/x-font-pcf      PCF font
+application/x-font-pcf      PCF font
+application/x-font-speedo   Speedo font
+application/x-font-speedo   Speedo font
+application/x-font-sunos-news
+                            SunOS News font
+application/x-font-sunos-news
+                            SunOS News font
+application/x-font-sunos-news
+                            SunOS News font
+application/x-font-tex      TeX font
+application/x-font-tex      TeX font
+application/x-font-tex      TeX font
+application/x-font-tex-tfm
+                            TeX font metrics
+application/x-font-tex-tfm
+                            TeX font metrics
+application/x-font-ttf      TrueType font
+application/x-font-ttf      TrueType font
+application/x-font-ttf      TrueType font
+application/x-font-ttf      TrueType font
+application/x-font-ttf      TrueType font
+application/x-font-type1    Postscript type-1 font
+application/x-font-type1    Postscript type-1 font
+application/x-font-type1    Postscript type-1 font
+application/x-font-type1    Postscript type-1 font
+application/x-font-type1    Postscript type-1 font
+application/x-font-type1    Postscript type-1 font
+application/x-font-type1    Postscript type-1 font
+application/x-font-type1    Postscript type-1 font
+application/x-font-type1    Postscript type-1 font
+application/x-font-vfont    V font
+application/x-frame         Adobe FrameMaker document
+application/x-frame         Adobe FrameMaker document
+application/x-frame         Adobe FrameMaker document
+application/x-frame         Adobe FrameMaker document
+application/x-frame         Adobe FrameMaker document
+application/x-frame         Adobe FrameMaker document
+application/x-frame         Adobe FrameMaker document
+application/x-gameboy-rom   Game Boy ROM
+application/x-gba-rom       Game Boy Advance ROM
+application/x-gdbm          GNU Database Manager
+application/x-gdbm          GNU Database Manager
+application/x-gdbm          GNU Database Manager
+application/x-gedcom        GEnealogical Data COMmunication
+application/x-gedcom        GEnealogical Data COMmunication
+application/x-gedcom        GEnealogical Data COMmunication
+application/x-genesis-rom   Genesis ROM
+application/x-genesis-rom   Genesis ROM
+application/x-gettext-translation
+                            translated messages (machine-readable)
+application/x-gettext-translation
+                            translated messages (machine-readable)
+application/x-glade         Glade project
+application/x-glade         Glade project
+application/x-gmc-link      GMC link
+application/x-gnucash       GnuCash spreadsheet
+application/x-gnucash       GnuCash spreadsheet
+application/x-gnucash       GnuCash spreadsheet
+application/x-gnumeric      Gnumeric spreadsheet
+application/x-gnumeric      Gnumeric spreadsheet
+application/x-gnumeric      Gnumeric spreadsheet
+application/x-gnuplot       Gnuplot document
+application/x-gnuplot       Gnuplot document
+application/x-gnuplot       Gnuplot document
+application/x-go-sgf        Smart Game Format
+application/x-go-sgf        Smart Game Format
+application/x-go-sgf        Smart Game Format
+application/x-graphite      Graphite scientific graph
+application/x-gtktalog      GTKtalog catalog
+application/x-gz-font-linux-psf
+                            Linux PSF console font (gzip-compressed)
+application/x-gzdvi         TeX DVI document (gzip-compressed)
+application/x-gzip          Gzip archive
+application/x-gzip          Gzip archive
+application/x-gzpdf         PDF document (gzip-compressed)
+application/x-gzpostscript
+                            PostScript document (gzip-compressed)
+application/x-hdf           HDF document
+application/x-hwp           Haansoft Hangul document
+application/x-hwp           Haansoft Hangul document
+application/x-hwt           Haansoft Hangul document template
+application/x-ica           Independent Computing Architecture
+application/x-ipod-firmware
+                            iPod firmware
+application/x-java          Java class
+application/x-java          Java class
+application/x-java-archive
+                            Java archive
+application/x-java-archive
+                            Java archive
+application/x-java-jnlp-file
+                            Java Network Launching Protocol
+application/x-java-jnlp-file
+                            Java Network Launching Protocol
+application/x-jbuilder-project
+                            JBuilder project
+application/x-jbuilder-project
+                            JBuilder project
+application/x-karbon        Karbon14 drawing
+application/x-karbon        Karbon14 drawing
+application/x-karbon        Karbon14 drawing
+application/x-kchart        KChart chart
+application/x-kchart        KChart chart
+application/x-kchart        KChart chart
+application/x-kformula      KFormula formula
+application/x-kformula      KFormula formula
+application/x-kformula      KFormula formula
+application/x-killustrator
+                            KIllustrator drawing
+application/x-killustrator
+                            KIllustrator drawing
+application/x-kivio         Kivio flowchart
+application/x-kivio         Kivio flowchart
+application/x-kivio         Kivio flowchart
+application/x-kontour       Kontour drawing
+application/x-kontour       Kontour drawing
+application/x-kontour       Kontour drawing
+application/x-kpovmodeler   KPovModeler scene
+application/x-kpresenter    KPresenter presentation
+application/x-kpresenter    KPresenter presentation
+application/x-kpresenter    KPresenter presentation
+application/x-kpresenter    KPresenter presentation
+application/x-krita         Krita document
+application/x-krita         Krita document
+application/x-krita         Krita document
+application/x-kspread       KSpread spreadsheet
+application/x-kspread       KSpread spreadsheet
+application/x-kspread       KSpread spreadsheet
+application/x-kspread-crypt
+                            KSpread spreadsheet (encrypted)
+application/x-ksysv-package
+                            KSysV init package
+application/x-kugar         Kugar document
+application/x-kword         KWord document
+application/x-kword         KWord document
+application/x-kword         KWord document
+application/x-kword         KWord document
+application/x-kword-crypt   KWord document (encrypted)
+application/x-lha           LHA archive
+application/x-lha           LHA archive
+application/x-lha           LHA archive
+application/x-lha           LHA archive
+application/x-lha           LHA archive
+application/x-lha           LHA archive
+application/x-lha           LHA archive
+application/x-lha           LHA archive
+application/x-lha           LHA archive
+application/x-lha           LHA archive
+application/x-lha           LHA archive
+application/x-lha           LHA archive
+application/x-lha           LHA archive
+application/x-lha           LHA archive
+application/x-lhz           LHZ archive
+application/x-linguist      message catalog
+application/x-lyx           LyX document
+application/x-lyx           LyX document
+application/x-lzop          LZO archive
+application/x-m4            M4 macro
+application/x-macbinary     Macintosh MacBinary file
+application/x-magicpoint    MagicPoint presentation
+application/x-markaby       Markaby script
+application/x-mif           Adobe FrameMaker MIF document
+application/x-mozilla-bookmarks
+                            Mozilla bookmarks
+application/x-ms-dos-executable
+                            DOS/Windows executable
+application/x-ms-dos-executable
+                            DOS/Windows executable
+application/x-mswinurl      
+application/x-mswrite       WRI document
+application/x-msx-rom       MSX ROM
+application/x-n64-rom       Nintendo64 ROM
+application/x-nautilus-link
+                            Nautilus link
+application/x-nes-rom       NES ROM
+application/x-netcdf        Unidata NetCDF document
+application/x-netcdf        Unidata NetCDF document
+application/x-netshow-channel
+                            Windows Media Station file
+application/x-netshow-channel
+                            Windows Media Station file
+application/x-nintendo-ds-rom
+                            Nintendo DS ROM
+application/x-object        object code
+application/x-object        object code
+application/x-object        object code
+application/x-ole-storage   OLE2 compound document storage
+application/x-ole-storage   OLE2 compound document storage
+application/x-oleo          GNU Oleo spreadsheet
+application/x-oleo          GNU Oleo spreadsheet
+application/x-pak           PAK archive
+application/x-pak           PAK archive
+application/x-palm-database
+                            Palm OS database
+application/x-palm-database
+                            Palm OS database
+application/x-par2          PAR2 Parity File
+application/x-par2          PAR2 Parity File
+application/x-par2          PAR2 Parity File
+application/x-pef-executable
+                            PEF executable
+application/x-perl          Perl script
+application/x-perl          Perl script
+application/x-perl          Perl script
+application/x-perl          Perl script
+application/x-perl          Perl script
+application/x-perl          Perl script
+application/x-perl          Perl script
+application/x-php           PHP script
+application/x-php           PHP script
+application/x-php           PHP script
+application/x-php           PHP script
+application/x-pkcs12        PKCS#12 certificate bundle
+application/x-pkcs12        PKCS#12 certificate bundle
+application/x-planperfect   PlanPerfect spreadsheet
+application/x-profile       profiler results
+application/x-pw            Pathetic Writer document
+application/x-python-bytecode
+                            Python bytecode
+application/x-python-bytecode
+                            Python bytecode
+application/x-python-bytecode
+                            Python bytecode
+application/x-quattropro    Quattro Pro spreadsheet
+application/x-quattropro    Quattro Pro spreadsheet
+application/x-quattropro    Quattro Pro spreadsheet
+application/x-quicktime-media-link
+                            QuickTime metalink playlist
+application/x-quicktime-media-link
+                            QuickTime metalink playlist
+application/x-quicktime-media-link
+                            QuickTime metalink playlist
+application/x-quicktime-media-link
+                            QuickTime metalink playlist
+application/x-quicktime-media-link
+                            QuickTime metalink playlist
+application/x-qw            Quicken document
+application/x-rar           RAR archive
+application/x-rar           RAR archive
+application/x-reject        rejected patch
+application/x-rpm           RPM package
+application/x-rpm           RPM package
+application/x-ruby          Ruby script
+application/x-ruby          Ruby script
+application/x-ruby          Ruby script
+application/x-sami          Synchronized Accessible Media Interchange
+application/x-sami          Synchronized Accessible Media Interchange
+application/x-sami          Synchronized Accessible Media Interchange
+application/x-sc            SC/Xspread spreadsheet
+application/x-shar          shell archive
+application/x-shared-library-la
+                            shared library (la)
+application/x-sharedlib     shared library
+application/x-sharedlib     shared library
+application/x-sharedlib     shared library
+application/x-sharedlib     shared library
+application/x-sharedlib     shared library
+application/x-shellscript   shell script
+application/x-shellscript   shell script
+application/x-shellscript   shell script
+application/x-shellscript   shell script
+application/x-shellscript   shell script
+application/x-shellscript   shell script
+application/x-shellscript   shell script
+application/x-shellscript   shell script
+application/x-shellscript   shell script
+application/x-shellscript   shell script
+application/x-shellscript   shell script
+application/x-shockwave-flash
+                            Shockwave Flash file
+application/x-shockwave-flash
+                            Shockwave Flash file
+application/x-shockwave-flash
+                            Shockwave Flash file
+application/x-shockwave-flash
+                            Shockwave Flash file
+application/x-shorten       Shorten audio
+application/x-shorten       Shorten audio
+application/x-siag          Siag spreadsheet
+application/x-sms-rom       Sega Master System/Game Gear ROM
+application/x-sms-rom       Sega Master System/Game Gear ROM
+application/x-snes-rom      Super NES ROM
+application/x-sqlite2       SQLite2 database
+application/x-sqlite3       SQLite3 database
+application/x-stuffit       Macintosh StuffIt archive
+application/x-stuffit       Macintosh StuffIt archive
+application/x-subrip        SubRip subtitles
+application/x-subrip        SubRip subtitles
+application/x-sv4cpio       SV4 CPIO archive
+application/x-sv4crc        SV4 CPIO archive (with CRC)
+application/x-t602          T602 document
+application/x-t602          T602 document
+application/x-t602          T602 document
+application/x-t602          T602 document
+application/x-tar           Tar archive
+application/x-tar           Tar archive
+application/x-tar           Tar archive
+application/x-tar           Tar archive
+application/x-tarz          Tar archive (compressed)
+application/x-tex-gf        generic font file
+application/x-tex-pk        packed font file
+application/x-tgif          TGIF document
+application/x-tgif          TGIF document
+application/x-theme         theme
+application/x-trash         backup file
+application/x-trash         backup file
+application/x-trash         backup file
+application/x-trash         backup file
+application/x-trash         backup file
+application/x-troff-man     Troff document (with manpage macros)
+application/x-tzo           Tar archive (LZO-compressed)
+application/x-tzo           Tar archive (LZO-compressed)
+application/x-ufraw         Unidentified Flying Raw
+application/x-ustar         Ustar archive
+application/x-wais-source   WAIS source code
+application/x-wpg           WordPerfect/Drawperfect image
+application/x-x509-ca-cert
+                            DER/PEM/Netscape-encoded X.509 certificate
+application/x-x509-ca-cert
+                            DER/PEM/Netscape-encoded X.509 certificate
+application/x-x509-ca-cert
+                            DER/PEM/Netscape-encoded X.509 certificate
+application/x-x509-ca-cert
+                            DER/PEM/Netscape-encoded X.509 certificate
+application/x-x509-ca-cert
+                            DER/PEM/Netscape-encoded X.509 certificate
+application/x-xbel          XML Bookmark Exchange Language
+application/x-xbel          XML Bookmark Exchange Language
+application/x-xliff         XML Localization Interchange File Format
+application/x-xliff         XML Localization Interchange File Format
+application/x-xliff         XML Localization Interchange File Format
+application/x-zoo           Zoo archive
+application/x-zoo           Zoo archive
+application/xhtml+xml       Extensible HyperText Markup Language
+application/xml             eXtensible Markup Language
+application/xml             eXtensible Markup Language
+application/xml             eXtensible Markup Language
+application/xml             eXtensible Markup Language
+application/xml             eXtensible Markup Language
+application/xml             eXtensible Markup Language
+application/xspf+xml        XML Shareable Playlist Format
+application/xspf+xml        XML Shareable Playlist Format
+application/zip             Zip archive
+application/zip             Zip archive
+audio/ac3                   Dolby Digital audio
+audio/ac3                   Dolby Digital audio
+audio/AMR                   Adaptive Multi-Rate
+audio/AMR                   Adaptive Multi-Rate
+audio/AMR                   Adaptive Multi-Rate
+audio/AMR-WB                Adaptive Multi-Rate Wideband
+audio/AMR-WB                Adaptive Multi-Rate Wideband
+audio/AMR-WB                Adaptive Multi-Rate Wideband
+audio/basic                 ULAW (Sun) audio
+audio/basic                 ULAW (Sun) audio
+audio/basic                 ULAW (Sun) audio
+audio/midi                  MIDI audio
+audio/midi                  MIDI audio
+audio/midi                  MIDI audio
+audio/midi                  MIDI audio
+audio/mp2                   MP2 audio
+audio/mp4                   MPEG-4 audio
+audio/mp4                   MPEG-4 audio
+audio/mp4                   MPEG-4 audio
+audio/mpeg                  MP3 audio
+audio/mpeg                  MP3 audio
+audio/mpeg                  MP3 audio
+audio/mpeg                  MP3 audio
+audio/ogg                   Ogg Audio
+audio/ogg                   Ogg Audio
+audio/prs.sid               Commodore 64 audio
+audio/prs.sid               Commodore 64 audio
+audio/prs.sid               Commodore 64 audio
+audio/vnd.rn-realaudio      RealAudio document
+audio/vnd.rn-realaudio      RealAudio document
+audio/x-adpcm               PCM audio
+audio/x-adpcm               PCM audio
+audio/x-aifc                AIFC audio
+audio/x-aiff                AIFF/Amiga/Mac audio
+audio/x-aiff                AIFF/Amiga/Mac audio
+audio/x-aiff                AIFF/Amiga/Mac audio
+audio/x-aiff                AIFF/Amiga/Mac audio
+audio/x-aiff                AIFF/Amiga/Mac audio
+audio/x-aiff                AIFF/Amiga/Mac audio
+audio/x-ape                 Monkey's audio
+audio/x-ape                 Monkey's audio
+audio/x-flac                FLAC audio
+audio/x-flac+ogg            Ogg FLAC audio
+audio/x-flac+ogg            Ogg FLAC audio
+audio/x-iriver-pla          iRiver Playlist
+audio/x-iriver-pla          iRiver Playlist
+audio/x-it                  Impulse Tracker audio
+audio/x-it                  Impulse Tracker audio
+audio/x-m4b                 MPEG-4 audio book
+audio/x-m4b                 MPEG-4 audio book
+audio/x-matroska            Matroska audio
+audio/x-matroska            Matroska audio
+audio/x-minipsf             Miniature Portable Sound Format
+audio/x-mod                 Amiga SoundTracker audio
+audio/x-mod                 Amiga SoundTracker audio
+audio/x-mod                 Amiga SoundTracker audio
+audio/x-mod                 Amiga SoundTracker audio
+audio/x-mod                 Amiga SoundTracker audio
+audio/x-mod                 Amiga SoundTracker audio
+audio/x-mpegurl             MP3 audio (streamed)
+audio/x-mpegurl             MP3 audio (streamed)
+audio/x-mpegurl             MP3 audio (streamed)
+audio/x-ms-asx              Microsoft ASX playlist
+audio/x-ms-asx              Microsoft ASX playlist
+audio/x-ms-asx              Microsoft ASX playlist
+audio/x-ms-asx              Microsoft ASX playlist
+audio/x-ms-asx              Microsoft ASX playlist
+audio/x-ms-asx              Microsoft ASX playlist
+audio/x-ms-asx              Microsoft ASX playlist
+audio/x-ms-wma              Windows Media audio
+audio/x-musepack            Musepack audio
+audio/x-musepack            Musepack audio
+audio/x-musepack            Musepack audio
+audio/x-musepack            Musepack audio
+audio/x-psf                 PSF audio
+audio/x-psf                 PSF audio
+audio/x-psflib              Portable Sound Format Library
+audio/x-riff                RIFF audio
+audio/x-s3m                 Scream Tracker 3 audio
+audio/x-s3m                 Scream Tracker 3 audio
+audio/x-scpls               MP3 ShoutCast playlist
+audio/x-scpls               MP3 ShoutCast playlist
+audio/x-scpls               MP3 ShoutCast playlist
+audio/x-scpls               MP3 ShoutCast playlist
+audio/x-speex               Speex audio
+audio/x-speex               Speex audio
+audio/x-speex+ogg           Ogg Speex audio
+audio/x-speex+ogg           Ogg Speex audio
+audio/x-stm                 Scream Tracker audio
+audio/x-tta                 TrueAudio audio
+audio/x-tta                 TrueAudio audio
+audio/x-voc                 VOC audio
+audio/x-vorbis+ogg          Ogg Vorbis audio
+audio/x-vorbis+ogg          Ogg Vorbis audio
+audio/x-wav                 WAV audio
+audio/x-wav                 WAV audio
+audio/x-wav                 WAV audio
+audio/x-wavpack             WavPack audio
+audio/x-wavpack             WavPack audio
+audio/x-wavpack             WavPack audio
+audio/x-wavpack-correction
+                            WavPack audio correction file
+audio/x-wavpack-correction
+                            WavPack audio correction file
+audio/x-xi                  Scream Tracker instrument
+audio/x-xi                  Scream Tracker instrument
+audio/x-xm                  FastTracker II audio
+audio/x-xm                  FastTracker II audio
+image/apng                  PNG image
+image/avif                  AVIF image
+image/bmp                   Windows BMP image
+image/bmp                   Windows BMP image
+image/bmp                   Windows BMP image
+image/cgm                   Computer Graphics Metafile
+image/dpx                   Digital Moving Picture Exchange
+image/fax-g3                CCITT G3 fax
+image/gif                   GIF image
+image/gif                   GIF image
+image/ief                   IEF image
+image/jp2                   JPEG-2000 image
+image/jp2                   JPEG-2000 image
+image/jp2                   JPEG-2000 image
+image/jp2                   JPEG-2000 image
+image/jp2                   JPEG-2000 image
+image/jp2                   JPEG-2000 image
+image/jp2                   JPEG-2000 image
+image/jp2                   JPEG-2000 image
+image/jpeg                  JPEG image
+image/jpeg                  JPEG image
+image/jpeg                  JPEG image
+image/jpeg                  JPEG image
+image/jpeg                  JPEG image
+image/png                   PNG image
+image/png                   PNG image
+image/rle                   Run Length Encoded bitmap image
+image/svg+xml               Scalable Vector Graphics
+image/svg+xml               Scalable Vector Graphics
+image/svg+xml               Scalable Vector Graphics
+image/svg+xml-compressed    Scalable Vector Graphics
+image/tiff                  Tagged Image File Format
+image/tiff                  Tagged Image File Format
+image/tiff                  Tagged Image File Format
+image/tiff                  Tagged Image File Format
+image/vnd.djvu              DjVu image
+image/vnd.djvu              DjVu image
+image/vnd.djvu              DjVu image
+image/vnd.dwg               AutoCAD image
+image/vnd.dxf               DXF vector image
+image/vnd.dxf               DXF vector image
+image/vnd.dxf               DXF vector image
+image/vnd.rn-realpix        RealPix document
+image/vnd.wap.wbmp          WAP bitmap
+image/webp                  Web/P image
+image/x-3ds                 3D Studio image
+image/x-adobe-dng           Digital Negative
+image/x-applix-graphics     Applix Graphics image
+image/x-applix-graphics     Applix Graphics image
+image/x-bzeps               EPS image (bzip-compressed)
+image/x-bzeps               EPS image (bzip-compressed)
+image/x-bzeps               EPS image (bzip-compressed)
+image/x-canon-cr2           Canon Raw 2
+image/x-canon-cr2           Canon Raw 2
+image/x-canon-cr2           Canon Raw 2
+image/x-canon-cr3           Canon Raw 3
+image/x-canon-cr3           Canon Raw 3
+image/x-canon-crw           Canon RaW
+image/x-canon-crw           Canon RaW
+image/x-cmu-raster          CMU raster image
+image/x-compressed-xcf      compressed GIMP image
+image/x-compressed-xcf      compressed GIMP image
+image/x-dds                 DirectDraw surface
+image/x-dds                 DirectDraw surface
+image/x-dib                 Device Independant Bitmap
+image/x-emf                 Enhanced MetaFile
+image/x-emf                 Enhanced MetaFile
+image/x-eps                 Encapsulated PostScript
+image/x-eps                 Encapsulated PostScript
+image/x-eps                 Encapsulated PostScript
+image/x-eps                 Encapsulated PostScript
+image/x-eps                 Encapsulated PostScript
+image/x-fits                Flexible Image Transport System
+image/x-fits                Flexible Image Transport System
+image/x-fpx                 FlashPiX
+image/x-fuji-raf            RAw Format
+image/x-fuji-raf            RAw Format
+image/x-gzeps               EPS image (gzip-compressed)
+image/x-gzeps               EPS image (gzip-compressed)
+image/x-gzeps               EPS image (gzip-compressed)
+image/x-icns                MacOS X icon
+image/x-icns                MacOS X icon
+image/x-ico                 Windows Icon
+image/x-icon                Windows Icon
+image/x-iff                 IFF image
+image/x-ilbm                InterLeaved BitMap
+image/x-jng                 JPEG Network Graphics
+image/x-kodak-dcr           Digital Camera Raw
+image/x-kodak-k25           Kodak DC25
+image/x-kodak-kdc           Kodak Digital Camera
+image/x-lwo                 LightWave object
+image/x-lwo                 LightWave object
+image/x-lws                 LightWave scene
+image/x-macpaint            MacPaint Bitmap image
+image/x-minolta-mrw         Minolta RaW
+image/x-minolta-mrw         Minolta RaW
+image/x-msod                Office drawing
+image/x-niff                NIFF image
+image/x-nikon-nef           Nikon Electronic Format
+image/x-olympus-orf         Olympus Raw Format
+image/x-olympus-orf         Olympus Raw Format
+image/x-panasonic-raw       Panasonic raw image
+image/x-panasonic-raw       Panasonic raw image
+image/x-panasonic-rw2       Panasonic raw2 image
+image/x-panasonic-rw2       Panasonic raw2 image
+image/x-pcx                 PiCture eXchange
+image/x-pentax-pef          Pentax Electronic Format
+image/x-photo-cd            PhotoCD
+image/x-pict                Macintosh Quickdraw/PICT drawing
+image/x-pict                Macintosh Quickdraw/PICT drawing
+image/x-pict                Macintosh Quickdraw/PICT drawing
+image/x-pict                Macintosh Quickdraw/PICT drawing
+image/x-portable-anymap     PNM image
+image/x-portable-bitmap     Portable BitMap
+image/x-portable-bitmap     Portable BitMap
+image/x-portable-bitmap     Portable BitMap
+image/x-portable-graymap    Portable GrayMap
+image/x-portable-graymap    Portable GrayMap
+image/x-portable-graymap    Portable GrayMap
+image/x-portable-pixmap     Portable PixMap
+image/x-portable-pixmap     Portable PixMap
+image/x-portable-pixmap     Portable PixMap
+image/x-psd                 PhotoShop Document
+image/x-psd                 PhotoShop Document
+image/x-quicktime           QuickTime image
+image/x-quicktime           QuickTime image
+image/x-quicktime           QuickTime image
+image/x-rgb                 RGB image
+image/x-sgi                 SGI image
+image/x-sigma-x3f           X3 Foveon
+image/x-sigma-x3f           X3 Foveon
+image/x-sony-arw            Alpha Raw format
+image/x-sony-sr2            Sony Raw format 2
+image/x-sony-srf            Sony Raw Format
+image/x-sun-raster          Sun raster image
+image/x-sun-raster          Sun raster image
+image/x-tga                 TGA image
+image/x-tga                 TGA image
+image/x-tga                 TGA image
+image/x-tga                 TGA image
+image/x-tga                 TGA image
+image/x-win-bitmap          Windows cursor
+image/x-wmf                 Windows Metafile
+image/x-wmf                 Windows Metafile
+image/x-wmf                 Windows Metafile
+image/x-xbitmap             X BitMap
+image/x-xcf                 GIMP image
+image/x-xcursor             X11 cursor
+image/x-xfig                XFig image
+image/x-xfig                XFig image
+image/x-xpixmap             X PixMap
+image/x-xpixmap             X PixMap
+image/x-xwindowdump         X window image
+image/x.sf3                 Simple File Format Family
+image/x.sf3                 Simple File Format Family
+message/news                Usenet news message
+message/news                Usenet news message
+message/news                Usenet news message
+message/rfc822              email message
+message/rfc822              email message
+message/rfc822              email message
+message/rfc822              email message
+message/rfc822              email message
+message/rfc822              email message
+message/rfc822              email message
+message/rfc822              email message
+message/rfc822              email message
+message/x-gnu-rmail         GNU mail message
+model/vrml                  VRML document
+text/calendar               vCalendar/iCalendar
+text/calendar               vCalendar/iCalendar
+text/calendar               vCalendar/iCalendar
+text/calendar               vCalendar/iCalendar
+text/css                    Cascading Style Sheets
+text/css                    Cascading Style Sheets
+text/csv                    CSV document
+text/directory              Electronic Business Card
+text/directory              Electronic Business Card
+text/directory              Electronic Business Card
+text/directory              Electronic Business Card
+text/directory              Electronic Business Card
+text/html                   HyperText Markup Language
+text/html                   HyperText Markup Language
+text/html                   HyperText Markup Language
+text/html                   HyperText Markup Language
+text/html                   HyperText Markup Language
+text/html                   HyperText Markup Language
+text/html                   HyperText Markup Language
+text/html                   HyperText Markup Language
+text/html                   HyperText Markup Language
+text/html                   HyperText Markup Language
+text/html                   HyperText Markup Language
+text/html                   HyperText Markup Language
+text/html                   HyperText Markup Language
+text/html                   HyperText Markup Language
+text/html                   HyperText Markup Language
+text/html                   HyperText Markup Language
+text/html                   HyperText Markup Language
+text/html                   HyperText Markup Language
+text/html                   HyperText Markup Language
+text/mathml                 MathML document
+text/plain                  plain text document
+text/plain                  plain text document
+text/plain                  plain text document
+text/plain                  plain text document
+text/rdf                    Resource Description Framework
+text/rdf                    Resource Description Framework
+text/rdf                    Resource Description Framework
+text/richtext               rich text document
+text/sgml                   Standard Generalized Markup Language
+text/sgml                   Standard Generalized Markup Language
+text/spreadsheet            spreadsheet interchange document
+text/spreadsheet            spreadsheet interchange document
+text/spreadsheet            spreadsheet interchange document
+text/tab-separated-values   TSV document
+text/troff                  Troff document
+text/troff                  Troff document
+text/troff                  Troff document
+text/troff                  Troff document
+text/troff                  Troff document
+text/troff                  Troff document
+text/troff                  Troff document
+text/vnd.rn-realtext        RealText document
+text/vnd.sun.j2me.app-descriptor
+                            Java Application Descriptor
+text/vnd.sun.j2me.app-descriptor
+                            Java Application Descriptor
+text/vnd.wap.wml            Wireless Markup Language
+text/vnd.wap.wmlscript      WMLScript program
+text/x-adasrc               Ada source code
+text/x-adasrc               Ada source code
+text/x-authors              author list
+text/x-bibtex               BibTeX document
+text/x-c++hdr               C++ header
+text/x-c++hdr               C++ header
+text/x-c++hdr               C++ header
+text/x-c++hdr               C++ header
+text/x-c++hdr               C++ header
+text/x-c++src               C++ source code
+text/x-c++src               C++ source code
+text/x-c++src               C++ source code
+text/x-c++src               C++ source code
+text/x-c++src               C++ source code
+text/x-changelog            ChangeLog document
+text/x-chdr                 C header
+text/x-copying              license terms
+text/x-credits              author credits
+text/x-csharp               C# source code
+text/x-csrc                 C source code
+text/x-csrc                 C source code
+text/x-csrc                 C source code
+text/x-csrc                 C source code
+text/x-dcl                  Data Conversion Laboratory
+text/x-dsl                  Document Style Semantics and Specification Language
+text/x-dsrc                 D source code
+text/x-dtd                  Document Type Definition
+text/x-emacs-lisp           Emacs Lisp source code
+text/x-emacs-lisp           Emacs Lisp source code
+text/x-emacs-lisp           Emacs Lisp source code
+text/x-erlang               Erlang source code
+text/x-fortran              Fortran source code
+text/x-fortran              Fortran source code
+text/x-fortran              Fortran source code
+text/x-gettext-translation
+                            translation file
+text/x-gettext-translation-template
+                            translation template
+text/x-google-video-pointer
+                            Google Video Pointer
+text/x-google-video-pointer
+                            Google Video Pointer
+text/x-google-video-pointer
+                            Google Video Pointer
+text/x-gtkrc                GTK+ configuration
+text/x-gtkrc                GTK+ configuration
+text/x-haskell              Haskell source code
+text/x-idl                  Interface Definition Language
+text/x-install              installation instructions
+text/x-java                 Java source code
+text/x-ksysv-log            
+text/x-ldif                 LDAP Data Interchange Format
+text/x-ldif                 LDAP Data Interchange Format
+text/x-ldif                 LDAP Data Interchange Format
+text/x-literate-haskell     Literate Haskell source code
+text/x-log                  application log
+text/x-lua                  Lua script
+text/x-lua                  Lua script
+text/x-lua                  Lua script
+text/x-makefile             Makefile
+text/x-makefile             Makefile
+text/x-makefile             Makefile
+text/x-makefile             Makefile
+text/x-matlab               MATLAB script/function
+text/x-matlab               MATLAB script/function
+text/x-microdvd             MicroDVD subtitles
+text/x-microdvd             MicroDVD subtitles
+text/x-microdvd             MicroDVD subtitles
+text/x-microdvd             MicroDVD subtitles
+text/x-moc                  Qt Meta Object Compiler
+text/x-mpsub                MPlayer Subtitle
+text/x-mpsub                MPlayer Subtitle
+text/x-mup                  Mup publication
+text/x-mup                  Mup publication
+text/x-mup                  Mup publication
+text/x-objcsrc              Objective-C source code
+text/x-objcsrc              Objective-C source code
+text/x-ocaml                OCaml source code
+text/x-ocaml                OCaml source code
+text/x-ocl                  Object Constraint Language
+text/x-opml+xml             OPML syndication feed
+text/x-opml+xml             OPML syndication feed
+text/x-pascal               Pascal source code
+text/x-pascal               Pascal source code
+text/x-patch                differences between files
+text/x-patch                differences between files
+text/x-patch                differences between files
+text/x-patch                differences between files
+text/x-patch                differences between files
+text/x-patch                differences between files
+text/x-patch                differences between files
+text/x-patch                differences between files
+text/x-patch                differences between files
+text/x-patch                differences between files
+text/x-patch                differences between files
+text/x-patch                differences between files
+text/x-python               Python script
+text/x-python               Python script
+text/x-python               Python script
+text/x-python               Python script
+text/x-python               Python script
+text/x-python               Python script
+text/x-python               Python script
+text/x-python               Python script
+text/x-python               Python script
+text/x-python               Python script
+text/x-python               Python script
+text/x-readme               README document
+text/x-readme               README document
+text/x-rpm-spec             Red Hat Package Manager
+text/x-rpm-spec             Red Hat Package Manager
+text/x-rpm-spec             Red Hat Package Manager
+text/x-scheme               Scheme source code
+text/x-setext               Setext document
+text/x-sql                  SQL code
+text/x-ssa                  SubStation Alpha
+text/x-ssa                  SubStation Alpha
+text/x-ssa                  SubStation Alpha
+text/x-ssa                  SubStation Alpha
+text/x-tcl                  Tcl script
+text/x-tcl                  Tcl script
+text/x-tex                  TeX document
+text/x-tex                  TeX document
+text/x-tex                  TeX document
+text/x-tex                  TeX document
+text/x-tex                  TeX document
+text/x-tex                  TeX document
+text/x-tex                  TeX document
+text/x-tex                  TeX document
+text/x-texinfo              TeXInfo document
+text/x-texinfo              TeXInfo document
+text/x-troff-me             Troff ME input document
+text/x-troff-mm             Troff MM input document
+text/x-troff-ms             Troff MS input document
+text/x-txt2tags             txt2tags document
+text/x-txt2tags             txt2tags document
+text/x-txt2tags             txt2tags document
+text/x-uil                  X-Motif UIL table
+text/x-uri                  resource location
+text/x-uri                  resource location
+text/x-vala                 Vala source code
+text/x-vhdl                 Very-High-Speed Integrated Circuit Hardware Description Language
+text/x-vhdl                 Very-High-Speed Integrated Circuit Hardware Description Language
+text/x-vhdl                 Very-High-Speed Integrated Circuit Hardware Description Language
+text/x-xmi                  XML Metadata Interchange
+text/x-xslfo                XSL Formatting Objects
+text/x-xslfo                XSL Formatting Objects
+text/xmcd                   XMCD CD database
+video/3gpp                  3GPP multimedia
+video/3gpp                  3GPP multimedia
+video/3gpp                  3GPP multimedia
+video/3gpp                  3GPP multimedia
+video/dv                    Digital Video
+video/dv                    Digital Video
+video/mp4                   MPEG-4 video
+video/mp4                   MPEG-4 video
+video/mp4                   MPEG-4 video
+video/mp4                   MPEG-4 video
+video/mpeg                  Moving Picture Experts Group
+video/mpeg                  Moving Picture Experts Group
+video/mpeg                  Moving Picture Experts Group
+video/mpeg                  Moving Picture Experts Group
+video/mpeg                  Moving Picture Experts Group
+video/mpeg                  Moving Picture Experts Group
+video/mpeg                  Moving Picture Experts Group
+video/mpeg                  Moving Picture Experts Group
+video/mpeg                  Moving Picture Experts Group
+video/ogg                   Ogg Video
+video/ogg                   Ogg Video
+video/quicktime             QuickTime video
+video/quicktime             QuickTime video
+video/quicktime             QuickTime video
+video/quicktime             QuickTime video
+video/quicktime             QuickTime video
+video/quicktime             QuickTime video
+video/quicktime             QuickTime video
+video/quicktime             QuickTime video
+video/vivo                  Vivo video
+video/vivo                  Vivo video
+video/vnd.rn-realvideo      RealVideo document
+video/vnd.rn-realvideo      RealVideo document
+video/x-anim                ANIM animation
+video/x-flic                FLIC animation
+video/x-flic                FLIC animation
+video/x-flic                FLIC animation
+video/x-flic                FLIC animation
+video/x-matroska            Matroska video
+video/x-matroska            Matroska video
+video/x-mng                 Multiple-Image Network Graphics
+video/x-ms-asf              Advanced Streaming Format
+video/x-ms-asf              Advanced Streaming Format
+video/x-ms-asf              Advanced Streaming Format
+video/x-ms-wmv              Windows Media video
+video/x-msvideo             Audio Video Interleave
+video/x-msvideo             Audio Video Interleave
+video/x-msvideo             Audio Video Interleave
+video/x-msvideo             Audio Video Interleave
+video/x-nsv                 NullSoft video
+video/x-nsv                 NullSoft video
+video/x-ogm+ogg             OGM video
+video/x-ogm+ogg             OGM video
+video/x-sgi-movie           SGI video
+video/x-sgi-movie           SGI video
+video/x-theora+ogg          Ogg Theora video
+video/x-theora+ogg          Ogg Theora video
+x-epoc/x-sisx-app           Symbian Installation File
+x-epoc/x-sisx-app           Symbian Installation File

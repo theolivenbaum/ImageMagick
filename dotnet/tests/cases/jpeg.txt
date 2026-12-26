@@ -1,0 +1,130 @@
+# kind | name | input | arguments | flags
+read | jpeg-rgb-default | photo:123x77:rgb | JPEG | tol=0
+read | jpeg-rgb-q10 | photo:123x77:rgb | JPEG -quality 10 | tol=0
+read | jpeg-rgb-q50 | photo:123x77:rgb | JPEG -quality 50 | tol=0
+read | jpeg-rgb-q75 | photo:123x77:rgb | JPEG -quality 75 | tol=0 bench
+read | jpeg-rgb-q92 | photo:123x77:rgb | JPEG -quality 92 | tol=0 bench
+read | jpeg-rgb-q100 | photo:123x77:rgb | JPEG -quality 100 | tol=0
+read | jpeg-420-odd | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 4:2:0 | tol=0
+read | jpeg-420-q95 | photo:161x33:rgb | JPEG -quality 95 -sampling-factor 2x2 | tol=0
+read | jpeg-422 | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 4:2:2 | tol=0 bench
+read | jpeg-444 | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 4:4:4 | tol=0
+read | jpeg-440 | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 1x2 | tol=0
+read | jpeg-411 | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 4x1 | tol=0
+read | jpeg-410 | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 4x2 | tol=0
+read | jpeg-mixed-sampling | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 2x2,2x1,1x2 | tol=0
+read | jpeg-chroma-heavy | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 1x1,2x2,1x1 | tol=0
+read | jpeg-noise-q100 | noise:131x67:rgb | JPEG -quality 100 -sampling-factor 2x2 | tol=0
+read | jpeg-flat | flat:200x120:rgb | JPEG -quality 30 | tol=0
+read | jpeg-gray | photo:75x91:gray | JPEG -quality 80 | tol=0 bench
+read | jpeg-gray-q100 | noise:75x91:gray | JPEG -quality 100 | tol=0
+read | jpeg-bilevel | photo:75x91:bilevel | JPEG | tol=0
+read | jpeg-cmyk | photo:75x91:cmyk | JPEG -quality 80 | tol=0 bench
+read | jpeg-cmyk-444 | photo:75x91:cmyk | JPEG -quality 95 | tol=0
+read | jpeg-rgba | photo:75x91:rgba | JPEG | tol=0
+read | jpeg-1x1 | photo:1x1:rgb | JPEG -quality 80 | tol=0
+read | jpeg-2x3 | photo:2x3:rgb | JPEG -quality 80 | tol=0
+read | jpeg-4x4 | photo:4x4:rgb | JPEG -quality 80 | tol=0
+read | jpeg-5x3 | photo:5x3:rgb | JPEG -quality 80 | tol=0
+read | jpeg-16x16 | photo:16x16:rgb | JPEG -quality 80 | tol=0
+read | jpeg-17x1 | photo:17x1:rgb | JPEG -quality 80 | tol=0
+read | jpeg-1x17 | photo:1x17:rgb | JPEG -quality 80 | tol=0
+read | jpeg-restart | photo:123x77:rgb | JPEG -quality 85 -define jpeg:restart-interval=3 | tol=0
+read | jpeg-restart-gray | photo:123x77:gray | JPEG -quality 85 -define jpeg:restart-interval=7 | tol=0
+read | jpeg-progressive | photo:123x77:rgb | JPEG -quality 85 -interlace JPEG | tol=0 bench
+read | jpeg-progressive-q100 | noise:123x77:rgb | JPEG -quality 100 -interlace JPEG | tol=0
+read | jpeg-progressive-420 | photo:250x177:rgb | JPEG -quality 50 -interlace JPEG -sampling-factor 2x2 | tol=0
+read | jpeg-progressive-422 | photo:123x77:rgb | JPEG -quality 95 -interlace JPEG -sampling-factor 2x1 | tol=0
+read | jpeg-progressive-gray | photo:123x77:gray | JPEG -quality 85 -interlace JPEG | tol=0
+read | jpeg-progressive-cmyk | photo:123x77:cmyk | JPEG -quality 85 -interlace JPEG | tol=0
+read | jpeg-progressive-restart | photo:123x77:rgb | JPEG -quality 85 -interlace JPEG -define jpeg:restart-interval=5 | tol=0
+read | jpeg-standard-huffman | photo:123x77:rgb | JPEG -quality 85 -define jpeg:optimize-coding=false | tol=0
+read | jpeg-large | photo:1201x803:rgb | JPEG -quality 85 | tol=0
+read | jpeg-large-progressive | photo:1201x803:rgb | JPEG -quality 85 -interlace JPEG | tol=0
+read | jpeg-arithmetic-rgb | photo:123x77:rgb | JPEG -quality 85 -define jpeg:arithmetic-coding=true | tol=0 bench
+read | jpeg-arithmetic-q100 | noise:131x67:rgb | JPEG -quality 100 -define jpeg:arithmetic-coding=true | tol=0
+read | jpeg-arithmetic-gray | photo:75x91:gray | JPEG -quality 80 -define jpeg:arithmetic-coding=true | tol=0
+read | jpeg-arithmetic-cmyk | photo:75x91:cmyk | JPEG -quality 80 -define jpeg:arithmetic-coding=true | tol=0
+read | jpeg-arithmetic-420 | photo:97x101:rgb | JPEG -quality 95 -sampling-factor 2x2 -define jpeg:arithmetic-coding=true | tol=0
+read | jpeg-arithmetic-restart | photo:123x77:rgb | JPEG -quality 85 -define jpeg:restart-interval=3 -define jpeg:arithmetic-coding=true | tol=0
+read | jpeg-arithmetic-progressive | photo:123x77:rgb | JPEG -quality 85 -interlace JPEG -define jpeg:arithmetic-coding=true | tol=0 bench
+read | jpeg-arithmetic-progressive-noise | noise:123x77:rgb | JPEG -quality 100 -interlace JPEG -define jpeg:arithmetic-coding=true | tol=0
+read | jpeg-arithmetic-progressive-restart | photo:123x77:rgb | JPEG -quality 85 -interlace JPEG -define jpeg:restart-interval=5 -define jpeg:arithmetic-coding=true | tol=0
+read | jpeg-arithmetic-1x1 | photo:1x1:rgb | JPEG -quality 80 -define jpeg:arithmetic-coding=true | tol=0
+
+# Decoding at a reduced or enlarged scale: n/8 for the size hint, so 123 pixels at n * 15 cover every transform.
+raw | jpeg-size-1 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x1 -- -define jpeg:size=15x1 | tol=0 bench
+raw | jpeg-size-2 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 1x1 -- -define jpeg:size=30x1 | tol=0 bench
+raw | jpeg-size-3 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x2 -- -define jpeg:size=45x1 | tol=0
+raw | jpeg-size-4 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x1 -- -define jpeg:size=60x1 | tol=0 bench
+raw | jpeg-size-5 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 1x1 -- -define jpeg:size=75x1 | tol=0
+raw | jpeg-size-6 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x2 -- -define jpeg:size=90x1 | tol=0
+raw | jpeg-size-7 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x1 -- -define jpeg:size=105x1 | tol=0
+raw | jpeg-size-8 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 1x1 -- -define jpeg:size=120x1 | tol=0
+raw | jpeg-size-9 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x2 -- -define jpeg:size=135x1 | tol=0
+raw | jpeg-size-10 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x1 -- -define jpeg:size=150x1 | tol=0
+raw | jpeg-size-11 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 1x1 -- -define jpeg:size=165x1 | tol=0
+raw | jpeg-size-12 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x2 -- -define jpeg:size=180x1 | tol=0
+raw | jpeg-size-13 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x1 -- -define jpeg:size=195x1 | tol=0
+raw | jpeg-size-14 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 1x1 -- -define jpeg:size=210x1 | tol=0
+raw | jpeg-size-15 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x2 -- -define jpeg:size=225x1 | tol=0
+raw | jpeg-size-16 | photo:123x77:rgb | JPEG -quality 85 -sampling-factor 2x1 -- -define jpeg:size=240x1 | tol=0
+raw | jpeg-size-gray | noise:75x91:gray | JPEG -quality 100 -- -define jpeg:size=40x40 | tol=0
+raw | jpeg-size-cmyk | photo:75x91:cmyk | JPEG -quality 80 -sampling-factor 2x2 -- -define jpeg:size=20x20 | tol=0
+raw | jpeg-size-411 | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 4x1 -- -define jpeg:size=30x30 | tol=0
+raw | jpeg-size-440 | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 1x2 -- -define jpeg:size=60x60 | tol=0
+raw | jpeg-size-progressive | noise:250x177:rgb | JPEG -quality 95 -interlace JPEG -- -define jpeg:size=100 | tol=0
+raw | jpeg-size-larger-than-image | photo:33x21:rgb | JPEG -quality 85 -- -define jpeg:size=900x900 | tol=0
+raw | jpeg-box-upsampling | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 2x2 -- -define jpeg:fancy-upsampling=false | tol=0
+raw | jpeg-box-upsampling-422 | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 2x1 -- -define jpeg:fancy-upsampling=false | tol=0
+
+# Colour reduction by the JPEG library.
+raw | jpeg-colors-256 | photo:123x77:rgb | JPEG -quality 85 -- -define jpeg:colors=256 | tol=0 bench
+raw | jpeg-colors-16 | photo:123x77:rgb | JPEG -quality 85 -- -define jpeg:colors=16 | tol=0
+raw | jpeg-colors-8 | noise:123x77:rgb | JPEG -quality 95 -- -define jpeg:colors=8 | tol=0
+raw | jpeg-colors-37 | photo:161x33:rgb | JPEG -quality 50 -- -define jpeg:colors=37 | tol=0
+raw | jpeg-colors-gray | photo:75x91:gray | JPEG -quality 80 -- -define jpeg:colors=16 | tol=0
+raw | jpeg-colors-gray-5 | noise:75x91:gray | JPEG -quality 80 -- -define jpeg:colors=5 | tol=0
+raw | jpeg-colors-cmyk | photo:75x91:cmyk | JPEG -quality 80 -- -define jpeg:colors=256 | tol=0
+raw | jpeg-colors-cmyk-60 | noise:75x91:cmyk | JPEG -quality 80 -- -define jpeg:colors=60 | tol=0
+
+# The encoder reproduces libjpeg-turbo's bytes (see JpegWriterTests), so the decoded files must be identical.
+write | jpeg-write-default | photo:123x77:rgb | JPEG | tol=0 size=1.0
+write | jpeg-write-q10 | photo:123x77:rgb | JPEG -quality 10 | tol=0 size=1.0
+write | jpeg-write-q50 | photo:123x77:rgb | JPEG -quality 50 | tol=0 size=1.0
+write | jpeg-write-q75 | photo:123x77:rgb | JPEG -quality 75 | tol=0 size=1.0 bench
+write | jpeg-write-q92 | photo:123x77:rgb | JPEG -quality 92 | tol=0 size=1.0 bench
+write | jpeg-write-q100 | noise:123x77:rgb | JPEG -quality 100 | tol=0 size=1.0
+write | jpeg-write-420 | photo:97x101:rgb | JPEG -quality 95 -sampling-factor 4:2:0 | tol=0 size=1.0
+write | jpeg-write-422 | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 4:2:2 | tol=0 size=1.0 bench
+write | jpeg-write-444 | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 4:4:4 | tol=0 size=1.0
+write | jpeg-write-411 | photo:97x101:rgb | JPEG -quality 85 -sampling-factor 4x1 | tol=0 size=1.0
+write | jpeg-write-gray | photo:75x91:gray | JPEG -quality 80 | tol=0 size=1.0 bench
+write | jpeg-write-graya | photo:75x91:graya | JPEG -quality 80 | tol=0 size=1.0
+write | jpeg-write-bilevel | photo:75x91:bilevel | JPEG | tol=0 size=1.0
+write | jpeg-write-cmyk | photo:75x91:cmyk | JPEG -quality 80 | tol=0 size=1.0 bench
+write | jpeg-write-rgba | photo:75x91:rgba | JPEG | tol=0 size=1.0
+write | jpeg-write-1x1 | photo:1x1:rgb | JPEG -quality 80 | tol=0 size=1.0
+write | jpeg-write-17x9 | photo:17x9:rgb | JPEG -quality 80 | tol=0 size=1.0
+write | jpeg-write-restart | photo:123x77:rgb | JPEG -quality 85 -define jpeg:restart-interval=3 | tol=0 size=1.0
+write | jpeg-write-progressive | photo:123x77:rgb | JPEG -quality 85 -interlace JPEG | tol=0 size=1.0 bench
+write | jpeg-write-progressive-gray | photo:123x77:gray | JPEG -quality 95 -interlace JPEG | tol=0 size=1.0
+write | jpeg-write-progressive-cmyk | photo:123x77:cmyk | JPEG -quality 95 -interlace JPEG | tol=0 size=1.0
+write | jpeg-write-progressive-noise | noise:301x177:rgb | JPEG -quality 100 -interlace JPEG | tol=0 size=1.0
+write | jpeg-write-density | photo:33x21:rgb | JPEG -density 300x150 -units PixelsPerInch | tol=0 size=1.0
+write | jpeg-write-extent | photo:301x177:rgb | JPEG -define jpeg:extent=8kb | tol=0 size=1.0
+write | jpeg-write-large | photo:1201x803:rgb | JPEG -quality 85 | tol=0 size=1.0
+write | jpeg-write-arithmetic-rgb | photo:123x77:rgb | JPEG -quality 85 -define jpeg:arithmetic-coding=true | bytes bench
+write | jpeg-write-arithmetic-q100 | noise:131x67:rgb | JPEG -quality 100 -define jpeg:arithmetic-coding=true | bytes
+write | jpeg-write-arithmetic-gray | photo:75x91:gray | JPEG -quality 80 -define jpeg:arithmetic-coding=true | bytes
+write | jpeg-write-arithmetic-cmyk | photo:75x91:cmyk | JPEG -quality 80 -define jpeg:arithmetic-coding=true | bytes
+write | jpeg-write-arithmetic-420 | photo:97x101:rgb | JPEG -quality 95 -sampling-factor 2x2 -define jpeg:arithmetic-coding=true | bytes
+write | jpeg-write-arithmetic-restart | photo:123x77:rgb | JPEG -quality 85 -define jpeg:restart-interval=3 -define jpeg:arithmetic-coding=true | bytes
+write | jpeg-write-arithmetic-progressive | photo:123x77:rgb | JPEG -quality 85 -interlace JPEG -define jpeg:arithmetic-coding=true | bytes bench
+write | jpeg-write-arithmetic-progressive-noise | noise:123x77:rgb | JPEG -quality 100 -interlace JPEG -define jpeg:arithmetic-coding=true | bytes
+write | jpeg-write-arithmetic-progressive-restart | photo:123x77:rgb | JPEG -quality 85 -interlace JPEG -define jpeg:restart-interval=5 -define jpeg:arithmetic-coding=true | bytes
+write | jpeg-write-arithmetic-1x1 | photo:1x1:rgb | JPEG -quality 80 -define jpeg:arithmetic-coding=true | bytes
+write | jpeg-write-q-table | photo:123x77:rgb | JPEG -quality 60 -define jpeg:q-table={repo}/config/quantization-table.xml | bytes
+write | jpeg-write-q-table-wide | photo:123x77:rgb | JPEG -quality 15 -define jpeg:q-table={repo}/config/quantization-table.xml | bytes
+write | jpeg-write-q-table-cmyk | photo:75x91:cmyk | JPEG -quality 80 -interlace JPEG -define jpeg:q-table={repo}/config/quantization-table.xml | bytes
+write | jpeg-write-q-table-gray | photo:75x91:gray | JPEG -define jpeg:q-table={repo}/config/quantization-table.xml | bytes

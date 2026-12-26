@@ -1,0 +1,335 @@
+# -append/-smush, -flatten/-mosaic and every -layers method.
+# kind | name | input | arguments | flags
+# Append
+op | append-v-rgb | photo:97x71:rgb+noise:97x71:rgb+flat:97x71:rgb | -append | bench
+op | append-v-rgba | photo:97x71:rgba+noise:97x71:rgb | -append | bench
+op | append-v-rgb-rgb | photo:31x22:rgb+flat:17x40:rgb | -append
+op | append-v-rgb-rgba | photo:31x22:rgb+flat:17x40:rgba | -append
+op | append-v-rgb-gray | photo:31x22:rgb+flat:17x40:gray | -append
+op | append-v-rgb-graya | photo:31x22:rgb+flat:17x40:graya | -append
+op | append-v-rgb-cmyk | photo:31x22:rgb+flat:17x40:cmyk | -append
+op | append-v-rgb-bilevel | photo:31x22:rgb+flat:17x40:bilevel | -append
+op | append-v-gray-rgb | photo:31x22:gray+flat:17x40:rgb | -append
+op | append-v-gray-rgba | photo:31x22:gray+flat:17x40:rgba | -append
+op | append-v-gray-graya | photo:31x22:gray+flat:17x40:graya | -append
+op | append-v-graya-rgb | photo:31x22:graya+flat:17x40:rgb | -append
+op | append-v-graya-rgba | photo:31x22:graya+flat:17x40:rgba | -append
+op | append-v-cmyk-rgb | photo:31x22:cmyk+flat:17x40:rgb | -append
+op | append-v-cmyk-rgba | photo:31x22:cmyk+flat:17x40:rgba | -append
+op | append-v-cmyk-gray | photo:31x22:cmyk+flat:17x40:gray | -append
+op | append-v-cmyk-graya | photo:31x22:cmyk+flat:17x40:graya | -append
+op | append-v-bilevel-rgb | photo:31x22:bilevel+flat:17x40:rgb | -append
+op | append-v-bilevel-rgba | photo:31x22:bilevel+flat:17x40:rgba | -append
+op | append-v-bilevel-gray | photo:31x22:bilevel+flat:17x40:gray | -append
+op | append-v-bilevel-graya | photo:31x22:bilevel+flat:17x40:graya | -append
+op | append-v-bilevel-cmyk | photo:31x22:bilevel+flat:17x40:cmyk | -append
+op | append-v-northwest | photo:31x22:rgb+flat:18x41:rgba+noise:8x9:gray | -background #3060c0 -gravity NorthWest -append
+op | append-v-north | photo:31x22:rgb+flat:18x41:rgba+noise:8x9:gray | -background #3060c0 -gravity North -append
+op | append-v-northeast | photo:31x22:rgb+flat:18x41:rgba+noise:8x9:gray | -background #3060c0 -gravity NorthEast -append
+op | append-v-west | photo:31x22:rgb+flat:18x41:rgba+noise:8x9:gray | -background #3060c0 -gravity West -append
+op | append-v-center | photo:31x22:rgb+flat:18x41:rgba+noise:8x9:gray | -background #3060c0 -gravity Center -append
+op | append-v-east | photo:31x22:rgb+flat:18x41:rgba+noise:8x9:gray | -background #3060c0 -gravity East -append
+op | append-v-southwest | photo:31x22:rgb+flat:18x41:rgba+noise:8x9:gray | -background #3060c0 -gravity SouthWest -append
+op | append-v-south | photo:31x22:rgb+flat:18x41:rgba+noise:8x9:gray | -background #3060c0 -gravity South -append
+op | append-v-southeast | photo:31x22:rgb+flat:18x41:rgba+noise:8x9:gray | -background #3060c0 -gravity SouthEast -append
+op | append-v-gray-colourback | photo:31x22:gray+flat:17x40:gray | -background red -append
+op | append-v-cmyk-colourback | photo:31x22:cmyk+flat:17x40:cmyk | -background red -append
+op | append-v-cmyk-black | photo:31x22:cmyk+flat:17x40:cmyk | -background black -append
+op | append-v-alphaback | photo:31x22:rgb+flat:17x40:rgb | -background #ff000080 -append
+op | append-v-single | photo:31x22:rgb | -append
+op | append-v-page | photo:31x22:rgb+flat:17x40:rgb | -repage 200x100+5+6 -append
+op | append-h-rgb | photo:97x71:rgb+noise:97x71:rgb+flat:97x71:rgb | +append | bench
+op | append-h-rgba | photo:97x71:rgba+noise:97x71:rgb | +append | bench
+op | append-h-rgb-rgb | photo:31x22:rgb+flat:17x40:rgb | +append
+op | append-h-rgb-rgba | photo:31x22:rgb+flat:17x40:rgba | +append
+op | append-h-rgb-gray | photo:31x22:rgb+flat:17x40:gray | +append
+op | append-h-rgb-graya | photo:31x22:rgb+flat:17x40:graya | +append
+op | append-h-rgb-cmyk | photo:31x22:rgb+flat:17x40:cmyk | +append
+op | append-h-rgb-bilevel | photo:31x22:rgb+flat:17x40:bilevel | +append
+op | append-h-gray-rgb | photo:31x22:gray+flat:17x40:rgb | +append
+op | append-h-gray-rgba | photo:31x22:gray+flat:17x40:rgba | +append
+op | append-h-gray-graya | photo:31x22:gray+flat:17x40:graya | +append
+op | append-h-graya-rgb | photo:31x22:graya+flat:17x40:rgb | +append
+op | append-h-graya-rgba | photo:31x22:graya+flat:17x40:rgba | +append
+op | append-h-cmyk-rgb | photo:31x22:cmyk+flat:17x40:rgb | +append
+op | append-h-cmyk-rgba | photo:31x22:cmyk+flat:17x40:rgba | +append
+op | append-h-cmyk-gray | photo:31x22:cmyk+flat:17x40:gray | +append
+op | append-h-cmyk-graya | photo:31x22:cmyk+flat:17x40:graya | +append
+op | append-h-bilevel-rgb | photo:31x22:bilevel+flat:17x40:rgb | +append
+op | append-h-bilevel-rgba | photo:31x22:bilevel+flat:17x40:rgba | +append
+op | append-h-bilevel-gray | photo:31x22:bilevel+flat:17x40:gray | +append
+op | append-h-bilevel-graya | photo:31x22:bilevel+flat:17x40:graya | +append
+op | append-h-bilevel-cmyk | photo:31x22:bilevel+flat:17x40:cmyk | +append
+op | append-h-northwest | photo:31x22:rgb+flat:18x41:rgba+noise:8x9:gray | -background #3060c0 -gravity NorthWest +append
+op | append-h-north | photo:31x22:rgb+flat:18x41:rgba+noise:8x9:gray | -background #3060c0 -gravity North +append
+op | append-h-northeast | photo:31x22:rgb+flat:18x41:rgba+noise:8x9:gray | -background #3060c0 -gravity NorthEast +append
+op | append-h-west | photo:31x22:rgb+flat:18x41:rgba+noise:8x9:gray | -background #3060c0 -gravity West +append
+op | append-h-center | photo:31x22:rgb+flat:18x41:rgba+noise:8x9:gray | -background #3060c0 -gravity Center +append
+op | append-h-east | photo:31x22:rgb+flat:18x41:rgba+noise:8x9:gray | -background #3060c0 -gravity East +append
+op | append-h-southwest | photo:31x22:rgb+flat:18x41:rgba+noise:8x9:gray | -background #3060c0 -gravity SouthWest +append
+op | append-h-south | photo:31x22:rgb+flat:18x41:rgba+noise:8x9:gray | -background #3060c0 -gravity South +append
+op | append-h-southeast | photo:31x22:rgb+flat:18x41:rgba+noise:8x9:gray | -background #3060c0 -gravity SouthEast +append
+op | append-h-gray-colourback | photo:31x22:gray+flat:17x40:gray | -background red +append
+op | append-h-cmyk-colourback | photo:31x22:cmyk+flat:17x40:cmyk | -background red +append
+op | append-h-cmyk-black | photo:31x22:cmyk+flat:17x40:cmyk | -background black +append
+op | append-h-alphaback | photo:31x22:rgb+flat:17x40:rgb | -background #ff000080 +append
+op | append-h-single | photo:31x22:rgb | +append
+op | append-h-page | photo:31x22:rgb+flat:17x40:rgb | -repage 200x100+5+6 +append
+# Smush
+op | smush-v-0 | photo:41x32:rgba+flat:37x40:rgba | -smush 0
+op | smush-v-0-rgb | photo:41x32:rgb+flat:37x40:rgb+noise:9x9:rgba | -smush 0
+op | smush-v-5 | photo:41x32:rgba+flat:37x40:rgba | -smush 5 | bench
+op | smush-v-5-rgb | photo:41x32:rgb+flat:37x40:rgb+noise:9x9:rgba | -smush 5
+op | smush-v-m7 | photo:41x32:rgba+flat:37x40:rgba | -smush -7
+op | smush-v-m7-rgb | photo:41x32:rgb+flat:37x40:rgb+noise:9x9:rgba | -smush -7
+op | smush-v-center | photo:41x32:rgba+flat:27x40:rgba+noise:9x9:graya | -background navy -gravity Center -smush 3
+op | smush-v-southeast | photo:41x32:rgba+flat:27x40:rgba+noise:9x9:graya | -background navy -gravity SouthEast -smush 3
+op | smush-v-margin-0 | photo:31x32:rgb+flat:27x40:rgb | ( -clone 0 -background none -repage 60x50+9+7 -flatten +repage ) ( -clone 1 -background none -repage 60x50+20+3 -flatten +repage ) -delete 0,1 -smush 0
+op | smush-v-margin-4 | photo:31x32:rgb+flat:27x40:rgb | ( -clone 0 -background none -repage 60x50+9+7 -flatten +repage ) ( -clone 1 -background none -repage 60x50+20+3 -flatten +repage ) -delete 0,1 -smush 4
+op | smush-v-margin-m3 | photo:31x32:rgb+flat:27x40:rgb | ( -clone 0 -background none -repage 60x50+9+7 -flatten +repage ) ( -clone 1 -background none -repage 60x50+20+3 -flatten +repage ) -delete 0,1 -smush -3
+op | smush-v-margin-gravity | photo:31x32:rgb+flat:27x40:rgb | ( -clone 0 -background none -repage 60x50+9+7 -flatten +repage ) ( -clone 1 -background none -repage 60x50+20+3 -flatten +repage ) -delete 0,1 -gravity Center -smush 1
+op | smush-v-page | photo:31x32:rgb+flat:27x40:rgb | -repage 80x90+9+7 -smush 1
+op | smush-h-0 | photo:41x32:rgba+flat:37x40:rgba | +smush 0
+op | smush-h-0-rgb | photo:41x32:rgb+flat:37x40:rgb+noise:9x9:rgba | +smush 0
+op | smush-h-5 | photo:41x32:rgba+flat:37x40:rgba | +smush 5 | bench
+op | smush-h-5-rgb | photo:41x32:rgb+flat:37x40:rgb+noise:9x9:rgba | +smush 5
+op | smush-h-m7 | photo:41x32:rgba+flat:37x40:rgba | +smush -7
+op | smush-h-m7-rgb | photo:41x32:rgb+flat:37x40:rgb+noise:9x9:rgba | +smush -7
+op | smush-h-center | photo:41x32:rgba+flat:27x40:rgba+noise:9x9:graya | -background navy -gravity Center +smush 3
+op | smush-h-southeast | photo:41x32:rgba+flat:27x40:rgba+noise:9x9:graya | -background navy -gravity SouthEast +smush 3
+op | smush-h-margin-0 | photo:31x32:rgb+flat:27x40:rgb | ( -clone 0 -background none -repage 60x50+9+7 -flatten +repage ) ( -clone 1 -background none -repage 60x50+20+3 -flatten +repage ) -delete 0,1 +smush 0
+op | smush-h-margin-4 | photo:31x32:rgb+flat:27x40:rgb | ( -clone 0 -background none -repage 60x50+9+7 -flatten +repage ) ( -clone 1 -background none -repage 60x50+20+3 -flatten +repage ) -delete 0,1 +smush 4
+op | smush-h-margin-m3 | photo:31x32:rgb+flat:27x40:rgb | ( -clone 0 -background none -repage 60x50+9+7 -flatten +repage ) ( -clone 1 -background none -repage 60x50+20+3 -flatten +repage ) -delete 0,1 +smush -3
+op | smush-h-margin-gravity | photo:31x32:rgb+flat:27x40:rgb | ( -clone 0 -background none -repage 60x50+9+7 -flatten +repage ) ( -clone 1 -background none -repage 60x50+20+3 -flatten +repage ) -delete 0,1 -gravity Center +smush 1
+op | smush-h-page | photo:31x32:rgb+flat:27x40:rgb | -repage 80x90+9+7 +smush 1
+# Merging
+op | merge-rgb | photo:97x71:rgb+noise:97x71:rgb | -layers merge
+op | merge-rgba | photo:97x71:rgba+noise:97x71:rgba+flat:97x71:rgba | -layers merge
+op | merge-one | photo:61x43:rgba | -background orange -layers merge
+op | merge-pages-rgb-rgba | photo:41x32:rgb+flat:37x40:rgba+noise:29x23:gray | -background #2040a0 ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers merge
+op | merge-pages-gray-rgb | photo:41x32:gray+flat:37x40:rgb+noise:29x23:graya | -background #2040a0 ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers merge
+op | merge-pages-gray-graya | photo:41x32:gray+flat:37x40:graya+noise:29x23:gray | -background #2040a0 ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers merge
+op | merge-pages-cmyk-cmyk | photo:41x32:cmyk+flat:37x40:cmyk+noise:29x23:cmyk | -background #2040a0 ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers merge
+op | merge-pages-transparent | photo:41x32:rgba+flat:37x40:rgb+noise:29x23:rgba | -background none ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers merge
+op | merge-pages-compose | photo:41x32:rgba+flat:37x40:rgb+noise:29x23:rgba | -background teal -compose Multiply ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers merge
+op | merge-pages-dstover | photo:41x32:rgba+flat:37x40:rgb+noise:29x23:rgba | -background teal -compose DstOver ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers merge
+op | merge-pages-channel | photo:41x32:rgba+flat:37x40:rgb+noise:29x23:rgba | -channel RA ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers merge
+op | merge-nosize | photo:41x32:rgb+flat:37x40:rgba | ( -clone 0 -repage +12+9 ) ( -clone 1 -repage +40+3 ) -delete 0,1 -layers merge
+op | flatten-rgb | photo:97x71:rgb+noise:97x71:rgb | -layers flatten | bench
+op | flatten-rgba | photo:97x71:rgba+noise:97x71:rgba+flat:97x71:rgba | -layers flatten | bench
+op | flatten-one | photo:61x43:rgba | -background orange -layers flatten | bench
+op | flatten-pages-rgb-rgba | photo:41x32:rgb+flat:37x40:rgba+noise:29x23:gray | -background #2040a0 ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers flatten
+op | flatten-pages-gray-rgb | photo:41x32:gray+flat:37x40:rgb+noise:29x23:graya | -background #2040a0 ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers flatten
+op | flatten-pages-gray-graya | photo:41x32:gray+flat:37x40:graya+noise:29x23:gray | -background #2040a0 ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers flatten
+op | flatten-pages-cmyk-cmyk | photo:41x32:cmyk+flat:37x40:cmyk+noise:29x23:cmyk | -background #2040a0 ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers flatten
+op | flatten-pages-transparent | photo:41x32:rgba+flat:37x40:rgb+noise:29x23:rgba | -background none ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers flatten
+op | flatten-pages-compose | photo:41x32:rgba+flat:37x40:rgb+noise:29x23:rgba | -background teal -compose Multiply ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers flatten
+op | flatten-pages-dstover | photo:41x32:rgba+flat:37x40:rgb+noise:29x23:rgba | -background teal -compose DstOver ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers flatten
+op | flatten-pages-channel | photo:41x32:rgba+flat:37x40:rgb+noise:29x23:rgba | -channel RA ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers flatten
+op | flatten-nosize | photo:41x32:rgb+flat:37x40:rgba | ( -clone 0 -repage +12+9 ) ( -clone 1 -repage +40+3 ) -delete 0,1 -layers flatten
+op | mosaic-rgb | photo:97x71:rgb+noise:97x71:rgb | -layers mosaic
+op | mosaic-rgba | photo:97x71:rgba+noise:97x71:rgba+flat:97x71:rgba | -layers mosaic
+op | mosaic-one | photo:61x43:rgba | -background orange -layers mosaic
+op | mosaic-pages-rgb-rgba | photo:41x32:rgb+flat:37x40:rgba+noise:29x23:gray | -background #2040a0 ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers mosaic
+op | mosaic-pages-gray-rgb | photo:41x32:gray+flat:37x40:rgb+noise:29x23:graya | -background #2040a0 ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers mosaic
+op | mosaic-pages-gray-graya | photo:41x32:gray+flat:37x40:graya+noise:29x23:gray | -background #2040a0 ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers mosaic
+op | mosaic-pages-cmyk-cmyk | photo:41x32:cmyk+flat:37x40:cmyk+noise:29x23:cmyk | -background #2040a0 ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers mosaic
+op | mosaic-pages-transparent | photo:41x32:rgba+flat:37x40:rgb+noise:29x23:rgba | -background none ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers mosaic
+op | mosaic-pages-compose | photo:41x32:rgba+flat:37x40:rgb+noise:29x23:rgba | -background teal -compose Multiply ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers mosaic
+op | mosaic-pages-dstover | photo:41x32:rgba+flat:37x40:rgb+noise:29x23:rgba | -background teal -compose DstOver ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers mosaic
+op | mosaic-pages-channel | photo:41x32:rgba+flat:37x40:rgb+noise:29x23:rgba | -channel RA ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers mosaic
+op | mosaic-nosize | photo:41x32:rgb+flat:37x40:rgba | ( -clone 0 -repage +12+9 ) ( -clone 1 -repage +40+3 ) -delete 0,1 -layers mosaic
+op | trim-bounds-rgb | photo:97x71:rgb+noise:97x71:rgb | -layers trim-bounds
+op | trim-bounds-rgba | photo:97x71:rgba+noise:97x71:rgba+flat:97x71:rgba | -layers trim-bounds
+op | trim-bounds-one | photo:61x43:rgba | -background orange -layers trim-bounds
+op | trim-bounds-pages-rgb-rgba | photo:41x32:rgb+flat:37x40:rgba+noise:29x23:gray | -background #2040a0 ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers trim-bounds
+op | trim-bounds-pages-gray-rgb | photo:41x32:gray+flat:37x40:rgb+noise:29x23:graya | -background #2040a0 ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers trim-bounds
+op | trim-bounds-pages-gray-graya | photo:41x32:gray+flat:37x40:graya+noise:29x23:gray | -background #2040a0 ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers trim-bounds
+op | trim-bounds-pages-cmyk-cmyk | photo:41x32:cmyk+flat:37x40:cmyk+noise:29x23:cmyk | -background #2040a0 ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers trim-bounds
+op | trim-bounds-pages-transparent | photo:41x32:rgba+flat:37x40:rgb+noise:29x23:rgba | -background none ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers trim-bounds
+op | trim-bounds-pages-compose | photo:41x32:rgba+flat:37x40:rgb+noise:29x23:rgba | -background teal -compose Multiply ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers trim-bounds
+op | trim-bounds-pages-dstover | photo:41x32:rgba+flat:37x40:rgb+noise:29x23:rgba | -background teal -compose DstOver ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers trim-bounds
+op | trim-bounds-pages-channel | photo:41x32:rgba+flat:37x40:rgb+noise:29x23:rgba | -channel RA ( -clone 0 -repage 90x80+5+7 ) ( -clone 1 -repage 90x80+30-6 ) ( -clone 2 -repage 90x80-9+44 ) -delete 0-2 -layers trim-bounds
+op | trim-bounds-nosize | photo:41x32:rgb+flat:37x40:rgba | ( -clone 0 -repage +12+9 ) ( -clone 1 -repage +40+3 ) -delete 0,1 -layers trim-bounds
+op | flatten-option | photo:41x32:rgba+flat:37x40:rgba | -flatten
+op | mosaic-option | photo:41x32:rgba+flat:37x40:rgba | ( -clone 0 -repage +12+9 ) ( -clone 1 -repage +40+3 ) -delete 0,1 -mosaic
+# Animations
+op | coalesce-edge-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce
+op | dispose-edge-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers dispose
+op | coalesce-again-edge-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers dispose
+op | compare-any-edge-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers compare-any
+op | compare-clear-edge-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers compare-clear
+op | compare-overlay-edge-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers compare-overlay
+op | optimize-transparency-edge-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers optimize-transparency
+op | coalesced-compare-any-edge-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers compare-any
+op | coalesced-compare-clear-edge-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers compare-clear
+op | coalesced-compare-overlay-edge-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers compare-overlay
+op | coalesced-optimize-frame-edge-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-frame
+op | coalesced-optimize-plus-edge-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-plus
+op | coalesced-remove-dups-edge-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers remove-dups
+op | coalesced-optimize-frame-back-edge-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-frame -coalesce
+op | coalesced-optimize-plus-back-edge-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-plus -layers dispose
+op | coalesced-optimize-both-edge-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-frame -layers optimize-transparency
+op | coalesce-over-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce
+op | dispose-over-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers dispose
+op | coalesce-again-over-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers dispose
+op | compare-any-over-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers compare-any
+op | compare-clear-over-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers compare-clear
+op | compare-overlay-over-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers compare-overlay
+op | optimize-transparency-over-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers optimize-transparency
+op | coalesced-compare-any-over-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers compare-any
+op | coalesced-compare-clear-over-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers compare-clear
+op | coalesced-compare-overlay-over-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers compare-overlay
+op | coalesced-optimize-frame-over-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-frame
+op | coalesced-optimize-plus-over-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-plus
+op | coalesced-remove-dups-over-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers remove-dups
+op | coalesced-optimize-frame-back-over-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-frame -coalesce
+op | coalesced-optimize-plus-back-over-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-plus -layers dispose
+op | coalesced-optimize-both-over-rgb | photo:60x50:rgb+noise:21x17:rgb+flat:30x24:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-frame -layers optimize-transparency
+op | coalesce-edge-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce
+op | dispose-edge-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers dispose
+op | coalesce-again-edge-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers dispose
+op | compare-any-edge-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers compare-any
+op | compare-clear-edge-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers compare-clear
+op | compare-overlay-edge-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers compare-overlay
+op | optimize-transparency-edge-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers optimize-transparency
+op | coalesced-compare-any-edge-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers compare-any
+op | coalesced-compare-clear-edge-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers compare-clear
+op | coalesced-compare-overlay-edge-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers compare-overlay
+op | coalesced-optimize-frame-edge-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-frame
+op | coalesced-optimize-plus-edge-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-plus
+op | coalesced-remove-dups-edge-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers remove-dups
+op | coalesced-optimize-frame-back-edge-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-frame -coalesce
+op | coalesced-optimize-plus-back-edge-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-plus -layers dispose
+op | coalesced-optimize-both-edge-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-frame -layers optimize-transparency
+op | coalesce-over-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce | bench
+op | dispose-over-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers dispose
+op | coalesce-again-over-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers dispose
+op | compare-any-over-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers compare-any
+op | compare-clear-over-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers compare-clear
+op | compare-overlay-over-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers compare-overlay
+op | optimize-transparency-over-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers optimize-transparency
+op | coalesced-compare-any-over-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers compare-any
+op | coalesced-compare-clear-over-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers compare-clear
+op | coalesced-compare-overlay-over-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers compare-overlay
+op | coalesced-optimize-frame-over-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-frame | bench
+op | coalesced-optimize-plus-over-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-plus
+op | coalesced-remove-dups-over-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers remove-dups
+op | coalesced-optimize-frame-back-over-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-frame -coalesce
+op | coalesced-optimize-plus-back-over-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-plus -layers dispose
+op | coalesced-optimize-both-over-rgba | photo:60x50:rgba+noise:21x17:rgba+flat:30x24:rgba | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-frame -layers optimize-transparency
+op | coalesce-edge-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce
+op | dispose-edge-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers dispose
+op | coalesce-again-edge-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers dispose
+op | compare-any-edge-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers compare-any
+op | compare-clear-edge-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers compare-clear
+op | compare-overlay-edge-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers compare-overlay
+op | optimize-transparency-edge-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers optimize-transparency
+op | coalesced-compare-any-edge-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers compare-any
+op | coalesced-compare-clear-edge-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers compare-clear
+op | coalesced-compare-overlay-edge-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers compare-overlay
+op | coalesced-optimize-frame-edge-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-frame
+op | coalesced-optimize-plus-edge-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-plus
+op | coalesced-remove-dups-edge-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers remove-dups
+op | coalesced-optimize-frame-back-edge-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-frame -coalesce
+op | coalesced-optimize-plus-back-edge-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-plus -layers dispose
+op | coalesced-optimize-both-edge-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-frame -layers optimize-transparency
+op | coalesce-over-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce
+op | dispose-over-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers dispose
+op | coalesce-again-over-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers dispose
+op | compare-any-over-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers compare-any
+op | compare-clear-over-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers compare-clear
+op | compare-overlay-over-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers compare-overlay
+op | optimize-transparency-over-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers optimize-transparency
+op | coalesced-compare-any-over-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers compare-any
+op | coalesced-compare-clear-over-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers compare-clear
+op | coalesced-compare-overlay-over-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers compare-overlay
+op | coalesced-optimize-frame-over-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-frame
+op | coalesced-optimize-plus-over-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-plus
+op | coalesced-remove-dups-over-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers remove-dups
+op | coalesced-optimize-frame-back-over-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-frame -coalesce
+op | coalesced-optimize-plus-back-over-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-plus -layers dispose
+op | coalesced-optimize-both-over-gray | photo:60x50:gray+noise:21x17:gray+flat:30x24:gray | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-frame -layers optimize-transparency
+op | coalesce-edge-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce
+op | dispose-edge-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers dispose
+op | coalesce-again-edge-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers dispose
+op | compare-any-edge-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers compare-any
+op | compare-clear-edge-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers compare-clear
+op | compare-overlay-edge-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers compare-overlay
+op | optimize-transparency-edge-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers optimize-transparency
+op | coalesced-compare-any-edge-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers compare-any
+op | coalesced-compare-clear-edge-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers compare-clear
+op | coalesced-compare-overlay-edge-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers compare-overlay
+op | coalesced-optimize-frame-edge-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-frame
+op | coalesced-optimize-plus-edge-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-plus
+op | coalesced-remove-dups-edge-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers remove-dups
+op | coalesced-optimize-frame-back-edge-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-frame -coalesce
+op | coalesced-optimize-plus-back-edge-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-plus -layers dispose
+op | coalesced-optimize-both-edge-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-frame -layers optimize-transparency
+op | coalesce-over-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce
+op | dispose-over-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers dispose
+op | coalesce-again-over-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers dispose
+op | compare-any-over-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers compare-any
+op | compare-clear-over-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers compare-clear
+op | compare-overlay-over-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers compare-overlay
+op | optimize-transparency-over-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers optimize-transparency
+op | coalesced-compare-any-over-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers compare-any
+op | coalesced-compare-clear-over-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers compare-clear
+op | coalesced-compare-overlay-over-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers compare-overlay
+op | coalesced-optimize-frame-over-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-frame
+op | coalesced-optimize-plus-over-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-plus
+op | coalesced-remove-dups-over-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers remove-dups
+op | coalesced-optimize-frame-back-over-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-frame -coalesce
+op | coalesced-optimize-plus-back-over-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-plus -layers dispose
+op | coalesced-optimize-both-over-graya | photo:60x50:graya+noise:21x17:graya+flat:30x24:graya | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-frame -layers optimize-transparency
+op | coalesce-edge-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce
+op | dispose-edge-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers dispose
+op | coalesce-again-edge-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers dispose
+op | compare-any-edge-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers compare-any
+op | compare-clear-edge-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers compare-clear
+op | compare-overlay-edge-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers compare-overlay
+op | optimize-transparency-edge-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -layers optimize-transparency
+op | coalesced-compare-any-edge-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers compare-any
+op | coalesced-compare-clear-edge-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers compare-clear
+op | coalesced-compare-overlay-edge-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers compare-overlay
+op | coalesced-optimize-frame-edge-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-frame
+op | coalesced-optimize-plus-edge-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-plus
+op | coalesced-remove-dups-edge-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers remove-dups
+op | coalesced-optimize-frame-back-edge-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-frame -coalesce
+op | coalesced-optimize-plus-back-edge-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-plus -layers dispose
+op | coalesced-optimize-both-edge-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50-4+30 ) -delete 0-2 -coalesce -layers optimize-frame -layers optimize-transparency
+op | coalesce-over-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce
+op | dispose-over-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers dispose
+op | coalesce-again-over-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers dispose
+op | compare-any-over-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers compare-any
+op | compare-clear-over-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers compare-clear
+op | compare-overlay-over-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers compare-overlay
+op | optimize-transparency-over-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -layers optimize-transparency
+op | coalesced-compare-any-over-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers compare-any
+op | coalesced-compare-clear-over-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers compare-clear
+op | coalesced-compare-overlay-over-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers compare-overlay
+op | coalesced-optimize-frame-over-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-frame
+op | coalesced-optimize-plus-over-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-plus
+op | coalesced-remove-dups-over-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers remove-dups
+op | coalesced-optimize-frame-back-over-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-frame -coalesce
+op | coalesced-optimize-plus-back-over-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-plus -layers dispose
+op | coalesced-optimize-both-over-cmyk | photo:60x50:cmyk+noise:21x17:cmyk+flat:30x24:cmyk | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+10+5 ) ( -clone 2 -repage 60x50+35+20 ) ( -clone 1 -repage 60x50+33+18 ) -delete 0-2 -coalesce -layers optimize-frame -layers optimize-transparency
+op | coalesce-nopage | photo:40x30:rgb+flat:21x17:rgba | -coalesce
+op | coalesce-fuzz | photo:60x50:rgb+photo:60x50:rgb | -fuzz 5% -coalesce -layers compare-any
+op | coalesce-outside | photo:60x50:rgb+flat:21x17:rgba | ( -clone 0 -repage 60x50+0+0 ) ( -clone 1 -repage 60x50+90+5 ) -delete 0,1 -coalesce
+op | deconstruct | photo:60x50:rgb+flat:21x17:rgb | ( -clone 0 -repage 60x50 ) ( -clone 1 -repage 60x50+9+5 ) -delete 0,1 -coalesce -deconstruct
+op | deconstruct-large | photo:97x71:rgb+noise:33x21:rgb | -coalesce -deconstruct | bench
+# Runs of equal and vanishing frames
+op | runs-remove-dups-rgb | photo:60x50:rgb+flat:30x24:rgb | -background none -repage 60x50+0+0 ( -clone 0 ) ( -clone 0 ) ( -clone 1 -background none -repage 60x50+9+5 -flatten ) ( -clone 0 ) ( -clone 0 -flip ) ( -clone 0 -flip ) -delete 0,1 -layers remove-dups
+op | runs-remove-dups-rgba | photo:60x50:rgba+flat:30x24:rgba | -background none -repage 60x50+0+0 ( -clone 0 ) ( -clone 0 ) ( -clone 1 -background none -repage 60x50+9+5 -flatten ) ( -clone 0 ) ( -clone 0 -flip ) ( -clone 0 -flip ) -delete 0,1 -layers remove-dups
+op | runs-optimize-frame-rgb | photo:60x50:rgb+flat:30x24:rgb | -background none -repage 60x50+0+0 ( -clone 0 ) ( -clone 0 ) ( -clone 1 -background none -repage 60x50+9+5 -flatten ) ( -clone 0 ) ( -clone 0 -flip ) ( -clone 0 -flip ) -delete 0,1 -layers optimize-frame
+op | runs-optimize-frame-rgba | photo:60x50:rgba+flat:30x24:rgba | -background none -repage 60x50+0+0 ( -clone 0 ) ( -clone 0 ) ( -clone 1 -background none -repage 60x50+9+5 -flatten ) ( -clone 0 ) ( -clone 0 -flip ) ( -clone 0 -flip ) -delete 0,1 -layers optimize-frame
+op | runs-optimize-plus-rgb | photo:60x50:rgb+flat:30x24:rgb | -background none -repage 60x50+0+0 ( -clone 0 ) ( -clone 0 ) ( -clone 1 -background none -repage 60x50+9+5 -flatten ) ( -clone 0 ) ( -clone 0 -flip ) ( -clone 0 -flip ) -delete 0,1 -layers optimize-plus
+op | runs-optimize-plus-rgba | photo:60x50:rgba+flat:30x24:rgba | -background none -repage 60x50+0+0 ( -clone 0 ) ( -clone 0 ) ( -clone 1 -background none -repage 60x50+9+5 -flatten ) ( -clone 0 ) ( -clone 0 -flip ) ( -clone 0 -flip ) -delete 0,1 -layers optimize-plus
+op | runs-compare-any-rgb | photo:60x50:rgb+flat:30x24:rgb | -background none -repage 60x50+0+0 ( -clone 0 ) ( -clone 0 ) ( -clone 1 -background none -repage 60x50+9+5 -flatten ) ( -clone 0 ) ( -clone 0 -flip ) ( -clone 0 -flip ) -delete 0,1 -layers compare-any
+op | runs-compare-any-rgba | photo:60x50:rgba+flat:30x24:rgba | -background none -repage 60x50+0+0 ( -clone 0 ) ( -clone 0 ) ( -clone 1 -background none -repage 60x50+9+5 -flatten ) ( -clone 0 ) ( -clone 0 -flip ) ( -clone 0 -flip ) -delete 0,1 -layers compare-any
+op | runs-compare-clear-rgb | photo:60x50:rgb+flat:30x24:rgb | -background none -repage 60x50+0+0 ( -clone 0 ) ( -clone 0 ) ( -clone 1 -background none -repage 60x50+9+5 -flatten ) ( -clone 0 ) ( -clone 0 -flip ) ( -clone 0 -flip ) -delete 0,1 -layers compare-clear
+op | runs-compare-clear-rgba | photo:60x50:rgba+flat:30x24:rgba | -background none -repage 60x50+0+0 ( -clone 0 ) ( -clone 0 ) ( -clone 1 -background none -repage 60x50+9+5 -flatten ) ( -clone 0 ) ( -clone 0 -flip ) ( -clone 0 -flip ) -delete 0,1 -layers compare-clear
+op | runs-compare-overlay-rgb | photo:60x50:rgb+flat:30x24:rgb | -background none -repage 60x50+0+0 ( -clone 0 ) ( -clone 0 ) ( -clone 1 -background none -repage 60x50+9+5 -flatten ) ( -clone 0 ) ( -clone 0 -flip ) ( -clone 0 -flip ) -delete 0,1 -layers compare-overlay
+op | runs-compare-overlay-rgba | photo:60x50:rgba+flat:30x24:rgba | -background none -repage 60x50+0+0 ( -clone 0 ) ( -clone 0 ) ( -clone 1 -background none -repage 60x50+9+5 -flatten ) ( -clone 0 ) ( -clone 0 -flip ) ( -clone 0 -flip ) -delete 0,1 -layers compare-overlay
+op | remove-zero-all | photo:20x20:rgb+flat:20x20:rgb | -layers remove-zero

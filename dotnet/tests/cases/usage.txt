@@ -1,0 +1,424 @@
+# What every program says about itself, and command lines that cannot be run.
+cli | magick-help | - | -help | errors
+cli | magick-help-dashes | - | --help | errors
+cli | magick-version | - | -version | errors
+cli | magick-version-dashes | - | --version | errors
+cli | magick-usage | - | -usage | errors
+cli | magick-list-nothing | - | -list | errors
+cli | magick-list | - | -list align | errors
+cli | magick-list-wrong | - | -list foo | errors
+cli | magick-help-more | - | -help {out}/x | errors
+cli | magick-version-more | - | -version {out}/x | errors
+cli | magick-unknown | - | -V | errors
+cli | magick-image-only | - | rose: | errors
+cli | magick-help-later | - | rose: -help info: | errors
+cli | magick-usage-later | - | rose: -usage info: | errors
+cli | magick-version-later | - | rose: -version info: | errors
+cli | magick-list-later | - | rose: -list align info: | errors
+cli | magick-list-later-wrong | - | rose: -list foo info: | errors
+cli | magick-list-no-output | - | rose: -list | errors
+cli | magick-version-plus | - | +version rose: info: | errors
+cli | animate-nothing | - | animate | errors
+cli | animate-help | - | animate -help | errors
+cli | animate-help-dashes | - | animate --help | errors
+cli | animate-version | - | animate -version | errors
+cli | animate-version-dashes | - | animate --version | errors
+cli | animate-usage | - | animate -usage | errors
+cli | animate-unknown | - | animate -h | errors
+cli | animate-list-nothing | - | animate -list | errors
+cli | animate-list | - | animate -list align | errors
+cli | animate-list-wrong | - | animate -list foo | errors
+cli | animate-help-more | - | animate -help {out}/x | errors
+cli | animate-version-more | - | animate -version {out}/x | errors
+cli | animate-image-only | - | animate rose: | errors
+cli | animate-help-later | - | animate rose: -help rose: {out}/o.miff | errors
+cli | compare-nothing | - | compare | errors
+cli | compare-help | - | compare -help | errors
+cli | compare-help-dashes | - | compare --help | errors
+cli | compare-version | - | compare -version | errors
+cli | compare-version-dashes | - | compare --version | errors
+cli | compare-usage | - | compare -usage | errors
+cli | compare-unknown | - | compare -h | errors
+cli | compare-list-nothing | - | compare -list | errors
+cli | compare-list | - | compare -list align | errors
+cli | compare-list-wrong | - | compare -list foo | errors
+cli | compare-help-more | - | compare -help {out}/x | errors
+cli | compare-version-more | - | compare -version {out}/x | errors
+cli | compare-image-only | - | compare rose: | errors
+cli | compare-help-later | - | compare rose: -help rose: {out}/o.miff | errors
+cli | composite-nothing | - | composite | errors
+cli | composite-help | - | composite -help | errors
+cli | composite-help-dashes | - | composite --help | errors
+cli | composite-version | - | composite -version | errors
+cli | composite-version-dashes | - | composite --version | errors
+cli | composite-usage | - | composite -usage | errors
+cli | composite-unknown | - | composite -h | errors
+cli | composite-list-nothing | - | composite -list | errors
+cli | composite-list | - | composite -list align | errors
+cli | composite-list-wrong | - | composite -list foo | errors
+cli | composite-help-more | - | composite -help {out}/x | errors
+cli | composite-version-more | - | composite -version {out}/x | errors
+cli | composite-image-only | - | composite rose: | errors
+cli | composite-help-later | - | composite rose: -help rose: {out}/o.miff | errors
+cli | conjure-nothing | - | conjure | errors
+cli | conjure-help | - | conjure -help | errors
+cli | conjure-help-dashes | - | conjure --help | errors
+cli | conjure-version | - | conjure -version | errors
+cli | conjure-version-dashes | - | conjure --version | errors
+cli | conjure-usage | - | conjure -usage | errors
+cli | conjure-unknown | - | conjure -h | errors
+cli | conjure-list-nothing | - | conjure -list | errors
+cli | conjure-list | - | conjure -list align | errors
+cli | conjure-list-wrong | - | conjure -list foo | errors
+cli | conjure-help-more | - | conjure -help {out}/x | errors
+cli | conjure-version-more | - | conjure -version {out}/x | errors
+cli | conjure-help-later | - | conjure rose: -help rose: {out}/o.miff | errors
+cli | convert-nothing | - | convert | errors
+cli | convert-help | - | convert -help | errors
+cli | convert-help-dashes | - | convert --help | errors
+cli | convert-version | - | convert -version | errors
+cli | convert-version-dashes | - | convert --version | errors
+cli | convert-usage | - | convert -usage | errors
+cli | convert-unknown | - | convert -h | errors
+cli | convert-list-nothing | - | convert -list | errors
+cli | convert-list | - | convert -list align | errors
+cli | convert-list-wrong | - | convert -list foo | errors
+cli | convert-help-more | - | convert -help {out}/x | errors
+cli | convert-version-more | - | convert -version {out}/x | errors
+cli | convert-image-only | - | convert rose: | errors
+cli | convert-help-later | - | convert rose: -help rose: {out}/o.miff | errors
+cli | display-nothing | - | display | errors
+cli | display-help | - | display -help | errors
+cli | display-help-dashes | - | display --help | errors
+cli | display-version | - | display -version | errors
+cli | display-version-dashes | - | display --version | errors
+cli | display-usage | - | display -usage | errors
+cli | display-unknown | - | display -h | errors
+cli | display-list-nothing | - | display -list | errors
+cli | display-list | - | display -list align | errors
+cli | display-list-wrong | - | display -list foo | errors
+cli | display-help-more | - | display -help {out}/x | errors
+cli | display-version-more | - | display -version {out}/x | errors
+cli | display-image-only | - | display rose: | errors
+cli | display-help-later | - | display rose: -help rose: {out}/o.miff | errors
+cli | identify-nothing | - | identify | errors
+cli | identify-help | - | identify -help | errors
+cli | identify-help-dashes | - | identify --help | errors
+cli | identify-version | - | identify -version | errors
+cli | identify-version-dashes | - | identify --version | errors
+cli | identify-usage | - | identify -usage | errors
+cli | identify-unknown | - | identify -h | errors
+cli | identify-list-nothing | - | identify -list | errors
+cli | identify-list | - | identify -list align | errors
+cli | identify-list-wrong | - | identify -list foo | errors
+cli | identify-help-more | - | identify -help {out}/x | errors
+cli | identify-version-more | - | identify -version {out}/x | errors
+cli | identify-image-only | - | identify rose: | errors
+cli | identify-help-later | - | identify rose: -help rose: {out}/o.miff | errors
+cli | import-nothing | - | import | errors
+cli | import-help | - | import -help | errors
+cli | import-help-dashes | - | import --help | errors
+cli | import-version | - | import -version | errors
+cli | import-version-dashes | - | import --version | errors
+cli | import-usage | - | import -usage | errors
+cli | import-unknown | - | import -h | errors
+cli | import-list-nothing | - | import -list | errors
+cli | import-list | - | import -list align | errors
+cli | import-list-wrong | - | import -list foo | errors
+cli | import-help-more | - | import -help {out}/x | errors
+cli | import-version-more | - | import -version {out}/x | errors
+cli | import-image-only | - | import rose: | errors
+cli | import-help-later | - | import rose: -help rose: {out}/o.miff | errors
+cli | mogrify-nothing | - | mogrify | errors
+cli | mogrify-help | - | mogrify -help | errors
+cli | mogrify-help-dashes | - | mogrify --help | errors
+cli | mogrify-version | - | mogrify -version | errors
+cli | mogrify-version-dashes | - | mogrify --version | errors
+cli | mogrify-usage | - | mogrify -usage | errors
+cli | mogrify-unknown | - | mogrify -h | errors
+cli | mogrify-list-nothing | - | mogrify -list | errors
+cli | mogrify-list | - | mogrify -list align | errors
+cli | mogrify-list-wrong | - | mogrify -list foo | errors
+cli | mogrify-help-more | - | mogrify -help {out}/x | errors
+cli | mogrify-version-more | - | mogrify -version {out}/x | errors
+cli | montage-nothing | - | montage | errors
+cli | montage-help | - | montage -help | errors
+cli | montage-help-dashes | - | montage --help | errors
+cli | montage-version | - | montage -version | errors
+cli | montage-version-dashes | - | montage --version | errors
+cli | montage-usage | - | montage -usage | errors
+cli | montage-unknown | - | montage -h | errors
+cli | montage-list-nothing | - | montage -list | errors
+cli | montage-list | - | montage -list align | errors
+cli | montage-list-wrong | - | montage -list foo | errors
+cli | montage-help-more | - | montage -help {out}/x | errors
+cli | montage-version-more | - | montage -version {out}/x | errors
+cli | montage-image-only | - | montage rose: | errors
+cli | montage-help-later | - | montage rose: -help rose: {out}/o.miff | errors
+cli | stream-nothing | - | stream | errors
+cli | stream-help | - | stream -help | errors
+cli | stream-help-dashes | - | stream --help | errors
+cli | stream-version | - | stream -version | errors
+cli | stream-version-dashes | - | stream --version | errors
+cli | stream-usage | - | stream -usage | errors
+cli | stream-unknown | - | stream -h | errors
+cli | stream-list-nothing | - | stream -list | errors
+cli | stream-image-only | - | stream rose: | errors
+cli | display-name | - | display -display foo:1 rose: | errors
+cli | list-align | - | -list Align | errors
+cli | list-alpha | - | -list Alpha | errors
+cli | list-autothreshold | - | -list AutoThreshold | errors
+cli | list-boolean | - | -list Boolean | errors
+cli | list-cache | - | -list Cache | errors
+cli | list-channel | - | -list Channel | errors
+cli | list-class | - | -list Class | errors
+cli | list-cli | - | -list CLI | errors
+cli | list-clippath | - | -list ClipPath | errors
+cli | list-colorspace | - | -list Colorspace | errors
+cli | list-command | - | -list Command | errors
+cli | list-compliance | - | -list Compliance | errors
+cli | list-complex | - | -list Complex | errors
+cli | list-compose | - | -list Compose | errors
+cli | list-compress | - | -list Compress | errors
+cli | list-datatype | - | -list DataType | errors
+cli | list-debug | - | -list Debug | errors
+cli | list-decoration | - | -list Decoration | errors
+cli | list-direction | - | -list Direction | errors
+cli | list-dispose | - | -list Dispose | errors
+cli | list-distort | - | -list Distort | errors
+cli | list-dither | - | -list Dither | errors
+cli | list-endian | - | -list Endian | errors
+cli | list-evaluate | - | -list Evaluate | errors
+cli | list-fillrule | - | -list FillRule | errors
+cli | list-filter | - | -list Filter | errors
+cli | list-function | - | -list Function | errors
+cli | list-gradient | - | -list Gradient | errors
+cli | list-gravity | - | -list Gravity | errors
+cli | list-illuminant | - | -list Illuminant | errors
+cli | list-intensity | - | -list Intensity | errors
+cli | list-intent | - | -list Intent | errors
+cli | list-interlace | - | -list Interlace | errors
+cli | list-interpolate | - | -list Interpolate | errors
+cli | list-kernel | - | -list Kernel | errors
+cli | list-layers | - | -list Layers | errors
+cli | list-linecap | - | -list LineCap | errors
+cli | list-linejoin | - | -list LineJoin | errors
+cli | list-list | - | -list List | errors
+cli | list-magic | - | -list Magic | errors
+cli | list-method | - | -list Method | errors
+cli | list-metric | - | -list Metric | errors
+cli | list-mode | - | -list Mode | errors
+cli | list-morphology | - | -list Morphology | errors
+cli | list-noise | - | -list Noise | errors
+cli | list-orientation | - | -list Orientation | errors
+cli | list-pagesize | - | -list Pagesize | errors
+cli | list-pixelchannel | - | -list PixelChannel | errors
+cli | list-pixelintensity | - | -list PixelIntensity | errors
+cli | list-pixelmask | - | -list PixelMask | errors
+cli | list-pixeltrait | - | -list PixelTrait | errors
+cli | list-policydomain | - | -list PolicyDomain | errors
+cli | list-policyrights | - | -list PolicyRights | errors
+cli | list-preview | - | -list Preview | errors
+cli | list-primitive | - | -list Primitive | errors
+cli | list-quantumformat | - | -list QuantumFormat | errors
+cli | list-shuffle | - | -list Shuffle | errors
+cli | list-sparsecolor | - | -list SparseColor | errors
+cli | list-statistic | - | -list Statistic | errors
+cli | list-storage | - | -list Storage | errors
+cli | list-stretch | - | -list Stretch | errors
+cli | list-style | - | -list Style | errors
+cli | list-tool | - | -list Tool | errors
+cli | list-type | - | -list Type | errors
+cli | list-units | - | -list Units | errors
+cli | list-validate | - | -list Validate | errors
+cli | list-virtualpixel | - | -list VirtualPixel | errors
+cli | list-weight | - | -list Weight | errors
+cli | list-wordbreak | - | -list WordBreak | errors
+cli | list-color | - | -list Color | errors
+cli | list-dashes | - | -list -virtual-pixel | errors
+cli | list-under | - | -list virtual_pixel | errors
+cli | wrong-alpha | - | convert rose: -alpha foo 1 {out}/o.miff | errors
+cli | wrong-auto-threshold | - | convert rose: -auto-threshold foo 1 {out}/o.miff | errors
+cli | wrong-channel | - | convert rose: -channel foo 1 {out}/o.miff | errors
+cli | wrong-colorspace | - | convert rose: -colorspace foo 1 {out}/o.miff | errors
+cli | wrong-complex | - | convert rose: -complex foo 1 {out}/o.miff | errors
+cli | wrong-compose | - | convert rose: -compose foo 1 {out}/o.miff | errors
+cli | wrong-compress | - | convert rose: -compress foo 1 {out}/o.miff | errors
+cli | wrong-debug | - | convert rose: -debug foo 1 {out}/o.miff | errors
+cli | wrong-direction | - | convert rose: -direction foo 1 {out}/o.miff | errors
+cli | wrong-dispose | - | convert rose: -dispose foo 1 {out}/o.miff | errors
+cli | wrong-distort | - | convert rose: -distort foo 1 {out}/o.miff | errors
+cli | wrong-dither | - | convert rose: -dither foo 1 {out}/o.miff | errors
+cli | wrong-endian | - | convert rose: -endian foo 1 {out}/o.miff | errors
+cli | wrong-evaluate-sequence | - | convert rose: -evaluate-sequence foo 1 {out}/o.miff | errors
+cli | wrong-evaluate | - | convert rose: -evaluate foo 1 {out}/o.miff | errors
+cli | wrong-filter | - | convert rose: -filter foo 1 {out}/o.miff | errors
+cli | wrong-function | - | convert rose: -function foo 1 {out}/o.miff | errors
+cli | wrong-gravity | - | convert rose: -gravity foo 1 {out}/o.miff | errors
+cli | wrong-intensity | - | convert rose: -intensity foo 1 {out}/o.miff | errors
+cli | wrong-intent | - | convert rose: -intent foo 1 {out}/o.miff | errors
+cli | wrong-interlace | - | convert rose: -interlace foo 1 {out}/o.miff | errors
+cli | wrong-interpolate | - | convert rose: -interpolate foo 1 {out}/o.miff | errors
+cli | wrong-layers | - | convert rose: -layers foo 1 {out}/o.miff | errors
+cli | wrong-limit | - | convert rose: -limit foo 1 {out}/o.miff | errors
+cli | wrong-metric | - | convert rose: -metric foo 1 {out}/o.miff | errors
+cli | wrong-orient | - | convert rose: -orient foo 1 {out}/o.miff | errors
+cli | wrong-preview | - | convert rose: -preview foo 1 {out}/o.miff | errors
+cli | wrong-quantize | - | convert rose: -quantize foo 1 {out}/o.miff | errors
+cli | wrong-sparse-color | - | convert rose: -sparse-color foo 1 {out}/o.miff | errors
+cli | wrong-statistic | - | convert rose: -statistic foo 1 {out}/o.miff | errors
+cli | wrong-stretch | - | convert rose: -stretch foo 1 {out}/o.miff | errors
+cli | wrong-style | - | convert rose: -style foo 1 {out}/o.miff | errors
+cli | wrong-type | - | convert rose: -type foo 1 {out}/o.miff | errors
+cli | wrong-units | - | convert rose: -units foo 1 {out}/o.miff | errors
+cli | wrong-virtual-pixel | - | convert rose: -virtual-pixel foo 1 {out}/o.miff | errors
+cli | montage-wrong-compress | - | montage rose: -compress foo {out}/o.miff | errors
+cli | montage-wrong-interpolate | - | montage rose: -interpolate foo {out}/o.miff | errors
+cli | montage-wrong-units | - | montage rose: -units foo {out}/o.miff | errors
+cli | montage-wrong-type | - | montage rose: -type foo {out}/o.miff | errors
+cli | montage-wrong-shuffle | - | montage rose: -shuffle foo {out}/o.miff | errors
+cli | montage-wrong-mode | - | montage rose: -mode foo {out}/o.miff | errors
+cli | montage-wrong-clone | - | montage rose: -clone foo {out}/o.miff | errors
+cli | montage-wrong-foo | - | montage rose: -foo foo {out}/o.miff | errors
+cli | mogrify-wrong-intensity | - | mogrify -intensity foo rose: | errors
+cli | compare-wrong-metric | - | compare -metric foo rose: rose: {out}/o.miff | errors
+cli | composite-wrong-compose | - | composite -compose foo rose: rose: {out}/o.miff | errors
+cli | montage-parenthesis | - | montage ( rose: {out}/o.miff | errors
+cli | montage-parenthesis-close | - | montage rose: ) {out}/o.miff | errors
+cli | montage-missing | - | montage {out}/none.png {out}/o.miff | errors
+cli | write-read-only | - | {repo}/PerlMagick/t/input.gif {out}/x.cr2 | errors bytes
+# Arguments that must hold a number.
+cli | number-magick-density | - | -size 9x9 xc:red -density zz {out}/o.miff | errors
+cli | number-magick-depth | - | -size 9x9 xc:red -depth zz {out}/o.miff | errors
+cli | number-magick-fuzz | - | -size 9x9 xc:red -fuzz zz {out}/o.miff | errors
+cli | number-magick-size | - | -size 9x9 xc:red -size zz {out}/o.miff | errors
+cli | number-magick-resize | - | -size 9x9 xc:red -resize zz {out}/o.miff | errors
+cli | number-magick-border | - | -size 9x9 xc:red -border zz {out}/o.miff | errors
+cli | number-magick-pointsize | - | -size 9x9 xc:red -pointsize zz {out}/o.miff | errors
+cli | number-magick-quality | - | -size 9x9 xc:red -quality zz {out}/o.miff | errors
+cli | number-magick-blur | - | -size 9x9 xc:red -blur zz {out}/o.miff | errors
+cli | number-magick-rotate | - | -size 9x9 xc:red -rotate zz {out}/o.miff | errors
+cli | number-magick-delay | - | -size 9x9 xc:red -delay zz {out}/o.miff | errors
+cli | number-magick-extract | - | -size 9x9 xc:red -extract zz {out}/o.miff | errors
+cli | number-magick-seed | - | -size 9x9 xc:red -seed zz {out}/o.miff | errors
+cli | number-magick-crop | - | -size 9x9 xc:red -crop zz {out}/o.miff | errors
+cli | number-convert-density | - | convert -size 9x9 xc:red -density zz {out}/o.miff | errors
+cli | number-convert-depth | - | convert -size 9x9 xc:red -depth zz {out}/o.miff | errors
+cli | number-convert-fuzz | - | convert -size 9x9 xc:red -fuzz zz {out}/o.miff | errors
+cli | number-convert-size | - | convert -size 9x9 xc:red -size zz {out}/o.miff | errors
+cli | number-convert-resize | - | convert -size 9x9 xc:red -resize zz {out}/o.miff | errors
+cli | number-convert-border | - | convert -size 9x9 xc:red -border zz {out}/o.miff | errors
+cli | number-convert-pointsize | - | convert -size 9x9 xc:red -pointsize zz {out}/o.miff | errors
+cli | number-convert-quality | - | convert -size 9x9 xc:red -quality zz {out}/o.miff | errors
+cli | number-convert-blur | - | convert -size 9x9 xc:red -blur zz {out}/o.miff | errors
+cli | number-convert-rotate | - | convert -size 9x9 xc:red -rotate zz {out}/o.miff | errors
+cli | number-convert-delay | - | convert -size 9x9 xc:red -delay zz {out}/o.miff | errors
+cli | number-convert-extract | - | convert -size 9x9 xc:red -extract zz {out}/o.miff | errors
+cli | number-convert-seed | - | convert -size 9x9 xc:red -seed zz {out}/o.miff | errors
+cli | number-convert-noise | - | convert -size 9x9 xc:red -noise zz {out}/o.miff | errors
+cli | number-convert-crop | - | convert -size 9x9 xc:red -crop zz {out}/o.miff | errors
+cli | number-mogrify-density | - | mogrify -density zz rose: | errors
+cli | number-mogrify-depth | - | mogrify -depth zz rose: | errors
+cli | number-mogrify-fuzz | - | mogrify -fuzz zz rose: | errors
+cli | number-mogrify-size | - | mogrify -size zz rose: | errors
+cli | number-mogrify-resize | - | mogrify -resize zz rose: | errors
+cli | number-mogrify-border | - | mogrify -border zz rose: | errors
+cli | number-mogrify-pointsize | - | mogrify -pointsize zz rose: | errors
+cli | number-mogrify-quality | - | mogrify -quality zz rose: | errors
+cli | number-mogrify-blur | - | mogrify -blur zz rose: | errors
+cli | number-mogrify-rotate | - | mogrify -rotate zz rose: | errors
+cli | number-mogrify-delay | - | mogrify -delay zz rose: | errors
+cli | number-mogrify-extract | - | mogrify -extract zz rose: | errors
+cli | number-mogrify-seed | - | mogrify -seed zz rose: | errors
+cli | number-mogrify-noise | - | mogrify -noise zz rose: | errors
+cli | number-mogrify-crop | - | mogrify -crop zz rose: | errors
+cli | number-compare-density | - | compare -density zz rose: rose: {out}/o.miff | errors
+cli | number-compare-depth | - | compare -depth zz rose: rose: {out}/o.miff | errors
+cli | number-compare-fuzz | - | compare -fuzz zz rose: rose: {out}/o.miff | errors
+cli | number-compare-size | - | compare -size zz rose: rose: {out}/o.miff | errors
+cli | number-compare-resize | - | compare -resize zz rose: rose: {out}/o.miff | errors
+cli | number-compare-border | - | compare -border zz rose: rose: {out}/o.miff | errors
+cli | number-compare-pointsize | - | compare -pointsize zz rose: rose: {out}/o.miff | errors
+cli | number-compare-quality | - | compare -quality zz rose: rose: {out}/o.miff | errors
+cli | number-compare-blur | - | compare -blur zz rose: rose: {out}/o.miff | errors
+cli | number-compare-rotate | - | compare -rotate zz rose: rose: {out}/o.miff | errors
+cli | number-compare-delay | - | compare -delay zz rose: rose: {out}/o.miff | errors
+cli | number-compare-extract | - | compare -extract zz rose: rose: {out}/o.miff | errors
+cli | number-compare-seed | - | compare -seed zz rose: rose: {out}/o.miff | errors
+cli | number-compare-noise | - | compare -noise zz rose: rose: {out}/o.miff | errors
+cli | number-compare-crop | - | compare -crop zz rose: rose: {out}/o.miff | errors
+cli | number-composite-density | - | composite -density zz rose: rose: {out}/o.miff | errors
+cli | number-composite-depth | - | composite -depth zz rose: rose: {out}/o.miff | errors
+cli | number-composite-fuzz | - | composite -fuzz zz rose: rose: {out}/o.miff | errors
+cli | number-composite-size | - | composite -size zz rose: rose: {out}/o.miff | errors
+cli | number-composite-resize | - | composite -resize zz rose: rose: {out}/o.miff | errors
+cli | number-composite-border | - | composite -border zz rose: rose: {out}/o.miff | errors
+cli | number-composite-pointsize | - | composite -pointsize zz rose: rose: {out}/o.miff | errors
+cli | number-composite-quality | - | composite -quality zz rose: rose: {out}/o.miff | errors
+cli | number-composite-blur | - | composite -blur zz rose: rose: {out}/o.miff | errors
+cli | number-composite-rotate | - | composite -rotate zz rose: rose: {out}/o.miff | errors
+cli | number-composite-delay | - | composite -delay zz rose: rose: {out}/o.miff | errors
+cli | number-composite-extract | - | composite -extract zz rose: rose: {out}/o.miff | errors
+cli | number-composite-seed | - | composite -seed zz rose: rose: {out}/o.miff | errors
+cli | number-composite-noise | - | composite -noise zz rose: rose: {out}/o.miff | errors
+cli | number-composite-crop | - | composite -crop zz rose: rose: {out}/o.miff | errors
+cli | number-montage-density | - | montage -density zz rose: {out}/o.miff | errors
+cli | number-montage-depth | - | montage -depth zz rose: {out}/o.miff | errors
+cli | number-montage-fuzz | - | montage -fuzz zz rose: {out}/o.miff | errors
+cli | number-montage-size | - | montage -size zz rose: {out}/o.miff | errors
+cli | number-montage-resize | - | montage -resize zz rose: {out}/o.miff | errors
+cli | number-montage-border | - | montage -border zz rose: {out}/o.miff | errors
+cli | number-montage-pointsize | - | montage -pointsize zz rose: {out}/o.miff | errors
+cli | number-montage-quality | - | montage -quality zz rose: {out}/o.miff | errors
+cli | number-montage-blur | - | montage -blur zz rose: {out}/o.miff | errors
+cli | number-montage-rotate | - | montage -rotate zz rose: {out}/o.miff | errors
+cli | number-montage-delay | - | montage -delay zz rose: {out}/o.miff | errors
+cli | number-montage-extract | - | montage -extract zz rose: {out}/o.miff | errors
+cli | number-montage-seed | - | montage -seed zz rose: {out}/o.miff | errors
+cli | number-montage-noise | - | montage -noise zz rose: {out}/o.miff | errors
+cli | number-montage-crop | - | montage -crop zz rose: {out}/o.miff | errors
+cli | number-identify-density | - | identify -density zz rose: | errors
+cli | number-identify-depth | - | identify -depth zz rose: | errors
+cli | number-identify-fuzz | - | identify -fuzz zz rose: | errors
+cli | number-identify-size | - | identify -size zz rose: | errors
+cli | number-identify-resize | - | identify -resize zz rose: | errors
+cli | number-identify-border | - | identify -border zz rose: | errors
+cli | number-identify-pointsize | - | identify -pointsize zz rose: | errors
+cli | number-identify-quality | - | identify -quality zz rose: | errors
+cli | number-identify-blur | - | identify -blur zz rose: | errors
+cli | number-identify-rotate | - | identify -rotate zz rose: | errors
+cli | number-identify-delay | - | identify -delay zz rose: | errors
+cli | number-identify-extract | - | identify -extract zz rose: | errors
+cli | number-identify-seed | - | identify -seed zz rose: | errors
+cli | number-identify-noise | - | identify -noise zz rose: | errors
+cli | number-identify-crop | - | identify -crop zz rose: | errors
+cli | number-stream-density | - | stream -density zz rose: {out}/o.miff | errors bytes
+cli | number-stream-depth | - | stream -depth zz rose: {out}/o.miff | errors bytes
+cli | number-stream-fuzz | - | stream -fuzz zz rose: {out}/o.miff | errors bytes
+cli | number-stream-size | - | stream -size zz rose: {out}/o.miff | errors bytes
+cli | number-stream-resize | - | stream -resize zz rose: {out}/o.miff | errors bytes
+cli | number-stream-border | - | stream -border zz rose: {out}/o.miff | errors bytes
+cli | number-stream-pointsize | - | stream -pointsize zz rose: {out}/o.miff | errors bytes
+cli | number-stream-quality | - | stream -quality zz rose: {out}/o.miff | errors bytes
+cli | number-stream-blur | - | stream -blur zz rose: {out}/o.miff | errors bytes
+cli | number-stream-rotate | - | stream -rotate zz rose: {out}/o.miff | errors bytes
+cli | number-stream-delay | - | stream -delay zz rose: {out}/o.miff | errors bytes
+cli | number-stream-extract | - | stream -extract zz rose: {out}/o.miff | errors bytes
+cli | number-stream-seed | - | stream -seed zz rose: {out}/o.miff | errors bytes
+cli | number-stream-noise | - | stream -noise zz rose: {out}/o.miff | errors bytes
+cli | number-stream-crop | - | stream -crop zz rose: {out}/o.miff | errors bytes
+cli | verbose-rose | - | -verbose rose: {out}/o.miff | errors
+cli | verbose-logo | - | -verbose logo: {out}/o.miff | errors
+cli | verbose-pattern | - | -verbose pattern:bricks -format x info: | errors
+cli | pattern-format | - | pattern:bricks -format %m info: | errors
+cli | pattern-format-size | - | -size 40x40 pattern:bricks -format %m info: | errors
+cli | convert-type-0 | - | convert -type grayscale rose: {out}/o.miff | errors
+cli | convert-type-1 | - | convert -type grayscale rose: -flip {out}/o.miff | errors
+cli | convert-type-2 | - | convert -type bilevel rose: {out}/o.miff | errors
+cli | convert-type-3 | - | convert -type grayscale rose: rose: {out}/o.miff | errors
+cli | convert-type-4 | - | convert rose: -type grayscale rose: {out}/o.miff | errors
+cli | convert-type-5 | - | convert -type palette rose: {out}/o.miff | errors
+cli | magick-list-mime | - | -list mime | errors
+cli | magick-list-locale | - | -list locale | errors
+cli | convert-list-mime | - | convert -list Mime | errors
+cli | identify-list-locale | - | identify -list locale | errors

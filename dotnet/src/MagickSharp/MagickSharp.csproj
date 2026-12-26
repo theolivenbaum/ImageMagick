@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>MagickSharp</AssemblyName>
+    <RootNamespace>MagickSharp</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>A pure C# port of ImageMagick: reads, edits and writes images with the options of the magick command. No native dependencies, no unsafe code. Not affiliated with ImageMagick Studio LLC.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="HarfBuzz.Net" Version="26.12.9916" />
+    <PackageReference Include="System.IO.Hashing" Version="11.0.1" />
+    <PackageReference Include="System.Numerics.Tensors" Version="11.0.1" />
+    <EmbeddedResource Include="Coders/BuiltIn/*" LogicalName="%(Filename)" />
+    <EmbeddedResource Include="Operators/Drawing/Text/GlyphNames.txt" LogicalName="GlyphNames.txt" />
+    <EmbeddedResource Include="Cli/*.txt" LogicalName="%(Filename)%(Extension)" />
+    <InternalsVisibleTo Include="MagickSharp.Hevc" />
+    <InternalsVisibleTo Include="MagickSharp.Tests" />
+    <InternalsVisibleTo Include="MagickSharp.Harness" />
+  </ItemGroup>
+</Project>

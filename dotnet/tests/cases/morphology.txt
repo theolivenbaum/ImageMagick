@@ -1,0 +1,197 @@
+# Kernel generation, seen through convolution. Every built-in kernel appears at least once.
+op | convolve-array | photo:131x77:rgb | -convolve '1,2,1,2,4,2,1,2,1' | bench
+op | convolve-array-5 | photo:131x77:rgba | -convolve '1,2,3,2,1,2,4,6,4,2,3,6,9,6,3,2,4,6,4,2,1,2,3,2,1' | bench
+op | convolve-negative | photo:64x65:rgb | -convolve '-1,-1,-1,-1,9,-1,-1,-1,-1'
+op | convolve-zero-sum | photo:64x65:rgba | -convolve '-1,-1,-1,-1,8,-1,-1,-1,-1'
+op | convolve-nan | photo:33x20:gray | -convolve '1,-,1,-,1,-,1,-,1'
+op | correlate-asym | photo:61x47:rgb | -morphology Correlate '3x2+1+0: 1,2,3 4,5,-6'
+op | convolve-asym | photo:61x47:rgb | -morphology Convolve '3x2+2+1: 1,2,3 4,5,-6'
+op | convolve-scale | photo:61x47:cmyk | -define convolve:scale='!' -morphology Convolve 'Disk:3'
+op | convolve-scale-unity | photo:61x47:rgb | -define convolve:scale='50%^,100%' -morphology Convolve 'Laplacian:0'
+op | convolve-bias | photo:61x47:rgb | -define convolve:bias=50% -define convolve:scale='!' -morphology Convolve 'Sobel'
+op | convolve-bias-rgba | photo:61x47:rgba | -define convolve:bias=20% -define convolve:scale='!' -morphology Convolve 'Gaussian:0x1'
+op | convolve-channel | photo:61x47:rgba | -channel RG -morphology Convolve 'Blur:0x2'
+op | convolve-channel-alpha | photo:61x47:rgba | -channel A -morphology Convolve 'Blur:0x2'
+op | convolve-iterate | photo:61x47:rgb | -morphology Convolve:3 'Binomial:1'
+op | kernel-unity | photo:41x37:rgb | -morphology Convolve Unity:0.5
+op | kernel-gaussian | photo:41x37:rgba | -morphology Convolve Gaussian:0x2 | bench
+op | kernel-gaussian-r | photo:41x37:rgb | -morphology Convolve Gaussian:2x3
+op | kernel-gaussian-0 | photo:41x37:rgb | -morphology Convolve Gaussian:2x0
+op | kernel-dog | photo:41x37:rgb | -morphology Convolve DoG:0x1x2
+op | kernel-dog-0 | photo:41x37:rgb | -morphology Convolve DoG:3,0,1.5
+op | kernel-log | photo:41x37:rgb | -define convolve:scale='1!' -morphology Convolve LoG:0x1.4
+op | kernel-blur-90 | photo:41x37:rgba | -morphology Convolve Blur:0x1.5+90
+op | kernel-comet | photo:41x37:rgb | -morphology Convolve Comet:0x3
+op | kernel-comet-90 | photo:41x37:rgb | -morphology Convolve Comet:5x3+90
+op | kernel-comet-180 | photo:41x37:rgb | -morphology Convolve Comet:0x3+180
+op | kernel-binomial | photo:41x37:rgb | -define convolve:scale='!' -morphology Convolve Binomial:3
+op | kernel-laplacian-1 | photo:41x37:gray | -morphology Convolve Laplacian:1
+op | kernel-laplacian-2 | photo:41x37:gray | -morphology Convolve Laplacian:2
+op | kernel-laplacian-3 | photo:41x37:gray | -morphology Convolve Laplacian:3
+op | kernel-laplacian-5 | photo:41x37:gray | -morphology Convolve Laplacian:5
+op | kernel-laplacian-7 | photo:41x37:gray | -morphology Convolve Laplacian:7
+op | kernel-laplacian-15 | photo:41x37:gray | -morphology Convolve Laplacian:15
+op | kernel-laplacian-19 | photo:41x37:gray | -morphology Convolve Laplacian:19
+op | kernel-sobel-45 | photo:41x37:rgb | -morphology Convolve Sobel:45
+op | kernel-sobel-90 | photo:41x37:rgb | -morphology Convolve Sobel:90
+op | kernel-sobel-list | photo:41x37:rgb | -define morphology:compose=Lighten -morphology Convolve 'Sobel:>'
+op | kernel-roberts | photo:41x37:rgb | -define morphology:compose=Lighten -morphology Convolve 'Roberts:@'
+op | kernel-prewitt | photo:41x37:rgb | -define morphology:compose=Lighten -morphology Convolve 'Prewitt:@'
+op | kernel-compass | photo:41x37:rgb | -define morphology:compose=Lighten -morphology Convolve 'Compass:@'
+op | kernel-kirsch | photo:41x37:rgb | -define convolve:scale='!' -define morphology:compose=Lighten -morphology Convolve 'Kirsch:@' | tol=1
+op | kernel-freichen-0 | photo:41x37:rgb | -morphology Convolve FreiChen
+op | kernel-freichen-2 | photo:41x37:rgb | -morphology Convolve FreiChen:2,90
+op | kernel-freichen-11 | photo:41x37:rgb | -define convolve:bias=50% -morphology Convolve 'FreiChen:11'
+op | kernel-freichen-10 | photo:41x37:rgb | -define morphology:compose=Plus -define convolve:bias=1% -morphology Convolve 'FreiChen:10'
+op | kernel-mirror | photo:41x37:rgb | -define morphology:compose=Darken -morphology Convolve '3<: 1,0,0 0,2,0 0,0,-1'
+op | kernel-reiterate | photo:41x37:rgb | -morphology Convolve 'Blur:0x1;Blur:0x1+90'
+# Erode, dilate and compounds.
+op | dilate-disk | photo:203x101:rgb | -morphology Dilate Disk:5.3 | tol=0 bench
+op | erode-square | photo:203x101:rgba | -morphology Erode Square:2 | tol=0 bench
+op | erode-disk | photo:203x101:gray | -morphology Erode Disk | tol=0
+op | dilate-diamond | photo:63x41:cmyk | -morphology Dilate:3 Diamond | tol=0
+op | erode-octagon | photo:63x41:rgb | -morphology Erode Octagon:3 | tol=0
+op | dilate-plus | photo:63x41:rgb | -morphology Dilate Plus:4 | tol=0
+op | erode-cross | photo:63x41:graya | -morphology Erode Cross:3 | tol=0
+op | dilate-ring | photo:63x41:rgb | -morphology Dilate Ring:3x5 | tol=0
+op | dilate-peaks | photo:63x41:rgb | -morphology Dilate Peaks:2x4 | tol=0
+op | dilate-rect | photo:63x41:rgb | -morphology Dilate Rectangle:7x3+1+2 | tol=0
+op | erode-big | photo:63x41:rgb | -morphology Erode Square:40 | tol=0
+op | dilate-empty | photo:33x21:rgb | -morphology Dilate '3x1: 0,0,0' | tol=0
+op | dilate-channel | photo:63x41:rgba | -channel G -morphology Dilate Disk:3 | tol=0
+# Virtual-pixel cases use sizes of their own: the oracle caches inputs, and the setting sticks to the cached copy.
+op | dilate-tile-vp | photo:62x40:rgb | -virtual-pixel Tile -morphology Dilate Disk:6 | tol=0
+op | erode-infinite | flat:63x41:bilevel | -morphology Erode:-1 Diamond | tol=0
+op | open | photo:123x77:rgb | -morphology Open Disk:3 | tol=0 bench
+op | close | photo:123x77:rgb | -morphology Close Disk:3 | tol=0
+op | close-asym | photo:123x77:rgb | -morphology Close '4x3+1+0: 1,1,0,1 0,1,1,1 0,0,1,0' | tol=0
+op | open-iterate | photo:123x77:gray | -morphology Open:3 Diamond | tol=0
+op | smooth | photo:123x77:rgb | -morphology Smooth Octagon:2 | tol=0
+op | edge-in | photo:123x77:rgb | -morphology EdgeIn Diamond:2
+op | edge-out | photo:123x77:rgba | -morphology EdgeOut Diamond:2
+op | edge | photo:123x77:rgb | -morphology Edge Disk:2 | bench
+op | edge-rgba | photo:123x77:rgba | -morphology Edge Disk:2
+op | edge-graya | photo:123x77:graya | -morphology Edge Disk:2
+op | tophat | photo:123x77:rgb | -morphology TopHat Disk:3
+op | bottomhat | photo:123x77:cmyk | -morphology BottomHat Disk:3
+op | iterations-0 | photo:33x21:rgb | -morphology Erode:0 Disk:3 | tol=0
+# Intensity methods.
+op | erode-intensity | photo:123x77:rgb | -morphology ErodeIntensity Disk:2 | tol=0 bench
+op | dilate-intensity | photo:123x77:rgba | -morphology DilateI Diamond:2 | tol=0
+op | open-intensity | photo:63x41:rgb | -morphology OpenIntensity:2 Square | tol=0
+op | close-intensity | photo:63x41:rgb | -morphology CloseIntensity 'Rectangle:5x2+1+0' | tol=0
+op | erode-intensity-rms | photo:63x41:rgb | -intensity RMS -morphology ErodeIntensity Disk:3 | tol=0
+# Hit and miss.
+op | hmt-edges | flat:93x67:bilevel | -morphology HMT Edges | tol=0 bench
+op | hmt-peaks | photo:93x67:gray | -morphology HMT Peaks:2
+op | hmt-corners | flat:93x67:bilevel | -morphology HMT Corners | tol=0
+op | hmt-diagonals | flat:93x67:bilevel | -morphology HMT Diagonals | tol=0
+op | hmt-diagonals-2 | flat:93x67:bilevel | -morphology HMT Diagonals:2,90 | tol=0
+op | hmt-lineends | flat:93x67:bilevel | -morphology HMT LineEnds | tol=0
+op | hmt-lineends-3 | flat:93x67:bilevel | -morphology HMT 'LineEnds:3>' | tol=0
+op | hmt-junctions | flat:93x67:bilevel | -morphology HMT LineJunctions | tol=0
+op | hmt-junctions-4 | flat:93x67:bilevel | -morphology HMT 'LineJunctions:4;LineJunctions:3>' | tol=0
+op | hmt-ridges | photo:93x67:rgb | -morphology HMT Ridges
+op | hmt-ridges-2 | photo:93x67:rgb | -morphology HMT Ridges:2
+op | thinning-skeleton | flat:93x67:bilevel | -morphology Thinning:-1 Skeleton | tol=0 bench=480x270
+op | thinning-skeleton-2 | flat:93x67:bilevel | -morphology Thinning:-1 Skeleton:2 | tol=0
+op | thinning-skeleton-3 | photo:93x67:gray | -morphology Thinning:3 Skeleton:3
+op | thicken-hull | flat:93x67:bilevel | -morphology Thicken:-1 ConvexHull | tol=0
+op | thinning-se | flat:93x67:bilevel | -morphology Thinning:2 'ThinSE:41<;ThinSE:88,45' | tol=0
+op | thicken-rgba | photo:93x67:rgba | -morphology Thicken 'ThinSE:823'
+# Distance.
+op | distance-euclid | flat:123x77:bilevel | -morphology Distance Euclidean:4 | bench
+op | distance-chebyshev | flat:123x77:bilevel | -morphology Distance 'Chebyshev:1,10!'
+op | distance-manhattan | photo:123x77:rgb | -morphology Distance 'Manhattan:2,3%'
+op | distance-octagonal | flat:123x77:bilevel | -morphology Distance Octagonal
+op | distance-asym | photo:63x41:rgba | -morphology Distance '3x3+0+2: 100,-,300 20,500,600 7,8,0'
+op | distance-white-vp | flat:121x75:bilevel | -virtual-pixel White -morphology Distance Euclidean:2,500
+op | iterative-distance | flat:123x77:bilevel | -morphology IterativeDistance:5 Euclidean:1
+op | iterative-distance-inf | flat:63x47:bilevel | -morphology IterativeDistance:-1 'Euclidean:2,1000' | bench=480x270
+op | voronoi | photo:63x47:rgba | -morphology Voronoi Euclidean:2
+op | voronoi-rgb | photo:63x47:rgb | -morphology Voronoi Euclidean:2
+
+# ---- other colorspaces and inactive alpha
+op | space-CMYK-rgb-23-morphology | photo:61x47:rgb | -colorspace CMYK -morphology ErodeIntensity Diamond
+op | space-CMYK-rgb-24-morphology | photo:61x47:rgb | -colorspace CMYK -morphology Edge Square
+op | space-CMYK-rgba-50-morphology | photo:61x47:rgba | -colorspace CMYK -morphology ErodeIntensity Diamond
+op | space-CMYK-rgba-51-morphology | photo:61x47:rgba | -colorspace CMYK -morphology Edge Square
+op | space-Lab-rgb-77-morphology | photo:61x47:rgb | -colorspace Lab -morphology ErodeIntensity Diamond
+op | space-Lab-rgb-78-morphology | photo:61x47:rgb | -colorspace Lab -morphology Edge Square
+op | space-Lab-rgba-104-morphology | photo:61x47:rgba | -colorspace Lab -morphology ErodeIntensity Diamond
+op | space-Lab-rgba-105-morphology | photo:61x47:rgba | -colorspace Lab -morphology Edge Square
+op | space-RGB-rgb-131-morphology | photo:61x47:rgb | -colorspace RGB -morphology ErodeIntensity Diamond
+op | space-RGB-rgb-132-morphology | photo:61x47:rgb | -colorspace RGB -morphology Edge Square
+op | space-RGB-rgba-158-morphology | photo:61x47:rgba | -colorspace RGB -morphology ErodeIntensity Diamond
+op | space-RGB-rgba-159-morphology | photo:61x47:rgba | -colorspace RGB -morphology Edge Square
+op | space-LinearGray-rgb-185-morphology | photo:61x47:rgb | -colorspace LinearGray -morphology ErodeIntensity Diamond
+op | space-LinearGray-rgb-186-morphology | photo:61x47:rgb | -colorspace LinearGray -morphology Edge Square
+op | space-LinearGray-rgba-212-morphology | photo:61x47:rgba | -colorspace LinearGray -morphology ErodeIntensity Diamond
+op | space-LinearGray-rgba-213-morphology | photo:61x47:rgba | -colorspace LinearGray -morphology Edge Square
+op | space-HSL-rgb-239-morphology | photo:61x47:rgb | -colorspace HSL -morphology ErodeIntensity Diamond
+op | space-HSL-rgb-240-morphology | photo:61x47:rgb | -colorspace HSL -morphology Edge Square
+op | space-HSL-rgba-266-morphology | photo:61x47:rgba | -colorspace HSL -morphology ErodeIntensity Diamond
+op | space-HSL-rgba-267-morphology | photo:61x47:rgba | -colorspace HSL -morphology Edge Square
+op | space-off-315-morphology ErodeIntensity Diamond | photo:61x47:rgba | -alpha off -morphology ErodeIntensity Diamond
+op | space-offon-316-morphology ErodeIntensity Diamond | photo:61x47:rgba | -alpha off -morphology ErodeIntensity Diamond -alpha on
+op | space-off-317-morphology Edge Square | photo:61x47:rgba | -alpha off -morphology Edge Square
+op | space-offon-318-morphology Edge Square | photo:61x47:rgba | -alpha off -morphology Edge Square -alpha on
+
+# ---- morphology:compose
+op | compose-Plus-rgb | photo:61x47:rgb | -define morphology:compose=Plus -morphology Convolve Sobel:@
+op | compose-Plus-rgba | photo:61x47:rgba | -define morphology:compose=Plus -morphology Convolve Sobel:@
+op | compose-Plus-gray | photo:61x47:gray | -define morphology:compose=Plus -morphology Convolve Sobel:@
+op | compose-Plus-cmyk | photo:61x47:cmyk | -define morphology:compose=Plus -morphology Convolve Sobel:@
+op | compose-Multiply-rgb | photo:61x47:rgb | -define morphology:compose=Multiply -morphology Convolve Sobel:@
+op | compose-Multiply-rgba | photo:61x47:rgba | -define morphology:compose=Multiply -morphology Convolve Sobel:@
+op | compose-Multiply-gray | photo:61x47:gray | -define morphology:compose=Multiply -morphology Convolve Sobel:@
+op | compose-Multiply-cmyk | photo:61x47:cmyk | -define morphology:compose=Multiply -morphology Convolve Sobel:@
+op | compose-Screen-rgb | photo:61x47:rgb | -define morphology:compose=Screen -morphology Convolve Sobel:@
+op | compose-Screen-rgba | photo:61x47:rgba | -define morphology:compose=Screen -morphology Convolve Sobel:@
+op | compose-Screen-gray | photo:61x47:gray | -define morphology:compose=Screen -morphology Convolve Sobel:@
+op | compose-Screen-cmyk | photo:61x47:cmyk | -define morphology:compose=Screen -morphology Convolve Sobel:@
+op | compose-Difference-rgb | photo:61x47:rgb | -define morphology:compose=Difference -morphology Convolve Sobel:@
+op | compose-Difference-rgba | photo:61x47:rgba | -define morphology:compose=Difference -morphology Convolve Sobel:@
+op | compose-Difference-gray | photo:61x47:gray | -define morphology:compose=Difference -morphology Convolve Sobel:@
+op | compose-Difference-cmyk | photo:61x47:cmyk | -define morphology:compose=Difference -morphology Convolve Sobel:@
+op | compose-MinusSrc-rgb | photo:61x47:rgb | -define morphology:compose=MinusSrc -morphology Convolve Sobel:@
+op | compose-MinusSrc-rgba | photo:61x47:rgba | -define morphology:compose=MinusSrc -morphology Convolve Sobel:@
+op | compose-MinusSrc-gray | photo:61x47:gray | -define morphology:compose=MinusSrc -morphology Convolve Sobel:@
+op | compose-MinusSrc-cmyk | photo:61x47:cmyk | -define morphology:compose=MinusSrc -morphology Convolve Sobel:@
+op | compose-Over-rgb | photo:61x47:rgb | -define morphology:compose=Over -morphology Convolve Sobel:@
+op | compose-Over-rgba | photo:61x47:rgba | -define morphology:compose=Over -morphology Convolve Sobel:@
+op | compose-Over-gray | photo:61x47:gray | -define morphology:compose=Over -morphology Convolve Sobel:@
+op | compose-Over-cmyk | photo:61x47:cmyk | -define morphology:compose=Over -morphology Convolve Sobel:@
+op | compose-Darken-rgb | photo:61x47:rgb | -define morphology:compose=Darken -morphology Convolve Sobel:@
+op | compose-Darken-rgba | photo:61x47:rgba | -define morphology:compose=Darken -morphology Convolve Sobel:@
+op | compose-Darken-gray | photo:61x47:gray | -define morphology:compose=Darken -morphology Convolve Sobel:@
+op | compose-Darken-cmyk | photo:61x47:cmyk | -define morphology:compose=Darken -morphology Convolve Sobel:@
+op | compose-Atop-rgb | photo:61x47:rgb | -define morphology:compose=Atop -morphology Convolve Sobel:@
+op | compose-Atop-rgba | photo:61x47:rgba | -define morphology:compose=Atop -morphology Convolve Sobel:@
+op | compose-Atop-gray | photo:61x47:gray | -define morphology:compose=Atop -morphology Convolve Sobel:@
+op | compose-Atop-cmyk | photo:61x47:cmyk | -define morphology:compose=Atop -morphology Convolve Sobel:@
+op | compose-Xor-rgb | photo:61x47:rgb | -define morphology:compose=Xor -morphology Convolve Sobel:@
+op | compose-Xor-rgba | photo:61x47:rgba | -define morphology:compose=Xor -morphology Convolve Sobel:@
+op | compose-Xor-gray | photo:61x47:gray | -define morphology:compose=Xor -morphology Convolve Sobel:@
+op | compose-Xor-cmyk | photo:61x47:cmyk | -define morphology:compose=Xor -morphology Convolve Sobel:@
+op | compose-Exclusion-rgb | photo:61x47:rgb | -define morphology:compose=Exclusion -morphology Convolve Sobel:@
+op | compose-Exclusion-rgba | photo:61x47:rgba | -define morphology:compose=Exclusion -morphology Convolve Sobel:@
+op | compose-Exclusion-gray | photo:61x47:gray | -define morphology:compose=Exclusion -morphology Convolve Sobel:@
+op | compose-Exclusion-cmyk | photo:61x47:cmyk | -define morphology:compose=Exclusion -morphology Convolve Sobel:@
+op | compose-Mathematics-rgb | photo:61x47:rgb | -define morphology:compose=Mathematics -morphology Convolve Sobel:@
+op | compose-Mathematics-rgba | photo:61x47:rgba | -define morphology:compose=Mathematics -morphology Convolve Sobel:@
+op | compose-Mathematics-gray | photo:61x47:gray | -define morphology:compose=Mathematics -morphology Convolve Sobel:@
+op | compose-Mathematics-cmyk | photo:61x47:cmyk | -define morphology:compose=Mathematics -morphology Convolve Sobel:@
+op | compose-CopyRed-rgb | photo:61x47:rgb | -define morphology:compose=CopyRed -morphology Convolve Sobel:@
+op | compose-CopyRed-rgba | photo:61x47:rgba | -define morphology:compose=CopyRed -morphology Convolve Sobel:@
+op | compose-CopyRed-gray | photo:61x47:gray | -define morphology:compose=CopyRed -morphology Convolve Sobel:@
+op | compose-CopyRed-cmyk | photo:61x47:cmyk | -define morphology:compose=CopyRed -morphology Convolve Sobel:@
+op | compose-Undefined-rgb | photo:61x47:rgb | -define morphology:compose=Undefined -morphology Convolve 'Gaussian:0x1;Gaussian:0x2'
+op | compose-Undefined-rgba | photo:61x47:rgba | -define morphology:compose=Undefined -morphology Convolve 'Gaussian:0x1;Gaussian:0x2'
+op | compose-Undefined-gray | photo:61x47:gray | -define morphology:compose=Undefined -morphology Convolve 'Gaussian:0x1;Gaussian:0x2'
+op | compose-Undefined-cmyk | photo:61x47:cmyk | -define morphology:compose=Undefined -morphology Convolve 'Gaussian:0x1;Gaussian:0x2'
+op | compose-None-rgb | photo:61x47:rgb | -define morphology:compose=None -morphology Convolve 'Gaussian:0x1;Gaussian:0x2'
+op | compose-None-rgba | photo:61x47:rgba | -define morphology:compose=None -morphology Convolve 'Gaussian:0x1;Gaussian:0x2'
+op | compose-None-gray | photo:61x47:gray | -define morphology:compose=None -morphology Convolve 'Gaussian:0x1;Gaussian:0x2'
+op | compose-None-cmyk | photo:61x47:cmyk | -define morphology:compose=None -morphology Convolve 'Gaussian:0x1;Gaussian:0x2'
+op | compose-hmt | photo:61x47:bilevel | -define morphology:compose=Screen -morphology HitAndMiss Corners
