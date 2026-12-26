@@ -5,7 +5,7 @@ This repository is a fork of ImageMagick (C, `MagickCore/`, `MagickWand/`, `code
 
 CI is off on purpose: the workflow files and dependabot.yml carry a `.disabled` suffix. Do not re-enable them unasked.
 The exception is `.devops/build-magicksharp-nuget.yml`, for Azure: a push to `main` that touches `dotnet/` publishes
-MagickSharp, MagickSharp.Pdf and magick-sharp to NuGet. It runs no tests: run them before merging.
+MagickSharp, MagickSharp.Pdf, MagickSharp.Hevc and magick-sharp to NuGet. It runs no tests: run them before merging.
 
 ## Rules for the port
 
@@ -63,7 +63,7 @@ MagickSharp, MagickSharp.Pdf and magick-sharp to NuGet. It runs no tests: run th
 - HEVC code lives in `MagickSharp.Hevc` only: neither the core nor the default build of the command line may contain it.
   `--enable-hevc`, the first argument, loads `MagickSharp.Hevc.dll` from next to `magick-sharp`; building with
   `-p:IncludeHevc=true` puts it there. Tests and harness always have it.
-  It is not published for now (`IsPackable=false`): do not pack or push it to NuGet unasked.
+  It is published as a package of its own, with its own `LICENSE` and `README.md` (patent clause and warning): keep both.
 - Colormaps are metadata; pixels are always direct. Index, mask and meta channels are not modelled yet.
 
 ## Commands
