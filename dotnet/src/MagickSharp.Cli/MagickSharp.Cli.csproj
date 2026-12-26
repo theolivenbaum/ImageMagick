@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><OutputType>Exe</OutputType><AssemblyName>magick-sharp</AssemblyName><RootNamespace>MagickSharp.CommandLine</RootNamespace></PropertyGroup>
-  <ItemGroup><ProjectReference Include="../MagickSharp.Pdf/MagickSharp.Pdf.csproj" /></ItemGroup>
+  <PropertyGroup><OutputType>Exe</OutputType><AssemblyName>magick-sharp</AssemblyName><RootNamespace>MagickSharp.Tool</RootNamespace></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../MagickSharp.Pdf/MagickSharp.Pdf.csproj" />
+    <!-- -p:IncludeHevc=true delivers the HEVC codec, too; it still takes the option enable-hevc to turn it on. -->
+    <ProjectReference Include="../MagickSharp.Hevc/MagickSharp.Hevc.csproj" Condition="'$(IncludeHevc)' == 'true'" />
+  </ItemGroup>
 </Project>

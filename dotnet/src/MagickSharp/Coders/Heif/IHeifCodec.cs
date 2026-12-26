@@ -66,17 +66,27 @@ internal interface IHeifCodec
     EncodedPicture Encode(YuvPicture picture, HeifEncodeOptions options);
 }
 
-/// <summary>The codecs that are built in. This is the only place that knows them: remove a line to remove a codec.</summary>
+/// <summary>The codecs for the images in a container: AV1 is built in, HEVC comes with the package MagickSharp.Hevc.</summary>
 internal static class HeifCodecs
 {
-    private static readonly IHeifCodec[] All =
-    [
-        new Hevc.HevcCodec(),
-        new Av1.Av1Codec(),
-    ];
+    private static readonly Lock Gate = new();
+    private static volatile IHeifCodec[] _all = [new Av1.Av1Codec()];
 
-    public static IHeifCodec? ForItem(string type) => Array.Find(All, c => c.ItemTypes.Contains(type));
-    public static IHeifCodec? ForBrand(string brand) => Array.Find(All, c => c.Brand == brand);
+    /// <summary>Adds a codec, unless there already is one for its brand.</summary>
+    public static void Register(IHeifCodec codec)
+    {
+        lock (Gate)
+            if (ForBrand(codec.Brand) is null) _all = [.. _all, codec];
+    }
+
+    public static IHeifCodec? ForItem(string type) => Array.Find(_all, c => c.ItemTypes.Contains(type));
+    public static IHeifCodec? ForBrand(string brand) => Array.Find(_all, c => c.Brand == brand);
+
+    /// <summary>True for images in HEVC, whether its codec is there or not.</summary>
+    public static bool IsHevc(string type) => type is "hvc1" or "hev1";
+
+    public static MagickException MissingHevc()
+        => new("HEIC needs the HEVC codec, which is not enabled: add the package MagickSharp.Hevc and call HevcSupport.Register(), or start magick-sharp with --enable-hevc");
 
     /// <summary>
     /// Rejects pictures that are far larger than their data could describe, so that a few bytes cannot demand gigabytes.

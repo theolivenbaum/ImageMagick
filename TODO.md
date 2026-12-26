@@ -79,7 +79,7 @@ Means are of the full runs; HEIC and AVIF writing and PostScript reading were ma
   efforts 8 and 9, half size at quality 5 and below, patches; two files with odd upsampling differ, probably defects of libjxl
 - [~] HEIC, HEIF (own HEVC codec for still pictures, up to 12 bit, 4:0:0 to 4:4:4): validated; to do: sequences (need a
   reference with libheif 1.18), files from phones, one level of difference in 12-bit lossless writing with matrix 2.
-  HEVC is covered by patents: `Coders/Hevc` can be removed on its own
+  HEVC is covered by patents: it is the package MagickSharp.Hevc, and off in the command line without `--enable-hevc`
 - [~] AVIF (port of dav1d's still-picture decoder, own encoder with parts of libaom): validated; to do: predicted frames
   (layered files, which the original opens; sequences), in the encoder intra block copy and 4x4 blocks (lossless graphics are
   14-35% larger than the original's), rectangular partitions, CDEF

@@ -37,7 +37,13 @@ public static class ImageFile
             "PS3", "SHTML", "SPARSE-COLOR", "THUMBNAIL", "UBRL", "UBRL6", "UIL", "YAML"], StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Whether a format can be read, can be written, and holds several images.</summary>
-    internal static (bool Reads, bool Writes, bool Several) Abilities(string format) => (!WriteOnly.Contains(format), Writes(format), !SingleImage.Contains(format));
+    internal static (bool Reads, bool Writes, bool Several) Abilities(string format) => format.ToUpperInvariant() switch
+    {
+        // Without the codec of MagickSharp.Hevc; HEIF files with AV1 images can still be read.
+        "HEIC" when Heif.HeifCodecs.ForBrand("heic") is null => (false, false, false),
+        "HEIF" when Heif.HeifCodecs.ForBrand("heic") is null => (true, false, false),
+        _ => (!WriteOnly.Contains(format), Writes(format), !SingleImage.Contains(format)),
+    };
 
     public static IImageCoder? Find(string format)
         => Coders.Find(c => c.Formats.Contains(format, StringComparer.OrdinalIgnoreCase));

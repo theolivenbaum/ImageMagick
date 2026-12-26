@@ -18,7 +18,7 @@ internal sealed class HeifReader(HeifFile file, ChromaUpsampling upsampling, boo
     private static readonly string[] DepthUrns =
         ["urn:mpeg:hevc:2015:auxid:2", "urn:mpeg:mpegB:cicp:systems:auxiliary:depth"];
 
-    private static bool IsImage(HeifItem item) => item.Type is "grid" or "iovl" or "iden" || HeifCodecs.ForItem(item.Type) is not null;
+    private static bool IsImage(HeifItem item) => item.Type is "grid" or "iovl" or "iden" || HeifCodecs.IsHevc(item.Type) || HeifCodecs.ForItem(item.Type) is not null;
 
     /// <summary>The images a file consists of: neither hidden nor thumbnails nor auxiliary images; the primary one is first.</summary>
     public List<HeifItem> TopLevelImages()
@@ -145,7 +145,8 @@ internal sealed class HeifReader(HeifFile file, ChromaUpsampling upsampling, boo
 
     private YuvPicture Decode(HeifItem item)
     {
-        IHeifCodec codec = HeifCodecs.ForItem(item.Type) ?? throw new MagickException($"Unsupported feature: Unsupported image type '{item.Type}'");
+        IHeifCodec codec = HeifCodecs.ForItem(item.Type)
+            ?? throw (HeifCodecs.IsHevc(item.Type) ? HeifCodecs.MissingHevc() : new MagickException($"Unsupported feature: Unsupported image type '{item.Type}'"));
         YuvPicture picture = codec.Decode(Configuration(item, codec), file.Content(item));
         try { Spend((long)picture.Width * picture.Height); }
         catch { picture.Dispose(); throw; }

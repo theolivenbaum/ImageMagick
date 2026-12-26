@@ -33,7 +33,9 @@ CI is off on purpose: the workflow files and dependabot.yml carry a `.disabled` 
     dotnet/src/MagickSharp/Operators   one partial file set per family; hook points in BuiltinOperators.cs
     dotnet/src/MagickSharp/Coders      one coder per format; hook points in BuiltinCoders.cs
     dotnet/src/MagickSharp/Cli         `magick`-compatible option processing
-    dotnet/src/MagickSharp.Cli         command-line executable (magick-sharp)
+    dotnet/src/MagickSharp.Pdf         package that adds reading of PDF, PostScript and EPS
+    dotnet/src/MagickSharp.Hevc        package that adds HEIC; apart because HEVC is covered by patents
+    dotnet/src/MagickSharp.Cli         command-line executable (magick-sharp); HEIC only with --enable-hevc
     dotnet/tools/imref                 the oracle: a C program that drives the original through its CLI layer
     dotnet/tools/MagickSharp.Harness   validation and benchmarks against the oracle
     dotnet/tests/cases/<area>.txt      validation and benchmark cases
@@ -49,6 +51,9 @@ CI is off on purpose: the workflow files and dependabot.yml carry a `.disabled` 
 - `RowParallel.ForRange` schedules rows; rent scratch once per range. Its cost argument is samples per row times kernel cost.
 - `-channel` arrives as `Attributes.ChannelMask`; use `image.GetUpdateFlags`. `-define` values arrive in
   `Attributes.Artifacts`.
+- HEVC code lives in `MagickSharp.Hevc` only: neither the core nor the default build of the command line may contain it.
+  `--enable-hevc`, the first argument, loads `MagickSharp.Hevc.dll` from next to `magick-sharp`; building with
+  `-p:IncludeHevc=true` puts it there. Tests and harness always have it.
 - Colormaps are metadata; pixels are always direct. Index, mask and meta channels are not modelled yet.
 
 ## Commands

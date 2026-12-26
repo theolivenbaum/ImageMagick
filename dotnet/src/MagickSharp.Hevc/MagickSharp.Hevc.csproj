@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Reads and writes HEIC. Apart, because HEVC is covered by patents: whoever adds this package chooses to use them.
+       It uses internals of MagickSharp, so both must be of the same version. -->
+  <PropertyGroup>
+    <AssemblyName>MagickSharp.Hevc</AssemblyName>
+    <RootNamespace>MagickSharp.Hevc</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../MagickSharp/MagickSharp.csproj" />
+    <InternalsVisibleTo Include="MagickSharp.Tests" />
+  </ItemGroup>
+</Project>

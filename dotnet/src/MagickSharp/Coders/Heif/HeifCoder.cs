@@ -106,7 +106,8 @@ namespace MagickSharp.Coders.Heif
         public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings)
         {
             string brand = format == "AVIF" ? "avif" : "heic";
-            if (HeifCodecs.ForBrand(brand) is not { CanEncode: true } codec) throw new MagickException($"no encode delegate for this image format `{format}'");
+            if (HeifCodecs.ForBrand(brand) is not { } codec) throw HeifCodecs.MissingHevc();
+            if (!codec.CanEncode) throw new MagickException($"no encode delegate for this image format `{format}'");
             HeifWriter writer = new();
             foreach (Image image in images) WriteImage(writer, codec, image, images, settings);
             writer.Write(output, brand);

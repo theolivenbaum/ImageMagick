@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><RootNamespace>MagickSharp.Harness</RootNamespace></PropertyGroup>
-  <ItemGroup><ProjectReference Include="../../src/MagickSharp.Pdf/MagickSharp.Pdf.csproj" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/MagickSharp.Pdf/MagickSharp.Pdf.csproj" />
+    <ProjectReference Include="../../src/MagickSharp.Hevc/MagickSharp.Hevc.csproj" />
+  </ItemGroup>
 </Project>
