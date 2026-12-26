@@ -35,6 +35,8 @@ MagickSharp, MagickSharp.Pdf and magick-sharp to NuGet. It runs no tests: run th
     dotnet/src/MagickSharp/Operators   one partial file set per family; hook points in BuiltinOperators.cs
     dotnet/src/MagickSharp/Coders      one coder per format; hook points in BuiltinCoders.cs
     dotnet/src/MagickSharp/Cli         `magick`-compatible option processing
+    dotnet/src/MagickSharp/Pipeline    `ImagePipeline`: typed methods that write options, so that the cases cover them, too.
+                                       A new operator gets a method and a row in `ImagePipelineTests`
     dotnet/src/MagickSharp.Pdf         package that adds reading of PDF, PostScript and EPS
     dotnet/src/MagickSharp.Hevc        package that adds HEIC; apart because HEVC is covered by patents
     dotnet/src/MagickSharp.Cli         command-line executable (magick-sharp); HEIC only with --enable-hevc

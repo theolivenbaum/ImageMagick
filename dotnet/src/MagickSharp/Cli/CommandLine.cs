@@ -36,6 +36,9 @@ public sealed partial class CommandLine
     /// </summary>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
     public static List<Image> Apply(IEnumerable<Image> images, ReadOnlySpan<string> tokens, MagickSettings? settings = null, CancellationToken cancellationToken = default)
+        => Apply(images, tokens, static (line, tokens) => line.Run(tokens), settings, cancellationToken);
+
+    internal static List<Image> Apply<T>(IEnumerable<Image> images, T work, Action<CommandLine, T> run, MagickSettings? settings, CancellationToken cancellationToken) where T : allows ref struct
     {
         CommandLine c = new();
         c._context.Images = [.. images];
@@ -47,7 +50,7 @@ public sealed partial class CommandLine
                 c._context.Settings = settings;
                 if (settings.ChannelMask != ChannelMask.Default) c.SelectChannels();
             }
-            c.Run(tokens);
+            run(c, work);
             c.Synchronize();
             Cancellation.Check();
             return c._context.Images;
@@ -550,10 +553,31 @@ public sealed partial class CommandLine
         foreach (Image image in _context.Images) image.Attributes.ChannelMask = _context.Settings.ChannelMask;
     }
 
+    internal void SelectChannels(ChannelMask mask)
+    {
+        _context.Settings.ChannelMask = mask;
+        SelectChannels();
+    }
+
+    /// <summary>Works on a list of its own, which then goes behind the present one. The settings are as before afterwards.</summary>
+    internal void Group(Action<CommandLine> work)
+    {
+        MagickSettings settings = _context.Settings;
+        _stack.Push(_context.Images);
+        _context.Images = [];
+        _context.Settings = settings.Clone();
+        work(this);
+        List<Image> outer = _stack.Pop();
+        outer.AddRange(_context.Images);
+        _context.Images = outer;
+        _context.Settings = settings;
+    }
+
     private UsageException Missing(string option) => new(Error($"MissingArgument `{option}'").Message);
 
     public void Run(ReadOnlySpan<string> tokens)
     {
+        int open = _stack.Count;
         for (int i = 0; i < tokens.Length; Report())
         {
             Cancellation.Check();
@@ -631,7 +655,7 @@ public sealed partial class CommandLine
             try { i += Set(t, tokens[i..]); }
             catch (MagickException e) when (!_older && e.Message.EndsWith('\'') && e.Message.Contains($"'{t}'")) { throw Error(e.Message); }
         }
-        if (_stack.Count != 0 && tokens.Length > 0 && _errors is null) throw new MagickException("unbalanced parenthesis");
+        if (_stack.Count != open && tokens.Length > 0 && _errors is null) throw new MagickException("unbalanced parenthesis");
     }
 
     /// <summary>Second numbers that the older programs take for granted, in place of 1.</summary>
