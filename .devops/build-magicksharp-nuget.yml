@@ -1,0 +1,86 @@
+# Publishes the C# port (dotnet/) to nuget.org in one run, from one version:
+#   MagickSharp        the library
+#   MagickSharp.Pdf    adds reading of PDF, PostScript and EPS
+#   magick-sharp       the command line, as a .NET tool
+# Same layout as the pipelines of curiosity-ai/harfbuzz and x-ray-others: CalVer yy.M.<build id>, and the
+# 'nuget-curiosity-org' service connection.
+#
+# MagickSharp.Hevc is left out on purpose: HEVC is covered by patents, and it is not to be published yet.
+#
+# Tests are not run here: they compare with the original ImageMagick, built from this repository. Run them locally
+# (see CLAUDE.md).
+
+variables:
+  buildConfiguration: 'Release'
+  targetVersion: yy.M.$(build.buildId)
+
+trigger:
+  branches:
+    include:
+    - main
+  paths:
+    include:
+    - dotnet/*
+    - LICENSE
+    - NOTICE
+    - .devops/build-magicksharp-nuget.yml
+    exclude:
+    - dotnet/tests/*
+    - dotnet/tools/*
+    - dotnet/src/MagickSharp.Hevc/*
+
+# This pipeline publishes to NuGet, so it must not build pull requests (Azure does so unless told otherwise).
+pr: none
+
+pool:
+  vmImage: 'windows-latest'
+
+steps:
+- checkout: self
+  fetchDepth: 1
+
+- task: NuGetToolInstaller@1
+  displayName: 'Install NuGet 7.6 or later (API key service connections need it)'
+  inputs:
+    versionSpec: '>=7.6.0'
+    checkLatest: true
+
+- task: PowerShell@2
+  displayName: 'Create CalVer Version'
+  inputs:
+    targetType: 'inline'
+    script: |
+      $dottedDate = (Get-Date).ToString("yy.M")
+      $buildID = $($env:BUILD_BUILDID)
+      $modBuildID = [int]$buildID % 65536  # ensure fits in int16
+      $newTargetVersion = "$dottedDate.$modBuildID"
+      Write-Host "##vso[task.setvariable variable=targetVersion;]$newTargetVersion"
+      Write-Host "Updated targetVersion to '$newTargetVersion'"
+
+- task: UseDotNet@2
+  displayName: 'Use the .NET 11 SDK from global.json'
+  inputs:
+    packageType: sdk
+    useGlobalJson: true
+    workingDirectory: 'dotnet'
+
+# One by one, so that a project added to the solution is not published by accident. Packing builds, too, and writes the
+# version into the dependencies between the packages.
+- task: PowerShell@2
+  displayName: 'build and pack'
+  inputs:
+    targetType: 'inline'
+    workingDirectory: 'dotnet'
+    script: |
+      foreach ($project in 'MagickSharp', 'MagickSharp.Pdf', 'MagickSharp.Cli') {
+        dotnet pack "src/$project/$project.csproj" -c $(buildConfiguration) -p:Version=$(targetVersion) -o "$(Build.ArtifactStagingDirectory)"
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      }
+
+- task: NuGetCommand@2
+  displayName: 'push nuget'
+  inputs:
+    command: 'push'
+    packagesToPush: '$(Build.ArtifactStagingDirectory)/*.nupkg'
+    nuGetFeedType: 'external'
+    publishFeedCredentials: 'nuget-curiosity-org'

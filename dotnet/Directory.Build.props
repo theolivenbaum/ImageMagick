@@ -16,4 +16,13 @@
     <TieredPGO>true</TieredPGO>
     <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
   </PropertyGroup>
+  <!-- Packages. The pipeline in .devops sets the version; this one is for local builds. -->
+  <PropertyGroup>
+    <Version>0.1.0-local</Version>
+    <Authors>Curiosity GmbH</Authors>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>imagemagick;image;convert;resize;png;jpeg;webp;avif;tiff;simd</PackageTags>
+    <RepositoryUrl>https://github.com/theolivenbaum/ImageMagick</RepositoryUrl>
+  </PropertyGroup>
 </Project>

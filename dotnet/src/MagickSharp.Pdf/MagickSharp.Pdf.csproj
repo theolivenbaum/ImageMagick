@@ -4,6 +4,7 @@
     <AssemblyName>MagickSharp.Pdf</AssemblyName>
     <RootNamespace>MagickSharp.Pdf</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>Adds reading of PDF, PostScript and EPS to MagickSharp, the pure C# port of ImageMagick. No native dependencies.</Description>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../MagickSharp/MagickSharp.csproj" />

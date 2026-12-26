@@ -4,6 +4,8 @@ This repository is a fork of ImageMagick (C, `MagickCore/`, `MagickWand/`, `code
 **reference**: do not change them. All port work happens in `dotnet/`. Progress and open work: `TODO.md`.
 
 CI is off on purpose: the workflow files and dependabot.yml carry a `.disabled` suffix. Do not re-enable them unasked.
+The exception is `.devops/build-magicksharp-nuget.yml`, for Azure: a push to `main` that touches `dotnet/` publishes
+MagickSharp, MagickSharp.Pdf and magick-sharp to NuGet. It runs no tests: run them before merging.
 
 ## Rules for the port
 

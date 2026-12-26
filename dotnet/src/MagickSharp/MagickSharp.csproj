@@ -3,6 +3,7 @@
     <AssemblyName>MagickSharp</AssemblyName>
     <RootNamespace>MagickSharp</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>A pure C# port of ImageMagick: reads, edits and writes images with the options of the magick command. No native dependencies, no unsafe code. Not affiliated with ImageMagick Studio LLC.</Description>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="HarfBuzz.Net" Version="26.12.9916" />
