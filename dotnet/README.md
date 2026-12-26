@@ -37,6 +37,35 @@ for (int y = 0; y < image.Height; y++)
 ImageFile.WriteFile([image], "gradient.png");
 ```
 
+### Asynchronous use and cancellation
+
+The asynchronous methods read and write files and streams without holding a thread, and work on the pixels on the thread
+pool:
+
+```csharp
+using CancellationTokenSource source = new(TimeSpan.FromSeconds(10));
+CancellationToken token = source.Token;
+
+List<Image> images = await ImageFile.ReadFileAsync("photo.jpg", cancellationToken: token);
+images = await CommandLine.ApplyAsync(images, ["-resize", "800x600"], cancellationToken: token);
+await ImageFile.WriteFileAsync(images, "photo.webp", cancellationToken: token);
+foreach (Image image in images) image.Dispose();
+```
+
+`ImageFile.ReadAsync` and `ImageFile.WriteAsync` do the same with streams. All methods, also those that are not
+asynchronous, take a token and throw `OperationCanceledException`. A file is only opened when its contents are complete, so
+cancelling never leaves one that is cut off. `CommandLine.Apply` disposes its inputs when it fails or is cancelled.
+
+For operators that are called directly, and to check the token in your own loops:
+
+```csharp
+using MagickSharp.Operators;
+
+using (Cancellation.Enter(token)) Effect.Blur(image, 0, 8);
+```
+
+Calls may run at the same time if each has its own images and settings.
+
 To read PDF, PostScript and EPS, add `MagickSharp.Pdf` and call this once:
 
 ```csharp

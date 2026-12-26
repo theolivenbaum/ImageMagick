@@ -246,6 +246,7 @@ internal static class Vp8LEncoder
             }
             while (x >= width)
             {
+                Cancellation.Check();
                 x -= width;
                 y++;
             }

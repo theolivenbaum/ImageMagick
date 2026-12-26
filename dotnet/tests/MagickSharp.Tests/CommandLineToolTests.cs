@@ -44,6 +44,32 @@ public sealed class CommandLineToolTests : IDisposable
         return (process.ExitCode, text, errors);
     }
 
+    /// <summary>Interrupts the program after a moment. Returns how it ended, as a shell sees it, and how long that took.</summary>
+    private (int Exit, TimeSpan Took) Interrupt(string signal, string arguments)
+    {
+        // Job control, because a script starts programs in the background with Ctrl+C ignored.
+        // The shell reports 128 + the signal only if the signal ended the program.
+        string script = $"set -m; dotnet magick-sharp.dll {arguments} < <(sleep 20) & sleep 1.5; kill -{signal} $!; date +%s%N; wait $!; e=$?; date +%s%N; echo $e";
+        ProcessStartInfo start = new("bash", ["-c", script]) { WorkingDirectory = _directory, RedirectStandardOutput = true };
+        using Process process = Process.Start(start)!;
+        string[] lines = [.. Enumerable.Range(0, 3).Select(_ => process.StandardOutput.ReadLine()!)];
+        process.Kill(entireProcessTree: true);
+        return (int.Parse(lines[2]), TimeSpan.FromMicroseconds((long.Parse(lines[1]) - long.Parse(lines[0])) / 1000));
+    }
+
+    [Theory]
+    [InlineData("INT", "-size 4000x4000 plasma: -blur 0x90 -morphology dilate disk:40 out.png", 130)]
+    [InlineData("TERM", "-size 4000x4000 plasma: -blur 0x90 -morphology dilate disk:40 out.png", 143)]
+    [InlineData("INT", "- out.png", 130)]
+    public void SignalsEndItWithoutAFile(string signal, string arguments, int exit)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "no signals");
+        (int code, TimeSpan took) = Interrupt(signal, arguments);
+        Assert.Equal(exit, code);
+        Assert.True(took < TimeSpan.FromSeconds(1.9), $"took {took}");
+        Assert.False(File.Exists(Path.Combine(_directory, "out.png")));
+    }
+
     [Fact]
     public void HeicNeedsTheOption()
     {

@@ -26,6 +26,9 @@ Means are of the full runs; HEIC and AVIF writing and PostScript reading were ma
 - [ ] Above the original's time on one core: HEIC writing (1.1-1.7x), LZMA (1.2-1.5x), `-rotate 90` (1.4x), AVIF writing (0.7-1.4x),
   lossy WebP and lossless JPEG XL reading (1.2x), `-complex` polar (1.2x); on four: LZMA reading (1.45x), fax writing (1.4x)
 - [x] Palette files: readers keep the indices, too; file to file 0.15-0.55x, MAP writing 0.15-0.54x
+- [x] Asynchronous reading and writing, cancellation everywhere: every case was cancelled at up to 25 places. At 1920x1080 work
+  stops within 0.17 s
+- [ ] Cancellation within a page of a PDF: X-Ray.Pdf takes no token, so a page is drawn to the end of its band
 - [ ] Start-up of the command line (about 125 ms, the original 18 ms): try ReadyToRun
 
 ## Operators (MagickCore)

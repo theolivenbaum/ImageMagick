@@ -37,6 +37,7 @@ internal static class Zlib
                 using DeflateEncoder encoder = new(options);
                 for (int i = from; i < to; i++)
                 {
+                    Cancellation.Check();
                     ReadOnlySpan<byte> source = data.Span[(i * BlockSize)..];
                     if (source.Length > BlockSize) source = source[..BlockSize];
                     adler[i] = Adler32.HashToUInt32(source);
@@ -90,6 +91,7 @@ internal static class Zlib
         using ZLibDecoder decoder = new();
         while (true)
         {
+            Cancellation.Check();
             Span<byte> t = w.GetSpan(4096);
             OperationStatus s = decoder.Decompress(source, t, out int read, out int written);
             w.Advance(written);
@@ -112,6 +114,7 @@ internal ref struct ZlibReader(ReadOnlyMemory<byte> data, List<(int Offset, int 
     /// <summary>Fills the whole target, or throws when the stream is damaged or ends early.</summary>
     public void ReadExactly(Span<byte> target)
     {
+        Cancellation.Check();
         while (target.Length > 0)
         {
             if (_finished || _segment >= segments.Count) throw CoderSupport.Truncated();

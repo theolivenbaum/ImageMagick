@@ -93,7 +93,11 @@ internal sealed partial class JpegDecoder
     private void DecodeScan()
     {
         StartScan();
-        for (int row = 0; row < _imcuRows; row++) DecodeImcuRow(row, row);
+        for (int row = 0; row < _imcuRows; row++)
+        {
+            Cancellation.Check();
+            DecodeImcuRow(row, row);
+        }
     }
 
     /// <summary>Decodes one interleaved MCU row, or as many block rows of a single component.</summary>

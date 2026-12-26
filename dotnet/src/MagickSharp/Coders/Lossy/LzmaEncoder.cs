@@ -423,6 +423,7 @@ internal sealed class LzmaEncoder
     /// <summary>lzma_lzma_encode(): codes until a limit of LZMA2 chunks comes near.</summary>
     private void Chunk(ref RangeEncoder rc, int from)
     {
+        Cancellation.Check();
         Span<ushort> p = _model;
         ReadOnlySpan<byte> data = _data;
         long end = (long)from + MaxChunkSource - LzmaModel.MaxMatch;

@@ -44,7 +44,11 @@ internal static class Bzip2Encoder
                     RowParallel.ForRange(Math.Min(batch, count - y), rowBytes * 200L, (from, to) =>
                     {
                         using Block block = new(level, rowBytes);
-                        for (int i = from; i < to; i++) rows[i] = block.Compress(data.Span.Slice((begin + i) * rowBytes, rowBytes), packed.AsSpan(i * room, room));
+                        for (int i = from; i < to; i++)
+                        {
+                            Cancellation.Check();
+                            rows[i] = block.Compress(data.Span.Slice((begin + i) * rowBytes, rowBytes), packed.AsSpan(i * room, room));
+                        }
                     });
                 }
                 ref Row row = ref rows[y % batch];

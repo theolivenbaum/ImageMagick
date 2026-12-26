@@ -23,11 +23,12 @@ public sealed record TestCase(string Area, string Kind, string Name, string Inpu
     public double RmseTolerance => Flag("rmse", double.PositiveInfinity);
     public bool Benchmark => Flags.ContainsKey("bench");
 
-    /// <summary>Input for benchmarking: the same spec at 1920x1080, or at bench=WxH.</summary>
+    /// <summary>Input for benchmarking: the same spec at 1920x1080, or at bench=WxH; without the flag, the input.</summary>
     public string BenchmarkInput
     {
         get
         {
+            if (!Benchmark) return Input;
             string size = Flags["bench"] is { Length: > 0 } s ? s : "1920x1080";
             return string.Join('+', Input.Split('+').Select(i =>
             {

@@ -231,6 +231,7 @@ internal sealed class ColorOctree : IDisposable
         bool first = true;
         for (int y = 0; y < image.Height; y++)
         {
+            Cancellation.Check();
             LoadRow(image, y, pixels);
             if (_live > MaxNodes)
             {

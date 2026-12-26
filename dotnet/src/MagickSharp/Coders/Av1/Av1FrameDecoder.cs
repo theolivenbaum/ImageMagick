@@ -165,7 +165,11 @@ internal sealed class Av1FrameDecoder : IDisposable
                     worker ??= s_workers.TryTake(out Worker? w) ? w : new Worker();
                     Monitor.Exit(_gate);
                     Exception? failure = null;
-                    try { Execute(ref job, worker); }
+                    try
+                    {
+                        Cancellation.Check();
+                        Execute(ref job, worker);
+                    }
                     catch (Exception e) { failure = e; }
                     finally { Monitor.Enter(_gate); }
                     if (failure is null) Finish(in job);
@@ -201,7 +205,7 @@ internal sealed class Av1FrameDecoder : IDisposable
         else if (_active < _threads)
         {
             _active++;
-            ThreadPool.UnsafeQueueUserWorkItem(static d => d.Work(false), this, preferLocal: false);
+            ThreadPool.QueueUserWorkItem(static d => d.Work(false), this, preferLocal: false);
         }
     }
 

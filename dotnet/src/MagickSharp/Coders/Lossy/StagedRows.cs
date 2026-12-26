@@ -17,7 +17,10 @@ internal static class StagedRows
         if (!parallel || rows < 2)
         {
             for (int y = 0; y < rows; y++)
+            {
+                Cancellation.Check();
                 foreach (Action<int> stage in stages) stage(y);
+            }
             return;
         }
         object gate = new();
@@ -29,7 +32,7 @@ internal static class StagedRows
         for (int i = 1; i < stages.Length; i++)
         {
             int stage = i;
-            ThreadPool.UnsafeQueueUserWorkItem(_ => Work(stage), null);
+            ThreadPool.QueueUserWorkItem(_ => Work(stage));
         }
         Work(0);
         if (failure != null) ExceptionDispatchInfo.Throw(failure);
@@ -49,7 +52,11 @@ internal static class StagedRows
                     busy[stage] = true;
                 }
                 Exception? problem = null;
-                try { stages[stage](done[stage]); }
+                try
+                {
+                    Cancellation.Check();
+                    stages[stage](done[stage]);
+                }
                 catch (Exception e) { problem = e; }
                 lock (gate)
                 {

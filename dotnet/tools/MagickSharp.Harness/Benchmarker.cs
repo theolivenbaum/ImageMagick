@@ -47,6 +47,82 @@ public sealed class Benchmarker(Oracle oracle, double budgetMs) : IDisposable
         }
     }
 
+    /// <summary>
+    /// Cancels every case at several moments. Reports how long the work went on, and anything but a cancellation that came out.
+    /// </summary>
+    public IEnumerable<(TestCase Case, double Ms, double LatencyMs, string? Error)> Cancel(IEnumerable<TestCase> cases, int moments)
+    {
+        foreach (TestCase c in cases)
+        {
+            double usual = double.NaN, worst = 0;
+            string? error = null;
+            try
+            {
+                Action body = Prepare(c);
+                body();
+                body();
+                long t = Stopwatch.GetTimestamp();
+                body();
+                usual = Stopwatch.GetElapsedTime(t).TotalMilliseconds;
+                for (int i = 0; i < moments; i++)
+                {
+                    using CancellationTokenSource source = new();
+                    long cancelled = 0;
+                    TimeSpan delay = TimeSpan.FromMilliseconds(usual * (i + 0.5) / moments);
+                    long start = Stopwatch.GetTimestamp();
+                    Thread canceller = new(() =>
+                    {
+                        if (delay.TotalMilliseconds > 3) Thread.Sleep(delay - TimeSpan.FromMilliseconds(2));
+                        while (Stopwatch.GetElapsedTime(start) < delay) Thread.SpinWait(20);
+                        Volatile.Write(ref cancelled, Stopwatch.GetTimestamp());
+                        source.Cancel();
+                    }) { Priority = ThreadPriority.Highest };
+                    canceller.Start();
+                    try { using (Cancellation.Enter(source.Token)) body(); }
+                    catch (OperationCanceledException e) when (e.CancellationToken == source.Token) { }
+                    long end = Stopwatch.GetTimestamp();
+                    canceller.Join();
+                    if (end > cancelled) worst = Math.Max(worst, Stopwatch.GetElapsedTime(cancelled, end).TotalMilliseconds);
+                }
+            }
+            catch (Exception e) { error = $"{e.GetType().Name}: {e.Message} {e.StackTrace?.Split('\n')[0].Trim()}"; }
+            yield return (c, usual, worst, error);
+        }
+    }
+
+    /// <summary>Cancels every case at chosen checks, on small inputs. Returns what came out other than a cancellation.</summary>
+    public IEnumerable<(TestCase Case, int Checks, string? Error)> Sweep(IEnumerable<TestCase> cases, int moments)
+    {
+        foreach (TestCase c in cases)
+        {
+            int checks = 0;
+            string? error = null;
+            try
+            {
+                Action body = Prepare(c);
+                // Some files that are written cannot be read back.
+                try { body(); }
+                catch (MagickException) { continue; }
+                using (CancellationTokenSource never = new())
+                using (Cancellation.Enter(never.Token, () => Interlocked.Increment(ref checks))) body();
+                for (int i = 0; i < Math.Min(moments, checks); i++)
+                {
+                    int left = (int)((long)checks * i / Math.Min(moments, checks)) + 1;
+                    using CancellationTokenSource source = new();
+                    try
+                    {
+                        using (Cancellation.Enter(source.Token, () => { if (Interlocked.Decrement(ref left) == 0) source.Cancel(); })) body();
+                        // With several threads the number of checks may vary.
+                        if (Volatile.Read(ref left) <= 0) error = $"finished although cancelled at check {i}";
+                    }
+                    catch (OperationCanceledException e) when (e.CancellationToken == source.Token) { }
+                }
+            }
+            catch (Exception e) { error = $"{e.GetType().Name}: {e.Message} {e.StackTrace?.Split('\n')[0].Trim()}"; }
+            yield return (c, checks, error);
+        }
+    }
+
     private List<Image> Input(string spec)
     {
         if (!_inputs.TryGetValue(spec, out List<Image>? images)) _inputs.Add(spec, images = TestImages.Load(spec));
@@ -106,7 +182,7 @@ public sealed class Benchmarker(Oracle oracle, double budgetMs) : IDisposable
             case "read" or "file":
             {
                 byte[] data = File.ReadAllBytes(EncodedFile(c));
-                string? format = c.Kind == "read" ? c.Arguments[0] : null;
+                string? format = c.Kind == "read" ? c.Arguments[0] : ImageFile.Sniff(data) is null ? Path.GetExtension(c.Input)[1..] : null;
                 return () =>
                 {
                     foreach (Image i in ImageFile.Read(data, format)) i.Dispose();

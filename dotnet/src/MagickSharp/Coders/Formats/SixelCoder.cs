@@ -264,6 +264,7 @@ internal sealed class SixelCoder : IImageCoder
             int last = image.ColorChannels - 1;
             for (int y = 0; y < image.Height; y++)
             {
+                Cancellation.Check();
                 ReadOnlySpan<float> p = image.Row(y);
                 for (int x = 0; x < width; x++, p = p[n..])
                     indices[y * width + x] = places.GetValueOrDefault((p[0], p[Math.Min(1, last)], p[last], image.HasAlpha ? p[n - 1] : 0));
@@ -272,6 +273,7 @@ internal sealed class SixelCoder : IImageCoder
         if (key < 0) return;
         for (int y = 0; y < image.Height; y++)
         {
+            Cancellation.Check();
             ReadOnlySpan<float> p = image.Row(y);
             for (int x = 0; x < width; x++) if (p[x * n + n - 1] < Quantum.Range / 2) indices[y * width + x] = (ushort)key;
         }
@@ -302,6 +304,7 @@ internal sealed class SixelCoder : IImageCoder
             masks.AsSpan(0, colors * width).Clear();
             for (int top = 0; top < height; top += 6)
             {
+                Cancellation.Check();
                 for (int y = top; y < Math.Min(top + 6, height); y++)
                 {
                     byte bit = (byte)(1 << (y - top));

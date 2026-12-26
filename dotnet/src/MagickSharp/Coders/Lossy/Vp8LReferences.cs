@@ -313,6 +313,7 @@ internal static class Vp8LReferences
         int lastOffset = -1, lastLength = -1;
         for (int i = 1; i < size; i++)
         {
+            if (i % 4096 == 0) Cancellation.Check();
             int length = (int)(best[i] & MaxLength), offset = (int)(best[i] >> 12);
             if (length < MaxLength || !offsets[..count].Contains(offset))
             {
@@ -634,6 +635,7 @@ internal static class Vp8LReferences
             bool firstWithOffset = false;
             for (int i = 1; i < argb.Length; i++)
             {
+                if (i % 4096 == 0) Cancellation.Check();
                 float before = _costs[i - 1];
                 int offset = (int)(matches[i] >> 12), length = (int)(matches[i] & MaxLength);
                 AddLiteral(argb[i], i, before, cache, cacheBits);

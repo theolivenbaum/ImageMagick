@@ -236,6 +236,7 @@ internal sealed class Deflater
 
     private void StartBlock()
     {
+        Cancellation.Check();
         Array.Clear(_literalTree.Code, 0, LiteralCodes);
         Array.Clear(_distanceTree.Code, 0, DistanceCodes);
         Array.Clear(_lengthTree.Code, 0, LengthCodes);

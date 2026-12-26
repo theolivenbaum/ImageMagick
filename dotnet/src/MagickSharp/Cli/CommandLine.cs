@@ -30,27 +30,60 @@ public sealed partial class CommandLine
 
     public PipelineContext Context => _context;
 
-    /// <summary>Applies options to images already in memory; the result replaces the list. Consumes the inputs.</summary>
-    public static List<Image> Apply(IEnumerable<Image> images, ReadOnlySpan<string> tokens, MagickSettings? settings = null)
+    /// <summary>
+    /// Applies options to images already in memory; the result replaces the list. Consumes the inputs: after an exception
+    /// they are disposed.
+    /// </summary>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    public static List<Image> Apply(IEnumerable<Image> images, ReadOnlySpan<string> tokens, MagickSettings? settings = null, CancellationToken cancellationToken = default)
     {
         CommandLine c = new();
         c._context.Images = [.. images];
-        if (settings is not null)
+        using IDisposable? scope = Cancellation.Enter(cancellationToken);
+        try
         {
-            c._context.Settings = settings;
-            if (settings.ChannelMask != ChannelMask.Default) c.SelectChannels();
+            if (settings is not null)
+            {
+                c._context.Settings = settings;
+                if (settings.ChannelMask != ChannelMask.Default) c.SelectChannels();
+            }
+            c.Run(tokens);
+            c.Synchronize();
+            Cancellation.Check();
+            return c._context.Images;
         }
-        c.Run(tokens);
-        c.Synchronize();
-        return c._context.Images;
+        catch
+        {
+            foreach (Image image in c._stack.SelectMany(static l => l).Concat(c._context.Images)) image.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// <see cref="Apply"/> on a thread of the pool. Until it is finished, neither the images nor the settings may be used
+    /// by anything else.
+    /// </summary>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    public static async Task<List<Image>> ApplyAsync(IEnumerable<Image> images, IEnumerable<string> tokens, MagickSettings? settings = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(images);
+        ArgumentNullException.ThrowIfNull(tokens);
+        // Not cancelled by Task.Run(), which would leave the images to nobody.
+        Image[] inputs = [.. images];
+        string[] options = [.. tokens];
+        return await Task.Run(() => Apply(inputs, options, settings, cancellationToken), CancellationToken.None).ConfigureAwait(false);
     }
 
     /// <summary>
     /// The `magick` program: options, then the output, or "magick TOOL ...". Returns the exit code; messages go to
     /// <paramref name="errors"/> after <paramref name="name"/>, worded as the original words them.
     /// </summary>
-    public static int Main(ReadOnlySpan<string> arguments, Stream output, TextWriter errors, string name = "magick")
-        => FindBenchmark(arguments) is { } benchmark ? RunBenchmark(arguments, benchmark, output, errors, name) : RunOnce(arguments, output, errors, name);
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    public static int Main(ReadOnlySpan<string> arguments, Stream output, TextWriter errors, string name = "magick", CancellationToken cancellationToken = default)
+    {
+        using IDisposable? scope = Cancellation.Enter(cancellationToken);
+        return FindBenchmark(arguments) is { } benchmark ? RunBenchmark(arguments, benchmark, output, errors, name) : RunOnce(arguments, output, errors, name);
+    }
 
     private static int RunOnce(ReadOnlySpan<string> arguments, Stream output, TextWriter errors, string name)
     {
@@ -523,6 +556,7 @@ public sealed partial class CommandLine
     {
         for (int i = 0; i < tokens.Length; Report())
         {
+            Cancellation.Check();
             string t = tokens[i++];
             _position = i;
             Synchronize();

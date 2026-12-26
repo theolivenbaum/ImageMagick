@@ -607,7 +607,7 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
             });
             // Scans are independent of each other. Start the long ones first: they are at the end of the script.
             int threads = RowParallel.ThreadCount(script.Count, (long)width * height / 4);
-            Parallel.For(0, script.Count, new ParallelOptions { MaxDegreeOfParallelism = threads }, i =>
+            RowParallel.Run(script.Count, threads, i =>
             {
                 int k = script.Count - 1 - i;
                 results[k] = new();
@@ -681,6 +681,7 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
         for (int row = 0; row < high; row++)
             for (int mcu = 0; mcu < wide; mcu++)
             {
+                if (mcu == 0) Cancellation.Check();
                 w.Restart();
                 foreach (Component c in components)
                     for (int b = 0, blocks = single ? 1 : c.H * c.V; b < blocks; b++)
@@ -712,6 +713,7 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
         Span<int> raw = stackalloc int[4];
         for (int row = 0; row < high; row++)
         {
+            Cancellation.Check();
             for (int mcu = 0; mcu < wide; mcu++)
             {
                 list.Reserve(16);

@@ -51,6 +51,11 @@ MagickSharp, MagickSharp.Pdf and magick-sharp to NuGet. It runs no tests: run th
   through a span obtained before the first write to the same image.
 - Out-of-place operators build `image.CloneEmpty(w, h)` and finish with `image.ReplacePixels(result)`.
 - `RowParallel.ForRange` schedules rows; rent scratch once per range. Its cost argument is samples per row times kernel cost.
+- Cancellation: `Cancellation` holds the token of the running work and flows to worker threads, so it is no parameter.
+  `RowParallel` checks it; long loops outside of it call `Cancellation.Check()` per row, block or few thousand pixels. Use
+  `RowParallel.Run` instead of `Parallel.For`, `ThreadPool.QueueUserWorkItem` instead of the unsafe variant, let
+  `OperationCanceledException` through every `catch`, and do not call code that checks from static initialisers: the
+  failure would stay.
 - `-channel` arrives as `Attributes.ChannelMask`; use `image.GetUpdateFlags`. `-define` values arrive in
   `Attributes.Artifacts`.
 - HEVC code lives in `MagickSharp.Hevc` only: neither the core nor the default build of the command line may contain it.
@@ -67,6 +72,8 @@ MagickSharp, MagickSharp.Pdf and magick-sharp to NuGet. It runs no tests: run th
     H=tools/MagickSharp.Harness/bin/Release/net11.0/MagickSharp.Harness
     $H validate resize -v         area(s), optional name filter; -v lists passes too
     $H bench resize lanczos       --threads N, --ms BUDGET per side
+    $H cancel resize              cancels benchmarks and prints how long they go on; sweep cancels cases at many places
+    $H validate all --cancellable cuts the work into single rows, as a token does with large images
     $H sysinfo
     dotnet test --project tests/MagickSharp.Tests -c Release
 

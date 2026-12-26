@@ -96,6 +96,7 @@ internal sealed class PalmCoder : IImageCoder
             last.AsSpan().Clear();
             for (int y = 0; y < image.Height; y++)
             {
+                Cancellation.Check();
                 if (compression == None) r.Take(rowBytes).CopyTo(s);
                 else if (compression == Rle)
                 {
@@ -241,6 +242,7 @@ internal sealed class PalmCoder : IImageCoder
         byte[] row = new byte[rowBytes + 1], last = new byte[rowBytes];
         for (int y = 0; y < image.Height; y++)
         {
+            Cancellation.Check();
             row.AsSpan().Clear();
             if (indices is null)
             {

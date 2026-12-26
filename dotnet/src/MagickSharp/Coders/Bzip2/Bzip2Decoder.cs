@@ -26,6 +26,7 @@ internal static class Bzip2Decoder
         {
             while (left > 0)
             {
+                Cancellation.Check();
                 ulong magic = (ulong)bits.Read(24) << 24 | (uint)bits.Read(24);
                 if (magic != Bzip2Format.BlockMagic) throw magic == Bzip2Format.EndMagic ? CoderSupport.Truncated() : Damaged();
                 uint checksum = (uint)bits.Read(16) << 16 | (uint)bits.Read(16);

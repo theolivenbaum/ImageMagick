@@ -445,6 +445,7 @@ internal sealed class GifCoder : IImageCoder
         Put(output, packet, clear);
         for (int y = 0; y < height; y++)
         {
+            Cancellation.Check();
             foreach (byte index in indices.Slice((interlaced ? InterlacedRow(y, height) : y) * width, width))
             {
                 if (waiting < 0) { waiting = index; continue; }
