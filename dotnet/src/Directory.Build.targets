@@ -1,9 +1,13 @@
 <Project>
   <!-- What every package brings along: the licence of ImageMagick and those of the other code that was ported. -->
-  <ItemGroup Condition="'$(IsPackable)' != 'false'">
+  <ItemGroup Condition="'$(IsPackable)' != 'false' and '$(OwnPackageTexts)' != 'true'">
     <None Include="$(MSBuildThisFileDirectory)../README.md" Pack="true" PackagePath="/" Visible="false" />
     <None Include="$(MSBuildThisFileDirectory)../../LICENSE" Pack="true" PackagePath="/" Visible="false" />
     <None Include="$(MSBuildThisFileDirectory)../../NOTICE" Pack="true" PackagePath="/" Visible="false" />
     <None Include="$(MSBuildThisFileDirectory)MagickSharp/licenses/*.txt" Pack="true" PackagePath="/licenses/" Visible="false" />
+  </ItemGroup>
+  <!-- For a package with a licence of its own. -->
+  <ItemGroup Condition="'$(OwnPackageTexts)' == 'true'">
+    <None Include="$(MSBuildProjectDirectory)/README.md;$(MSBuildProjectDirectory)/LICENSE" Pack="true" PackagePath="/" Visible="false" />
   </ItemGroup>
 </Project>

@@ -1,11 +1,10 @@
 # Publishes the C# port (dotnet/) to nuget.org in one run, from one version:
 #   MagickSharp        the library
 #   MagickSharp.Pdf    adds reading of PDF, PostScript and EPS
-#   magick-sharp       the command line, as a .NET tool
+#   MagickSharp.Hevc   adds HEIC, under its own licence, which has a clause on patents
+#   magick-sharp       the command line, as a .NET tool, without HEVC
 # Same layout as the pipelines of curiosity-ai/harfbuzz and x-ray-others: CalVer yy.M.<build id>, and the
 # 'nuget-curiosity-org' service connection.
-#
-# MagickSharp.Hevc is left out on purpose: HEVC is covered by patents, and it is not to be published yet.
 #
 # Tests are not run here: they compare with the original ImageMagick, built from this repository. Run them locally
 # (see CLAUDE.md).
@@ -27,7 +26,6 @@ trigger:
     exclude:
     - dotnet/tests/*
     - dotnet/tools/*
-    - dotnet/src/MagickSharp.Hevc/*
 
 # This pipeline publishes to NuGet, so it must not build pull requests (Azure does so unless told otherwise).
 pr: none
@@ -72,7 +70,7 @@ steps:
     targetType: 'inline'
     workingDirectory: 'dotnet'
     script: |
-      foreach ($project in 'MagickSharp', 'MagickSharp.Pdf', 'MagickSharp.Cli') {
+      foreach ($project in 'MagickSharp', 'MagickSharp.Pdf', 'MagickSharp.Hevc', 'MagickSharp.Cli') {
         dotnet pack "src/$project/$project.csproj" -c $(buildConfiguration) -p:Version=$(targetVersion) -o "$(Build.ArtifactStagingDirectory)"
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       }

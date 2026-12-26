@@ -10,6 +10,7 @@ ImageMagick Studio LLC.
 |---|---|
 | `MagickSharp` | The library |
 | `MagickSharp.Pdf` | Adds reading of PDF, PostScript and EPS |
+| `MagickSharp.Hevc` | Adds HEIC. HEVC is covered by patents: read its licence first |
 | `magick-sharp` | The command line, as a .NET tool |
 
 ## Library
@@ -118,10 +119,11 @@ magick-sharp identify small.jpg
 ## Formats
 
 PNG, JPEG, GIF, WebP, AVIF, JPEG XL, JPEG 2000, TIFF, BMP, PSD, OpenEXR and many more;
-`magick-sharp -list format` prints them all. HEIC is not part of these packages, because its codec, HEVC, is covered by
-patents.
+`magick-sharp -list format` prints them all. HEIC needs the package `MagickSharp.Hevc`. Its codec, HEVC, is covered by
+patents of third parties, and the package comes without a licence to them: whoever uses it is responsible for obtaining those
+that are needed. The command line comes without it.
 
 ## Licence
 
 The [ImageMagick licence](https://imagemagick.org/license/). Code ported from other libraries, such as OpenJPEG and libjxl,
-keeps their licences; the texts are in the folder `licenses` of each package.
+keeps their licences; the texts are in the folder `licenses` of the packages. `MagickSharp.Hevc` has a licence of its own.
