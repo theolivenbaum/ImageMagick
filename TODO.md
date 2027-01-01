@@ -33,6 +33,22 @@ Means are of the full runs; HEIC and AVIF writing and PostScript reading were ma
 - [ ] Cancellation within a page of a PDF: X-Ray.Pdf takes no token, so a page is drawn to the end of its band
 - [ ] Start-up of the command line (about 125 ms, the original 18 ms): try ReadyToRun
 
+## Review against the C source (2027-01)
+Six areas were read against the original and tested with several hundred thousand generated commands and files. All confirmed
+findings are fixed. What is known to differ still:
+- [ ] `+antialias` text with different x and y density: right size within 2 px, other glyph pixels (HarfBuzz.Net hints for one
+  scale only)
+- [ ] `-distort Barrel`: 2 random cases up to 113 of 65535 off, perhaps rounding; random virtual pixels with `-channel` on images
+  with alpha; black of CMYK after `-interpolate Background`; `-posterize 3 -brightness-contrast 0x100` (73 of 65535)
+- [ ] PHASE metric with a read mask in Lab, from the fourth digit on
+- [ ] Order and number of warnings for some damaged JPEG and TIFF files (the images agree)
+- [ ] `-channel-fx red=>read-mask`; 16-bit gray PSD is PseudoClass with 65536 entries in the original
+- On purpose, because the original returns uninitialised memory or files that nothing can read: `-magnify` with `-channel`,
+  `-evaluate-sequence` with `-channel`, big-endian float TIFF with predictor 3, TIFF tiles of several samples below 8 bits,
+  planar RGB TIFF written as gray, bilevel PSD with a palette, float MAT, VICAR and 64-bit FITS
+- On purpose: `-profile exif:FILE` attaches the profile (the original drops it silently); WebP files of a few bytes that announce
+  a canvas of gigabytes are refused
+
 ## Operators (MagickCore)
 - [x] transform.c: validated
 - [x] resize.c, liquid-rescale: validated
@@ -83,7 +99,7 @@ Means are of the full runs; HEIC and AVIF writing and PostScript reading were ma
   - graphics programs, games and hand-held devices: ASE, ASEPRITE, CIP, PCL, PDB, PWP, SCT, SF3, SFW, STI, TM2, UIL, WPG, WBINFO
   - braille: BRF, UBRL, UBRL6, ISOBRL, ISOBRL6
   - parts of an image: CLIP, MASK, MATTE, KERNEL, THUMBNAIL
-  - generated or assembled: ASHLAR, CUBE, FRACTAL, HALD, STEGANO, STRIMG, VID
+  - generated or assembled: ASHLAR, CUBE, FRACTAL, STEGANO, STRIMG, VID
   - text: HTML, HTM, SHTML, FTXT
   - fonts as images: TTF, OTF, TTC, PFA, PFB, DFONT
   - the pixel cache: MPC, CACHE
