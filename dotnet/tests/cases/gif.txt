@@ -45,3 +45,4 @@ write | type-bilevel | photo:123x77:rgb | GIF -type Bilevel | tol=0 size=1.001
 write | animation | photo:61x37:rgb+photo:61x37:rgba+flat:61x37:rgb+noise:31x17:gray | GIF -set delay 10 -loop 0 | tol=0 size=1.001
 write | animation-none | photo:61x37:rgb+photo:61x37:rgba | GIF +dither | tol=0 size=1.001
 write | animation-shared | photo:61x37:rgb+flat:61x37:rgb+noise:61x37:rgb | GIF +remap | tol=0 size=1.001
+cli | disposal-codes | photo:9x7:rgb+flat:9x7:rgb | {in} -set dispose 4 -write {out}/b.gif -coalesce {out}/c.gif

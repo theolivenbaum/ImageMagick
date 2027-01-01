@@ -8,7 +8,9 @@ public static partial class Transform
     /// CropImage(): keeps a rectangle given in virtual canvas coordinates. A rectangle that misses the image gives a
     /// transparent pixel; one that merely touches it returns false and changes nothing.
     /// </summary>
-    public static bool Crop(Image image, Rect geometry)
+    public static bool Crop(Image image, Rect geometry) => Crop(image, geometry, quiet: false);
+
+    internal static bool Crop(Image image, Rect geometry, bool quiet)
     {
         Rect canvas = image.Attributes.Page;
         if (canvas.Width == 0 || canvas.Height == 0) (canvas.Width, canvas.Height) = (image.Width, image.Height);
@@ -17,7 +19,7 @@ public static partial class Transform
         long h = geometry.Height != 0 ? geometry.Height : canvas.Height;
         if (bx - x >= w || by - y >= h || x - bx > image.Width || y - by > image.Height)
         {
-            Session.Notify($"geometry does not contain image (\"{geometry.Width}x{geometry.Height}{CFormat.Signed(geometry.X)}{CFormat.Signed(geometry.Y)}\") `{image.Attributes.FileName}'");
+            if (!quiet) Session.Notify($"geometry does not contain image (\"{geometry.Width}x{geometry.Height}{CFormat.Signed(geometry.X)}{CFormat.Signed(geometry.Y)}\") `{image.Attributes.FileName}'");
             ReplaceWithTransparentPixel(image);
             image.Attributes.Page = canvas with { X = -1, Y = -1 };
             if (image.Attributes.Dispose == DisposeMethod.Background) image.Attributes.Dispose = DisposeMethod.None;
@@ -102,19 +104,22 @@ public static partial class Transform
         // The original computes these unsigned: an overlap beyond the image wraps to a size that only the first tile can use.
         if (width < 0) width += 18446744073709551616.0;
         if (height < 0) height += 18446744073709551616.0;
-        // With one or two tiles, the first is then too large for the original to create, and is left out.
+        // With one or two tiles, the first is then too large for the original to create, and is left out. So is a tile that
+        // ends before it starts.
         double tooLong = Math.ScaleB(1.0, 63);
         double dx = Math.Max(width / Math.Max(g.Width, 1), 1.0), dy = Math.Max(height / Math.Max(g.Height, 1), 1.0);
         for (double y = 0; y < height;)
         {
             bool tall = y == 0 && dy >= tooLong;
             (int top, int tileHeight) = Tile(ref y, dy, g.Y, extend, extend && g.Y == -1);
+            tall |= tileHeight < 0;
             for (double x = 0; x < width;)
             {
                 bool wide = x == 0 && dx >= tooLong;
                 (int left, int tileWidth) = Tile(ref x, dx, g.X, extend, false);
-                if ((tall || wide) && left <= image.Width && top <= image.Height) continue;
-                TryAddCrop(result, image, new(left + page.X, top + page.Y, tileWidth, tileHeight));
+                // A negative size is one that the original cannot create either.
+                if ((tall || wide || tileWidth < 0 || tileHeight < 0) && left <= image.Width && top <= image.Height) continue;
+                TryAddCrop(result, image, new(left + page.X, top + page.Y, Math.Max(tileWidth, 0), Math.Max(tileHeight, 0)), quiet: true);
             }
         }
         return result;
@@ -125,16 +130,16 @@ public static partial class Transform
         int start = Round(extend ? position - Math.Max(offset, 0) : position - Math.Min(offset, 0));
         position += step;
         int end = Round(extend ? position + (ignoreEnd ? 0 : Math.Min(offset, 0)) : position + Math.Max(offset, 0));
-        return (start, Math.Max(end - start, 0));
+        return (start, end - start);
 
         static int Round(double v)
             => (int)Math.Clamp(v - Math.Floor(v) < Math.Ceiling(v) - v ? Math.Floor(v) : Math.Ceiling(v), -(1 << 29), 1 << 29);
     }
 
-    private static bool TryAddCrop(List<Image> list, Image image, Rect r)
+    private static bool TryAddCrop(List<Image> list, Image image, Rect r, bool quiet = false)
     {
         Image tile = image.Clone();
-        if (Crop(tile, r)) { list.Add(tile); return true; }
+        if (Crop(tile, r, quiet)) { list.Add(tile); return true; }
         tile.Dispose();
         return false;
     }

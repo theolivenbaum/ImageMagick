@@ -114,3 +114,31 @@ write | webp-write-alpha-quality | photo:123x77:rgba | WEBP -quality 75 -define 
 write | webp-write-alpha-raw | photo:123x77:rgba | WEBP -quality 75 -define webp:alpha-compression=0 | lossy=1.001 size=1
 write | webp-write-alpha-filters | photo:123x77:rgba | WEBP -quality 75 -define webp:alpha-filtering=2 | lossy=1.001 size=1.02
 write | webp-write-exact-rgba | photo:123x77:rgba | WEBP -quality 75 -define webp:exact=true | lossy=1.001 size=1.02
+# The lossless encoder decides as libwebp does, so that the files are the same
+copy | webp-same-rgb | photo:123x77:rgb | PNG -- -define webp:lossless=true WEBP | tol=0 bytes
+copy | webp-same-rgba | photo:97x101:rgba | PNG -- -define webp:lossless=true WEBP | tol=0 bytes
+copy | webp-same-q100 | photo:123x77:rgb | PNG -- -quality 100 WEBP | tol=0 bytes
+copy | webp-same-q50 | photo:75x91:rgba | PNG -- -quality 50 -define webp:lossless=true -define webp:near-lossless=100 WEBP | tol=0 bytes
+copy | webp-same-gray-method0 | photo:97x61:gray | PNG -- -define webp:lossless=true -define webp:method=0 WEBP | tol=0 bytes
+copy | webp-same-gray-method5 | photo:97x61:gray | PNG -- -quality 90 -define webp:lossless=true -define webp:method=5 WEBP | tol=0 bytes
+copy | webp-same-method6-q90 | photo:123x77:rgb | PNG -- -quality 90 -define webp:lossless=true -define webp:method=6 WEBP | tol=0 bytes
+copy | webp-same-palette-q100-method6 | photo:97x61:gray | PNG -- -quality 100 -define webp:method=6 WEBP | tol=0 bytes
+copy | webp-same-flat-q100-method6 | flat:200x120:rgb | PNG -- -quality 100 -define webp:method=6 WEBP | tol=0 bytes
+copy | webp-same-bilevel | photo:75x91:bilevel | PNG -- -define webp:lossless=true WEBP | tol=0 bytes
+# Larger than the blocks in which matches are searched
+copy | webp-same-large | photo:701x503:rgb | PNG -- -define webp:lossless=true WEBP | tol=0 bytes
+copy | webp-same-large-flat | flat:801x403:rgb | PNG -- -define webp:lossless=true WEBP | tol=0 bytes
+copy | webp-same-large-bilevel | photo:801x403:bilevel | PNG -- -define webp:lossless=true -define webp:method=0 WEBP | tol=0 bytes
+copy | webp-same-near-lossless | photo:123x77:rgb | PNG -- -define webp:lossless=true -define webp:near-lossless=40 WEBP | tol=0 bytes
+copy | webp-same-near-lossless-exact | photo:123x77:rgb | PNG -- -quality 50 -define webp:lossless=true -define webp:near-lossless=20 -define webp:exact=true WEBP | tol=0 bytes
+copy | webp-same-exact-q50 | photo:97x61:rgb | PNG -- -quality 50 -define webp:lossless=true -define webp:exact=true WEBP | tol=0 bytes
+copy | webp-same-sharp-narrow | photo:3x40:rgb | PNG -- -define webp:preprocessing=6 WEBP | tol=0 bytes
+copy | webp-same-sharp-flat | photo:40x3:rgb | PNG -- -define webp:use-sharp-yuv=true -define webp:preprocessing=2 WEBP | tol=0 bytes
+# Frames without an image that is known are left out, and the chunks around an animation with them
+cli | webp-frame-unknown | - | {repo}/dotnet/tests/data/webp/frame-unknown.webp -format '%wx%h %X%Y %T %s %Q\n' -write info:{out}/a.txt null: | bytes
+cli | webp-frame-unknown-many | - | {repo}/dotnet/tests/data/webp/frame-unknown-2.webp -format '%wx%h %X%Y %T %s %Q\n' -write info:{out}/a.txt null: | bytes
+file | webp-frame-unknown-pixels | dotnet/tests/data/webp/frame-unknown.webp |  | tol=0
+# Later frames begin with the loop count and the quality of the first
+cli | webp-animation-mixed | - | {repo}/dotnet/tests/data/webp/animation-mixed.webp -format '%s %Q %D\n' -write info:{out}/a.txt null: | bytes
+cli | webp-animation-mixed-gif | - | {repo}/dotnet/tests/data/webp/animation-mixed.webp -delete 0 {out}/a.gif | bytes
+cli | webp-write-animation | - | -seed 1 -size 40x30 plasma:red-blue gradient:red-blue plasma:tomato-blue -loop 3 -quality 100 {out}/a.webp | errors

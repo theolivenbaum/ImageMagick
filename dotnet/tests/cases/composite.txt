@@ -607,3 +607,17 @@ op | seamless-mask | photo:47x35:rgb+photo:47x35:rgb+flat:47x35:gray | -define c
 # A source without black leaves the black of the canvas alone.
 op | saliency-cmyk-rgba | photo:47x35:cmyk+flat:27x25:rgba | -define compose:args=40 -compose Saliency_Blend -geometry +9+5 -composite
 op | seamless-cmyk-rgba | photo:47x35:cmyk+flat:27x25:rgba | -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite
+# SeamlessBlend: a source over the left and top edge meets the canvas through virtual pixels; gray has one channel for all.
+op | seamless-left | photo:33x27:rgb+flat:15x12:rgb | -geometry -2+2 -compose SeamlessBlend -composite
+op | seamless-top | photo:33x27:rgba+flat:15x12:rgba | -geometry +2-2 -compose SeamlessBlend -composite
+op | seamless-gray-source | photo:33x27:rgb+flat:15x12:gray | -compose SeamlessBlend -composite
+op | seamless-gray-source-cmyk | photo:33x27:cmyk+flat:15x12:graya | -geometry +25-2 -compose SeamlessBlend -composite
+op | seamless-gray-canvas | photo:33x27:gray+flat:15x12:rgb | -compose SeamlessBlend -composite
+op | seamless-gray-red | photo:33x27:rgb+flat:15x12:gray | -channel R -geometry +5-2 -compose SeamlessBlend -composite
+# The map operators start from the canvas when the sizes are equal, and only warn without arguments.
+op | blur-partly-outside | noise:19x19:rgba+noise:19x19:rgb | -define compose:args=3 -define compose:clip-to-self=false -geometry -9-1 -compose Blur -composite
+op | displace-partly-outside | noise:19x19:rgba+noise:19x19:rgb | -define compose:args=3 -define compose:clip-to-self=false -geometry -9-1 -compose Displace -composite
+op | distort-partly-outside | noise:19x19:rgb+noise:19x19:rgb | -define compose:args=3 -define compose:outside-overlay=true -geometry +5-1 -compose Distort -composite
+# Resizing leaves alpha a bit below 0 at some pixels, which keep their colour.
+op | over-none-resized | photo:40x26:rgba | -resize 50% ( -size 20x13 xc:none ) +swap -composite
+op | over-resized-none | photo:40x26:rgba | -resize 50% ( -size 20x13 xc:none ) -composite

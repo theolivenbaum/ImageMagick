@@ -31,25 +31,25 @@ internal static class ColorDecisionList
             float[] map = maps[c] = new float[Levels + 1];
             for (int i = 0; i < map.Length; i++) map[i] = Clip(Levels * Math.Pow(slope[c] * i / Levels + offset[c], power[c]));
         });
-        bool palette = image.Attributes is { StorageClass: StorageClass.Pseudo, Colormap: not null } && !image.IsGray;
-        Apply(image, maps[0], maps[1], maps[2], saturation, palette ? 1.0 : 0.0);
-        if (image.Attributes is { StorageClass: StorageClass.Pseudo, Colormap: { } colormap })
+        if (!Colormaps.Apply(image, map => ApplyToColormap(map, maps, saturation), null, syncs: true))
+            Apply(image, maps[0], maps[1], maps[2], saturation);
+    }
+
+    /// <summary>Another formula than for pixels.</summary>
+    private static void ApplyToColormap(Image map, float[][] maps, double saturation)
+    {
+        Span<float> row = map.MutableRow(0);
+        for (; row.Length >= map.Channels; row = row[map.Channels..])
         {
-            // Another formula than for the pixels. The original then has other colours in the pixels than in the colormap, which
-            // is the one that files are written from; here the pixels follow it.
-            PixelColor[] changed = new PixelColor[colormap.Length];
-            for (int i = 0; i < changed.Length; i++)
+            // A gray image ends up with blue, which comes last.
+            int green = map.IsGray ? 0 : 1, blue = map.IsGray ? 0 : 2;
+            double luma = Luma(row[0], row[green], row[blue]);
+            if (!map.IsGray)
             {
-                PixelColor c = colormap[i];
-                double luma = Luma(c.Red, c.Green, c.Blue);
-                changed[i] = c with
-                {
-                    Red = luma + saturation * maps[0][Level((float)c.Red)] - luma,
-                    Green = luma + saturation * maps[1][Level((float)c.Green)] - luma,
-                    Blue = luma + saturation * maps[2][Level((float)c.Blue)] - luma,
-                };
+                row[0] = (float)(luma + saturation * maps[0][Level(row[0])] - luma);
+                row[1] = (float)(luma + saturation * maps[1][Level(row[1])] - luma);
             }
-            image.Attributes.Colormap = changed;
+            row[blue] = (float)(luma + saturation * maps[2][Level(row[blue])] - luma);
         }
     }
 
@@ -60,7 +60,7 @@ internal static class ColorDecisionList
         for (int i = 0; i < Math.Min(parts.Length, values.Length); i++) values[i] = OptionParser.Number(parts[i]);
     }
 
-    private static void Apply(Image image, float[] red, float[] green, float[] blue, double saturation, double less)
+    private static void Apply(Image image, float[] red, float[] green, float[] blue, double saturation)
     {
         int ch = image.Channels;
         bool gray = image.IsGray;
@@ -86,10 +86,10 @@ internal static class ColorDecisionList
                 }
                 for (; d.Length >= 3; d = d[Math.Min(ch, d.Length)..])
                 {
-                    double luma = Luma(d[0], d[1], d[2]), drop = luma * less, keep = luma - drop;
-                    d[0] = (float)(luma + saturation * (r[Level(d[0])] - keep) - drop);
-                    d[1] = (float)(luma + saturation * (g[Level(d[1])] - keep) - drop);
-                    d[2] = (float)(luma + saturation * (b[Level(d[2])] - keep) - drop);
+                    double luma = Luma(d[0], d[1], d[2]);
+                    d[0] = (float)(luma + saturation * (r[Level(d[0])] - luma));
+                    d[1] = (float)(luma + saturation * (g[Level(d[1])] - luma));
+                    d[2] = (float)(luma + saturation * (b[Level(d[2])] - luma));
                 }
             }
         });

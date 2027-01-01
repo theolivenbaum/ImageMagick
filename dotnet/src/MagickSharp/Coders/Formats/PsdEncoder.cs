@@ -151,7 +151,8 @@ internal sealed class PsdEncoder(MagickSettings settings, bool large, bool bigEn
         {
             double scale = a.Units == ResolutionUnits.PixelsPerCentimeter ? 2.54 * 65536 : 65536;
             int units = a.Units == ResolutionUnits.PixelsPerCentimeter ? 2 : 1;
-            output.Write("8BIM\u0003\u00ed\0\0\0\0\0\u0010");
+            output.Write("8BIM\u0003"u8);
+            output.Write((ReadOnlySpan<byte>)[0xed, 0, 0, 0, 0, 0, 0x10]);
             foreach (double v in (ReadOnlySpan<double>)[a.ResolutionX, a.ResolutionY])
             {
                 output.WriteU32BE((uint)Math.Min(scale * v + 0.5, uint.MaxValue));
@@ -276,16 +277,30 @@ internal sealed class PsdEncoder(MagickSettings settings, bool large, bool bigEn
                 opacity = Quantum.ToByte((float)value);
                 PsdCoder.ApplyOpacity(layer, value, revert: true);
             }
+            Image? mask = null;
+            bool isOpaqueAround = false;
+            if (a.Artifacts.TryGetValue("psd:opacity-mask", out string? key) && settings.Session.Images.TryGetValue(key, out List<Image>? stored) && stored.Count > 0)
+            {
+                (mask, isOpaqueAround) = (stored[0], key.Length == 9);
+                Rect place = mask.Attributes.Page;
+                if (!Hides(mask.Attributes)) PsdCoder.ApplyMask(layer, mask, (long)place.X - page.X, (long)place.Y - page.Y, isOpaqueAround, revert: true);
+            }
             // The number of colour channels in the record only depends on the type of the image.
             bool single = ImageTypes.IsGray(a.Type) || ImageTypes.IsIndexed(layer);
             int colors = single ? 1 : layer.Colorspace == Colorspace.CMYK ? 4 : 3, count = colors + (layer.HasAlpha ? 1 + layer.MetaChannels : 0);
             // Layers in TIFF files have the depth of their images.
-            if (_tiff) _bits = bilevel ? 1 : a.Depth > 8 ? 16 : 8;
+            if (_tiff) _bits = bilevel && a.Depth == 1 ? 1 : a.Depth > 8 ? 16 : 8;
             List<Plane> planes = EncodeChannels(layer, bilevel, CompressionOf(layer));
+            if (mask is not null)
+            {
+                using Image plane = mask.Clone();
+                if (!plane.IsGray) ColorspaceTransform.Convert(plane, Colorspace.Gray);
+                planes.Insert(count++, EncodeChannel(plane, 0, _bits, bilevel, CompressionOf(layer), null));
+            }
             U16(records, count);
             for (int c = 0; c < count; c++)
             {
-                U16(records, c == colors ? -1 : c);
+                U16(records, mask is not null && c == count - 1 ? -2 : c == colors ? -1 : c);
                 int start = data.WrittenCount;
                 U16(data, (int)CompressionOf(layer));
                 WriteRowSizes(data, planes[c]);
@@ -294,19 +309,28 @@ internal sealed class PsdEncoder(MagickSettings settings, bool large, bool bigEn
                 WriteSize(records, data.WrittenCount - start);
             }
             Key(records, "8BIM"u8);
-            // The byte order of this key is that of the file the layer came from; other readers know the usual one.
-            byte[] key = Encoding.ASCII.GetBytes(PsdCoder.KeyOf(a.Compose));
-            if (_tiff && a.Properties.GetValueOrDefault("tiff:endian") == "lsb") key.AsSpan().Reverse();
-            records.Write(key);
+            // The byte order of this key is that of the file the layer came from; other readers know the usual one. A single
+            // image gets that of the new file.
+            byte[] blend = Encoding.ASCII.GetBytes(PsdCoder.KeyOf(a.Compose));
+            if (_tiff && (list.Count == 1 ? !bigEndian : a.Properties.GetValueOrDefault("tiff:endian") == "lsb")) blend.AsSpan().Reverse();
+            records.Write(blend);
             records.WriteByte(opacity);
             records.WriteByte(0);
-            records.WriteByte(a.Compose is { } compose && compose.Equals("No", StringComparison.OrdinalIgnoreCase) ? 2 : 0);
+            records.WriteByte(Hides(a) ? 2 : 0);
             records.WriteByte(0);
             byte[] info = AdditionalInfo(a), name = Encoding.UTF8.GetBytes(a.Properties.GetValueOrDefault("label") ?? $"L{i + 1}");
             if (name.Length > 255) name = name[..255];
             int padding = 3 - name.Length % 4;
-            U32(records, (uint)(8 + 1 + name.Length + padding + info.Length));
-            U32(records, 0);
+            U32(records, (uint)(8 + 1 + name.Length + padding + info.Length + (mask is null ? 0 : 20)));
+            U32(records, mask is null ? 0 : 20u);
+            if (mask is not null)
+            {
+                int x = mask.Attributes.Page.X + image.Attributes.Page.X, y = mask.Attributes.Page.Y + image.Attributes.Page.Y;
+                foreach (int v in (ReadOnlySpan<int>)[y, x, y + mask.Height, x + mask.Width]) U32(records, (uint)v);
+                records.WriteByte(isOpaqueAround ? 255 : 0);
+                records.WriteByte(Hides(mask.Attributes) ? 2 : 0);
+                records.WriteU16BE(0);
+            }
             U32(records, 0);
             records.WriteByte(name.Length);
             records.Write(name);
@@ -314,6 +338,12 @@ internal sealed class PsdEncoder(MagickSettings settings, bool large, bool bigEn
             records.Write(info);
         }
         records.Write(data.WrittenSpan);
+        // The masks are used up, as in the original.
+        foreach (Image layer in layers)
+            if (layer.Attributes.Artifacts.TryGetValue("psd:opacity-mask", out string? key) && settings.Session.Images.Remove(key, out List<Image>? stored))
+                foreach (Image mask in stored) mask.Dispose();
+
+        static bool Hides(ImageAttributes a) => "No".Equals(a.Compose, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>GetAdditionalInformation(): what "psd:additional-info" allows to keep; nothing by default.</summary>
@@ -378,6 +408,7 @@ internal sealed class PsdEncoder(MagickSettings settings, bool large, bool bigEn
             bool gray = ImageTypes.IsGray(a.Type);
             if (gray && source.ColorChannels != 1) ColorspaceTransform.Convert(source, Colorspace.Gray);
             if (!gray) indexes = IndexedImage.ForWriter(source);
+            else if (QuantumFormat.AsksForMinWhite(settings)) (Image former, source) = (source, QuantumFormat.Polarize(source, settings));
             if (source.Colorspace == Colorspace.CMYK) PsdCoder.Negate(source);
             int colors = gray || indexes is not null ? 1 : source.Colorspace == Colorspace.CMYK ? 4 : 3;
             for (int c = 0; c < colors; c++)

@@ -52,6 +52,13 @@ internal sealed class TiffWriter
         _entries.Add(new(tag, TiffType.Float, values.Length, data));
     }
 
+    internal void Double(TiffTag tag, params ReadOnlySpan<double> values)
+    {
+        byte[] data = new byte[values.Length * 8];
+        for (int i = 0; i < values.Length; i++) Put(data.AsSpan(i * 8), BitConverter.DoubleToInt64Bits(values[i]), 8);
+        _entries.Add(new(tag, TiffType.Double, values.Length, data));
+    }
+
     internal void Rational(TiffTag tag, params ReadOnlySpan<double> values)
     {
         byte[] data = new byte[values.Length * 8];

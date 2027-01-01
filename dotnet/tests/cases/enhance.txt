@@ -191,3 +191,6 @@ op | seq-chan | photo:41x23:rgb+noise:41x23:rgb | -channel G -evaluate-sequence 
 op | poly | photo:123x77:rgb+noise:123x77:rgb | -poly 0.4,1,0.6,2.2 | bench
 op | poly-rgba | photo:41x23:rgba+noise:41x23:rgba+flat:41x23:rgba | -poly 0.4,1,0.6,0.5
 op | poly-mixed | photo:41x23:graya+noise:41x23:rgba | -poly 0.4,1,0.6,0.5
+# More than two images: only the result is left.
+op | clut-three | photo:20x15:rgb+photo:9x1:rgb+flat:9x9:rgb | -clut
+op | hald-clut-three | photo:20x15:rgb+flat:9x9:rgb+photo:8x8:rgb | -hald-clut

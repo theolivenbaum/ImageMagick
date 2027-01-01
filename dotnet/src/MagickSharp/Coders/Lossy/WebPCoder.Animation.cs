@@ -368,7 +368,7 @@ internal sealed partial class WebPCoder
                 using PooledBufferWriter file = new();
                 WriteFile(file, [only with { X = 0, Y = 0 }], false, only.Width, only.Height, 0, null, null, null);
                 Span<byte> pixels = bytes.AsSpan(0, 4 * only.Width * only.Height);
-                if (!DecodeBytes(file.WrittenMemory, only.Width, only.Height, 4, pixels)) return frames;
+                DecodeBytes(file.WrittenMemory, only.Width, only.Height, 4, pixels);
                 canvas.AsSpan(0, width * height).Clear();
                 for (int y = 0; y < only.Height; y++) Pack(bytes.AsSpan(y * only.Width * 4), 4, canvas.AsSpan((only.Y + y) * width + only.X, only.Width));
                 AnimationFrame whole = new(Encode(canvas, width, height, config), 0, 0, width, height, 0, false, false);

@@ -13,6 +13,7 @@ internal static partial class BuiltinCoders
 internal sealed class PnmCoder : IImageCoder
 {
     public IReadOnlyList<string> Formats { get; } = ["PNM", "PBM", "PGM", "PPM", "PAM", "PFM", "PHM"];
+    public bool TrustsExtension(string format, ReadOnlySpan<byte> header) => false;
     public bool CanWrite => true;
 
     public bool Matches(ReadOnlySpan<byte> h) => h.Length >= 2 && h[0] == 'P' && "1234567FfHh"u8.Contains(h[1]);
@@ -90,7 +91,7 @@ internal sealed class PnmCoder : IImageCoder
         int position = 0;
         try
         {
-            do images.Add(ReadOne(data, ref position)); while (position < data.Length && data.Span[position] == 'P');
+            do images.Add(ReadOne(data, settings, ref position)); while (position < data.Length && data.Span[position] == 'P');
             return images;
         }
         catch
@@ -100,7 +101,7 @@ internal sealed class PnmCoder : IImageCoder
         }
     }
 
-    private static Image ReadOne(ReadOnlyMemory<byte> memory, ref int position)
+    private static Image ReadOne(ReadOnlyMemory<byte> memory, MagickSettings settings, ref int position)
     {
         ReadOnlySpan<byte> data = memory.Span;
         Parser p = new(data, position);
@@ -142,23 +143,26 @@ internal sealed class PnmCoder : IImageCoder
             {
                 case '1' or '2' or '3': ReadPlain(image, ref p, data.Length, format, max); body = p.Position; break;
                 case '4': body = ReadBitmap(image, memory, body); break;
-                case 'F' or 'f' or 'H' or 'h': body = ReadFloat(image, memory, body, scale, half: format is 'H' or 'h'); break;
-                default: body = ReadRaw(image, memory, body, depth, exact, max); break;
+                case 'F' or 'f' or 'H' or 'h': body = ReadFloat(image, memory, body, scale, half: format is 'H' or 'h', settings); break;
+                default:
+                    body = ReadRaw(image, memory, body, depth, exact, max);
+                    if (max is 255 or 65535 || format == '7' && max == uint.MaxValue) QuantumFormat.PolarizeGray(image, settings);
+                    break;
             }
             image.Attributes.Type = format switch
             {
                 '1' or '4' => ImageType.Bilevel,
                 '2' or '5' or 'f' or 'h' => ImageType.Grayscale,
-                '7' => image.HasAlpha ? image.IsGray ? ImageType.GrayscaleAlpha : ImageType.TrueColorAlpha : image.IsGray ? ImageType.Grayscale : ImageType.TrueColor,
+                '7' => image.IsGray ? ImageType.Grayscale : image.Colorspace == Colorspace.CMYK ? ImageType.ColorSeparation : ImageType.TrueColor,
                 '3' or '6' => CoderSupport.IdentifyGray(image) switch
                 {
                     GrayKind.Color => ImageType.Undefined,
                     GrayKind.Gray => ImageType.Grayscale,
                     _ => ImageType.Bilevel,
                 },
-                _ => ImageType.Undefined,
+                _ => ImageType.TrueColor,
             };
-            if (p.Comment is { Length: > 0 } comment) image.Attributes.Properties["comment"] = comment.ToString();
+            if (p.Comment is { Length: > 0 } comment) image.Attributes.Properties["comment"] = CoderSupport.Text(comment.ToString());
             position = body;
             if (format is '1' or '2' or '3')
                 while (position < data.Length && data[position] != 'P') if (data[position++] == '\n') break;
@@ -287,7 +291,7 @@ internal sealed class PnmCoder : IImageCoder
         return (int)end;
     }
 
-    private static int ReadFloat(Image image, ReadOnlyMemory<byte> data, int start, double scale, bool half)
+    private static int ReadFloat(Image image, ReadOnlyMemory<byte> data, int start, double scale, bool half, MagickSettings settings)
     {
         int size = half ? 2 : 4;
         long rowBytes = (long)size * image.Stride, end = start + rowBytes * image.Height;
@@ -295,15 +299,17 @@ internal sealed class PnmCoder : IImageCoder
         int row = (int)rowBytes;
         bool bigEndian = scale > 0;
         image.Attributes.Depth = size * 8;
+        image.Attributes.Endian = bigEndian ? "MSB" : "LSB";
+        // Half samples ignore the scale factor, as ImportQuantumPixels() does.
+        QuantumFormat f = new(settings, size * 8, bigEndian, true, Quantum.Range * Math.Abs(scale));
         RowParallel.ForRange(image.Height, image.Stride * 2L, (from, to) =>
         {
             for (int y = from; y < to; y++)
             {
                 ReadOnlySpan<byte> s = data.Span.Slice(start + y * row, row);
                 Span<float> t = image.MutableRow(image.Height - 1 - y);
-                // Half samples ignore the scale factor, as ImportQuantumPixels() does.
-                if (half) SampleConversion.FromHalf(s, t, bigEndian);
-                else SampleConversion.FromSingle(s, t, bigEndian, Quantum.Range * Math.Abs(scale));
+                f.Unpack(s, t);
+                if (f.IsMinWhite && image.Stride == image.Width) QuantumFormat.Invert(t, 1);
             }
         });
         return (int)end;
@@ -326,17 +332,17 @@ internal sealed class PnmCoder : IImageCoder
                 'N' => CoderSupport.IdentifyGray(image) switch
                 {
                     // An image already in a gray colorspace keeps its type: only colour storage is reduced to bilevel.
-                    GrayKind.Bilevel when !image.IsGray => plain ? '1' : '4',
+                    GrayKind.Bilevel when !image.IsGray || image.Attributes.Type == ImageType.Bilevel => plain ? '1' : '4',
                     GrayKind.Color => '6',
                     _ => plain ? '2' : '5',
                 },
                 _ => plain ? '3' : '6',
             };
-            WriteOne(image, output, kind);
+            WriteOne(image, output, kind, settings);
         }
     }
 
-    private static void WriteOne(Image source, IBufferWriter<byte> output, char kind)
+    private static void WriteOne(Image source, IBufferWriter<byte> output, char kind, MagickSettings settings)
     {
         output.Write($"P{kind}\n");
         if (source.Attributes.Properties.TryGetValue("comment", out string? comment))
@@ -347,7 +353,8 @@ internal sealed class PnmCoder : IImageCoder
         {
             string type = source.ColorChannels switch { 1 => depth == 1 ? "BLACKANDWHITE" : "GRAYSCALE", 4 => "CMYK", _ => "RGB" };
             output.Write($"WIDTH {source.Width}\nHEIGHT {source.Height}\nDEPTH {source.Channels}\nMAXVAL {max}\nTUPLTYPE {type}{(source.HasAlpha ? "_ALPHA" : "")}\nENDHDR\n");
-            WriteRaw(source, output, SampleConversion.LayoutOf(source), depth, max);
+            using Image samples = source.ColorChannels == 1 && depth is 8 or 16 ? QuantumFormat.Polarize(source, settings) : source.Clone();
+            WriteRaw(samples, output, SampleConversion.LayoutOf(source), depth, max);
             return;
         }
         output.Write($"{source.Width} {source.Height}\n");
@@ -370,9 +377,10 @@ internal sealed class PnmCoder : IImageCoder
             }
             case '5' or '6':
                 output.Write($"{max}\n");
-                WriteRaw(image, output, kind == '5' ? SampleLayout.Gray : SampleLayout.Rgb, depth, max);
+                using (Image samples = kind == '5' && depth is 8 or 16 ? QuantumFormat.Polarize(image, settings) : image.Clone())
+                    WriteRaw(samples, output, kind == '5' ? SampleLayout.Gray : SampleLayout.Rgb, depth, max);
                 break;
-            default: WriteFloat(image, output, kind is 'f' or 'h', half: kind is 'h' or 'H'); break;
+            default: WriteFloat(image, output, kind is 'f' or 'h', half: kind is 'h' or 'H', settings); break;
         }
     }
 
@@ -409,11 +417,13 @@ internal sealed class PnmCoder : IImageCoder
         output.Advance(total);
     }
 
-    private static void WriteFloat(Image image, IBufferWriter<byte> output, bool gray, bool half)
+    private static void WriteFloat(Image image, IBufferWriter<byte> output, bool gray, bool half, MagickSettings settings)
     {
         SampleLayout layout = gray ? SampleLayout.Gray : image.ColorChannels == 4 ? SampleLayout.Cmyk : SampleLayout.Rgb;
-        output.Write("1.0\n");
+        bool big = image.Attributes.Endian != "LSB";
+        output.Write(big ? "1.0\n" : "-1.0\n");
         int channels = gray ? 1 : 3, size = half ? 2 : 4;
+        QuantumFormat f = new(settings, size * 8, big, true);
         int row = CoderSupport.Size((long)channels * size * image.Width), total = CoderSupport.Size((long)row * image.Height);
         Memory<byte> target = output.GetMemory(total)[..total];
         RowParallel.ForRange(image.Height, image.Stride * 4L, (from, to) =>
@@ -426,8 +436,8 @@ internal sealed class PnmCoder : IImageCoder
                 SampleConversion.SelectChannels(image, image.Height - 1 - y, s, layout);
                 if (layout == SampleLayout.Cmyk) for (int x = 0; x < image.Width; x++) s.Slice(4 * x, 3).CopyTo(s[(3 * x)..]);
                 Span<byte> t = target.Span.Slice(y * row, row);
-                if (half) SampleConversion.ToHalf(s[..(channels * image.Width)], t, bigEndian: true);
-                else SampleConversion.ToSingle(s[..(channels * image.Width)], t, bigEndian: true);
+                if (gray && f.IsMinWhite) QuantumFormat.Invert(s, 1);
+                f.Pack(s[..(channels * image.Width)], t);
             }
             ArrayPool<float>.Shared.Return(scratch);
         });

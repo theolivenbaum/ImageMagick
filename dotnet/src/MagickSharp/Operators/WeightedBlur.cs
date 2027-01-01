@@ -26,7 +26,10 @@ internal static class WeightedBlur
         for (int v = -half, i = 0; v <= half; v++)
             for (int u = -half; u <= half; u++) weights[i++] = (float)Effect.Gaussian(u, v, sigma);
         Image picture = image.Guide ?? image;
-        if (picture.Colorspace == Colorspace.Gray || picture.Colorspace == Colorspace.sRGB && !image.IsMasked)
+        // The luma of the picture serves in place of a gray copy, unless the copy has other constant colours around it.
+        bool lumaWillDo = picture.Colorspace == Colorspace.sRGB && !image.IsMasked && image.Attributes.Intensity == PixelIntensity.Undefined
+            && image.Attributes.VirtualPixel is (VirtualPixelMethod.Undefined or VirtualPixelMethod.Edge or VirtualPixelMethod.Tile or VirtualPixelMethod.Mirror);
+        if (picture.Colorspace == Colorspace.Gray || lumaWillDo)
         {
             Run(image, picture, picture, width, width, half, half, weights, threshold, selective: true);
             return;

@@ -126,19 +126,6 @@ public static class EnhanceFilter
     public static void CycleColormap(Image image, long displacement, MagickSettings settings)
     {
         if (image.Attributes.StorageClass != StorageClass.Pseudo) ImageTypes.SetType(image, ImageType.Palette, settings);
-        using Coders.IndexedImage? indexed = Coders.IndexedImage.ForWriter(image);
-        if (indexed is null || image.Attributes.Colormap is not { Length: > 0 } map) return;
-        int shift = (int)(displacement % map.Length), width = image.Width, channels = image.Channels;
-        if (shift < 0) shift += map.Length;
-        for (int y = 0; y < image.Height; y++)
-        {
-            ReadOnlySpan<byte> indices = indexed.Indices.AsSpan(y * width, width);
-            Span<float> row = image.MutableRow(y);
-            foreach (byte index in indices)
-            {
-                image.SetPixel(row, map[(index + shift) % map.Length]);
-                row = row[channels..];
-            }
-        }
+        Colormaps.Cycle(image, displacement);
     }
 }

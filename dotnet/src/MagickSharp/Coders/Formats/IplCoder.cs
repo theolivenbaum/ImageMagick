@@ -29,11 +29,13 @@ internal sealed class IplCoder : IImageCoder
         if (frame * count > (ulong)data.Length) throw CoderSupport.Truncated();
         using Frames frames = new();
         int row = CoderSupport.Size((long)width * depth / 8), plane = CoderSupport.Size((long)row * height);
-        SamplePacker packer = new(depth, SamplePacking.Stream, big);
+        QuantumFormat packer = new(settings, depth, big, type is 4 or 10);
         for (ulong i = 0; i < count; i++, data = data[(planes * plane)..])
         {
             Image image = frames.Add(CoderSupport.NewImage(width, height, colors == 3 ? Colorspace.sRGB : Colorspace.Gray, false, data.Length, 1));
             image.Attributes.Depth = depth;
+            image.Attributes.Endian = big ? "MSB" : "LSB";
+            image.Attributes.Type = ImageType.TrueColor;
             image.Attributes.ResolutionX = image.Attributes.ResolutionY = 1;
             ReadOnlyMemory<byte> source = data;
             RowParallel.ForRange(image.Height, 2L * image.Stride, (from, to) =>
@@ -47,10 +49,7 @@ internal sealed class IplCoder : IImageCoder
                     {
                         ReadOnlySpan<byte> s = source.Span.Slice(c * plane + y * row, row);
                         Span<float> samples = colors == 3 ? rented.AsSpan(c * width, width) : image.MutableRow(y);
-                        if (type == 4) SampleConversion.FromSingle(s, samples, big);
-                        else if (type != 10) packer.Unpack(s, samples);
-                        else for (int x = 0; x < samples.Length; x++, s = s[8..])
-                            samples[x] = Quantum.FromDouble((big ? BinaryPrimitives.ReadDoubleBigEndian(s) : BinaryPrimitives.ReadDoubleLittleEndian(s)) * Quantum.Range);
+                        packer.Unpack(s, samples);
                     }
                     if (colors == 3) Planes.Interleave(rented.AsSpan(0, 3 * width), image.MutableRow(y));
                 }
@@ -84,6 +83,7 @@ internal sealed class IplCoder : IImageCoder
         U32(4);
         output.Write("100fdata"u8);
         foreach (long v in (ReadOnlySpan<long>)[size, width, height, 3, images.Count, 1, type]) U32(v);
+        QuantumFormat floats = real && depth is 32 or 64 ? new(settings, depth, bigSamples, true) : default;
         foreach (Image source in images)
         {
             int columns = source.Width, row = CoderSupport.Size((long)columns * depth / 8), full = CoderSupport.Size(((long)columns * depth + 7) / 8), plane = CoderSupport.Size((long)row * height);
@@ -101,7 +101,8 @@ internal sealed class IplCoder : IImageCoder
                         // All images get the height of the first.
                         Planes.Extract(image.Row(Math.Min(y, image.Height - 1)), samples, Math.Min(c, image.ColorChannels - 1), image.Channels);
                         Span<byte> t = target.Span.Slice(y * row, row);
-                        if (whole is null) Pack(samples, t, depth, real, bigSamples);
+                        if (whole is null) if (floats.IsFloat) floats.Pack(samples, t);
+                            else Pack(samples, t, depth, real, bigSamples);
                         else
                         {
                             // The last byte, which is not full, is missing.

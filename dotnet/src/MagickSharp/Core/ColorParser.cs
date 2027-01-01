@@ -32,7 +32,8 @@ public static class ColorParser
     {
         rejected = text;
         color = default;
-        ReadOnlySpan<char> s = text.AsSpan().Trim();
+        // No name at all stands for BackgroundColor.
+        ReadOnlySpan<char> s = text.Length == 0 ? "#ffffff" : text.AsSpan().Trim();
         if (s.IsEmpty) return false;
         if (s[0] == '#')
         {
@@ -141,6 +142,8 @@ public static class ColorParser
             color = color with { Colorspace = space };
             return true;
         }
+        // "hsl (...)" and "gray (...)" are found as names, but not recognised where these get their meaning.
+        bool exact = !name.AsSpan().ContainsAny(' ', '-', '_');
         bool Has(Given g) => (given & g) != 0;
         // Of the numbers left out, all but the fourth are 0.
         double red = 0, green = 0, blue = 0, black = 0, opacity = Quantum.Range;
@@ -166,12 +169,12 @@ public static class ColorParser
             else if (alpha) opacity = Clamp((Has(Given.Slash) ? scale : Quantum.Range) * v[3]);
         }
         if (Has(Given.Fifth) && alpha) opacity = Clamp(Quantum.Range * v[4]);
-        if (space is Colorspace.Gray or Colorspace.LinearGray)
+        if (exact && space is (Colorspace.Gray or Colorspace.LinearGray))
         {
             green = blue = red;
             if (Has(Given.Second) && alpha) opacity = Clamp(Quantum.Range * v[1]);
         }
-        if (space is Colorspace.HCL or Colorspace.HSB or Colorspace.HSL or Colorspace.HSV or Colorspace.HWB)
+        if (exact && space is (Colorspace.HCL or Colorspace.HSB or Colorspace.HSL or Colorspace.HSV or Colorspace.HWB))
         {
             (red, green, blue) = FromHue(space, Turn(v[0]), v[1] * (1.0 / 255.0), v[2] * (1.0 / 255.0));
             space = Colorspace.sRGB;

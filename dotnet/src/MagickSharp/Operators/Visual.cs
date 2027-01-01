@@ -182,7 +182,7 @@ public static partial class Visual
         update = new bool[image.Channels];
         image.GetUpdateFlags(update);
         MapSamples(image, update, static v => Quantum.Range - v);
-        Grayscale(image);
+        ColorOperations.Grayscale(image, image.Attributes.Intensity);
     }
 
     private static void MapSamples(Image image, bool[] update, Func<float, float> map)
@@ -200,35 +200,6 @@ public static partial class Visual
         image.Synchronize();
     }
 
-    /// <summary>GrayscaleImage() with the image's own intensity method.</summary>
-    private static void Grayscale(Image image)
-    {
-        PixelIntensity method = image.Attributes.Intensity;
-        bool linear = method is PixelIntensity.Rec601Luminance or PixelIntensity.Rec709Luminance;
-        Image gray = image.CloneEmpty(image.Width, image.Height, linear ? Colorspace.LinearGray : Colorspace.Gray);
-        RowParallel.ForRange(image.Height, image.Stride, (from, to) =>
-        {
-            double[] line = ArrayPool<double>.Shared.Rent(image.Width);
-            int ch = image.Channels, step = gray.Channels;
-            for (int y = from; y < to; y++)
-            {
-                FilterIntensity.Row(image, y, line);
-                ReadOnlySpan<float> s = image.Row(y);
-                Span<float> d = gray.MutableRow(y);
-                // MSPixelIntensityMethod is not normalised here, unlike in GetPixelIntensity().
-                double scale = method == PixelIntensity.MS ? Quantum.Range : 1.0;
-                for (int x = 0; x < image.Width; x++)
-                {
-                    d[x * step] = Quantum.FromDouble(scale * line[x]);
-                    if (step == 2) d[x * step + 1] = s[x * ch + ch - 1];
-                }
-            }
-            ArrayPool<double>.Shared.Return(line);
-        });
-        if (image.IsMasked) ColorspaceTransform.Assign(image, gray.Colorspace);
-        image.ReplacePixels(gray);
-    }
-
     /// <summary>ColorizeImage(): blends with a colour by a percentage per channel, "r[,g[,b[,a]]]".</summary>
     public static void Colorize(Image image, string blend, in PixelColor color)
     {
@@ -239,11 +210,9 @@ public static partial class Visual
         int ch = image.Channels, cc = image.ColorChannels;
         double red = g.Rho, green = (flags & GeometryFlags.Sigma) != 0 ? g.Sigma : g.Rho,
             blue = (flags & GeometryFlags.Xi) != 0 ? g.Xi : g.Rho, black = g.Rho, alpha = 0.0;
-        if (cmyk)
-        {
-            if ((flags & GeometryFlags.Psi) != 0) black = alpha = g.Psi;
-            if ((flags & GeometryFlags.Chi) != 0) alpha = g.Chi;
-        }
+        if ((flags & GeometryFlags.Psi) != 0) alpha = g.Psi;
+        if (cmyk && (flags & GeometryFlags.Psi) != 0) black = g.Psi;
+        if (cmyk && (flags & GeometryFlags.Chi) != 0) alpha = g.Chi;
         // The original looks channels up by position, so alpha is reached only behind the black channel.
         double[] percent = cc == 1 ? [red, green] : [red, green, blue, black, alpha];
         double[] target = [color.Red, color.Green, color.Blue, color.Black, color.Alpha];
@@ -262,8 +231,7 @@ public static partial class Visual
         if (cc == 1 && ch == 2)
         {
             // Likewise position 1 of a gray image with alpha is "green", an alias of its only colour channel, so the blended
-            // alpha ends up as the gray value.
-            if (!update[0]) return;
+            // alpha ends up as the gray value, whatever -channel says.
             (double keep, double add) = ((100.0 - percent[1]) / 100.0, target[1] * percent[1] / 100.0);
             RowParallel.For(image.Height, image.Stride, y =>
             {
@@ -293,7 +261,7 @@ public static partial class Visual
         for (int i = 0; i < offsets.Length; i++)
         {
             offsets[i] = i switch { 4 => image.AlphaIndex, 3 => cc == 4 ? 3 : -1, _ => cc == 1 ? 0 : i };
-            if (offsets[i] >= 0 && !update[offsets[i]]) offsets[i] = -1;
+            if (offsets[i] >= 0 && !update[offsets[i]] && !(cc == 1 && i is 1 or 2)) offsets[i] = -1;
         }
         RowParallel.For(image.Height, image.Stride * 4L, y =>
         {
@@ -376,6 +344,7 @@ public static partial class Visual
             ArrayPool<double>.Shared.Return(line);
         });
         image.Synchronize();
+        ImageTypes.SetDirect(image);
         HistogramOperations.Normalize(image);
         Enhancement.Contrast(image, sharpen: true);
     }
@@ -384,6 +353,18 @@ public static partial class Visual
     public static void Solarize(Image image, double threshold)
     {
         if (image.IsGray) ColorspaceTransform.Assign(image, Colorspace.sRGB);
+        if (!Colormaps.Apply(image, map =>
+            {
+                // Only the colours of the colormap, and all of them, whatever -channel says.
+                map.Attributes.ChannelMask = ChannelMask.RGB;
+                Run(map);
+            }, null, syncs: true)) Run(image);
+
+        void Run(Image image) => SolarizePixels(image, threshold);
+    }
+
+    private static void SolarizePixels(Image image, double threshold)
+    {
         int ch = image.Channels;
         bool[] update = new bool[ch];
         image.GetUpdateFlags(update);
@@ -427,9 +408,15 @@ public static partial class Visual
         mask.Attributes.ChannelMask = ChannelMask.All;
         mask.Attributes.VirtualPixel = VirtualPixelMethod.Edge;
         int ch = image.Channels, a = image.AlphaIndex;
+        Image shadow = image.CloneEmpty(width, height, colorspace, hasAlpha: true);
+        shadow.Attributes.AlphaTrait = AlphaTrait.Blend;
+        Span<bool> update = stackalloc bool[5];
+        shadow.GetUpdateFlags(update);
+        // Without the alpha channel nothing of the image gets onto the transparent border.
+        bool visible = update[shadow.AlphaIndex];
         // The original composites the image on its border, which clamps.
         bool clamp = !image.Attributes.Artifacts.TryGetValue("compose:clamp", out string? text) || Compositor.IsTrue(text);
-        RowParallel.For(image.Height, image.Stride, y =>
+        if (visible) RowParallel.For(image.Height, image.Stride, y =>
         {
             ReadOnlySpan<float> s = image.Row(y);
             Span<float> d = mask.MutableRow(y + border).Slice(border, image.Width);
@@ -440,7 +427,6 @@ public static partial class Visual
             }
         });
         Effect.Blur(mask, 0.0, sigma);
-        Image shadow = image.CloneEmpty(width, height, colorspace, hasAlpha: true);
         shadow.SetMetaChannels(image.MetaChannels);
         for (int m = 0; m < image.MetaChannels; m++)
             for (int y = 0; y < image.Height; y++)

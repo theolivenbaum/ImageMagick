@@ -183,3 +183,17 @@ op | large-perspective-rgba | photo:123x77:rgba | -virtual-pixel black -distort 
 op | large-bilinear | photo:123x77:rgb | -virtual-pixel black -distort Bilinear '0,0 10,5 1920,0 1800,90 0,1080 60,1000 1920,1080 1860,1030' | bench
 op | large-affine | photo:123x77:gray | -virtual-pixel black -distort Affine '0,0 10,5 1920,0 1800,90 0,1080 60,1000 1920,1080 1860,1030' | bench
 op | large-polynomial | photo:123x77:rgb | -virtual-pixel black -distort Polynomial '1.5 0,0 10,5 1920,0 1800,90 0,1080 60,1000 1920,1080 1860,1030' | bench
+op | matte-none | photo:41x37:rgb | -mattecolor none -virtual-pixel mirror -distort Plane2Cylinder 60
+op | matte-none-horizon | photo:41x37:rgb | -mattecolor none -virtual-pixel tile -distort Perspective '0,0 20,20 40,0 30,20 0,36 0,36 40,36 40,36'
+op | matte-blue-gray | photo:41x37:gray | -mattecolor blue -virtual-pixel tile -distort Perspective '0,0 20,20 40,0 30,20 0,36 0,36 40,36 40,36'
+op | matte-blue-background-graya | photo:41x37:graya | -mattecolor blue -background red -virtual-pixel tile -distort Perspective '0,0 20,20 40,0 30,20 0,36 0,36 40,36 40,36'
+op | checker-average-gray | photo:33x31:gray | -background blue -virtual-pixel checkertile -distort Barrel '5 5 5 5'
+op | checker-average-graya | photo:33x31:graya | -background 'rgba(10,200,30,0.4)' -virtual-pixel checkertile -distort Barrel '5 5 5 5'
+op | interpolate-background-gray | photo:33x31:gray | -background blue -filter point -interpolate Background -distort SRT 10
+op | interpolate-background-rgba | photo:33x31:rgba | -background blue -virtual-pixel checkertile -interpolate Background -distort Perspective '0,0 20,20 32,0 25,20 0,30 0,30 32,30 32,30'
+op | resize-channel-alpha | photo:41x37:rgba | -channel A -distort Resize 30x20!
+op | resize-channel-colors | photo:41x37:rgba | -channel RG -distort Resize 30x20!
+op | resize-intensity | photo:41x37:rgba | -intensity Rec709Luminance -distort Resize 30x20!
+op | scale-to-nothing | photo:20x1:rgb | -define distort:scale=0.2 -distort SRT 10
+# The viewport leaves nothing within the new size: the image stays.
+op | resize-outside-viewport | photo:15x31:rgba | -define distort:viewport=78x10-14-14 -define distort:scale=0.244 -distort Resize 32x25

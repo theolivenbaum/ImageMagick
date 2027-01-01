@@ -8,12 +8,16 @@ public static class ImageJoiner
     {
         Image first = images[0];
         (int width, int height) = JoinedSize(images, stack, 0);
-        bool mixed = images.Any(i => i.Colorspace != first.Colorspace), alpha = images.Any(i => i.HasAlpha);
+        // Images that are all known to be bilevel keep the colorspace of the first.
+        bool bilevel = images.All(static i => i.Attributes.Type == ImageType.Bilevel);
+        bool mixed = !bilevel && images.Any(i => i.Colorspace != first.Colorspace), alpha = images.Any(i => i.HasAlpha);
         PixelColor back = first.Attributes.Background;
         Colorspace space = mixed || (first.IsGray && !back.IsGray) ? Colorspace.sRGB : first.Colorspace;
         Image result = first.CloneEmpty(width, height, space, alpha || back.HasAlpha);
+        if (space != first.Colorspace) result.Attributes.Describe(space);
         result.SetMetaChannels(first.MetaChannels); // which stay empty
         result.Attributes.Depth = images.Max(i => i.Attributes.Depth);
+        result.Attributes.StorageClass = StorageClass.Direct;
         float[] pixel = new float[result.Channels];
         result.SetPixel(pixel, ColorspaceTransform.Conform(back, space, first));
 

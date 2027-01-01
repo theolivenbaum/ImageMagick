@@ -333,3 +333,5 @@ op | runs-compare-clear-rgba | photo:60x50:rgba+flat:30x24:rgba | -background no
 op | runs-compare-overlay-rgb | photo:60x50:rgb+flat:30x24:rgb | -background none -repage 60x50+0+0 ( -clone 0 ) ( -clone 0 ) ( -clone 1 -background none -repage 60x50+9+5 -flatten ) ( -clone 0 ) ( -clone 0 -flip ) ( -clone 0 -flip ) -delete 0,1 -layers compare-overlay
 op | runs-compare-overlay-rgba | photo:60x50:rgba+flat:30x24:rgba | -background none -repage 60x50+0+0 ( -clone 0 ) ( -clone 0 ) ( -clone 1 -background none -repage 60x50+9+5 -flatten ) ( -clone 0 ) ( -clone 0 -flip ) ( -clone 0 -flip ) -delete 0,1 -layers compare-overlay
 op | remove-zero-all | photo:20x20:rgb+flat:20x20:rgb | -layers remove-zero
+cli | append-bilevel-first | photo:9x7:rgb | {in} -monochrome '(' rose: -set type bilevel ')' -append -format '%[colorspace] %[channels]' info:
+cli | append-bilevel-gray | photo:9x7:rgb | {in} '(' +clone -monochrome ')' +swap +append -format '%[colorspace] %[channels]' info:

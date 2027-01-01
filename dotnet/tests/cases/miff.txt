@@ -101,3 +101,36 @@ write | palette-bzip | flat:123x77:rgb | MIFF -depth 8 -type Palette -compress B
 write | palette-1000-bzip | photo:123x77:gray | MIFF -colors 1000 -compress BZip | tol=0 size=1
 write | sequence-bzip | photo:33x17:rgb+flat:20x10:rgba+photo:9x9:gray | MIFF -depth 8 -compress BZip | tol=0 size=1
 write | pixel-bzip | photo:1x1:rgb | MIFF -compress BZip | tol=0 size=1
+
+# An index next to room for black, which stays empty
+copy | cmyk-palette | photo:23x17:rgb | MIFF -quantize cmyk -colors 20 -- MIFF
+copy | cmyk-palette-zip | photo:23x17:rgb | MIFF -quantize cmyk -colors 20 -compress zip -- MIFF
+copy | cmyk-palette-16 | photo:23x17:rgb | MIFF -quantize cmyk -colors 20 -depth 16 -- MIFF
+copy | cmyk-palette-alpha | photo:23x17:rgba | MIFF -quantize cmyk -colors 20 -- MIFF
+write | cmyk-palette-write | photo:23x17:rgb | MIFF -quantize cmyk -colors 20
+write | cmyk-palette-bzip-write | photo:23x17:rgb | MIFF -quantize cmyk -colors 20 -compress bzip
+write | cmyk-palette-alpha-write | photo:23x17:rgba | MIFF -quantize cmyk -colors 20
+# The channel mask is part of the file, and holds for what follows
+cli | mask-negate | photo:23x17:rgb | {in} -channel R -write {out}/a.miff -delete 0 +channel {out}/a.miff -negate {out}/b.miff
+cli | mask-blur | photo:23x17:rgba | {in} -channel GA {out}/a.miff | bytes
+cli | mask-again | photo:23x17:rgb | {in} -channel R -write {out}/a.miff -delete 0 {out}/a.miff -channel B -negate {out}/b.miff
+cli | mask-meta | photo:23x17:rgb | {in} ( +clone -colorspace gray ) -channel-fx |gray=>meta -channel RB -write {out}/a.miff -delete 0--1 {out}/a.miff -channel all {out}/b.miff
+# Alpha that is not that of the colormap
+copy | palette-alpha | photo:23x17:rgba | MIFF +dither -colors 20 -depth 8 -- MIFF | bytes
+cli | palette-alpha-type | photo:23x17:rgba | {in} +dither -colors 20 -write {out}/a.miff -delete 0 {out}/a.miff -format '%r %k %[type]' info:
+# Methods of other formats are names without a meaning here
+file | method-of-jpeg | PerlMagick/t/reference/write/jpeg/read_non_interlaced.miff | MIFF:
+file | method-of-jpeg-planes | PerlMagick/t/reference/write/jpeg/write_plane_interlaced.miff | MIFF:
+# What the palette's writers do with that alpha
+copy | palette-alpha-TGA | photo:23x17:rgba | MIFF +dither -colors 20 -depth 8 -- TGA | bytes
+copy | palette-alpha-PCX | photo:23x17:rgba | MIFF +dither -colors 20 -depth 8 -- PCX | bytes
+copy | palette-alpha-VIFF | photo:23x17:rgba | MIFF +dither -colors 20 -depth 8 -- VIFF | bytes
+copy | palette-alpha-SIXEL | photo:23x17:rgba | MIFF +dither -colors 20 -depth 8 -- SIXEL | bytes
+copy | palette-alpha-PALM | photo:23x17:rgba | MIFF +dither -colors 20 -depth 8 -- PALM | bytes
+copy | palette-alpha-GIF | photo:23x17:rgba | MIFF +dither -colors 20 -depth 8 -- GIF | bytes
+# What the numbers stand for can be chosen
+cli | range | photo:23x17:rgb | {in} -depth 32 -define quantum:format=floating-point -define quantum:minimum=-1 -define quantum:maximum=3 -write {out}/a.miff -delete 0 {out}/a.miff -format %# info:
+cli | range-16 | photo:23x17:rgb | {in} -depth 16 -define quantum:format=floating-point -define quantum:scale=3000 -write {out}/a.miff -delete 0 {out}/a.miff -format %# info:
+cli | asked-for-float | photo:23x17:rgb | {in} -depth 16 -write {out}/a.miff -delete 0 -define quantum:format=floating-point {out}/a.miff -format %# info:
+cli | polarity | photo:23x17:gray | {in} -depth 16 -define quantum:polarity=min-is-white {out}/a.miff | bytes
+cli | polarity-read | photo:23x17:graya | {in} -depth 32 -write {out}/a.miff -delete 0 -define quantum:polarity=min-is-white {out}/a.miff -format %# info:

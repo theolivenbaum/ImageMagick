@@ -365,7 +365,8 @@ public sealed class Kernel
             {
                 double inner = Math.Min(a.Rho, a.Sigma), outer = Math.Max(a.Rho, a.Sigma);
                 long limit1 = ToInt(inner * inner), limit2 = ToInt(outer * outer);
-                if (limit2 <= 0) (outer, limit1, limit2) = (3, 7, 11);
+                outer = limit2 <= 0 ? 3.0 : Math.Max(outer, 0.0);
+                if (limit2 <= 0) (limit1, limit2) = (7, 11);
                 double scale = type == KernelType.Peaks ? 0.0 : a.Xi;
                 Kernel? r = k.MakeShape(outer, scale, (u, v, _) =>
                 {
@@ -727,6 +728,15 @@ public sealed class Kernel
         }
     }
 
+    /// <summary>
+    /// Forgets the sums of the values: the original fills in the kernels of some effects by hand and leaves these at 0, so
+    /// that "convolve:scale" cannot normalise them.
+    /// </summary>
+    internal Kernel WithoutRange()
+    {
+        PositiveRange = NegativeRange = 0;
+        return this;
+    }
     /// <summary>ScaleGeometryKernelInfo(): "scale[!^][%],unity".</summary>
     public void Scale(string geometry)
     {

@@ -165,7 +165,7 @@ internal static class PreviewSheet
                         break;
                     default:
                         gamma += 0.4;
-                        Enhancement.Gamma(tile, gamma, inverse: false);
+                        Enhancement.GammaMap(tile, gamma);
                         label = $"gamma {G(gamma)}";
                         break;
                 }
@@ -173,7 +173,9 @@ internal static class PreviewSheet
                 radius += 0.5;
                 sigma += 0.25;
                 // The original only takes the flag away. The montage finds the channel again unless it resizes the picture.
-                if (tile.Width != size.Width || tile.Height != size.Height) tile.RemoveAlphaChannel();
+                Rect fitted = new(0, 0, tile.Width, tile.Height);
+                Geometry.ParseMeta("204x204+10+10", ref fitted);
+                if (tile.Width != fitted.Width || tile.Height != fitted.Height) tile.RemoveAlphaChannel();
                 tile.Attributes.Properties["label"] = label;
 
                 string Modulate(string factor)

@@ -33,7 +33,7 @@ internal static partial class BuiltinOperators
         table.Each("-shave", 1, static (image, args) =>
         {
             ImageGeometry.ParsePage(image, args[0], out Rect r);
-            Transform.Shave(image, r.Width, r.Height);
+            if (!Transform.Shave(image, r.Width, r.Height)) Session.Notify($"geometry does not contain image `{image.Attributes.FileName}'");
         });
         table.Each("-splice", 1, static (image, args) =>
         {
@@ -400,7 +400,9 @@ public static partial class Transform
     {
         image.Attributes.VirtualPixel = method;
         PixelColor background = image.Attributes.Background;
-        if (method == VirtualPixelMethod.Transparent || method == VirtualPixelMethod.Background && background.HasAlpha) image.AddAlpha();
+        // An alpha channel that is there but does not blend, e.g. after -alpha deactivate, is made opaque, too.
+        if (!image.Blends && (method == VirtualPixelMethod.Transparent || method == VirtualPixelMethod.Background && background.HasAlpha))
+            AlphaChannel.Set(image, Quantum.Opaque);
         if (method == VirtualPixelMethod.Background && !background.IsGray) GrayToColor(image);
     }
 }

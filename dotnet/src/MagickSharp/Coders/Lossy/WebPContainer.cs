@@ -8,8 +8,8 @@ internal static class WebPContainer
     internal const int Animated = 0x02, Xmp = 0x04, Exif = 0x08, AlphaFlag = 0x10, Icc = 0x20;
     private const uint MaxPayload = uint.MaxValue - 9;
 
-    /// <summary>One encoded image.</summary>
-    internal readonly record struct Picture(ReadOnlyMemory<byte> Data, ReadOnlyMemory<byte> Alpha, bool Lossless, int Width, int Height, bool HasAlpha);
+    /// <summary>One encoded image; short when the header announces more data than there is.</summary>
+    internal readonly record struct Picture(ReadOnlyMemory<byte> Data, ReadOnlyMemory<byte> Alpha, bool Lossless, int Width, int Height, bool HasAlpha, bool Short);
 
     internal readonly record struct Frame(Picture Picture, int X, int Y, int Duration, bool DisposeToBackground, bool Blend, int Start, int Length);
 
@@ -30,18 +30,24 @@ internal static class WebPContainer
     }
 
     /// <summary>Finds the image in a file, or in the chunks of an animation frame when there is no RIFF header.</summary>
-    internal static Picture ReadPicture(ReadOnlyMemory<byte> data, bool file)
+    /// <param name="partial">What the incremental decoder takes: the header may be missing, and announce more than there is.</param>
+    internal static Picture ReadPicture(ReadOnlyMemory<byte> data, bool file, bool partial = false)
     {
         ReadOnlySpan<byte> d = data.Span;
         if (d.Length < 12) throw CoderSupport.Truncated();
         int at = 0, canvasWidth = 0, canvasHeight = 0, flags = 0;
         long riffSize = 0;
         bool extended = false;
+        if (partial)
+        {
+            file = U32(d, 0) == Tag("RIFF"u8);
+            if (file ? U32(d, 8) != Tag("WEBP"u8) : U32(d, 0) == Tag("VP8X"u8)) throw Bad("header");
+        }
         if (file)
         {
             riffSize = U32(d, 4);
             if (riffSize < 12 || riffSize > MaxPayload) throw Bad("RIFF size");
-            if (riffSize > d.Length - 8) throw CoderSupport.Truncated();
+            if (riffSize > d.Length - 8 && !partial) throw CoderSupport.Truncated();
             at = 12;
             extended = TryReadExtended(d, out flags, out canvasWidth, out canvasHeight);
             if (extended) at = 30;
@@ -77,7 +83,7 @@ internal static class WebPContainer
         {
             compressed = U32(d, at + 4);
             if (riffSize >= 12 && compressed > riffSize - 12) throw Bad("chunk size");
-            if (compressed > d.Length - at - 8) throw CoderSupport.Truncated();
+            if (compressed > d.Length - at - 8 && !partial) throw CoderSupport.Truncated();
             at += 8;
             lossless = kind == Tag("VP8L"u8);
         }
@@ -94,7 +100,7 @@ internal static class WebPContainer
         }
         else if (!Vp8Decoder.TryReadInfo(d[at..], compressed, out width, out height)) throw Bad("VP8 header");
         if (extended && (width != canvasWidth || height != canvasHeight)) throw Bad("canvas size");
-        return new Picture(data[at..], alpha, lossless, width, height, hasAlpha || foundAlpha);
+        return new Picture(data[at..], alpha, lossless, width, height, hasAlpha || foundAlpha, compressed > d.Length - at);
     }
 
     /// <summary>Lists the frames of an animation.</summary>
@@ -119,7 +125,9 @@ internal static class WebPContainer
                 int bits = d[at + 15], x = 2 * U24(d, at), y = 2 * U24(d, at + 3), duration = U24(d, at + 12);
                 if ((U24(d, at + 6) + 1L) * (U24(d, at + 9) + 1L) >= 1L << 32) throw Bad("animation frame");
                 int start = at + 16;
-                at = ReadFrame(data, start, start + (int)padded - 16, out Picture picture);
+                at = ReadFrame(data, start, start + (int)padded - 16, out Picture? found);
+                // Without an image the frame is none, and what follows is read as chunks of the file.
+                if (found is not { } picture) continue;
                 if (x + (long)picture.Width > canvasWidth || y + (long)picture.Height > canvasHeight) throw Bad("animation frame");
                 frames.Add(new Frame(picture, x, y, duration, (bits & 1) != 0, (bits & 2) == 0, start, at - start));
                 continue;
@@ -135,7 +143,7 @@ internal static class WebPContainer
     }
 
     /// <summary>Reads the alpha and image chunks of a frame; returns the position after them.</summary>
-    private static int ReadFrame(ReadOnlyMemory<byte> data, int start, int end, out Picture picture)
+    private static int ReadFrame(ReadOnlyMemory<byte> data, int start, int end, out Picture? picture)
     {
         ReadOnlySpan<byte> d = data.Span;
         int at = start;
@@ -160,8 +168,8 @@ internal static class WebPContainer
             else break;
             at += (int)padded;
         }
-        if (found == null || at > end) throw Bad("animation frame");
-        picture = found.Value;
+        if (found == null && alpha || at > end) throw Bad("animation frame");
+        picture = found;
         return at;
     }
 
@@ -194,7 +202,12 @@ internal static class WebPContainer
             else
             {
                 if (partial) return none;
-                if (tag == Tag("ANMF"u8)) frames++;
+                if (tag == Tag("ANMF"u8))
+                {
+                    // MuxImageParse(): a frame has to begin with its image.
+                    if (size < 24 || U32(d, at + 24) is var part && part != Tag("ALPH"u8) && part != Tag("VP8 "u8) && part != Tag("VP8L"u8)) return none;
+                    frames++;
+                }
                 else if (!chunks.TryAdd(tag, data.Slice(at + 8, (int)size)) && (tag == Tag("VP8X"u8) || tag == Tag("ICCP"u8)
                     || tag == Tag("EXIF"u8) || tag == Tag("XMP "u8) || tag == Tag("ANIM"u8))) return none;
             }

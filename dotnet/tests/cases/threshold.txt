@@ -83,3 +83,4 @@ op | clamp | photo:41x23:rgba | -evaluate multiply 2 -evaluate subtract 50% -cla
 # A gray image has only the red limits to meet.
 op | color-threshold-gray | photo:53x37:gray | -color-threshold navy-gold
 op | color-threshold-graya | photo:53x37:graya | -color-threshold navy-gold
+op | odither-level-one-region | photo:31x17:rgba | -region 11x9+3+2 -channel G -ordered-dither checks,1

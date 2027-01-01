@@ -21,10 +21,17 @@ public sealed partial class Image : IDisposable
         HasAlpha = hasAlpha;
         ColorChannels = ColorChannelCount(colorspace);
         Channels = ColorChannels + (hasAlpha ? 1 : 0);
-        Stride = checked(width * Channels);
-        _buffer = new PixelBuffer(checked(Stride * height), clear);
+        CheckSize(width, height, Channels);
+        Stride = width * Channels;
+        _buffer = new PixelBuffer(Stride * height, clear);
         if (ColorChannels == 1 && !hasAlpha) Attributes.Type = ImageType.Grayscale;
         if (colorspace != Colorspace.sRGB) Attributes.Describe(colorspace);
+    }
+
+    /// <summary>Reports an image that no array can hold, as the original does when it cannot extend its pixel cache.</summary>
+    internal static void CheckSize(double width, double height, int channels)
+    {
+        if (!(width * height * channels <= Array.MaxLength)) throw new MagickException($"image is too large {width:F0}x{height:F0}");
     }
 
     public int Width { get; private set; }
@@ -71,7 +78,12 @@ public sealed partial class Image : IDisposable
     internal bool IsShared => _buffer.HasOtherOwners;
 
     /// <summary>Says which entry of the colormap each pixel was made from. Holds until the pixels are written again.</summary>
-    internal void AttachIndexes(byte[] indices, PixelColor[] map) => _buffer.Attach(new(indices, map));
+    internal void AttachIndexes(byte[] indices, PixelColor[] map)
+    {
+        // Indices into another colormap may still be in use by other owners of the pixels.
+        if (_buffer.Indexes is not null) Detach();
+        _buffer.Attach(new(indices, map));
+    }
 
     /// <summary>Whether the pixels are known to be entries of the present colormap.</summary>
     internal bool KnowsIndexes => _buffer.Indexes is { } plane && ReferenceEquals(plane.Map, Attributes.Colormap);
@@ -138,8 +150,11 @@ public sealed partial class Image : IDisposable
         if (_before is not null) SynchronizeMasked(area);
     }
 
-    /// <summary>Number of samples per pixel as the original counts them, with masks and meta channels (Image.number_channels).</summary>
-    internal int ChannelsWithMasks => Channels + (_masks?.Count ?? 0) + MetaChannels;
+    /// <summary>
+    /// Number of samples per pixel as the original counts them, with the index into the colormap, masks and meta channels
+    /// (Image.number_channels).
+    /// </summary>
+    internal int ChannelsWithMasks => Channels + (Attributes.StorageClass == StorageClass.Pseudo ? 1 : 0) + (_masks?.Count ?? 0) + MetaChannels;
 
     /// <summary>
     /// Whether the original counts more channels than <see cref="Channels"/>; it takes the sample of a single channel for the
@@ -336,6 +351,7 @@ public sealed partial class Image : IDisposable
     {
         Image image = new(width, height, colorspace ?? Colorspace, hasAlpha ?? HasAlpha, clear) { Attributes = Attributes.Clone() };
         image.Attributes.FileMode = 0;
+        image.Attributes.OpenSize = 0;
         if (_masks is not null && width == Width && height == Height && image.Channels == Channels && image.HasAlpha == HasAlpha)
         {
             Synchronize();
@@ -373,7 +389,7 @@ public sealed partial class Image : IDisposable
         // The original forgets the type when the layout of the pixel cache changes.
         if (result.Colorspace != Colorspace || result.HasAlpha != HasAlpha) Attributes.Type = ImageType.Undefined;
         // A new image forgets what kind of file it came from; one converted to another layout is still the same.
-        if (result.Width != Width || result.Height != Height || result.Channels == Channels) Attributes.FileMode = 0;
+        if (result.Width != Width || result.Height != Height || result.Channels == Channels) (Attributes.FileMode, Attributes.OpenSize) = (0, 0);
         if (result.Colorspace != Colorspace) Attributes.Describe(result.Colorspace);
         IsTainted = true;
         if (IsMasked && _meta is not null && result._meta is null && result.Width == Width && result.Height == Height) result.ShareMetaChannels(this);
@@ -399,6 +415,20 @@ public sealed partial class Image : IDisposable
         else Settle();
     }
 
+    /// <summary><see cref="ReplacePixels"/> for the same pixels with other channels: each keeps its entry of the colormap.</summary>
+    internal void ReplaceLayout(Image result)
+    {
+        byte[]? indices = null;
+        if (Attributes.StorageClass == StorageClass.Pseudo && FindIndexes(out PixelBuffer? owner) is { } known)
+        {
+            indices = IndexPlane.Rent(Width * Height);
+            known.AsSpan(0, Width * Height).CopyTo(indices);
+            owner!.Release();
+        }
+        ReplacePixels(result);
+        if (indices is not null) AttachIndexes(indices, Attributes.Colormap!);
+    }
+
     /// <summary>Adds an alpha channel filled with <paramref name="alpha"/>; no-op when one exists.</summary>
     public void AddAlpha(float alpha = Quantum.Opaque)
     {
@@ -416,7 +446,7 @@ public sealed partial class Image : IDisposable
                 d[o + cc] = alpha;
             }
         });
-        ReplacePixels(r);
+        ReplaceLayout(r);
         // Only then are masks in the way: the original lays the pixels out anew with a clear channel and fills that.
         if (_masks?.Write is not null && alpha != 0f)
         {
@@ -451,9 +481,10 @@ public sealed partial class Image : IDisposable
             Span<float> d = r.MutableRow(y);
             for (int i = 0, o = 0; o + cc <= d.Length; i += cc + 1, o += cc) s.Slice(i, cc).CopyTo(d[o..]);
         });
-        // The original only forgets that there is one.
+        // The original only forgets that there is one. Entries of the colormap may differ in alpha alone, so that the
+        // colours would no longer tell which one it was: each pixel keeps its entry.
         bool tainted = IsTainted;
-        ReplacePixels(r);
+        ReplaceLayout(r);
         IsTainted = tainted;
     }
 
@@ -499,8 +530,7 @@ public sealed partial class Image : IDisposable
     {
         Interlocked.Exchange(ref _before, null)?.Release();
         TakeIndexed();
-        PixelBuffer? b = Interlocked.Exchange(ref _buffer!, null);
-        b?.Release();
+        Interlocked.Exchange(ref _buffer, PixelBuffer.Gone).Release();
         SetMetaChannels(0);
         ReleaseHeldMeta();
     }

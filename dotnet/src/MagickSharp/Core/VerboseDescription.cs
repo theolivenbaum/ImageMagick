@@ -44,7 +44,7 @@ internal static class VerboseDescription
         Line($"Endianness: {a.Endian}");
         int depth = ImageTypes.IdentifyDepth(image);
         Line(depth == a.Depth ? $"Depth: {depth}-bit" : $"Depth: {a.Depth}/{depth}-bit");
-        Line($"Channels: {image.ChannelsWithMasks + (a.StorageClass == StorageClass.Pseudo ? 1 : 0)}.{image.MetaChannels}");
+        Line($"Channels: {image.ChannelsWithMasks}.{image.MetaChannels}");
 
         (string Name, int Channel)[] channels = Channels(image);
         PixelStatistics statistics = PixelStatistics.Measure(image);
@@ -134,10 +134,10 @@ internal static class VerboseDescription
         Line($"Transparent color: {ColorName(Plain(a.TransparentColor))}");
         Line($"Interlace: {a.Interlace}");
         Line($"Intensity: {a.Intensity}");
-        Line($"Compose: {a.Compose ?? "Over"}");
+        Line($"Compose: {PropertyText.ComposeName(a.Compose)}");
         if (a.Page != default) Line($"Page geometry: {a.Page.Width}x{a.Page.Height}{CFormat.Signed(a.Page.X)}{CFormat.Signed(a.Page.Y)}");
         if (a.Page.X != 0 || a.Page.Y != 0) Line($"Origin geometry: {CFormat.Signed(a.Page.X)}{CFormat.Signed(a.Page.Y)}");
-        Line($"Dispose: {a.Dispose}");
+        Line($"Dispose: {a.DisposeName}");
         if (a.Delay != 0) Line($"Delay: {a.Delay}x{a.TicksPerSecond}");
         if (a.Iterations != 1) Line($"Iterations: {a.Iterations}");
         if (list.Count > 1) Line($"Scene: {a.Scene} of {list.Count}");
@@ -307,7 +307,7 @@ internal static class VerboseDescription
         for (int i = 0; i < names.Length; i++) if (update[i]) result.Add((names[i], i == image.AlphaIndex ? 4 : i));
         if (names[0] == "Channel 0")
         {
-            int first = image.ChannelsWithMasks - image.MetaChannels + (image.Attributes.StorageClass == StorageClass.Pseudo ? 1 : 0);
+            int first = image.ChannelsWithMasks - image.MetaChannels;
             for (int i = 0; i < image.MetaChannels; i++) if (image.UpdatesMeta(i)) result.Add(($"Channel {first + i}", PixelStatistics.FirstMeta + i));
         }
         if (image.HasAlpha) result.Add(("Alpha", 4));
@@ -325,7 +325,7 @@ internal static class VerboseDescription
     }
 
     /// <summary>What a quantum is divided by to give a value in the image's own depth.</summary>
-    internal static double SampleScale(int depth) => depth is > 0 and <= 16 ? 65535 / ((1 << depth) - 1) : 1;
+    internal static double SampleScale(int depth) => depth is > 0 and <= 16 ? 65535.0 / ((1 << depth) - 1) : 1;
 
     internal static PixelColor? FirstTransparent(Image image)
     {

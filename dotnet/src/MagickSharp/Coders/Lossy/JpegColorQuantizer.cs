@@ -26,7 +26,7 @@ internal sealed class JpegColorQuantizer
         if (components != 3) UniformLevels(samples, indices, width, components, colors);
         else
         {
-            if (colors is < 8 or > 256) throw new MagickException($"cannot quantize to {colors} colors");
+            if (colors is < 8 or > 256) throw new MagickException(colors < 8 ? "Cannot quantize to fewer than 8 colors" : "Cannot quantize to more than 256 colors");
             for (int i = 0; i < samples.Length - 3; i += 3)
             {
                 ref ushort cell = ref _cells[Cell(samples[i], samples[i + 1], samples[i + 2])];
@@ -187,7 +187,7 @@ internal sealed class JpegColorQuantizer
     {
         int root = 1;
         while (Math.Pow(root + 1, components) <= colors) root++;
-        if (root < 2 || colors > 256) throw new MagickException($"cannot quantize to {colors} colors");
+        if (root < 2 || colors > 256) throw new MagickException(colors > 256 ? "Cannot quantize to more than 256 colors" : $"Cannot quantize to fewer than {(1 << components)} colors");
         int[] levels = new int[components];
         levels.AsSpan().Fill(root);
         int total = (int)Math.Pow(root, components);

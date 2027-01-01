@@ -250,3 +250,8 @@ op | liquid-bench-large | photo:61x47:rgb | -liquid-rescale 95%x105%! | bench
 # The residue of the cubic at the end of its support colours pixels whose other neighbours are transparent.
 op | same-width-rgba | photo:53x37:rgba | -resize 53x60!
 op | same-height-graya | photo:53x37:graya | -resize 70x37!
+op | carve-single-column | noise:1x3:rgb | -liquid-rescale 7x13!
+op | carve-single-column-rgba | noise:1x2:rgba | -liquid-rescale 7x45!
+op | carve-negative | photo:31x23:rgb | -liquid-rescale -5
+# Positions on a boundary between pixels, where the rounding decides which pixels count.
+op | interpolate-boundary | flat:2x5:rgba | -virtual-pixel black -interpolate Average -interpolative-resize 54x55!

@@ -5,17 +5,13 @@ public static class SparseColor
 {
     /// <param name="points">"x,y color x,y color ..."; colours may also be one number (0..1) per channel.</param>
     public static void Apply(Image image, SparseColorMethod method, string points)
-    {
-        int[] channels = UpdatedChannels(image);
-        if (channels.Length == 0) throw new MagickException($"invalid argument {method} : 'No color channels selected'");
-        Apply(image, method, Parse(points, channels, Math.Max(image.ColorChannels, 3)));
-    }
+        => Apply(image, method, Parse(points, GivenChannels(image), Math.Max(image.ColorChannels, 3)));
 
     /// <param name="points">x, y and one value from 0 to 1 per updated channel, repeated.</param>
     public static void Apply(Image image, SparseColorMethod method, ReadOnlySpan<double> points)
     {
+        int n = GivenChannels(image).Length, size = n + 2;
         int[] channels = UpdatedChannels(image);
-        int n = channels.Length, size = n + 2;
         double[] p = points.ToArray();
         DistortMethod fit = method switch
         {
@@ -72,7 +68,7 @@ public static class SparseColor
                             break;
                         }
                     }
-                    for (int k = 0; k < value.Length; k++) q[channels[k]] = Quantum.ClampPixel(Quantum.Range * value[k]);
+                    for (int k = 0; k < channels.Length; k++) q[channels[k]] = Quantum.ClampPixel(Quantum.Range * value[k]);
                 }
             }
         });
@@ -109,6 +105,16 @@ public static class SparseColor
         return best;
     }
 
+    /// <summary>
+    /// The channels that there are values for. -channel does not rule the green and blue of a gray image. As the result is not
+    /// gray, its channels then take the first of the values, which are those of others.
+    /// </summary>
+    private static int[] GivenChannels(Image image)
+    {
+        int[] channels = UpdatedChannels(image);
+        return image.IsGray ? [.. channels.Where(static c => c == 0), 1, 2, .. channels.Where(static c => c > 2)] : channels;
+    }
+
     /// <summary>The samples to set, as offsets into a pixel of the result, which is never gray.</summary>
     private static int[] UpdatedChannels(Image image)
     {
@@ -122,24 +128,32 @@ public static class SparseColor
 
     private static double[] Parse(string text, int[] channels, int alpha)
     {
-        List<double> values = [];
-        int p = 0;
-        for (int n = 0; Token() is { } token; n++)
+        List<string> tokens = [];
+        int p = 0, count = 0, size = channels.Length + 2;
+        while (Token() is { } token)
         {
-            if (!char.IsAsciiLetter(token[0]) && token[0] != '#')
+            tokens.Add(token);
+            count += IsColor(token) ? channels.Length : 1;
+        }
+        if (count == 0 || count % size != 0) throw new MagickException("invalid argument 'sparse-color': Invalid number of Arguments");
+        List<double> values = new(count);
+        foreach (string token in tokens)
+        {
+            if (!IsColor(token))
             {
                 values.Add(OptionParser.Number(token));
                 continue;
             }
-            if (values.Count % (channels.Length + 2) != 2) throw new MagickException("invalid argument 'sparse-color': color found instead of coordinate");
+            int place = values.Count % size;
+            if (place != 2) throw new MagickException($"invalid argument 'sparse-color': Color found, instead of {(place == 1 ? 'Y' : 'X')}-coord");
             PixelColor color = ColorParser.Parse(token);
             foreach (int c in channels)
                 values.Add(Quantum.Scale * (c == 0 ? color.Red : c == 1 ? color.Green : c == 2 ? color.Blue
                     : c == alpha ? color.Alpha : color.Black));
         }
-        if (values.Count == 0 || values.Count % (channels.Length + 2) != 0)
-            throw new MagickException("invalid argument 'sparse-color': Invalid number of Arguments");
         return [.. values];
+
+        static bool IsColor(string token) => char.IsAsciiLetter(token[0]) || token[0] == '#';
 
         string? Token()
         {

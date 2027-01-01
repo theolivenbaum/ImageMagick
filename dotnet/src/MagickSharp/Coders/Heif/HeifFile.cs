@@ -46,6 +46,8 @@ internal sealed class HeifFile
     private readonly List<string> _brands = [];
 
     public SortedDictionary<uint, HeifItem> Items { get; } = [];
+    /// <summary>Bytes of the file.</summary>
+    public int Length => _data.Length;
     public uint PrimaryId { get; private set; }
     public bool HasPrimary { get; private set; }
 
@@ -59,7 +61,8 @@ internal sealed class HeifFile
         foreach ((uint type, ReadOnlyMemory<byte> body) in Boxes(data))
         {
             if (type != Tag("meta"u8)) continue;
-            ReadMeta(body[4..Math.Max(body.Length, 4)]);
+            if (body.Length < 4) throw CoderSupport.Truncated();
+            ReadMeta(body[4..]);
             found = true;
             break;
         }
@@ -227,6 +230,8 @@ internal sealed class HeifFile
             HeifItem from = Item(wide ? r.U32BE() : r.U16BE());
             uint[] to = new uint[r.U16BE()];
             for (int i = 0; i < to.Length; i++) to[i] = wide ? r.U32BE() : r.U16BE();
+            // Not allowed by the standard either: a small file could order the same tile thousands of times.
+            if (new HashSet<uint>(to).Count != to.Length) throw new MagickException("Invalid input: Unspecified: 'iref' has double references");
             from.References.Add((type, to));
         }
     }
@@ -242,11 +247,12 @@ internal sealed class HeifFile
             ByteReader r = new(association.Span);
             int version = Version(ref r, out int flags);
             uint count = r.U32BE();
-            for (uint i = 0; i < count; i++)
+            // The original makes do with the entries, and their properties, that are there when there are fewer than announced.
+            for (uint i = 0; i < count && !r.AtEnd; i++)
             {
                 HeifItem item = Item(version == 0 ? r.U16BE() : r.U32BE());
                 int n = r.Byte();
-                for (int k = 0; k < n; k++)
+                for (int k = 0; k < n && !r.AtEnd; k++)
                 {
                     int index = (flags & 1) != 0 ? r.U16BE() & 0x7fff : r.Byte() & 0x7f;
                     if (index == 0) continue;

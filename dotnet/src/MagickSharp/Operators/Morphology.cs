@@ -53,7 +53,11 @@ public static class Morphology
     /// </summary>
     public static void Apply(Image image, MorphologyMethod method, int iterations, Kernel kernel)
     {
-        if (method is MorphologyMethod.Distance or MorphologyMethod.Voronoi && MetaPlanes.Split(image, plane => Apply(plane, method, iterations, kernel))) return;
+        if (method is MorphologyMethod.Distance or MorphologyMethod.Voronoi && MetaPlanes.Split(image, plane => Apply(plane, method, iterations, kernel)))
+        {
+            if (method == MorphologyMethod.Voronoi && iterations != 0) image.Attributes.AlphaTrait = AlphaTrait.Copy;
+            return;
+        }
         Dictionary<string, string> settings = image.Attributes.Artifacts;
         double bias = 0;
         if (method is MorphologyMethod.Convolve or MorphologyMethod.Correlate)
@@ -67,7 +71,9 @@ public static class Morphology
         }
         settings.TryGetValue("morphology:compose", out string? compose);
         Image? result = Compute(image, method, iterations, kernel, compose, bias);
-        if (result is not null) image.ReplacePixels(result);
+        if (result is null) return;
+        image.ReplacePixels(result);
+        if (method == MorphologyMethod.Voronoi) image.Attributes.AlphaTrait = AlphaTrait.Copy; // there, but switched off
     }
 
     /// <summary>MorphologyApply(). Returns null when there is nothing to do; the source is left alone.</summary>
@@ -92,7 +98,10 @@ public static class Morphology
             case MorphologyMethod.Distance or MorphologyMethod.Voronoi:
             {
                 Image passes = DistancePasses.Apply(image, kernel);
-                if (method == MorphologyMethod.Voronoi) CopyAlpha(image, passes);
+                if (method != MorphologyMethod.Voronoi) return passes;
+                // The result carries the alpha of the source, or its intensity when it has none.
+                AlphaChannel.Apply(passes, AlphaChannelOption.Opaque);
+                Compositor.Composite(passes, image, ComposeOperator.CopyAlpha, clipToSelf: true, 0, 0);
                 return passes;
             }
         }
@@ -164,22 +173,6 @@ public static class Morphology
         if (current != result && current != image) current.Dispose();
         work?.Dispose();
         return result;
-    }
-
-    /// <summary>Voronoi results carry the source's alpha, or its intensity when it has none (CopyAlpha composite).</summary>
-    private static void CopyAlpha(Image source, Image target)
-    {
-        target.AddAlpha();
-        double[] alpha = ArrayPool<double>.Shared.Rent(source.Width);
-        for (int y = 0; y < source.Height; y++)
-        {
-            ReadOnlySpan<float> s = source.Row(y);
-            Span<float> d = target.MutableRow(y);
-            if (!source.HasAlpha) FilterIntensity.Row(source, y, alpha);
-            for (int x = 0, i = target.AlphaIndex; x < source.Width; x++, i += target.Channels)
-                d[i] = source.HasAlpha ? s[i] : Quantum.ClampPixel(alpha[x]);
-        }
-        ArrayPool<double>.Shared.Return(alpha);
     }
 
     /// <summary>The primitive for a stage of a compound method, and whether it takes the reflected kernel.</summary>

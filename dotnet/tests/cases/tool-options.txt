@@ -793,3 +793,82 @@ cli | compare-over-range-brightness | photo:24x18:rgb | compare {in} {in} -brigh
 cli | compare-over-range-clamp | photo:24x18:rgb | compare -define compose:clamp=true {in} {in} -rotate 2 {out}/o.miff | errors
 cli | composite-unsharp-args | photo:24x18:rgb | composite -unsharp 0x2 -size 24x18 gradient: {in} {out}/o.miff | errors tol=1
 cli | composite-unsharp-amount | photo:24x18:rgb | composite -unsharp 2 -size 24x18 gradient: {in} {out}/o.miff | errors tol=1
+cli | identify-odd-depth | photo:31x22:rgb | {in} -depth 12 -verbose -moments info:
+cli | identify-odd-depth-json | photo:31x22:rgb | {in} -depth 12 json:
+
+# The name of the format is that of the extension where it is another name of what the bytes say. Also the compression.
+cli | name-ras | photo:9x7:rgb | {in} -write sun:{out}/a.ras +delete {out}/a.ras -format '%m %C %[type]\n' info:
+cli | name-six | photo:9x7:rgb | {in} -write sixel:{out}/a.six +delete {out}/a.six -format '%m %C %[type]\n' info:
+cli | name-fts | photo:9x7:rgb | {in} -write fits:{out}/a.fts +delete {out}/a.fts -format '%m %C %[type]\n' info:
+cli | name-ff | photo:9x7:rgb | {in} -write farbfeld:{out}/a.ff +delete {out}/a.ff -format '%m %C %[type]\n' info:
+cli | name-psb-of-psd | photo:9x7:rgb | {in} -write psd:{out}/a.psb +delete {out}/a.psb -format '%m %C %[type]\n' info:
+cli | name-dxt1 | photo:9x7:rgb | {in} -write dds:{out}/a.dxt1 +delete {out}/a.dxt1 -format '%m %C %[type]\n' info:
+cli | name-dcx | photo:9x7:rgb | {in} -write dcx:{out}/a.pcx +delete {out}/a.pcx -format '%m %C %[type]\n' info:
+cli | name-bmp2 | photo:9x7:rgb | {in} -write bmp:{out}/a.bmp2 +delete {out}/a.bmp2 -format '%m %C %[type]\n' info:
+cli | name-bmp3 | photo:9x7:rgb | {in} -write bmp:{out}/a.bmp3 +delete {out}/a.bmp3 -format '%m %C %[type]\n' info:
+cli | name-dib | photo:9x7:rgb | {in} -write dib:{out}/a.bmp +delete {out}/a.bmp -format '%m %C %[type]\n' info:
+cli | name-cur | photo:9x7:rgb | {in} -write ico:{out}/a.cur +delete {out}/a.cur -format '%m %C %[type]\n' info:
+cli | name-png8 | photo:9x7:rgb | {in} -write png:{out}/a.png8 +delete {out}/a.png8 -format '%m %C %[type]\n' info:
+cli | name-gif87 | photo:9x7:rgb | {in} -write gif:{out}/a.gif87 +delete {out}/a.gif87 -format '%m %C %[type]\n' info:
+cli | name-j2k | photo:9x7:rgb | {in} -write j2k:{out}/a.jp2 +delete {out}/a.jp2 -format '%m %C %[type]\n' info:
+cli | name-jpc | photo:9x7:rgb | {in} -write jp2:{out}/a.jpc +delete {out}/a.jpc -format '%m %C %[type]\n' info:
+cli | name-pgm | photo:9x7:rgb | {in} -write ppm:{out}/a.pgm +delete {out}/a.pgm -format '%m %C %[type]\n' info:
+cli | name-ptif | photo:9x7:rgb | {in} -write tiff:{out}/a.ptif +delete {out}/a.ptif -format '%m %C %[type]\n' info:
+cli | name-jpe | photo:9x7:rgb | {in} -write jpeg:{out}/a.jpe +delete {out}/a.jpe -format '%m %C %[type]\n' info:
+cli | name-xv | photo:9x7:rgb | {in} -write viff:{out}/a.xv +delete {out}/a.xv -format '%m %C %[type]\n' info:
+cli | name-pct | photo:9x7:rgb | {in} -write pict:{out}/a.pct +delete {out}/a.pct -format '%m %C %[type]\n' info:
+cli | name-pam | photo:9x7:rgb | {in} -write pam:{out}/a.pam +delete {out}/a.pam -format '%m %C %[type]\n' info:
+cli | name-tga-rle | photo:9x7:rgb | {in} -compress rle -write tga:{out}/a.tga +delete {out}/a.tga -format '%m %C %[type]\n' info:
+cli | name-tga-again | photo:9x7:rgb | {in} -compress rle -write {out}/a.tga +delete {out}/a.tga {out}/b.tga | bytes
+cli | name-bc5 | - | {repo}/dotnet/tests/data/dds/ati2.dds -format '%m %C\n' info:
+cli | name-verbose-gif | - | -size 4x4 xc:red xc:blue -set delay 20 -write gif:{out}/a.gif +delete +delete {out}/a.gif -verbose info:
+cli | name-verbose-farbfeld | - | -size 4x4 xc:red -set delay 20 -write farbfeld:{out}/a.farbfeld +delete {out}/a.farbfeld -verbose info:
+cli | name-verbose-fl32 | - | -size 4x4 xc:red -set delay 20 -write fl32:{out}/a.fl32 +delete {out}/a.fl32 -verbose info:
+cli | name-verbose-ipl | - | -size 4x4 xc:red -set delay 20 -write ipl:{out}/a.ipl +delete {out}/a.ipl -verbose info:
+cli | name-verbose-pam | - | -size 4x4 xc:red -set delay 20 -write pam:{out}/a.pam +delete {out}/a.pam -verbose info:
+# The older programs: -geometry counts once, the settings reach the images present with the next operator only, and -clone
+# copies the images as they are before the waiting operators.
+cli | convert-geometry-percent | photo:40x31:rgb | convert {in} -geometry 50% {out}/o.miff | tol=1
+cli | mogrify-geometry-percent | photo:40x31:rgb | mogrify -path {out} -geometry 50% {in} | tol=1
+cli | composite-geometry-percent | photo:40x31:rgb | composite -geometry 50% {in} {in} {out}/o.miff | tol=1
+cli | convert-page-between | photo:9x7:rgb | convert {in} -page 40x40+3+3 xc:red info:
+cli | convert-page-after | photo:9x7:rgb | convert {in} -page 40x40+3+3 info:
+cli | convert-page-repage | photo:9x7:rgb | convert {in} -page 40x40+3+3 -repage +1+1 -negate info:
+cli | convert-page-list | photo:9x7:rgb | convert {in} xc:red -page 40x40+3+3 -append -repage +3+2 -negate info:
+cli | convert-clone-plus | photo:20x15:rgb | convert {in} -negate +clone {out}/o.miff | tol=1
+cli | convert-clone-resize | photo:20x15:rgb | convert {in} -resize 50% -clone 0 info: | tol=1
+cli | montage-clone | photo:20x15:rgb | montage {in} -rotate 90 +clone {out}/o.miff | tol=1
+cli | montage-shadow-flip | photo:20x15:rgb | montage -shadow -flip {in} {out}/o.miff | tol=1
+cli | montage-shadow-background | photo:20x15:rgb | montage -shadow -background yellow -geometry +1+1 {in} {out}/o.miff | tol=1
+cli | convert-gamma-clip | flat:20x15:rgb | convert {in} -unsharp 0x3+4 -gamma 1.5 {out}/o.miff | tol=1
+cli | convert-gamma-palette | flat:20x15:rgb | convert {in} -colors 9 -gamma 1.5 -format '%r %k' info: | tol=1
+cli | convert-hald-clut-second | photo:20x15:rgb | convert {in} {in} '(' {in} -resize 8x8! ')' -hald-clut {out}/o.miff | tol=1
+cli | composite-stereo-sizes | photo:24x18:rgb | composite -stereo +2+1 rose: {in} {out}/o.miff | errors
+cli | convert-profile-broken | photo:24x18:rgb | convert {in} -profile icc:{repo}/dotnet/tests/data/text.txt {out}/o.miff | errors
+cli | convert-wrong-geometry | photo:33x21:rgb | convert rose: ( -clone 0 -border 1,2 ) ( -clone 0 -frame 1,2 ) {out}/o.miff | errors
+cli | convert-wrong-geometry-gravity | photo:33x21:rgb | convert rose: ( -clone 0 -splice 1,2 ) ( -clone 0 -chop 1,2 ) {out}/o.miff | errors
+cli | convert-color-wrong | photo:33x21:rgb | convert {in} ( -clone 0 -fill nosuch -colorize 50 ) ( -clone 0 -transparent nosuch ) ( -clone 0 +level-colors nosuch,red ) ( -clone 0 -level-colors #12 ) ( -clone 0 -background nosuch -rotate 20 ) {out}/o.miff
+cli | regard-warnings | photo:24x18:rgb | convert -regard-warnings {in} -set a b {out}/o.miff | errors
+cli | regard-warnings-quiet | photo:24x18:rgb | montage -quiet -set a b -regard-warnings {in} -geometry +2+2 {out}/o.miff | errors
+cli | regard-warnings-compare | photo:24x18:rgb | compare -metric rmse -regard-warnings -set a b {in} {in} {out}/o.miff | errors
+cli | regard-warnings-identify | photo:24x18:rgb | identify -regard-warnings -set a b -format %w {in} | errors
+cli | regard-warnings-none | photo:24x18:rgb | convert -regard-warnings {in} -flop {out}/o.miff | errors
+cli | regard-warnings-magick | photo:24x18:rgb | -regard-warnings {in} -set a b {out}/o.miff | errors
+cli | type-gray-cmyk-stretch | flat:21x13:cmyk | convert -type grayscale {in} -contrast-stretch 1% {out}/o.miff | errors
+cli | type-gray-cmyk-sepia | flat:21x13:cmyk | convert -type grayscale {in} -sepia-tone 50% {out}/o.miff | errors
+# Without an image yet everything waits. Then the operators after one that makes several images work on the last of these only.
+cli | waiting-crop | photo:61x37:rgb | convert -crop 30x30 {in} xc:red -negate -blur 1 {out}/o.miff | errors
+cli | waiting-separate-crop | photo:61x37:rgb | convert -crop 20x20 -separate -negate {in} rose: {out}/o.miff | errors
+cli | waiting-crop-append | photo:61x37:rgb | convert -crop 30x30 {in} -append -negate {out}/o.miff | errors
+cli | mogrify-crop-negate | photo:61x37:rgb | mogrify -path {out} -crop 30x30 -negate {in} | errors
+cli | mogrify-separate-fill | photo:61x37:rgb | mogrify -path {out} -separate -fill red -tint 50 {in} | errors
+cli | montage-crop-trim | photo:61x37:rgb | montage -crop 9x9 -trim rose: {in} {out}/o.miff | errors
+cli | type-gray-colorize | photo:61x37:rgb | convert {in} -type grayscale -fill red -colorize 20 {out}/o.miff | errors
+cli | type-append-depth | photo:61x37:rgb | convert {in} -depth 2 -type grayscale -blur 1 -append {out}/o.miff | errors
+cli | fill-of-other-images | photo:61x37:rgb | convert {in} -fill red xc:blue -tint 50 {out}/o.miff | errors
+cli | fill-is-first-background | photo:61x37:rgb | convert {in} rose: -background blue -tint 30 -colorize 20 {out}/o.miff | errors
+cli | composite-stegano-depth | photo:61x37:rgb | composite -stegano 3 {in} rose: {out}/o.miff | errors tol=0
+# Composing ends the palette of the image below, which shows in the class and in how the file holds the values.
+cli | composite-colors-class | photo:23x17:rgb | composite -geometry +3+2 -colors 8 -verbose {in} {in} {out}/o.miff | errors
+cli | composite-colors-depth | photo:23x17:rgb | composite -geometry +3+2 -colors 8 {in} {in} {out}/o.miff | tol=0
+cli | composite-colors-tile | photo:23x17:rgb | composite -tile -colors 8 {in} {in} {out}/o.miff | tol=0

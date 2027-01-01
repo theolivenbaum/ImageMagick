@@ -19,6 +19,8 @@ internal static class LocalContrast
         double total = (float)((width + 1.0) * (width + 1.0));
         bool[] update = new bool[ch];
         image.GetUpdateFlags(update);
+        // The original writes green and blue as well, which share the sample of a gray image and which -channel does not lock.
+        if (image.IsGray) update[0] = true;
         Image result = image.CloneEmpty(columns, rows);
         // Neighbouring chunks repeat the work of a window's height, so they must be much taller than that.
         int threads = RowParallel.ThreadCount(rows, columns * 16L), chunks = width == 0 ? threads : Math.Clamp(rows / (2 * width), 1, threads);

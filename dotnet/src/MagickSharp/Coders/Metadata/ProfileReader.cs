@@ -8,12 +8,20 @@ internal static class ProfileReader
 {
     internal static void Set(ImageAttributes a, string name, byte[] data) => Set(a, name, data, false);
 
+    /// <summary>DeleteImageProfile(): from Photoshop's resources, too.</summary>
+    internal static void Remove(ImageAttributes a, string name)
+    {
+        PhotoshopResources.Replace(a, name, null);
+        a.Profiles.Remove(name);
+    }
+
     private static void Set(ImageAttributes a, string name, byte[] data, bool nested)
     {
         // PatchCorruptProfile(): a bare TIFF header gets the prefix that EXIF has in JPEG files.
+        if (data.Length == 0) return;
         if ((name is "exif" or "app1") && data.Length > 2 && (data[0] | 32) == (data[1] | 32) && (data[0] | 32) is ('m' or 'i'))
             data = [.. "Exif\0\0"u8, .. data];
-        if (name == "app1" && data.AsSpan().StartsWith("Exif"u8)) name = "exif";
+        if (name == "app1" && data.Length > 4 && Ascii.EqualsIgnoreCase(data.AsSpan(0, 4), "Exif"u8)) name = "exif";
         if (name == "xmp")
         {
             int end = data.AsSpan().IndexOf("<?xpacket end=\"w\"?>"u8);
@@ -66,6 +74,15 @@ internal static class ProfileReader
     {
         int nul = d.IndexOf((byte)0);
         if (nul >= 0) d = d[..nul];
-        return System.Text.Unicode.Utf8.IsValid(d) ? Encoding.UTF8.GetString(d) : Encoding.Latin1.GetString(d);
+        if (System.Text.Unicode.Utf8.IsValid(d)) return Encoding.UTF8.GetString(d);
+        string text = Encoding.Latin1.GetString(d);
+        Originals.AddOrUpdate(text, d.ToArray());
+        return text;
     }
+
+    /// <summary>The bytes of texts that were not UTF-8, so that they are written as they were read.</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<string, byte[]> Originals = [];
+
+    /// <summary>The bytes of a text for a file: those that <see cref="Text"/> read, else UTF-8.</summary>
+    internal static byte[] Bytes(string text) => Originals.TryGetValue(text, out byte[]? bytes) ? bytes : Encoding.UTF8.GetBytes(text);
 }

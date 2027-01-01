@@ -30,16 +30,15 @@ internal static class PixelPainter
                 PixelColor target = Sample(image, x, y);
                 if (toBorder)
                     target = target with { Red = (float)info.BorderColor.Red, Green = (float)info.BorderColor.Green, Blue = (float)info.BorderColor.Blue };
-                Paint(surface, info, alphaOnly, Flood(image, target, x, y, toBorder), 0, image.Height);
+                // FloodfillPaintImage() honours -channel, unlike the code for the other methods.
+                Paint(surface, info, alphaOnly, Flood(image, target, x, y, toBorder), 0, image.Height, mask: image.Attributes.ChannelMask);
                 break;
             }
             default:
             {
                 if ((uint)x >= (uint)image.Width || (uint)y >= (uint)image.Height)
                     throw new MagickException("pixels are not authentic");
-                bool[] one = new bool[image.Width * image.Height];
-                one[y * image.Width + x] = true;
-                Paint(surface, info, alphaOnly, one, y, y + 1);
+                Paint(surface, info, alphaOnly, null, y, y + 1, x, 1);
                 break;
             }
         }
@@ -55,35 +54,39 @@ internal static class PixelPainter
             : new(p[0], p[1], p[2], p[image.AlphaIndex], image.ColorChannels == 4 ? p[3] : 0, image.Colorspace, true);
     }
 
-    private static void Paint(DrawSurface surface, DrawInfo info, bool alphaOnly, bool[]? where, int from, int to)
+    private static void Paint(DrawSurface surface, DrawInfo info, bool alphaOnly, bool[]? where, int from, int to,
+        int left = 0, int width = 0, ChannelMask mask = ChannelMask.All)
     {
         Image image = surface.Image;
         int channels = image.Channels, a = image.AlphaIndex;
         PixelColor fill = info.Fill;
+        bool red = (mask & ChannelMask.Red) != 0, green = (mask & ChannelMask.Green) != 0, blue = (mask & ChannelMask.Blue) != 0;
+        bool black = (mask & ChannelMask.Black) != 0, alpha = alphaOnly || (mask & ChannelMask.Alpha) != 0;
         if (info.FillPattern is not null || Alpha(fill) != Quantum.Range) surface.Opaque = false;
         RowParallel.For(to - from, image.Stride, r =>
         {
             int y = from + r;
-            Span<float> row = image.MutableRow(y);
+            Span<float> row = image.MutableRow(y)[(left * channels)..];
+            if (width > 0) row = row[..(width * channels)];
             float[]? old = surface.Masked ? row.ToArray() : null;
-            for (int x = 0, i = 0; i + channels <= row.Length; x++, i += channels)
+            for (int x = left, i = 0; i + channels <= row.Length; x++, i += channels)
             {
                 if (where is not null && !where[y * image.Width + x]) continue;
                 PixelColor c = info.FillPattern is { } pattern
                     ? PolygonRasterizer.Pattern(pattern, info.FillAlpha, x, y) : fill;
                 if (!alphaOnly)
                 {
-                    row[i] = Quantum.FromDouble(c.Red);
+                    if (red) row[i] = Quantum.FromDouble(a == 1 ? c.Blue : c.Red); // the last one written counts
                     if (a > 1)
                     {
-                        row[i + 1] = Quantum.FromDouble(c.Green);
-                        row[i + 2] = Quantum.FromDouble(c.Blue);
-                        if (a > 3) row[i + 3] = Quantum.FromDouble(c.Black);
+                        if (green) row[i + 1] = Quantum.FromDouble(c.Green);
+                        if (blue) row[i + 2] = Quantum.FromDouble(c.Blue);
+                        if (a > 3 && black) row[i + 3] = Quantum.FromDouble(c.Black);
                     }
                 }
-                row[i + a] = Quantum.FromDouble(alphaOnly ? c.Alpha : Alpha(c));
+                if (alpha) row[i + a] = Quantum.FromDouble(alphaOnly ? c.Alpha : Alpha(c));
             }
-            if (old is not null) surface.ApplyMasks(old, row, 0, y);
+            if (old is not null) surface.ApplyMasks(old, row, left, y);
         });
 
         // A colour without an alpha trait writes full opacity.

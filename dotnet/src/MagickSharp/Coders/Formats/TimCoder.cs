@@ -60,6 +60,7 @@ internal sealed class TimCoder : IImageCoder
                 }
                 Zlib.Pool.Return(scratch);
             });
+            palette?.Report(settings, isWarning: true);
         } while (r.Remaining >= 4 && r.U32LE() == Magic);
         return frames.Take();
     }

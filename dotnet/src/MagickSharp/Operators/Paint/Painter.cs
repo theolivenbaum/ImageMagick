@@ -31,7 +31,7 @@ public static class Painter
     /// <summary>TransparentPaintImage(): changes the alpha of matching pixels, adding an alpha channel if needed.</summary>
     public static void Transparent(Image image, in PixelColor target, float alpha, bool invert)
     {
-        image.AddAlpha();
+        AlphaChannel.Require(image);
         ColorMatcher matcher = new(image, target);
         int ch = image.Channels, a = image.AlphaIndex;
         EditRows(image, 4, (_, row) =>
@@ -43,7 +43,7 @@ public static class Painter
     /// <summary>TransparentPaintImageChroma(): as <see cref="Transparent"/>, for all colours between two limits.</summary>
     public static void TransparentChroma(Image image, PixelColor low, PixelColor high, float alpha, bool invert)
     {
-        image.AddAlpha();
+        AlphaChannel.Require(image);
         int ch = image.Channels, a = image.AlphaIndex, g = image.IsGray ? 0 : 1, b = image.IsGray ? 0 : 2;
         EditRows(image, 2, (_, row) =>
         {

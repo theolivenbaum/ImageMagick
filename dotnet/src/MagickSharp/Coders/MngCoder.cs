@@ -136,7 +136,7 @@ internal sealed class MngCoder : IImageCoder
         return decoder.Decode();
     }
 
-    private static readonly string[] Shared = ["bKGD", "caNv", "cHRM", "date", "eXIf", "gAMA", "iCCP", "oFFs", "sRGB", "tEXt", "tRNS", "zCCP", "zTXt"];
+    private static readonly string[] Shared = ["bKGD", "caNv", "cHRM", "date", "gAMA", "iCCP", "oFFs", "sRGB", "tEXt", "tRNS", "zCCP", "zTXt"];
     private static readonly string[] SharedWithResolution = [.. Shared, "pHYs"];
 
     internal static bool IsStandard(Image image) => image.Colorspace == Colorspace.sRGB || image.Attributes.RenderingIntent != RenderingIntent.Undefined;

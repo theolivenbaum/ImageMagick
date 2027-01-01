@@ -31,7 +31,7 @@ internal sealed class HdrCoder : IImageCoder
             {
                 text.Clear();
                 while ((c = r.TryByte()) >= 0 && c != '\n') text.Append((char)c);
-                properties["comment"] = text.ToString();
+                properties["comment"] = CoderSupport.Text(text.ToString());
                 c = r.TryByte();
             }
             else if (!IsAlnum(c)) c = r.TryByte();
@@ -49,7 +49,7 @@ internal sealed class HdrCoder : IImageCoder
                 if (!expected) continue;
                 text.Clear();
                 for (; c is not ('\n' or 0) && c >= 0; c = r.TryByte()) if (text.Length < 4095) text.Append((char)c);
-                string value = text.ToString();
+                string value = CoderSupport.Text(text.ToString());
                 if (keyword == "Y")
                 {
                     if (TrySize(value, out int h, out int w))

@@ -18,31 +18,39 @@ public static class ColorspaceTransform
     {
         Colorspace source = image.Colorspace;
         if (source == target) return;
-        image.Attributes.Profiles.Remove("icc");
+        Coders.Metadata.ProfileReader.Remove(image.Attributes, "icc");
         image.Attributes.Profiles.Remove("icm");
-        Image? indexed = target != Colorspace.Undefined && image.Attributes.StorageClass == StorageClass.Pseudo ? image.TakeIndexed() : null;
-        if (target != Colorspace.Undefined) Operators.ImageTypes.SetDirect(image);
+        // TransformImageColorspace() goes through sRGB, and looks at the colormap on both ways.
+        if (image.Attributes.StorageClass == StorageClass.Pseudo && target != Colorspace.Undefined)
+        {
+            if (UsesTables(source))
+            {
+                ConvertIndexed(image, source, Colorspace.sRGB);
+                source = Colorspace.sRGB;
+            }
+            if (UsesTables(target) && IsSrgb(source)) ConvertIndexed(image, source, target);
+            else if (source != target) Operators.Colormaps.Resolve(image);
+            if (image.Colorspace == target) return;
+        }
         ImageType type = image.Attributes.Type;
-        if (indexed is not null && source is Colorspace.sRGB or Colorspace.Transparent && UsesTables(target))
-        {
-            // Only the colormap is converted, and then the pixels take its colours.
-            using Image converted = indexed.Clone();
-            ConvertPixels(converted, source, target);
-            image.Overwrite(converted);
-            Assign(image, target);
-        }
-        else
-        {
-            // SyncImage(): first of all the pixels take the colours of the colormap.
-            if (indexed is not null) image.Overwrite(indexed);
-            ConvertPixels(image, source, target);
-        }
+        ConvertPixels(image, source, target);
         image.Attributes.Type = target switch
         {
             Colorspace.Gray or Colorspace.LinearGray => ImageType.Grayscale,
             Colorspace.CMYK => image.HasAlpha ? ImageType.ColorSeparationAlpha : ImageType.ColorSeparation,
             _ => type,
         };
+    }
+
+    private static bool IsSrgb(Colorspace c) => c is Colorspace.sRGB or Colorspace.Transparent;
+
+    /// <summary>A conversion that changes only the colormap, if there is one, and then gives the pixels its colours.</summary>
+    private static void ConvertIndexed(Image image, Colorspace source, Colorspace target)
+    {
+        ImageType type = image.Attributes.Type;
+        if (Operators.Colormaps.Apply(image, map => ConvertPixels(map, source, target), null, syncs: true)) Assign(image, target);
+        else ConvertPixels(image, source, target);
+        image.Attributes.Type = type;
     }
 
     private static void ConvertPixels(Image image, Colorspace source, Colorspace target)
@@ -175,7 +183,7 @@ public static class ColorspaceTransform
         {
             Image result = image.CloneEmpty(image.Width, image.Height, target);
             PixelMap.Apply(image, result, default(CopyKernel), 1);
-            image.ReplacePixels(result);
+            image.ReplaceLayout(result);
         }
         image.Attributes.Type = type;
         image.Attributes.Describe(image.Colorspace);

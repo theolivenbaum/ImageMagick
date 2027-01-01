@@ -14,7 +14,7 @@ internal sealed class PixelBuffer
     private int _references = 1;
 
     public int Length { get; }
-    public float[] Data => _data ?? throw new ObjectDisposedException(nameof(PixelBuffer));
+    public float[] Data => _data ?? throw new ObjectDisposedException(nameof(Image));
     public bool IsShared => Volatile.Read(ref _references) > 1;
 
     private FilterRandom? _random;
@@ -30,15 +30,22 @@ internal sealed class PixelBuffer
         }
     }
 
+    /// <summary>What disposed images have: any use of it throws.</summary>
+    public static readonly PixelBuffer Gone = new();
+
+    private PixelBuffer() { }
+
     public PixelBuffer(int length, bool clear)
     {
         Length = length;
-        _data = ArrayPool<float>.Shared.Rent(Math.Max(length, 1));
+        try { _data = ArrayPool<float>.Shared.Rent(Math.Max(length, 1)); }
+        catch (OutOfMemoryException e) { throw new MagickException("memory allocation failed", e); }
         if (clear) _data.AsSpan(0, length).Clear();
     }
 
     public PixelBuffer AddReference()
     {
+        ObjectDisposedException.ThrowIf(ReferenceEquals(this, Gone), typeof(Image));
         Interlocked.Increment(ref _references);
         return this;
     }
@@ -73,6 +80,7 @@ internal sealed class PixelBuffer
 
     public void Release()
     {
+        if (ReferenceEquals(this, Gone)) return;
         int left = Interlocked.Decrement(ref _references);
         if (left == 1 && Interlocked.Exchange(ref _indexes, null) is { } plane)
         {
@@ -96,6 +104,9 @@ internal sealed class IndexPlane(byte[] indices, PixelColor[] map) : IDisposable
     public PixelColor[] Map { get; } = map;
 
     public static byte[] Rent(int count) => Coders.Zlib.Pool.Rent(count);
+
+    /// <summary>Gives back what was rented and not handed over to a plane.</summary>
+    public static void Return(byte[] indices) => Coders.Zlib.Pool.Return(indices);
 
     public void Dispose()
     {

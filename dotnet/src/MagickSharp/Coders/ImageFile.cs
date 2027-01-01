@@ -20,7 +20,7 @@ public static partial class ImageFile
             "EXR", "FARBFELD", "FF", "FL32",
             "GIF87", "GROUP4", "HRZ", "ICB", "ICODIB", "ICON", "J2C", "J2K", "JBG", "JBIG", "JNG", "JP2", "JPC", "JPE", "JPEG",
             "JPG", "JPM", "JPS", "JPT", "MAP", "MONO", "MPR", "MPRI", "NULL", "OTB", "PAL", "PCD", "PCDS", "PCT", "PCX", "PICON",
-            "PICT", "PJPEG", "PM", "PNG", "PNG00", "PNG24", "PNG32", "PNG48", "PNG64", "PNG8", "QOI", "RGF", "RLA", "RLE", "SCR", "TGA",
+            "PICT", "PJPEG", "PM", "PNG", "PNG00", "PNG24", "PNG32", "PNG48", "PNG64", "PNG8", "QOI", "RGF", "RLA", "RLE", "SCR", "SIX", "SIXEL", "TGA",
             "UYVY", "VDA", "VICAR", "VST", "WBMP", "XBM", "XPM", "XPS", "XWD", "YUV"], StringComparer.OrdinalIgnoreCase);
 
     private static List<IImageCoder> Build()
@@ -35,6 +35,11 @@ public static partial class ImageFile
     private static readonly FrozenSet<string> WriteOnly = FrozenSet.ToFrozenSet(
         ["ASHLAR", "BRF", "CIP", "EPS2", "EPS3", "HISTOGRAM", "HTM", "HTML", "INFO", "ISOBRL", "ISOBRL6", "JSON", "KERNEL", "MATTE", "PS2",
             "PS3", "SHTML", "SPARSE-COLOR", "THUMBNAIL", "UBRL", "UBRL6", "UIL", "YAML"], StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Formats whose readers conclude the type of the image from the layout of the samples (SetQuantumImageType).</summary>
+    private static readonly FrozenSet<string> TypedByLayout = FrozenSet.ToFrozenSet(
+        ["ART", "BGR", "BGRA", "BGRO", "CMYK", "CMYKA", "FARBFELD", "FF", "FL32", "GRAYA", "IPL", "PFM", "PHM", "RGB", "RGBA", "RGBO", "YCBCR", "YCBCRA"],
+        StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Whether a format can be read, can be written, and holds several images.</summary>
     internal static (bool Reads, bool Writes, bool Several) Abilities(string format) => format.ToUpperInvariant() switch
@@ -70,15 +75,21 @@ public static partial class ImageFile
         {
             ImageAttributes a = images[i].Attributes;
             if (a.Format.Length == 0) a.Format = format;
+            // These say nothing about the depth, so -depth does.
+            if (settings.Depth is { } depth && coder is (Formats.ExrCoder or Formats.HdrCoder or Formats.SixelCoder or Formats.WbmpCoder or Formats.PalmCoder)) a.Depth = depth;
+            if (a.Type == ImageType.Undefined && TypedByLayout.Contains(a.Format))
+                a.Type = images[i].Colorspace == Colorspace.CMYK ? ImageType.ColorSeparation : !images[i].IsGray ? ImageType.TrueColor
+                    : a.Depth == 1 ? ImageType.Bilevel : ImageType.Grayscale;
             MetadataSync.AfterRead(images[i], settings);
             // The original opens a multi-picture file once for every picture.
-            Finish(images[i], settings, "", coder is MpoCoder || i == (coder is Lossy.WebPCoder ? 0 : images.Count - 1) ? data.Length : 0);
+            int first = coder switch { Lossy.WebPCoder or Lossy.TiffCoder or Formats.PsdCoder => 0, Formats.MatCoder => -1, _ => images.Count - 1 };
+            Finish(images[i], settings, settings.Option("extract"), "", coder is MpoCoder || a.Artifacts.ContainsKey("tiff:has-layers") || i == first ? data.Length : 0);
         }
         return images;
     }
 
     /// <summary>What ReadImage() does with every image that a coder returns.</summary>
-    private static void Finish(Image image, MagickSettings settings, string source, long size)
+    private static void Finish(Image image, MagickSettings settings, string? extract, string source, long size)
     {
         ImageAttributes a = image.Attributes;
         a.SourceName = source;
@@ -86,7 +97,14 @@ public static partial class ImageFile
         (a.SourceWidth, a.SourceHeight) = (image.Width, image.Height);
         Rect page = a.Page;
         // -page is for images that say nothing about their canvas; an unset canvas is the image itself.
-        if (page == default && settings.Page is { } geometry) PageGeometry.Apply(geometry, ref page);
+        if (page is { Width: 0, Height: 0 } && (page is { X: 0, Y: 0 } || a.HasOwnOffset) && settings.Page is { } geometry)
+        {
+            // What the geometry leaves out is that of a region to be extracted.
+            Rect area = default;
+            if (extract is not null && (Geometry.ParseRect(extract, ref area) & (GeometryFlags.X | GeometryFlags.Y)) != 0) page = area;
+            PageGeometry.Apply(geometry, ref page);
+            if (a.HasOwnOffset) page = page with { X = a.Page.X, Y = a.Page.Y };
+        }
         if (page.Width == 0) page.Width = image.Width;
         if (page.Height == 0) page.Height = image.Height;
         a.Page = page;
@@ -131,6 +149,8 @@ public static partial class ImageFile
     {
         List<Image> images;
         IImageCoder? coder = format is null ? null : Find(format);
+        // Coders that read a file of the program.
+        bool pseudoFile = coder is BuiltInCoder || coder is PatternCoder && settings.Size is null;
         long size = 0;
         if (IsRegistry(format))
         {
@@ -151,9 +171,14 @@ public static partial class ImageFile
             // "xc:red[8x8+2+2]" is not a crop: the image is made in that size.
             if (extract is not null && (Geometry.ParseRect(extract, ref area) & (GeometryFlags.X | GeometryFlags.Y)) != 0)
                 (sized = settings.Clone()).Size = $"{area.Width}x{area.Height}";
+            if (scenes is not null && PathParts.SceneRange(scenes) is { } wanted) (sized = sized.Clone()).FirstScene = wanted.First;
+            // A built-in file is extracted from twice: when it is read within, and below.
+            if (extract is not null && pseudoFile && settings.Option("extract") != extract) (sized = sized.Clone()).Options["extract"] = extract;
             images = pseudo.Read(path, format!, sized);
+            if (extract is not null && pseudoFile)
+                foreach (Image i in images) Extract(i, extract);
             foreach (Image i in images) i.Attributes.IsGenerated = i.Attributes.FileSize == 0;
-            if (settings.Depth is { } depth) foreach (Image i in images) i.Attributes.Depth = depth;
+            if (settings.Depth is { } depth && !pseudoFile) foreach (Image i in images) i.Attributes.Depth = depth;
         }
         else
         {
@@ -166,10 +191,12 @@ public static partial class ImageFile
             ReadOnlyMemory<byte> data = loaded is not null && partitions is null && loaded.Path == path ? loaded.Data
                 : partitions is not null ? RawPartitions.Read(partitions, (format ?? Extension(path))!.ToUpperInvariant(), settings, out reader)
                 : (coder ?? (Extension(path) is { } x ? Find(x) : null)) is { CopiesData: true } && TryRent(path, out rented, out int length) ? rented.AsMemory(0, length)
+                // Without a name the original makes an empty file for itself.
+                : path.Length == 0 ? default
                 : path == "-" ? ReadStandardInput() : ReadBytes(path, format ?? Extension(path) ?? "", settings.Session);
             size = data.Length;
             if (format is null && Extension(path) is { } e && Find(e) is { } named && Sniff(data.Span) is var sniffed
-                && (sniffed is null || named is MpoCoder && sniffed is JpegCoder || sniffed == named && named.TrustsExtension(e.ToUpperInvariant()))) format = e;
+                && (sniffed is null || named is MpoCoder && sniffed is JpegCoder || sniffed == named && named.TrustsExtension(e.ToUpperInvariant(), data.Span))) format = e;
             if (scenes is not null && PathParts.SceneRange(scenes) is { } range)
             {
                 reader = reader.Clone();
@@ -186,24 +213,28 @@ public static partial class ImageFile
             // After an error it is left to the collector: something may still work on it.
             if (rented is not null && (format is null ? Sniff(rented.AsSpan(0, (int)size)) : Find(format)) is { CopiesData: true }) ArrayPool<byte>.Shared.Return(rented);
         }
+        if (images.Count == 0 && settings.Session.CollectsErrors) return images;
         if (scenes is not null && images.Count != 1)
         {
             List<Image> all = images;
             int step = settings.Option("frames:step") is { } s ? Math.Max(Math.Abs(OptionParser.Integer(s)), 1) : 1;
-            images = [.. PathParts.Scenes(scenes, all.Count, step).Select(k => all[k].Clone())];
+            images = [.. PathParts.Scenes(scenes, all.Count, step, n => throw new MagickException($"invalid image index {n} `{path}'")).Select(k => all[k].Clone())];
             foreach (Image i in all) i.Dispose();
             if (images.Count == 0) throw new MagickException($"no images found for '{spec}'");
         }
+        long whole = pseudoFile && extract is not null ? 0 : images.Select(static i => i.Attributes.FileSize).DefaultIfEmpty().Max();
         foreach (Image image in images)
         {
             ImageAttributes a = image.Attributes;
             // Only the last image of a sequence knows the size of the file.
-            Finish(image, settings, spec, a.FileSize);
+            Finish(image, settings, extract, spec, a.FileSize);
             if (!IsRegistry(format)) a.FileName = BuiltInCoder.NameOf(format, path);
+            if (scenes is null || images.Count == 1) a.OpenSize = whole;
+            SetTexts(image, settings, images, whole, pseudoFile);
+            // Text has no canvas.
+            if (format?.ToUpperInvariant() == "TEXT") a.Page = default;
             settings.ApplyToNew(image);
             if (Metadata.XmpProfile.Validate(a, settings, path)) MetadataSync.Load(image, "xmp:*", settings.Session);
-            foreach (string key in (ReadOnlySpan<string>)["caption", "comment", "label"])
-                if (settings.Option(key) is { } text) a.Properties[key] = PropertyText.Interpret(text, image, settings, images);
             if (extract is not null) Extract(image, extract);
             SetDates(a, size > 0 && path != "-" && !a.IsDetached ? path : null);
             Rect tile = default;
@@ -211,8 +242,7 @@ public static partial class ImageFile
             a.TileGeometry = new(0, 0, tile.Width, tile.Height);
             FormatInfo? info = FormatInfo.Find(format ?? a.FormatName);
             if (settings.Option("endian") is { } endian) a.Endian = endian.ToUpperInvariant();
-            else if (info is { HasEndian: false }) a.Endian = "Undefined";
-            else if (info is { IsRaw: true }) a.Endian = "LSB";
+            else if (info is { HasEndian: true, IsRaw: true } && a.Endian == "Undefined") a.Endian = "LSB";
             image.IsTainted = false;
             if (!settings.IsVerbose) continue;
             if (coder is BuiltInCoder || format == "PATTERN" && a.FormatName != "PATTERN")
@@ -223,6 +253,36 @@ public static partial class ImageFile
             settings.Session.Log?.Invoke(Line(image, images.Count, settings));
         }
         return images;
+    }
+
+    private static readonly string[] Texts = ["caption", "comment", "label"];
+
+    /// <summary>
+    /// Interprets -caption, -comment and -label. The original does so as soon as the file is decoded: what the file does not
+    /// state has the value of the settings already, and the file is still open.
+    /// </summary>
+    private static void SetTexts(Image image, MagickSettings settings, List<Image> images, long size, bool builtIn)
+    {
+        if (!Array.Exists(Texts, key => settings.Option(key) is not null)) return;
+        ImageAttributes own = image.Attributes;
+        using Image open = image.Clone();
+        MagickSettings early = settings.Clone();
+        (early.PendingPage, early.VirtualPixel) = (null, null);
+        if (own.ResolutionX != 0) (early.Density, early.Units) = (null, null);
+        if (own.Units != ResolutionUnits.Undefined) (early.Density, early.Units) = (own.Format == "TIFF" ? early.Density : null, null);
+        early.ApplyTo(open);
+        ImageAttributes a = open.Attributes;
+        (a.OpenSize, a.FileSize) = (size, images.Max(static i => i.Attributes.FileSize));
+        if (settings.Option("scene") is not null && !own.IsGenerated)
+            a.Scene = own.Format != "MIFF" ? a.Scene + own.Scene : own.Scene != 0 ? own.Scene : a.Scene;
+        if (own.Quality != 0) a.Quality = own.Quality;
+        a.Compression = own.Compression ?? a.Compression;
+        if (own.Interlace != Interlace.None || own.Format is "GIF" or "PNG" or "JPEG" or "JPG") a.Interlace = own.Interlace;
+        if (own.Orientation != Orientation.Undefined) a.Orientation = own.Orientation;
+        if (own.Format != "GIF" || builtIn) settings.ApplyToNew(open);
+        List<Image> list = images.ConvertAll(i => ReferenceEquals(i, image) ? open : i);
+        foreach (string key in Texts)
+            if (settings.Option(key) is { } text) own.Properties[key] = open.Attributes.Properties[key] = PropertyText.Interpret(text, open, settings, list);
     }
 
     /// <summary>With -verbose, the line about a file that is part of the program.</summary>
@@ -356,7 +416,7 @@ public static partial class ImageFile
     /// <summary>WriteImage() with the first image of a list: formats of one image leave out the others.</summary>
     internal static void WriteList(IReadOnlyList<Image> images, string spec, MagickSettings settings)
     {
-        (string? prefix, string path) = SplitPrefix(spec);
+        (string? prefix, string path) = SplitPrefix(spec, writing: true);
         string format = prefix ?? (Extension(path) is { } e && Writes(e) ? e : images[0].Attributes.FormatName);
         bool all = !SingleImage.Contains(format) && settings.Option("adjoin") != "false";
         if (!all && images.Count > 1 && !path.Contains('%'))
@@ -371,7 +431,7 @@ public static partial class ImageFile
     /// <summary>Whether a list goes into one file of this name; <paramref name="image"/> says the format if the name does not.</summary>
     internal static bool Adjoins(Image image, string spec)
     {
-        (string? prefix, string path) = SplitPrefix(spec);
+        (string? prefix, string path) = SplitPrefix(spec, writing: true);
         return !path.Contains('%') && !SingleImage.Contains(prefix ?? (Extension(path) is { } e && Writes(e) ? e : image.Attributes.FormatName));
     }
 
@@ -395,13 +455,15 @@ public static partial class ImageFile
     private static long Write(IReadOnlyList<Image> images, string spec, MagickSettings? settings, List<EncodedFile>? files)
     {
         settings ??= new();
-        (string? prefix, string path) = SplitPrefix(spec);
+        (string? prefix, string path) = SplitPrefix(spec, writing: true);
         if (images.Count == 0) throw new MagickException($"no images for write '{spec}'");
         string format = prefix ?? (Extension(path) is { } e && Writes(e) ? e.ToUpperInvariant() : images[0].Attributes.FormatName);
         // A format that can only be read is replaced by that of the image, and the file is named as it was asked for.
         string? asked = !Writes(format) ? format : prefix is null && Extension(path) is { } ending && FormatInfo.Find(ending.ToUpperInvariant()) is not null && !Writes(ending) ? ending.ToUpperInvariant() : null;
         if (asked is not null)
         {
+            // This would be a file in another format than it says, which the original writes only where it cannot do better.
+            if (OnlyOriginalWrites.Contains(asked.ToUpperInvariant())) throw new MagickException($"no encode delegate for this image format `{asked}'");
             settings.Session.Warn($"no encode delegate for this image format `{asked}'");
             format = images[0].Attributes.FormatName;
             if (!Writes(format)) throw new MagickException($"no encode delegate for this image format `{asked}'");
@@ -429,20 +491,22 @@ public static partial class ImageFile
 
         settings = settings.Clone();
         long size = 0;
+        // Each picture of a JPS list is written together with those after it, and only the last one by its number.
+        bool stereo = format == "JPS";
         for (int i = 0; i < images.Count; i++)
         {
             string name = path;
             if (!stored && path is not ("" or "-") && (!adjoin || path.Contains('%')))
             {
                 name = PropertyText.FileName(path, scenes[i], images[i], settings);
-                if (name == path && images.Count > 1)
+                if (name == path && images.Count > 1 && !(stereo && i < images.Count - 1))
                 {
                     PathParts parts = new(path);
                     name = $"{parts.Root}-{scenes[i]}" + (parts.Extension.Length > 0 ? "." + parts.Extension : "");
                 }
             }
             settings.OutputName = name;
-            size = WriteOne(images, adjoin ? 0 : i, adjoin ? images.Count : 1, scenes, name, spec, format, settings, files);
+            size = WriteOne(images, adjoin ? 0 : i, adjoin ? images.Count : stereo ? images.Count - i : 1, scenes, name, spec, format, settings, files);
             if (settings.IsVerbose && format != "INFO") 
             {
                 // The original describes PNG files by the name before numbering, and does not know the size
@@ -487,11 +551,12 @@ public static partial class ImageFile
                 images[^1].Attributes.Scene = scenes[i];
                 // What was known about the file that was read is lost by opening another one.
                 if (!settings.KeepsFileMode) images[^1].Attributes.FileMode = 0;
-                if (FormatInfo.Find(format) is { HasEndian: false }) images[^1].Attributes.Endian = "Undefined";
+                if (i == first && FormatInfo.Find(format) is { HasEndian: false }) images[^1].Attributes.Endian = "Undefined";
+                else if (settings.Option("endian") is { } endian) images[^1].Attributes.Endian = endian.ToUpperInvariant();
             }
             if (IsRegistry(format))
             {
-                if (settings.Session.Images.Remove(name, out List<Image>? old)) foreach (Image i in old) i.Dispose();
+                if (settings.Session.Images.TryRemove(name, out List<Image>? old)) foreach (Image i in old) i.Dispose();
                 settings.Session.Images[name] = images;
                 images = [];
                 return 0;
@@ -500,7 +565,12 @@ public static partial class ImageFile
             w = new();
             if (format == "INFO")
             {
-                foreach (Image i in images) MetadataSync.BeforeWrite(i);
+                foreach (Image i in images)
+                {
+                    MetadataSync.BeforeWrite(i);
+                    // "magick" writes copies that are not connected to the file.
+                    if (!settings.Session.IsOlder) i.Attributes.OpenSize = 0;
+                }
                 Encoding.UTF8.GetBytes(Describe(images, all.Count, name, spec, settings), w);
             }
             else
@@ -578,6 +648,15 @@ public static partial class ImageFile
     private static string Line(Image image, int total, MagickSettings settings)
         => PropertyText.Identify(image, total == 1, settings.Precision) + "0.000u 0:00.000\n";
 
+    /// <summary>Formats that the original writes, and this library does not.</summary>
+    private static readonly HashSet<string> OnlyOriginalWrites =
+    [
+        "A", "APNG", "ASE", "ASEPRITE", "ASHLAR", "B", "BAYER", "BAYERA", "BRF", "C", "CAL", "CALS", "CIP", "CLIP", "FAX", "FLV", "FTXT",
+        "G", "G3", "G4", "HTM", "HTML", "ICN", "ISOBRL", "ISOBRL6", "K", "KERNEL", "M", "M2V", "M4V", "MASK", "MATTE", "MKV", "MOV", "MP4",
+        "MPC", "MPEG", "MPG", "O", "PCL", "PDB", "PGX", "R", "RGF", "SF3", "SHTML", "STRIMG", "THUMBNAIL", "UBRL", "UBRL6", "UIL", "VID",
+        "VIPS", "WEBM", "WMV", "WPG", "X", "Y",
+    ];
+
     private static bool IsRegistry(string? format) => format is "MPR" or "MPRI";
 
     /// <summary>Whether the name of a format is known.</summary>
@@ -588,11 +667,11 @@ public static partial class ImageFile
     /// <summary>The extension that may select a format; MVG and MSL need their prefix.</summary>
     private static string? Extension(string path) => new PathParts(path).Extension is { Length: > 0 } e && e.ToUpperInvariant() is not ("MVG" or "MSL") ? e : null;
 
-    private static (string? Prefix, string Path) SplitPrefix(string spec)
+    private static (string? Prefix, string Path) SplitPrefix(string spec, bool writing = false)
     {
         if (!LooksPrefixed(spec, out int colon)) return (null, spec);
         string prefix = spec[..colon].ToUpperInvariant();
-        return prefix is "INFO" or "MPR" or "MPRI" || Find(prefix) is not null ? (prefix, spec[(colon + 1)..]) : (null, spec);
+        return prefix is "INFO" or "MPR" or "MPRI" || Find(prefix) is not null || writing && FormatInfo.Find(prefix) is not null ? (prefix, spec[(colon + 1)..]) : (null, spec);
     }
 
     private static bool IsRemote(string prefix) => prefix.ToUpperInvariant() is "HTTP" or "HTTPS" or "FTP" or "FILE";

@@ -111,3 +111,6 @@ op | mono-31 | flat:301x71:rgba | +antialias -font {repo}/PerlMagick/t/Generic.t
 op | mono-otf | flat:301x71:gray | +antialias -font /usr/share/fonts/opentype/inter/InterDisplay-Medium.otf -pointsize 14 -annotate +5+45 'Quick WAVE' | tol=0
 op | mono-cjk | flat:301x71:rgb | +antialias -font /usr/share/fonts/opentype/ipafont-gothic/ipag.ttf -pointsize 16 -annotate +5+45 '漢字かな交じり' | tol=0
 op | cjk-16 | flat:301x71:rgb | -font /usr/share/fonts/opentype/ipafont-gothic/ipag.ttf -pointsize 16 -annotate +5+45 '漢字かな交じり' | tol=0
+# The start is half a pixel but for the last bits.
+op | slant-half-pixel | photo:77x45:gray | -pointsize 11.5 -gravity NorthWest -fill red -annotate x30+5+5 ab
+op | slant-left-edge | photo:77x45:rgb | -pointsize 20 -fill red -annotate x30-4.5+25 Wj

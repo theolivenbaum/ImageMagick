@@ -1,4 +1,5 @@
 using System.Buffers;
+using MagickSharp.Operators;
 
 namespace MagickSharp.Coders;
 
@@ -10,6 +11,7 @@ internal static partial class BuiltinCoders
         GradientCoder gradient = new();
         coders.Add(gradient);
         coders.Add(new PlasmaCoder(gradient));
+        coders.Add(new HaldCoder());
         coders.Add(new PatternCoder());
         coders.Add(new TileCoder());
         coders.Add(new BuiltInCoder());
@@ -49,8 +51,33 @@ internal abstract class PseudoCoder : IPseudoCoder
     /// <param name="width">From -size; 0 when not given.</param>
     protected abstract Image Create(string specification, string format, int width, int height, MagickSettings settings);
 
-    protected static Image NewImage(int width, int height, Colorspace colorspace, bool alpha)
-        => CoderSupport.NewImage(Math.Max(width, 1), Math.Max(height, 1), colorspace, alpha, 0, double.PositiveInfinity);
+    protected static Image NewImage(int width, int height, Colorspace colorspace, bool alpha, bool clear = false)
+        => CoderSupport.NewImage(Math.Max(width, 1), Math.Max(height, 1), colorspace, alpha, 0, double.PositiveInfinity, clear);
+
+    /// <summary>Whether a texture simply covers the canvas.</summary>
+    protected static bool IsPlain(MagickSettings settings)
+        => settings.Option("tile-offset") is null && settings.Compose is null or "" || settings.Compose is { } name && ComposeOperators.Parse(name) == ComposeOperator.Copy;
+
+    /// <summary>TextureImage(): <paramref name="tile"/>, which must have the same channels, composed again and again onto the canvas.</summary>
+    /// <param name="offset">The -tile-offset.</param>
+    /// <param name="alpha">Whether the original gives the canvas or the tile an alpha channel.</param>
+    protected static void Texture(Image image, Image tile, MagickSettings settings, string? offset, bool alpha)
+    {
+        Rect place = default;
+        if (offset is not null) Geometry.ParseRect(offset, ref place);
+        ComposeOperator compose = string.IsNullOrEmpty(settings.Compose) ? ComposeOperator.Over : ComposeOperators.Parse(settings.Compose);
+        if (compose == ComposeOperator.Copy || compose == ComposeOperator.Over && (!alpha || place == default))
+        {
+            if (place == default) { Tile(image, tile); return; }
+            using Image rolled = tile.Clone();
+            Transform.Roll(rolled, -(place.X % tile.Width), -(place.Y % tile.Height));
+            Tile(image, rolled);
+            return;
+        }
+        for (int y = 0; y < image.Height; y += tile.Height)
+            for (int x = 0; x < image.Width; x += tile.Width)
+                Compositor.Composite(image, tile, compose, true, (int)Math.Clamp((long)x + place.X, int.MinValue, int.MaxValue), (int)Math.Clamp((long)y + place.Y, int.MinValue, int.MaxValue));
+    }
 
     /// <summary>Repeats the pixels of <paramref name="tile"/>, which must have the same channels.</summary>
     protected static void Tile(Image image, Image tile)
@@ -75,6 +102,8 @@ internal sealed class CanvasCoder : PseudoCoder
         // The original gives null: an alpha channel, but only a background that has alpha itself makes it transparent.
         PixelColor color = format == "NULL" ? background with { Alpha = background.HasAlpha ? 0 : Quantum.Range, HasAlpha = true, Colorspace = Colorspace.sRGB }
             : specification.Length == 0 ? background : ColorParser.Parse(specification);
+        // The one sample of a gray image is written for red, green and blue in turn. "gray (50%)" makes them differ.
+        if (color.Colorspace is Colorspace.Gray or Colorspace.LinearGray) color = color with { Red = color.Blue, Green = color.Blue };
         Image image = NewImage(width, height, color.Colorspace, color.HasAlpha);
         Fill(image, color);
         return image;
@@ -180,11 +209,11 @@ internal sealed class GradientCoder : PseudoCoder
             {
                 int y = top + row, n = image.Channels;
                 Span<float> t = image.MutableRow(y).Slice(left * n, (right - left) * n);
-                double offset = Offset(0, y);
+                double offset = Offset(0, y), black = 0;
                 // Without a horizontal component the whole row has one colour.
                 if (!_radial && dx == 0)
                 {
-                    Blend(t[..n], offset, start, stop, image);
+                    Blend(t[..n], offset, start, stop, image, ref black);
                     for (int done = n; done < t.Length; done *= 2) t[..Math.Min(done, t.Length - done)].CopyTo(t[done..]);
                     return;
                 }
@@ -192,7 +221,7 @@ internal sealed class GradientCoder : PseudoCoder
                 {
                     // The original keeps the previous offset at the very start of the vector.
                     if (x != firstX || y != firstY) offset = Offset(x, y);
-                    Blend(t[..n], offset, start, stop, image);
+                    Blend(t[..n], offset, start, stop, image, ref black);
                 }
             });
 
@@ -209,7 +238,8 @@ internal sealed class GradientCoder : PseudoCoder
         }
 
         /// <summary>CompositePixelInfoBlend() of the stops, then CompositePixelInfoOver() the canvas, which is transparent or absent.</summary>
-        private static void Blend(Span<float> t, double offset, in PixelColor start, in PixelColor stop, Image image)
+        /// <param name="black">Is only blended towards a CMYK colour, and stays as it was before otherwise.</param>
+        private static void Blend(Span<float> t, double offset, in PixelColor start, in PixelColor stop, Image image, ref double black)
         {
             double b = offset < 0 ? 0 : offset >= 1 ? 1 : offset, a = 1 - b;
             double wa = a, wb = b;
@@ -222,11 +252,16 @@ internal sealed class GradientCoder : PseudoCoder
                 wa *= sum;
                 wb *= sum;
             }
-            if (image.ColorChannels == 1) { t[0] = (float)(wa * start.Red + wb * stop.Red); return; }
+            // Of the three values written to the only channel the last one stays.
+            if (image.ColorChannels == 1) { t[0] = (float)(wa * start.Blue + wb * stop.Blue); return; }
             t[0] = (float)(wa * start.Red + wb * stop.Red);
             t[1] = (float)(wa * start.Green + wb * stop.Green);
             t[2] = (float)(wa * start.Blue + wb * stop.Blue);
-            if (image.ColorChannels == 4) t[3] = (float)(wa * start.Black + wb * stop.Black);
+            if (image.ColorChannels != 4) return;
+            if (offset < 0) black = start.Black;
+            else if (offset >= 1) black = stop.Black;
+            else if (stop.Colorspace == Colorspace.CMYK) black = wa * start.Black + wb * stop.Black;
+            t[3] = (float)black;
         }
     }
 }
@@ -240,7 +275,12 @@ internal sealed class PatternCoder : PseudoCoder
     {
         byte[] file = Patterns.Find(specification) ?? throw new MagickException($"unrecognized pattern '{specification}'");
         Image pattern = ImageFile.Read(file)[0];
-        if (settings.Size is null) return pattern;
+        if (settings.Size is null)
+        {
+            // It is read like a file, so -page places it.
+            pattern.Attributes.Page = default;
+            return pattern;
+        }
         if (settings.IsVerbose) ImageFile.Announce(pattern, specification, 1, settings);
         using (pattern)
         using (Image rgb = CoderSupport.ToRgbCompatible(pattern))
@@ -251,8 +291,14 @@ internal sealed class PatternCoder : PseudoCoder
             using Image tile = new(rgb.Width, rgb.Height, Colorspace.sRGB, background.HasAlpha);
             for (int y = 0; y < tile.Height; y++)
                 for (int x = 0; x < tile.Width; x++) tile.SetPixel(tile.MutableRow(y)[(x * tile.Channels)..], rgb.GetPixel(x, y) with { Alpha = Quantum.Range });
-            Tile(image, tile);
-            return image;
+            try
+            {
+                // Everywhere but under a plain copy the background can show.
+                if (!IsPlain(settings)) CanvasCoder.Fill(image, background with { Colorspace = Colorspace.sRGB });
+                Texture(image, tile, settings, settings.Option("tile-offset"), alpha: true);
+                return image;
+            }
+            catch { image.Dispose(); throw; }
         }
     }
 }
@@ -272,9 +318,14 @@ internal sealed class TileCoder : PseudoCoder
         List<Image> tiles = ImageFile.ReadFile(specification, inner);
         try
         {
-            Image image = NewImage(width, height, tiles[0].Colorspace, tiles[0].HasAlpha);
-            Tile(image, tiles[0]);
-            return image;
+            Image image = NewImage(width, height, tiles[0].Colorspace, tiles[0].HasAlpha, clear: !IsPlain(settings));
+            try
+            {
+                Texture(image, tiles[0], settings, tiles[0].Attributes.Format == "PATTERN" ? null : settings.Option("tile-offset"), tiles[0].HasAlpha);
+                if (image.IsGray) image.Attributes.Type = ImageType.Grayscale;
+                return image;
+            }
+            catch { image.Dispose(); throw; }
         }
         finally { foreach (Image t in tiles) t.Dispose(); }
     }

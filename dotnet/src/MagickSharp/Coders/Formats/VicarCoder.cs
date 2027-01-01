@@ -30,18 +30,15 @@ internal sealed class VicarCoder : IImageCoder
         image.Attributes.Depth = depth;
         ReadOnlyMemory<byte> source = data[at..];
         bool big = type is "half" or "full" ? !IsValue("vicar:intfmt", "low") : !IsValue("vicar:realfmt", "rieee");
-        SamplePacker packer = new(depth, SamplePacking.Stream, big);
+        QuantumFormat samples = new(settings, depth, big, type is "real" or "doub");
         RowParallel.ForRange(image.Height, image.Stride, (from, to) =>
         {
             for (int y = from; y < to; y++)
             {
                 ReadOnlySpan<byte> s = source.Span.Slice(y * row, row);
                 Span<float> t = image.MutableRow(y);
-                if (type == "real") SampleConversion.FromSingle(s, t, big);
-                else if (type == "doub")
-                    for (; t.Length > 0; t = t[1..], s = s[8..])
-                        t[0] = Quantum.FromDouble((big ? BinaryPrimitives.ReadDoubleBigEndian(s) : BinaryPrimitives.ReadDoubleLittleEndian(s)) * Quantum.Range);
-                else packer.Unpack(s, t);
+                samples.Unpack(s, t);
+                if (samples.IsMinWhite) QuantumFormat.Invert(t, 1);
             }
         });
         return [image];
@@ -76,7 +73,7 @@ internal sealed class VicarCoder : IImageCoder
                 }
                 else for (; c >= 0 && char.IsAsciiLetterOrDigit((char)c); c = r.TryByte()) Append(text, c);
                 string value = text.ToString(), name = key.ToUpperInvariant();
-                labels["vicar:" + key.ToLowerInvariant()] = value;
+                labels["vicar:" + key.ToLowerInvariant()] = CoderSupport.Text(value);
                 if (name == "END") break;
                 long number = Math.Max(FormatSupport.Integer(value), 0);
                 switch (name)
@@ -98,7 +95,7 @@ internal sealed class VicarCoder : IImageCoder
     /// <remarks>The original swaps NL and NS, so that only its square images can be read back; ours are right.</remarks>
     public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings)
     {
-        using Image image = CoderSupport.ToRgbCompatible(images[0]);
+        using Image rgb = CoderSupport.ToRgbCompatible(images[0]), image = QuantumFormat.Polarize(rgb, settings);
         output.Write(string.Create(CultureInfo.InvariantCulture, $"LBLSIZE={LabelSize} FORMAT='BYTE' TYPE='IMAGE' BUFSIZE=20000 DIM=2 EOL=0 "
             + $"RECSIZE={image.Width} ORG='BSQ' NL={image.Height} NS={image.Width} NB=1 N1=0 N2=0 N3=0 N4=0 NBB=0 NLB=0 TASK='ImageMagick'").PadRight(LabelSize));
         CoderSupport.PackRows(image, output, image.Width, SampleLayout.Gray, SampleFormat.UInt8);

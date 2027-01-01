@@ -127,3 +127,8 @@ file | avif-file-palette | dotnet/tests/data/avif/palette.avif |  | tol=0
 file | avif-file-restoration | dotnet/tests/data/avif/restoration.avif |  | tol=0
 file | avif-file-rotated | dotnet/tests/data/avif/rotated.avif |  | tol=0
 file | avif-file-tiles | dotnet/tests/data/avif/tiles.avif |  | tol=0
+write | avif-write-cmyk-420 | photo:75x91:cmyk | AVIF -depth 8 -quality 100 | tol=0 size=1.1
+write | avif-write-cmyk-422 | photo:74x91:cmyk | AVIF -depth 8 -quality 100 -define heic:chroma=422 | tol=0 size=1.1
+# Two lossy files: the limits hold the losses of both encoders at quality 99, and are far below those of a wrong conversion.
+write | avif-write-cmyk-422-lossy | photo:74x90:cmyk | AVIF -depth 8 -quality 99 -define heic:chroma=422 | tol=2000 rmse=300 size=1.15
+write | avif-write-cmyk-nearest | photo:75x91:cmyk | AVIF -depth 8 -quality 100 -define heic:chroma-downsampling=nearest-neighbor | tol=0 size=1.1

@@ -33,9 +33,9 @@ internal sealed class ViffCoder : IImageCoder
             if (mapping is not (0 or 1 or 3)) throw CoderSupport.Corrupt("colormap type not supported");
             bool direct = mapping == 0 && bands >= 3 && type != Bit;
             Image image = frames.Add(CoderSupport.NewImage(width, height, type == Bit ? Colorspace.Gray : Colorspace.sRGB, direct && bands == 4, data.Length, 8));
+            image.Attributes.Endian = little ? "LSB" : "MSB";
             image.Attributes.Depth = bits <= 8 ? 8 : 16;
-            string comment = CoderSupport.Latin1(h.Slice(8, CommentSize - 1));
-            if (comment.IndexOf('\0') is >= 0 and int end) comment = comment[..end];
+            string comment = CoderSupport.Text(h.Slice(8, CommentSize - 1));
             if (comment.Length > 4) image.Attributes.Properties["comment"] = comment;
             data = data[HeaderSize..];
 
@@ -66,7 +66,7 @@ internal sealed class ViffCoder : IImageCoder
                         source = values.AsMemory(0, (int)samples);
                     }
                     if (direct) ReadPlanes(image, source);
-                    else ReadIndices(image, source, FormatSupport.SetColormap(image, map!));
+                    else ReadIndices(image, source, FormatSupport.SetColormap(image, map!), settings);
                 }
                 finally { if (values is not null) Zlib.Pool.Return(values); }
             }
@@ -141,7 +141,7 @@ internal sealed class ViffCoder : IImageCoder
         }
     }
 
-    private static void ReadIndices(Image image, ReadOnlyMemory<byte> data, PaletteReader palette)
+    private static void ReadIndices(Image image, ReadOnlyMemory<byte> data, PaletteReader palette, MagickSettings settings)
     {
         palette.KeepIndices(image);
         RowParallel.ForRange(image.Height, image.Stride, (from, to) =>
@@ -149,6 +149,7 @@ internal sealed class ViffCoder : IImageCoder
             for (int y = from; y < to; y++) palette.Expand(data.Span.Slice(y * image.Width, image.Width), 8, image, y);
         });
         palette.AttachIndices(image);
+        palette.Report(settings, isWarning: true);
     }
 
     private static void ReadPlanes(Image image, ReadOnlyMemory<byte> data)
@@ -180,7 +181,7 @@ internal sealed class ViffCoder : IImageCoder
             h.Clear();
             ((ReadOnlySpan<byte>)[0xab, 1, 1, 3, 2]).CopyTo(h);
             if (image.Attributes.Properties.TryGetValue("comment", out string? comment))
-                for (int i = 0; i < Math.Min(comment.Length, CommentSize - 1); i++) h[8 + i] = (byte)comment[i];
+                CoderSupport.PutText(h.Slice(8, CommentSize - 1), comment);
             Span<uint> fields = [(uint)image.Width, (uint)image.Height, 0, uint.MaxValue, uint.MaxValue, 0x3f800000, 0x3f800000, 1, 0, 1, bands, bits ? Bit : Byte, 0,
                 map ? 1u : 0, map ? Byte : 0, map ? 3u : 0, map ? (uint)indexed!.Count : 0, 0, 1, 0, indexed is null ? 15u : 0];
             for (int i = 0; i < fields.Length; i++) BinaryPrimitives.WriteUInt32BigEndian(h[(Fields + 4 * i)..], fields[i]);

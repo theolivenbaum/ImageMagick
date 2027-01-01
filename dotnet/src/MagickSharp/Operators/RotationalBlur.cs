@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 
 namespace MagickSharp.Operators;
@@ -15,7 +16,11 @@ internal static class RotationalBlur
         int n = (int)steps + 2;
         double theta = radians / (n - 1), offset = theta * (n - 1) / 2.0;
         double[] cos = new double[n], sin = new double[n];
-        for (int w = 0; w < n; w++) (sin[w], cos[w]) = (Math.Sin(theta * w - offset), Math.Cos(theta * w - offset));
+        for (int w = 0; w < n; w++)
+        {
+            double turn = Math.FusedMultiplyAdd(theta, w, -offset);
+            (sin[w], cos[w]) = (Math.Sin(turn), Math.Cos(turn));
+        }
         if (RandomWindows.Applies(image))
         {
             RandomWindows.Rotational(image, cos, sin, centerX, centerY, blurRadius);
@@ -44,8 +49,7 @@ internal static class RotationalBlur
                     Vector256<double> total = Vector256<double>.Zero;
                     for (int j = 0; j < n; j += step, count++)
                     {
-                        // The original truncates towards zero.
-                        int sx = (int)(centerX + dx * cos[j] - dy * sin[j] + 0.5), sy = (int)(centerY + dx * sin[j] + dy * cos[j] + 0.5);
+                        (int sx, int sy) = Position(centerX, centerY, dx, dy, cos[j], sin[j]);
                         scoped ReadOnlySpan<float> p;
                         if ((uint)sx < (uint)width && (uint)sy < (uint)height)
                         {
@@ -79,4 +83,13 @@ internal static class RotationalBlur
         });
         image.ReplacePixels(result);
     }
+
+    /// <summary>
+    /// A point turned about the centre, truncated towards zero. Fused like the compiled original: half a turn puts points right
+    /// on the boundary between pixels.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static (int X, int Y) Position(double centerX, double centerY, double dx, double dy, double cos, double sin)
+        => ((int)(Math.FusedMultiplyAdd(-dy, sin, Math.FusedMultiplyAdd(dx, cos, centerX)) + 0.5),
+            (int)(Math.FusedMultiplyAdd(dy, cos, Math.FusedMultiplyAdd(dx, sin, centerY)) + 0.5));
 }

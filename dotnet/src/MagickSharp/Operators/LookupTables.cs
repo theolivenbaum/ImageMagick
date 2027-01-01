@@ -25,9 +25,12 @@ public static class LookupTables
                 for (int c = 0; c < n; c++) maps[c * Bins + i] = Quantum.FromDouble(p[c == image.AlphaIndex ? 4 : c]);
             }
         });
-        HistogramOperations.ApplyMaps(image, maps, PointMap.UpdateBits(image), shared: false);
+        HistogramOperations.ApplyMaps(image, maps, UpdateBits(image), shared: false);
         ArrayPool<float>.Shared.Return(maps);
     }
+
+    /// <summary>The channels to change. -channel does not rule the blue of a gray image, which is written last.</summary>
+    private static int UpdateBits(Image image) => PointMap.UpdateBits(image) | (image.IsGray ? 1 : 0);
 
     /// <summary>HaldClutImage(): r, g, b index a colour cube unrolled into <paramref name="hald"/>.</summary>
     public static void HaldClut(Image image, Image hald)
@@ -40,7 +43,7 @@ public static class LookupTables
         double cube = (double)level * level, width = hald.Width, scale = Quantum.Scale * (level - 1.0);
         InterpolateMethod method = hald.Attributes.Interpolate;
         bool nearest = method == InterpolateMethod.Nearest;
-        int n = image.Channels, bits = PointMap.UpdateBits(image);
+        int n = image.Channels, bits = UpdateBits(image);
         RowParallel.ForRange(image.Height, (long)image.Width * 100, (from, to) =>
         {
             for (int y = from; y < to; y++)

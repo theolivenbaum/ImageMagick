@@ -1,5 +1,6 @@
 using System.Buffers;
-using System.Text;
+using MagickSharp.Coders.Formats;
+using MagickSharp.Coders.Metadata;
 using MagickSharp.Operators;
 
 namespace MagickSharp.Coders.Lossy;
@@ -16,10 +17,10 @@ internal sealed partial class TiffCoder
             string? endian = settings.Option("tiff:endian") ?? settings.Option("endian");
             bool big = endian is not null && endian.StartsWith("msb", StringComparison.OrdinalIgnoreCase);
             TiffWriter writer = new(output, big, format == "TIFF64");
-            byte[]? layers = null;
+            IReadOnlyList<Image>? layers = null;
             if (Compositor.IsTrue(settings.Option("tiff:write-layers")))
             {
-                layers = MagickSharp.Coders.Formats.PsdEncoder.TiffLayers(pages, settings, big);
+                layers = pages;
                 pages = pages[..1];
             }
             for (int i = 0; i < pages.Count; i++) WritePage(pages[i], writer, format, settings, i, pages.Count, layers);
@@ -77,7 +78,7 @@ internal sealed partial class TiffCoder
         return (int)Math.Min(rows, p.Height);
     }
 
-    private static void WritePage(Image source, TiffWriter writer, string format, MagickSettings settings, int index, int count, byte[]? layers)
+    private static void WritePage(Image source, TiffWriter writer, string format, MagickSettings settings, int index, int count, IReadOnlyList<Image>? layered)
     {
         string type = settings.Type?.ToLowerInvariant() ?? "";
         string? name = settings.Option("tiff:preserve-compression")?.ToLowerInvariant() is "true" or "on" or "yes" or "1" ? source.Attributes.Compression : settings.Compression;
@@ -94,8 +95,7 @@ internal sealed partial class TiffCoder
             "lzma" => TiffCompression.Lzma,
             "webp" => TiffCompression.WebP,
             "lerc" => TiffCompression.Lerc,
-            // libtiff can only write JBIG strip by strip, which the original does not do.
-            "jbig1" => throw new MagickException("ISO JBIG scanline encoding is not implemented"),
+            "jbig1" => TiffCompression.Jbig,
             _ => TiffCompression.None,
         };
         Image image = source;
@@ -105,12 +105,13 @@ internal sealed partial class TiffCoder
             if (image.Colorspace is not (Colorspace.sRGB or Colorspace.RGB or Colorspace.scRGB or Colorspace.Transparent or Colorspace.CMYK
                 or Colorspace.Gray or Colorspace.LinearGray or Colorspace.Lab or Colorspace.YCbCr or Colorspace.Rec601YCbCr or Colorspace.Rec709YCbCr))
                 image = CoderSupport.ToRgbCompatible(source);
-            bool fax = compression is TiffCompression.Group3 or TiffCompression.Group4;
+            bool fax = compression is TiffCompression.Group3 or TiffCompression.Group4, converted = false, forgets = false;
             if (Enum.TryParse(type, ignoreCase: true, out ImageType target) && target != ImageType.Undefined && type != "optimize"
                 && target != image.Attributes.Type)
             {
                 if (ReferenceEquals(image, source)) image = source.Clone();
                 ImageTypes.SetType(image, target, settings);
+                converted = true;
             }
             // Only the type tells whether an image is gray here, and with meta channels it does not say so.
             if (fax && (image.HasAlpha || kind == GrayKind.Color || image.MetaChannels > 0 && !ImageTypes.IsGray(image.Attributes.Type)))
@@ -118,11 +119,16 @@ internal sealed partial class TiffCoder
                 Image bilevel = CoderSupport.ToBilevel(image);
                 if (!ReferenceEquals(image, source)) image.Dispose();
                 image = bilevel;
+                converted = true;
+                // The conversion to gray forgets the chromaticities.
+                forgets = source.ColorChannels != 1;
+                (image.Attributes.Type, image.Attributes.Depth) = (ImageType.Bilevel, 1);
             }
             ImageAttributes a = source.Attributes;
-            TiffPlan plan = new() { Width = image.Width, Height = image.Height, Compression = compression };
+            TiffPlan plan = new() { Width = image.Width, Height = image.Height, Compression = compression, DropsChromaticity = forgets };
             Choose(image, plan, settings, type, fax);
             plan.BigEndian = writer.BigEndian;
+            byte[]? layers = layered is null ? null : PsdEncoder.TiffLayers(converted ? [image, .. layered.Skip(1)] : layered, settings, plan.BigEndian);
             if (settings.Option("tiff:tile-geometry") is { } tile)
             {
                 GeometryFlags f = Geometry.Parse(tile, out GeometryInfo g);
@@ -133,16 +139,26 @@ internal sealed partial class TiffCoder
             {
                 plan.ChunkWidth = image.Width;
                 int rows = DefaultRows(plan);
-                if (settings.Option("tiff:rows-per-strip") is { } r && int.TryParse(r, out int wanted) && wanted >= 0)
-                    rows = Math.Min(wanted == 0 ? Math.Max(1, (int)(8192 / Math.Max(plan.RowBytes, 1))) : wanted, image.Height);
+                if (settings.Option("tiff:rows-per-strip") is { } r)
+                {
+                    _ = int.TryParse(r, out int wanted);
+                    rows = wanted > 0 ? wanted : Math.Max(1, (int)(8192 / Math.Max(plan.RowBytes, 1)));
+                }
                 if (compression == TiffCompression.Jpeg && rows < image.Height) rows = Math.Min((rows + 7) / 8 * 8, image.Height);
-                plan.ChunkHeight = compression == TiffCompression.Group4 ? image.Height : rows;
+                // As a number of rows, more than there are is fine.
+                plan.RowsPerStrip = compression == TiffCompression.Group4 ? image.Height : rows;
+                plan.ChunkHeight = Math.Min(plan.RowsPerStrip, image.Height);
             }
+            // libtiff can write JBIG only if it gets a whole strip at once, which the original does not do.
+            if (compression == TiffCompression.Jbig) throw new MagickException(plan.Tiled ? $"ISO JBIG tile encoding is not implemented. `{settings.OutputName}'"
+                : plan.ChunkHeight < image.Height ? "Multistrip images not supported in encoder. `JBIG'" : $"ISO JBIG scanline encoding is not implemented. `{settings.OutputName}'");
             TiffEncoder encoder = new(image, plan);
             try
             {
+                if (compression == TiffCompression.Jpeg && encoder.HasWideTables)
+                    settings.Session.Warn("Caution: quantization tables are too coarse for baseline JPEG. `JPEGLib'");
                 writer.Begin();
-                Describe(image, a, plan, encoder, writer, format, settings, index, count, layers);
+                Describe(image, a, plan, encoder, writer, format, settings, index, layered?.Count ?? count, layered is null && count > 1, layers);
                 writer.End(encoder.Encode(), plan.Tiled, index == count - 1);
             }
             finally { encoder.Release(); }
@@ -156,7 +172,7 @@ internal sealed partial class TiffCoder
     private static void Choose(Image image, TiffPlan plan, MagickSettings settings, string type, bool fax)
     {
         ImageAttributes a = image.Attributes;
-        int depth = fax || type == "bilevel" ? 1 : plan.Compression == TiffCompression.Jpeg ? 8 : Math.Clamp(a.Depth, 1, 64);
+        int depth = fax ? 1 : plan.Compression == TiffCompression.Jpeg ? 8 : Math.Clamp(a.Depth, 1, 64);
         string? format = settings.Option("quantum:format")?.ToLowerInvariant();
         bool real = format == "floating-point" || format is not ("signed" or "unsigned") && a.StorageClass != StorageClass.Pseudo && depth >= 32 && TiffEncoder.IsHighDynamicRange(image);
         bool ycc = image.Colorspace is Colorspace.YCbCr or Colorspace.Rec601YCbCr or Colorspace.Rec709YCbCr;
@@ -189,6 +205,9 @@ internal sealed partial class TiffCoder
         plan.Bits = !real ? Math.Min(depth, 32) : depth > 32 ? 64 : depth > 24 ? 32 : depth > 16 ? 24 : 16;
         // Fax files have no meta channels.
         plan.Meta = plan.Compression is TiffCompression.Group3 or TiffCompression.Group4 ? 0 : image.MetaChannels;
+        if (plan.Bits != 8 && plan.Compression == TiffCompression.Jpeg) throw new MagickException($"BitsPerSample {plan.Bits} not allowed for JPEG. `JPEGSetupEncode'");
+        if (plan.Bits != 1 && plan.Compression is TiffCompression.Group3 or TiffCompression.Group4 && plan.Bits != 1)
+            throw new MagickException("Bits/sample must be 1 for Group 3/4 encoding/decoding. `Fax3SetupState'");
         if (image.HasAlpha || plan.Meta > 0)
         {
             plan.Samples += plan.Meta + (image.HasAlpha ? 1 : 0);
@@ -202,26 +221,34 @@ internal sealed partial class TiffCoder
             if (plan.Photometric is TiffPhotometric.Rgb or TiffPhotometric.Separated or TiffPhotometric.MinIsBlack && plan.Bits is 8 or 16) plan.Predictor = 2;
             if (real) plan.Predictor = 3;
             if (settings.Option("tiff:predictor") is { } p && int.TryParse(p, out int wanted)) plan.Predictor = wanted;
-            if (plan.Predictor == 2 && plan.Bits is not (8 or 16 or 32) || plan.Predictor == 3 && !real || plan.Predictor > 3)
-                throw new MagickException($"predictor {plan.Predictor} is not supported for {plan.Bits}-bit samples");
+            string? problem = plan.Predictor switch
+            {
+                2 when plan.Bits is not (8 or 16 or 32 or 64) => $"Horizontal differencing \"Predictor\" not supported with {plan.Bits}-bit samples",
+                3 when !real => $"Floating point \"Predictor\" not supported with {(plan.Signed ? 2 : 1)} data format",
+                3 when plan.Bits is not (16 or 24 or 32 or 64) => $"Floating point \"Predictor\" not supported with {plan.Bits}-bit samples",
+                0 or 1 or 2 or 3 => null,
+                _ => $"\"Predictor\" value {plan.Predictor} not supported",
+            };
+            if (problem is not null) throw new MagickException(problem + ". `PredictorSetup'");
         }
         if (plan.Compression == TiffCompression.Lerc && (plan.Bits, plan.Real) is not ((8 or 16 or 32, false) or (32 or 64, true)))
-            throw new MagickException("unsupported combination of SampleFormat and td_bitspersample");
+            throw new MagickException("Unsupported combination of SampleFormat and td_bitspersample. `GetLercDataType'");
         if (plan.Compression == TiffCompression.WebP && (plan.Bits != 8 || plan.Separate || plan.Samples is not (3 or 4)))
-            throw new MagickException("WebP in TIFF needs 3 or 4 samples of 8 bits");
+            throw new MagickException((plan.Separate ? "WEBP driver doesn't support separate planar configuration" : plan.Samples is not (3 or 4) ? $"WEBP driver doesn't support {plan.Samples} bands. Must be 3 (RGB) or 4 (RGBA) bands."
+                : "WEBP driver requires 8 bit unsigned data") + ". `WebPSetupEncode'");
         if (settings.Option("tiff:jpeg-tables-mode") is { } mode && int.TryParse(mode, out int tables) && tables is >= 0 and <= 3) plan.JpegTablesMode = tables;
         if (settings.Option("tiff:fill-order") is { } order && order.StartsWith("lsb", StringComparison.OrdinalIgnoreCase)) plan.LsbFirst = true;
         plan.Level = plan.Compression switch
         {
-            TiffCompression.AdobeDeflate => settings.Quality is { } q ? Math.Min(q / 10, 9) : 7,
-            TiffCompression.Lzma => settings.Quality is { } l ? Math.Min(l / 10, 9) : 7,
-            TiffCompression.Zstd => settings.Quality is { } z ? Math.Clamp((int)(22 * z / 100.0), 1, 22) : 9,
-            _ => settings.Quality ?? 75,
+            TiffCompression.AdobeDeflate => settings.Quality is > 0 and { } q ? Math.Min(q / 10, 9) : 7,
+            TiffCompression.Lzma => settings.Quality is > 0 and { } l ? Math.Min(l / 10, 9) : 7,
+            TiffCompression.Zstd => settings.Quality is > 0 and { } z ? Math.Clamp((int)(22 * z / 100.0), 1, 22) : 9,
+            _ => settings.Quality is > 0 and { } j ? j : 75,
         };
     }
 
     private static void Describe(Image image, ImageAttributes a, TiffPlan plan, TiffEncoder encoder, TiffWriter w, string format,
-        MagickSettings settings, int index, int count, byte[]? layers)
+        MagickSettings settings, int index, int count, bool adjoin, byte[]? layers)
     {
         w.Long(TiffTag.ImageWidth, plan.Width);
         w.Long(TiffTag.ImageLength, plan.Height);
@@ -237,13 +264,11 @@ internal sealed partial class TiffCoder
             w.Long(TiffTag.TileWidth, plan.ChunkWidth);
             w.Long(TiffTag.TileLength, plan.ChunkHeight);
         }
-        else w.Long(TiffTag.RowsPerStrip, plan.ChunkHeight);
+        else w.Long(TiffTag.RowsPerStrip, plan.RowsPerStrip);
+        if (plan.Tiled && plan.Compression == TiffCompression.Group4) w.Long(TiffTag.RowsPerStrip, plan.Height);
         if (plan.Photometric == TiffPhotometric.Separated) w.Short(TiffTag.InkSet, 1);
-        if (plan.Photometric == TiffPhotometric.YCbCr)
-        {
-            w.Short(TiffTag.YCbCrSubsampling, 1, 1);
-            w.Rational(TiffTag.ReferenceBlackWhite, 0, 255, 128, 255, 128, 255);
-        }
+        if (plan.Photometric == TiffPhotometric.YCbCr) w.Short(TiffTag.YCbCrSubsampling, 1, 1);
+        if (plan.Photometric == TiffPhotometric.YCbCr && plan.Compression == TiffCompression.Jpeg) w.Rational(TiffTag.ReferenceBlackWhite, 0, 255, 128, 255, 128, 255);
         if (plan.Extra >= 0) w.Short(TiffTag.ExtraSamples, [plan.Extra, .. new int[plan.Meta - (image.HasAlpha ? 0 : 1)]]);
         if (plan.Predictor != 0) w.Short(TiffTag.Predictor, plan.Predictor);
         if (plan.Compression == TiffCompression.Lerc) w.Long(TiffTag.LercParameters, 4, 0);
@@ -263,8 +288,16 @@ internal sealed partial class TiffCoder
         {
             w.Short(TiffTag.SampleFormat, [.. Enumerable.Repeat(3, plan.Samples)]);
             (float low, float high) = TiffEncoder.Range(image);
-            w.Float(TiffTag.MinSampleValue, [.. Enumerable.Repeat(low, plan.Samples)]);
-            w.Float(TiffTag.MaxSampleValue, [.. Enumerable.Repeat(high, plan.Samples)]);
+            if (plan.Bits == 64)
+            {
+                w.Double(TiffTag.SMinSampleValue, [.. Enumerable.Repeat((double)low, plan.Samples)]);
+                w.Double(TiffTag.SMaxSampleValue, [.. Enumerable.Repeat((double)high, plan.Samples)]);
+            }
+            else
+            {
+                w.Float(TiffTag.SMinSampleValue, [.. Enumerable.Repeat(low, plan.Samples)]);
+                w.Float(TiffTag.SMaxSampleValue, [.. Enumerable.Repeat(high, plan.Samples)]);
+            }
         }
         if (a.ResolutionX > 0 && a.ResolutionY > 0)
         {
@@ -274,7 +307,7 @@ internal sealed partial class TiffCoder
             w.Rational(TiffTag.XPosition, Math.Max(a.Page.X, 0) / a.ResolutionX);
             w.Rational(TiffTag.YPosition, Math.Max(a.Page.Y, 0) / a.ResolutionY);
         }
-        if (a.Chromaticity.WhiteX != 0)
+        if (a.Chromaticity.WhiteX != 0 && !plan.DropsChromaticity)
         {
             Chromaticity c = a.Chromaticity;
             w.Rational(TiffTag.PrimaryChromaticities, [c.RedX, c.RedY, c.GreenX, c.GreenY, c.BlueX, c.BlueY]);
@@ -293,21 +326,25 @@ internal sealed partial class TiffCoder
         }
         int subfile = a.Properties.GetValueOrDefault("tiff:subfiletype")?.ToUpperInvariant() switch
         {
-            null => format != "PTIF" && count > 1 ? 2 : 0,
+            null => format != "PTIF" && adjoin ? 2 : 0,
             "REDUCEDIMAGE" => 1,
             "PAGE" => 2,
             "MASK" => 4,
-            _ => format == "PTIF" && index > 0 ? 1 : format != "PTIF" && count > 1 ? 2 : 0,
+            _ => format == "PTIF" && index > 0 ? 1 : format != "PTIF" && adjoin ? 2 : 0,
         };
         if (subfile != 0) w.Long(TiffTag.SubfileType, subfile);
-        if (format != "PTIF" && count > 1) w.Short(TiffTag.PageNumber, index, count);
-        else if (!a.Properties.ContainsKey("tiff:subfiletype")) w.Short(TiffTag.PageNumber, a.Scene & 0xFFFF, count);
+        // TIFFSetProperties() replaces the number of the page in the file with that of the scene.
+        if (!a.Properties.ContainsKey("tiff:subfiletype")) w.Short(TiffTag.PageNumber, a.Scene & 0xFFFF, count);
+        else if (format != "PTIF" && adjoin) w.Short(TiffTag.PageNumber, index, count);
         foreach ((TiffTag tag, string property) in Strings)
         {
             string? text = property is "comment" or "label" ? a.Properties.GetValueOrDefault(property)
                 : tag == TiffTag.ImageId ? null
                 : settings.Option(property.Replace("tiff:kodak", "kodak")) ?? a.Artifacts.GetValueOrDefault(property.Replace("tiff:kodak", "kodak"));
-            if (text is not null) w.Bytes(tag, TiffType.Ascii, [.. Encoding.UTF8.GetBytes(text), 0]);
+            if (text is null) continue;
+            // libtiff does not know these two outside of an EXIF directory.
+            if (property.StartsWith("tiff:kodak", StringComparison.Ordinal)) settings.Session.Error($"{settings.OutputName}: Unknown tag {(int)tag}. `TIFFSetField'");
+            else w.Bytes(tag, TiffType.Ascii, [.. ProfileReader.Bytes(text), 0]);
         }
     }
 }

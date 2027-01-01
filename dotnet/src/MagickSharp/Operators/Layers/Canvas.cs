@@ -12,8 +12,11 @@ internal static class Canvas
     {
         Colorspace space = template.IsGray && !background.IsGray ? Colorspace.sRGB : template.Colorspace;
         Image canvas = template.CloneEmpty(width, height, space, template.HasAlpha || background.HasAlpha || alpha);
+        if (space != template.Colorspace) canvas.Attributes.Describe(space);
+        if (background.HasAlpha) canvas.Attributes.AlphaTrait = AlphaTrait.Blend;
         canvas.DropMasks();
         canvas.Attributes.Background = background;
+        canvas.Attributes.StorageClass = StorageClass.Direct;
         Fill(canvas, background);
         canvas.SetMetaChannels(template.MetaChannels);
         return canvas;
@@ -49,7 +52,7 @@ internal static class Canvas
             if (image.Colorspace == Colorspace.Gray) RetagAsRgb(image);
             else ColorspaceTransform.Convert(image, Colorspace.sRGB);
         }
-        if (color.HasAlpha) image.AddAlpha();
+        if (color.HasAlpha) AlphaChannel.Require(image);
     }
 
     /// <summary>SetImageColorspace(sRGB) on a gray image: the gray level is repeated, without any conversion.</summary>

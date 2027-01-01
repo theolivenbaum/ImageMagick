@@ -114,7 +114,7 @@ internal sealed class YuvToRgb
         {
             int channels = target.Channels;
             bool gray = channels == 1;
-            const int slack = 16;
+            const int slack = RowSlack;
             int pictureWidth = _picture.Width, stride = pictureWidth + slack;
             ushort[] chroma = ArrayPool<ushort>.Shared.Rent(gray || _picture.IsMonochrome ? 0 : stride * 2);
             float[] rows = ArrayPool<float>.Shared.Rent(gray ? 0 : (width + slack) * 3);
@@ -131,7 +131,7 @@ internal sealed class YuvToRgb
                     Interleave(r, r, r, output, channels);
                     continue;
                 }
-                ReadOnlySpan<ushort> u = ChromaRow(1, line, chroma.AsSpan(0, stride)), v = ChromaRow(2, line, chroma.AsSpan(stride, stride));
+                ReadOnlySpan<ushort> u = ChromaRow(_picture, 1, line, _upsampling, chroma.AsSpan(0, stride)), v = ChromaRow(_picture, 2, line, _upsampling, chroma.AsSpan(stride, stride));
                 u = u.Slice(sourceX, width);
                 v = v.Slice(sourceX, width);
                 if (_identity) Identity(luma, u, v, r, g, b);
@@ -210,16 +210,18 @@ internal sealed class YuvToRgb
 
     private float ToQuantum(float v) => MathF.FusedMultiplyAdd(v, _quantum, v * _quantumLow);
 
+    /// <summary>What the scratch row of <see cref="ChromaRow"/> has to be longer than the picture.</summary>
+    public const int RowSlack = 16;
+
     /// <summary>A row of chroma at the full width of the picture.</summary>
-    private ReadOnlySpan<ushort> ChromaRow(int plane, int y, Span<ushort> scratch)
+    public static ReadOnlySpan<ushort> ChromaRow(YuvPicture p, int plane, int y, ChromaUpsampling upsampling, Span<ushort> scratch)
     {
-        YuvPicture p = _picture;
         if (p.Chroma == ChromaFormat.Yuv444) return p.Row(plane, y);
         ReadOnlySpan<ushort> near = p.Row(plane, y >> p.ShiftY);
-        if (_upsampling == ChromaUpsampling.Bilinear)
+        if (upsampling == ChromaUpsampling.Bilinear)
         {
             if (p.Chroma == ChromaFormat.Yuv422) Bilinear(near, near, scratch, p.Width);
-            else Bilinear420(plane, y, near, scratch);
+            else Bilinear420(p, plane, y, near, scratch);
             return scratch;
         }
         int i = 0;
@@ -252,9 +254,8 @@ internal sealed class YuvToRgb
         }
     }
 
-    private void Bilinear420(int plane, int y, ReadOnlySpan<ushort> near, Span<ushort> row)
+    private static void Bilinear420(YuvPicture p, int plane, int y, ReadOnlySpan<ushort> near, Span<ushort> row)
     {
-        YuvPicture p = _picture;
         int width = p.Width, height = p.Height, other = Math.Clamp((y & 1) == 0 ? (y >> 1) - 1 : (y >> 1) + 1, 0, p.ChromaHeight - 1);
         ReadOnlySpan<ushort> far = p.Row(plane, other);
         // Along the four edges the original takes the pairs from half their position. Kept, so that the output is the same.

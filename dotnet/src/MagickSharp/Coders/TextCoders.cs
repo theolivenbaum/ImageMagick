@@ -25,7 +25,8 @@ internal abstract class TextImageCoder : PseudoCoder
         Image image = NewImage(width, height, background.Colorspace, background.HasAlpha);
         CanvasCoder.Fill(image, background);
         settings.ApplyTo(image);
-        image.Attributes.Page = default;
+        // The canvas is that of the text, whatever -page says.
+        image.Attributes.Page = new(0, 0, width, height);
         return image;
     }
 

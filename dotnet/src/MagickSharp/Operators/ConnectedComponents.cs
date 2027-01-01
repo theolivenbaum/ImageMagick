@@ -266,7 +266,7 @@ public static class ConnectedComponents
             string name = metric switch { Metric.MajorAxis => "major-axis", Metric.MinorAxis => "minor-axis", _ => metric.ToString().ToLowerInvariant() };
             if (Option(image, name + "-threshold") is not { } threshold) continue;
             Range(threshold, ref low, ref high);
-            double[] values = Measure(metric, labels, items, image.Width, image.Height);
+            double[] values = Measure(image, metric, labels, items);
             metrics.Add((name, values));
             for (int i = 0; i < items.Length; i++)
                 if ((values[i] < low || values[i] >= high) && i != background) items[i].Merge = true;
@@ -321,7 +321,12 @@ public static class ConnectedComponents
     {
         foreach (string name in list.Split(';'))
         {
-            PixelColor color = ColorParser.TryParse(name, out PixelColor c) ? c : throw new MagickException($"unrecognized color '{name}'");
+            if (!ColorParser.TryParse(name, out PixelColor color))
+            {
+                // The original goes on with the colour it started from.
+                Session.Notify($"unrecognized color `{name}'");
+                color = new(0, 0, 0);
+            }
             double fuzz = image.Attributes.Fuzz * image.Attributes.Fuzz;
             foreach (ref Item item in items) if (FuzzyColor.Matches(Mean(image, item), color, fuzz)) item.Merge = merge;
         }
@@ -351,8 +356,9 @@ public static class ConnectedComponents
     }
 
     /// <summary>Values for the objects not yet marked for merging; 0 for the others.</summary>
-    private static double[] Measure(Metric metric, int[] labels, Span<Item> items, int width, int height)
+    private static double[] Measure(Image image, Metric metric, int[] labels, Span<Item> items)
     {
+        int width = image.Width, height = image.Height;
         double[] values = new double[items.Length];
         if (metric == Metric.Diameter)
         {
@@ -361,7 +367,7 @@ public static class ConnectedComponents
         }
         if (metric is Metric.Perimeter or Metric.Circularity)
         {
-            (int Diagonal, int One, int Two, int Three)[] patterns = Patterns(labels, items.Length, width, height);
+            (int Diagonal, int One, int Two, int Three)[] patterns = Patterns(image, labels, items);
             for (int i = 0; i < items.Length; i++)
             {
                 if (items[i].Merge) continue;
@@ -398,25 +404,32 @@ public static class ConnectedComponents
     private const double HalfRoot2 = 0.70710678118654752440;
 
     /// <summary>
-    /// Counts, per object, the 2 by 2 windows by how many of their pixels belong to it. Labels continue beyond the edges.
+    /// Counts, per object, the 2 by 2 windows by how many of their pixels belong to it. Labels beyond the edges are those of
+    /// the virtual pixels of <paramref name="image"/>.
     /// </summary>
-    private static (int, int, int, int)[] Patterns(int[] labels, int count, int width, int height)
+    private static (int, int, int, int)[] Patterns(Image image, int[] labels, ReadOnlySpan<Item> items)
     {
+        int count = items.Length, width = image.Width, height = image.Height;
         var patterns = new (int Diagonal, int One, int Two, int Three)[count];
+        // The rows above and below the corners of the windows, with a column at either side.
+        int[] upper = new int[width + 2], lower = new int[width + 2];
         Span<int> w = stackalloc int[4];
+        Labels(image, labels, -1, lower);
         for (int y = -1; y < height; y++)
         {
-            ReadOnlySpan<int> upper = labels.AsSpan(Math.Max(y, 0) * width, width);
-            ReadOnlySpan<int> lower = labels.AsSpan(Math.Min(y + 1, height - 1) * width, width);
-            for (int x = -1; x < width; x++)
+            (upper, lower) = (lower, upper);
+            Labels(image, labels, y + 1, lower);
+            for (int x = 0; x <= width; x++)
             {
-                int l = Math.Max(x, 0), r = Math.Min(x + 1, width - 1);
-                (w[0], w[1], w[2], w[3]) = (upper[l], upper[r], lower[l], lower[r]);
+                (w[0], w[1], w[2], w[3]) = (upper[x], upper[x + 1], lower[x], lower[x + 1]);
                 if (w[0] == w[1] && w[0] == w[2] && w[0] == w[3]) continue;
                 for (int k = 0; k < 4; k++)
                 {
                     int label = w[k], n = 1;
-                    if (w[..k].Contains(label)) continue;
+                    if ((uint)label >= (uint)count || w[..k].Contains(label)) continue;
+                    // Each object is searched within its bounds and one pixel around, so not where it reappears beyond an edge.
+                    ref readonly Item item = ref items[label];
+                    if (x < item.Left || x > item.Right + 1 || y < item.Top - 1 || y > item.Bottom) continue;
                     for (int j = k + 1; j < 4; j++) if (w[j] == label) n++;
                     ref (int Diagonal, int One, int Two, int Three) p = ref patterns[label];
                     if (n == 1) p.One++;
@@ -427,6 +440,27 @@ public static class ConnectedComponents
             }
         }
         return patterns;
+    }
+
+    /// <summary>
+    /// The labels of a row, from column -1 to the width. The index of a constant virtual pixel is 0, which is the first object,
+    /// unless there are so many channels that the loop over them reaches the index and sets it to the constant.
+    /// </summary>
+    private static void Labels(Image image, int[] labels, int y, Span<int> row)
+    {
+        int constant = image.Channels <= 4 ? 0 : image.Attributes.VirtualPixel switch
+        {
+            VirtualPixelMethod.Gray => (int)(Quantum.Range / 2),
+            VirtualPixelMethod.White or VirtualPixelMethod.Mask => (int)Quantum.Range,
+            _ => 0,
+        };
+        bool inside = (uint)y < (uint)image.Height;
+        if (inside) labels.AsSpan(y * image.Width, image.Width).CopyTo(row[1..]);
+        for (int x = -1; x < row.Length - 1; x += inside && x < 0 ? image.Width + 1 : 1)
+        {
+            int u = x, v = y;
+            row[x + 1] = VirtualPixels.TryResolve(image, ref u, ref v) ? labels[v * image.Width + u] : constant;
+        }
     }
 
     private static (double, double, double)[] Moments(int[] labels, Span<Item> items, int width, int height)

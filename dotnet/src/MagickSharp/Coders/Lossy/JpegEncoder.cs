@@ -73,17 +73,18 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
         99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
     ];
 
-    internal void SetQuality(int luminance, int chrominance)
+    /// <param name="limit">The largest value: 255 keeps the file baseline.</param>
+    internal void SetQuality(int luminance, int chrominance, int limit = 255)
     {
-        QuantTables[0] = Scale(Luminance, luminance);
-        QuantTables[1] = Scale(Chrominance, chrominance);
+        QuantTables[0] = Scale(Luminance, luminance, limit);
+        QuantTables[1] = Scale(Chrominance, chrominance, limit);
 
-        static ushort[] Scale(ReadOnlySpan<byte> table, int quality)
+        static ushort[] Scale(ReadOnlySpan<byte> table, int quality, int limit)
         {
             quality = Math.Clamp(quality, 1, 100);
             int percent = quality < 50 ? 5000 / quality : 200 - quality * 2;
             ushort[] t = new ushort[64];
-            for (int i = 0; i < 64; i++) t[i] = (ushort)Math.Clamp((table[i] * percent + 50) / 100, 1, 255);
+            for (int i = 0; i < 64; i++) t[i] = (ushort)Math.Clamp((table[i] * percent + 50) / 100, 1, limit);
             return t;
         }
     }
@@ -103,7 +104,7 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
     /// <param name="writeMarkers">Adds comment and application markers after the file header.</param>
     internal void Encode(RowSource source, IBufferWriter<byte> output, Action<IBufferWriter<byte>>? writeMarkers = null)
     {
-        if (width > 65535 || height > 65535) throw new MagickException("maximum supported image dimension is 65535 pixels");
+        if (width > 65500 || height > 65500) throw new MagickException("Maximum supported image dimension is 65500 pixels");
         Layout();
         output.Write<byte>([0xFF, 0xD8]);
         if (WriteJfif)
@@ -121,7 +122,7 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
         output.Write<byte>([0xFF, 0xD9]);
     }
 
-    private void Layout()
+    internal void Layout()
     {
         int blocks = 0;
         foreach (Component c in Components)
@@ -177,6 +178,9 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
         }
     }
 
+    /// <summary>Whether a table that is used has values that baseline JPEG does not allow.</summary>
+    internal bool HasWideTables => Array.Exists(Components, c => IsWide(QuantTables[c.Quant]));
+
     private static bool IsWide(ushort[]? table) => table.AsSpan().ContainsAnyExceptInRange((ushort)0, (ushort)255);
 
     private void WriteFrameHeader(IBufferWriter<byte> output)
@@ -186,7 +190,7 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
         Span<byte> sof = stackalloc byte[10 + 3 * n];
         sof[0] = 0xFF;
         sof[1] = (Arithmetic, Progressive) switch { (true, false) => 0xC9, (true, true) => 0xCA, (_, true) => 0xC2,
-            _ => Array.Exists(Components, c => IsWide(QuantTables[c.Quant])) ? (byte)0xC1 : (byte)0xC0 };
+            _ => HasWideTables ? (byte)0xC1 : (byte)0xC0 };
         BinaryPrimitives.WriteUInt16BigEndian(sof[2..], (ushort)(8 + 3 * n));
         sof[4] = 8;
         BinaryPrimitives.WriteUInt16BigEndian(sof[5..], (ushort)height);

@@ -24,7 +24,7 @@ internal static partial class BuiltinOperators
 
             static Rect Region(Image image, string text)
             {
-                if (ImageGeometry.ParsePage(image, text, out Rect r) == GeometryFlags.None) throw new MagickException($"invalid geometry `{text}'");
+                ImageGeometry.ParsePage(image, text, out Rect r);
                 return r;
             }
         });
@@ -61,37 +61,57 @@ internal static class Rearrange
         int ch = image.Channels, colors = image.ColorChannels;
         Span<bool> own = stackalloc bool[5], update = stackalloc bool[5];
         image.GetUpdateFlags(own);
-        // The original looks the channels up by their place in the pixel, which is that of the colour channels only.
-        for (int c = 0; c < ch; c++)
-            update[c] = c < colors ? own[c] : colors == 1 ? (image.Attributes.ChannelMask & ChannelMask.Green) != 0 : colors == 4 && own[c];
-        if (!update.Contains(true)) return;
-        for (int y = 0; y < image.Height; y++)
+        // The original looks the channels up by their place in the pixel, which is that of the colour channels only. The alpha of a
+        // gray image thus counts as green, which -channel does not rule there.
+        for (int c = 0; c < ch; c++) update[c] = c < colors ? own[c] : colors == 1 || colors == 4 && own[c];
+        if (!update.Contains(true))
         {
-            Span<float> d = image.MutableRow(y);
-            ReadOnlySpan<float> above = y > 0 ? image.Row(y - 1) : default;
-            if (y > 0 && ch == 3 && !update[..3].Contains(false))
+            image.Rewrite();
+            return;
+        }
+        if (image.Masks is { } masks && (masks.Write ?? masks.Composite) is not null)
+        {
+            // With such a mask the original reads the row above into the same buffer as the row itself, which it thus adds to itself.
+            IntegralRow(image, 0, update);
+            for (int y = 1; y < image.Height; y++)
             {
-                AddRow(d, above[..d.Length]);
-                continue;
+                Span<float> row = image.MutableRow(y);
+                for (int c = 0; c < ch; c++)
+                    if (update[c])
+                        for (int i = c; i < row.Length; i += ch) row[i] += row[i];
             }
-            for (int c = 0; c < ch; c++)
+            return;
+        }
+        for (int y = 0; y < image.Height; y++) IntegralRow(image, y, update);
+    }
+
+    private static void IntegralRow(Image image, int y, ReadOnlySpan<bool> update)
+    {
+        int ch = image.Channels;
+        Span<float> d = image.MutableRow(y);
+        ReadOnlySpan<float> above = y > 0 ? image.Row(y - 1) : default;
+        if (y > 0 && ch == 3 && !update[..3].Contains(false))
+        {
+            AddRow(d, above[..d.Length]);
+            return;
+        }
+        for (int c = 0; c < ch; c++)
+        {
+            if (!update[c]) continue;
+            if (y == 0)
             {
-                if (!update[c]) continue;
-                if (y == 0)
+                float sum = d[c];
+                for (int i = c + ch; i < d.Length; i += ch) d[i] = sum = (float)((double)d[i] + sum);
+            }
+            else
+            {
+                float up = above[c], left = (float)((double)d[c] + up);
+                d[c] = left;
+                for (int i = c + ch; i < d.Length && i < above.Length; i += ch)
                 {
-                    float sum = d[c];
-                    for (int i = c + ch; i < d.Length; i += ch) d[i] = sum = (float)((double)d[i] + sum);
-                }
-                else
-                {
-                    float up = above[c], left = (float)((double)d[c] + up);
-                    d[c] = left;
-                    for (int i = c + ch; i < d.Length && i < above.Length; i += ch)
-                    {
-                        float next = above[i];
-                        d[i] = left = (float)((double)d[i] + left + next - up);
-                        up = next;
-                    }
+                    float next = above[i];
+                    d[i] = left = (float)((double)d[i] + left + next - up);
+                    up = next;
                 }
             }
         }

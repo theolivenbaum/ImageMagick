@@ -163,3 +163,10 @@ op | colour-transparent | photo:33x21:gray | -fx 'u*0.5+0.5*transparent'
 op | colour-grey50 | photo:33x21:graya | -fx 'u*0.5+0.5*grey50'
 op | colour-fuchsia | photo:33x21:rgb | -fx 'u*0.5+0.5*fuchsia'
 op | colour-alpha-fuchsia | photo:33x21:rgba | -channel RGBA -fx '0.2+0.6*fuchsia'
+# Text without a statement leaves the pixels alone. A symbol that only one branch sets keeps its value from the pixel before.
+cli | empty | photo:33x21:rgb | {in} -fx ';' -channel R -fx ';u*0.5' -fx 'u;;' +channel -format '<%[fx:]%[pixel:;]%[fx:;u]>\n' -write info: {out}/o.miff
+op | symbol-in-branch | photo:123x177:rgb | -fx 'if(u>0.5,xa=u,xb=1); xa*0.5+xb*0.5'
+op | symbol-in-both-branches | photo:123x177:rgb | -fx 'u>0.5?(xa=u):(xa=u/2); xa*0.5'
+cli | file-size | photo:33x21:rgb | {in} {in} -write {out}/o.gif -delete 0--1 {out}/o.gif -print '%[size] %b %[fx:extent]\n' -format '%[size] %b\n' -write info: -resize 50% -print '%[size] %b %[fx:extent]\n' null:
+op | interpolate-background | photo:33x21:rgba | -interpolate background -fx 'p{i+0.3,j+.4}'
+op | interpolate-background-intensity | photo:33x21:rgb | -background red -interpolate background -fx 'p{i+0.3,j+.4}.g/2+p{i,j+.5}.intensity/2'

@@ -16,7 +16,8 @@ internal enum SamplePacking
 }
 
 /// <summary>Converts rows of samples of 1 to 32 bits from and to quanta. Scales as ScaleAnyToQuantum() does.</summary>
-internal readonly struct SamplePacker(int bits, SamplePacking packing, bool bigEndian)
+/// <param name="real">Takes over if it stands for floating-point numbers.</param>
+internal readonly struct SamplePacker(int bits, SamplePacking packing, bool bigEndian, QuantumFormat real = default)
 {
     private readonly float[]? _values = bits < 16 && bits != 8 ? Values(bits) : null;
     private readonly bool _padded = packing is SamplePacking.Padded or SamplePacking.PaddedReversed;
@@ -50,6 +51,11 @@ internal readonly struct SamplePacker(int bits, SamplePacking packing, bool bigE
 
     public void Unpack(ReadOnlySpan<byte> s, Span<float> t)
     {
+        if (real.IsFloat)
+        {
+            real.Unpack(s, t);
+            return;
+        }
         switch (bits)
         {
             case 8: SampleConversion.FromBytes(s[..t.Length], t); return;
@@ -113,6 +119,11 @@ internal readonly struct SamplePacker(int bits, SamplePacking packing, bool bigE
     /// <summary>The target must be cleared beyond the row; bits that the samples do not fill are zero.</summary>
     public void Pack(ReadOnlySpan<float> s, Span<byte> t)
     {
+        if (real.IsFloat)
+        {
+            real.Pack(s, t);
+            return;
+        }
         switch (bits)
         {
             case 8: SampleConversion.ToBytes(s, t); return;

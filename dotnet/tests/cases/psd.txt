@@ -49,3 +49,29 @@ cli | psd-layers-flatten | photo:71x47:rgb | {in} ( {in} -resize 50% -repage +10
 cli | psd-profile | - | {repo}/dotnet/tests/data/metadata-le.jpg -colorspace sRGB -type TrueColor -depth 8 {out}/a.psd | bytes
 cli | psd-round-trip | - | {repo}/PerlMagick/t/input.psd {out}/a.psd | bytes
 cli | psd-info | - | {repo}/PerlMagick/t/input.psd -format '%m %g %z %x %y %U %[colorspace] %l %[type] %[channels] %C\n' info:
+
+# Layer masks and colour tables of modes that usually have none; the files are made by hand
+cli | data-mask | - | {repo}/dotnet/tests/data/psd/mask.psd -format '%r %k %[type] %g %[fx:mean] %[fx:mean.a] %#\n' info:
+cli | data-mask-opaque | - | {repo}/dotnet/tests/data/psd/mask-opaque.psd -format '%r %k %[type] %g %[fx:mean] %[fx:mean.a] %#\n' info:
+cli | data-mask-off | - | {repo}/dotnet/tests/data/psd/mask-off.psd -format '%r %k %[type] %g %[fx:mean] %[fx:mean.a] %#\n' info:
+cli | data-mask-relative | - | {repo}/dotnet/tests/data/psd/mask-relative.psd -format '%r %k %[type] %g %[fx:mean] %[fx:mean.a] %#\n' info:
+cli | data-mask-cmyk | - | {repo}/dotnet/tests/data/psd/mask-cmyk.psd -format '%r %k %[type] %g %[fx:mean] %[fx:mean.a] %#\n' info:
+cli | data-mask-gray | - | {repo}/dotnet/tests/data/psd/mask-gray.psd -format '%r %k %[type] %g %[fx:mean] %[fx:mean.a] %#\n' info:
+cli | data-gray-table | - | {repo}/dotnet/tests/data/psd/gray-table.psd -format '%r %k %[type] %g %[fx:mean] %[fx:mean.a] %#\n' info:
+cli | data-gray-table16 | - | {repo}/dotnet/tests/data/psd/gray-table16.psd -format '%r %k %[type] %g %[fx:mean] %[fx:mean.a] %#\n' info:
+cli | data-bilevel-table | - | {repo}/dotnet/tests/data/psd/bilevel-table.psd -format '%r %k %[type] %g %[fx:mean] %[fx:mean.a] %#\n' info:
+cli | data-rgb-table | - | {repo}/dotnet/tests/data/psd/rgb-table.psd -format '%r %k %[type] %g %[fx:mean] %[fx:mean.a] %#\n' info:
+cli | data-cmyk-table | - | {repo}/dotnet/tests/data/psd/cmyk-table.psd -format '%r %k %[type] %g %[fx:mean] %[fx:mean.a] %#\n' info:
+cli | keep-mask | - | -define psd:preserve-opacity-mask=true {repo}/dotnet/tests/data/psd/mask.psd -write {out}/a.psd -delete 0--1 {out}/a.psd -format '%r %[compose] %g %[fx:mean] %[fx:mean.a] %#\n' info:
+cli | keep-mask-rle | - | -define psd:preserve-opacity-mask=true {repo}/dotnet/tests/data/psd/mask.psd -compress rle -write {out}/a.psd -delete 0--1 {out}/a.psd -format '%r %[compose] %g %[fx:mean] %[fx:mean.a] %#\n' info:
+cli | keep-mask-opaque | - | -define psd:preserve-opacity-mask=true {repo}/dotnet/tests/data/psd/mask-opaque.psd -write {out}/a.psd -delete 0--1 {out}/a.psd -format '%r %[compose] %g %[fx:mean] %[fx:mean.a] %#\n' info:
+cli | keep-mask-opaque-rle | - | -define psd:preserve-opacity-mask=true {repo}/dotnet/tests/data/psd/mask-opaque.psd -compress rle -write {out}/a.psd -delete 0--1 {out}/a.psd -format '%r %[compose] %g %[fx:mean] %[fx:mean.a] %#\n' info:
+cli | keep-mask-off | - | -define psd:preserve-opacity-mask=true {repo}/dotnet/tests/data/psd/mask-off.psd -write {out}/a.psd -delete 0--1 {out}/a.psd -format '%r %[compose] %g %[fx:mean] %[fx:mean.a] %#\n' info:
+cli | keep-mask-off-rle | - | -define psd:preserve-opacity-mask=true {repo}/dotnet/tests/data/psd/mask-off.psd -compress rle -write {out}/a.psd -delete 0--1 {out}/a.psd -format '%r %[compose] %g %[fx:mean] %[fx:mean.a] %#\n' info:
+cli | keep-mask-cmyk | - | -define psd:preserve-opacity-mask=true {repo}/dotnet/tests/data/psd/mask-cmyk.psd -write {out}/a.psd -delete 0--1 {out}/a.psd -format '%r %[compose] %g %[fx:mean] %[fx:mean.a] %#\n' info:
+cli | keep-mask-cmyk-rle | - | -define psd:preserve-opacity-mask=true {repo}/dotnet/tests/data/psd/mask-cmyk.psd -compress rle -write {out}/a.psd -delete 0--1 {out}/a.psd -format '%r %[compose] %g %[fx:mean] %[fx:mean.a] %#\n' info:
+cli | keep-once | - | -define psd:preserve-opacity-mask=true {repo}/dotnet/tests/data/psd/mask.psd -write {out}/a.psd -write {out}/b.psd null:
+cli | keep-moved | - | -define psd:preserve-opacity-mask=true {repo}/dotnet/tests/data/psd/mask.psd -layers merge {out}/a.psd
+copy | gray-to-miff | photo:23x17:gray | PSD -depth 8 -- MIFF
+copy | graya-to-miff | photo:23x17:graya | PSD -depth 8 -- MIFF
+cli | gray-class | photo:23x17:gray | {in} -depth 8 -write {out}/a.psd -delete 0 {out}/a.psd -format '%r %[type] %k\n' info:

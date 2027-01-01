@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Buffers.Binary;
 using System.Runtime.Intrinsics;
+using System.Text;
 
 namespace MagickSharp.Coders.Lossy;
 
@@ -46,7 +47,7 @@ internal sealed partial class JpegDecoder : IDisposable
     private JpegComponent[] _components = [];
     private int _position, _marker, _restartInterval, _nextRestart, _scanNumber;
     private int _ss, _se, _ah, _al;
-    private bool _sawSoi, _sawSof, _sawSos, _eoi, _progressive;
+    private bool _sawSoi, _sawSof, _eoi, _progressive;
     private int _maxH, _maxV, _imcuRows;
     // Successive-approximation state per component: [component, coefficient], and the state before the last scan.
     private int[,]? _coefficientBits, _previousBits;
@@ -79,15 +80,37 @@ internal sealed partial class JpegDecoder : IDisposable
     internal ReadOnlySpan<ushort> QuantTable(int i) => _quant[i];
     /// <summary>APPn and COM segments: marker, payload offset, payload length.</summary>
     internal List<(int Marker, int Offset, int Length)> Segments { get; } = [];
-    /// <summary>First recoverable defect found, if any (libjpeg's warnings).</summary>
-    internal string? Warning { get; private set; }
+    /// <summary>How many of the <see cref="Segments"/> precede the first scan.</summary>
+    internal int HeaderSegments { get; private set; }
+    /// <summary>Recoverable defects in libjpeg's words, without immediate repetitions.</summary>
+    internal List<string> Warnings { get; } = [];
+    /// <summary>
+    /// Markers (by the low bits: APPn, or 16 for COM) whose segments must be complete, because the program rather than libjpeg
+    /// reads them. At an incomplete one the decoder stops with <see cref="Suspended"/>.
+    /// </summary>
+    internal int StrictSegments { get; set; }
+    internal bool Suspended { get; private set; }
+    /// <summary>Whether a wrong or missing restart marker and the end of the data are errors, as they are for old-style JPEG in TIFF.</summary>
+    internal bool StrictRestarts { get; init; }
+    /// <summary>Whether a defect behind the last scan is an error, as where libtiff calls jpeg_finish_decompress().</summary>
+    internal bool StrictEnd { get; init; }
+    private int _warningCount, _discarded;
 
     internal JpegDecoder(ReadOnlyMemory<byte> data) => _data = data;
 
     /// <summary>Bytes consumed.</summary>
     internal int Position => _position;
 
-    private void Warn(string message) => Warning ??= message;
+    private void WarnEnd()
+    {
+        if (StrictRestarts) throw new MagickException("Premature end of JPEG data. `LibJpeg'");
+        Warn("Premature end of JPEG file");
+    }
+
+    private void Warn(string message)
+    {
+        if (_warningCount++ < 1000 && (Warnings.Count == 0 || Warnings[^1] != message)) Warnings.Add(message);
+    }
 
     /// <summary>Takes over the tables of an abbreviated table-specification stream (TIFF JPEGTables).</summary>
     internal void LoadTables(ReadOnlyMemory<byte> tables)
@@ -112,7 +135,8 @@ internal sealed partial class JpegDecoder : IDisposable
     /// <summary>Reads everything up to the first scan.</summary>
     internal void ReadHeader()
     {
-        if (!ReadMarkers()) throw new MagickException("JPEG datastream contains no image");
+        if (!ReadMarkers()) throw new MagickException(_sawSof ? "Invalid JPEG file structure: missing SOS marker" : "JPEG datastream contains no image");
+        HeaderSegments = Segments.Count;
         if (Precision != 8) throw new MagickException($"Unsupported JPEG data precision {Precision}");
         if (Width > 65500 || Height > 65500) throw new MagickException("Maximum supported image dimension is 65500 pixels");
         if (_components.Length > 10) throw new MagickException($"Too many color components: {_components.Length}, max 10");
@@ -166,10 +190,12 @@ internal sealed partial class JpegDecoder : IDisposable
                 int a = _components[0].Id, b = _components[1].Id, c = _components[2].Id;
                 bool rgb = !SawJfif && (AdobeTransform >= 0 ? AdobeTransform == 0 : (a, b, c) == (82, 71, 66));
                 ColorSpace = rgb ? JpegColorSpace.Rgb : JpegColorSpace.YCbCr;
+                if (!SawJfif && AdobeTransform > 1) Warn($"Unknown Adobe color transform code {AdobeTransform}");
                 OutputSpace = JpegColorSpace.Rgb;
                 break;
             }
             case 4:
+                if (AdobeTransform is not (-1 or 0 or 2)) Warn($"Unknown Adobe color transform code {AdobeTransform}");
                 ColorSpace = AdobeTransform > 0 ? JpegColorSpace.Ycck : JpegColorSpace.Cmyk;
                 OutputSpace = JpegColorSpace.Cmyk;
                 break;
@@ -182,8 +208,9 @@ internal sealed partial class JpegDecoder : IDisposable
         ReadOnlySpan<byte> d = _data.Span;
         if ((uint)_position < (uint)d.Length) return d[_position++];
         // At the end of the file libjpeg's callers insert EOI markers.
-        Warn("premature end of JPEG file");
-        return (_position++ - d.Length & 1) == 0 ? 0xFF : 0xD9;
+        bool first = (_position++ - d.Length & 1) == 0;
+        if (first) WarnEnd();
+        return first ? 0xFF : 0xD9;
     }
 
     private int NextWord() => NextByte() << 8 | NextByte();
@@ -197,13 +224,16 @@ internal sealed partial class JpegDecoder : IDisposable
             if (_position < d.Length)
             {
                 int skip = d[_position..].IndexOf((byte)0xFF);
-                if (skip != 0) Warn("extraneous bytes before marker");
-                _position = skip < 0 ? d.Length : _position + skip;
+                if (skip < 0) skip = d.Length - _position;
+                _discarded += skip;
+                _position += skip;
             }
             int c;
-            while ((c = NextByte()) != 0xFF) { }
+            while ((c = NextByte()) != 0xFF) _discarded++;
             while ((c = NextByte()) == 0xFF) { }
-            if (c == 0) continue;
+            if (c == 0) { _discarded += 2; continue; }
+            if (_discarded != 0) Warn($"Corrupt JPEG data: {_discarded} extraneous bytes before marker 0x{c:x2}");
+            _discarded = 0;
             _marker = c;
             return;
         }
@@ -232,8 +262,7 @@ internal sealed partial class JpegDecoder : IDisposable
                     _sawSoi = true;
                     break;
                 case 0xC0 or 0xC1 or 0xC2 or 0xC9 or 0xCA:
-                    _arithmetic = m >= 0xC9;
-                    ReadFrame(m is 0xC2 or 0xCA);
+                    ReadFrame(m is 0xC2 or 0xCA, m >= 0xC9);
                     break;
                 case 0xC3 or 0xC5 or 0xC6 or 0xC7 or 0xC8 or 0xCB or 0xCD or 0xCE or 0xCF:
                     throw new MagickException($"Unsupported JPEG process: SOF type 0x{m:x2}");
@@ -258,8 +287,9 @@ internal sealed partial class JpegDecoder : IDisposable
     private void Skip(int count)
     {
         if (count <= 0) return;
-        if (count > _data.Length - _position) { Warn("premature end of JPEG file"); _position = Math.Max(_position, _data.Length); }
-        else _position += count;
+        if (count > _data.Length - _position) WarnEnd();
+        // Beyond the end the inserted markers are skipped, so that it matters whether the count is odd.
+        _position += count;
     }
 
     private void ReadSegment(int marker)
@@ -269,14 +299,18 @@ internal sealed partial class JpegDecoder : IDisposable
         Skip(length);
         if (start + (long)length > _data.Length)
         {
-            if (!_sawSos) throw new MagickException("insufficient image data in file");
-            return;
+            if ((StrictSegments >> (marker == 0xFE ? 16 : marker & 15) & 1) == 0) return;
+            ReadOnlySpan<byte> rest = _data.Span[Math.Min(start, _data.Length)..];
+            if (marker is 0xE2 or 0xED && length <= 14 || marker == 0xED && length > 20 && !IsPhotoshop(rest)) { _position = _data.Length; return; }
+            Suspended = true;
+            throw new MagickException("insufficient image data in file");
         }
         ReadOnlySpan<byte> d = _data.Span.Slice(start, length);
         if (marker == 0xE0)
         {
             if (length < 14 || !d.StartsWith("JFIF\0"u8)) return;
             SawJfif = true;
+            if (d[5] != 1) Warn($"Warning: unknown JFIF revision number {d[5]}.{d[6]:d2}");
             DensityUnit = d[7];
             DensityX = BinaryPrimitives.ReadUInt16BigEndian(d[8..]);
             DensityY = BinaryPrimitives.ReadUInt16BigEndian(d[10..]);
@@ -288,15 +322,13 @@ internal sealed partial class JpegDecoder : IDisposable
         else Segments.Add((marker, start, length));
     }
 
-    private void ReadFrame(bool progressive)
+    internal static bool IsPhotoshop(ReadOnlySpan<byte> d) => d.Length >= 10 && Ascii.EqualsIgnoreCase(d[..10], "Photoshop "u8);
+
+    private void ReadFrame(bool progressive, bool arithmetic)
     {
-        _progressive = progressive;
-        int length = NextWord();
-        Precision = NextByte();
-        Height = NextWord();
-        Width = NextWord();
-        int n = NextByte();
+        int length = NextWord(), precision = NextByte(), height = NextWord(), width = NextWord(), n = NextByte();
         if (_sawSof) throw new MagickException("Invalid JPEG file structure: two SOF markers");
+        (_progressive, _arithmetic, Precision, Height, Width) = (progressive, arithmetic, precision, height, width);
         if (Width == 0 || Height == 0 || n == 0) throw new MagickException("Empty JPEG image (DNL not supported)");
         if (length != 8 + 3 * n) throw new MagickException("Bogus marker length");
         _components = new JpegComponent[n];
@@ -331,7 +363,6 @@ internal sealed partial class JpegDecoder : IDisposable
         (_ah, _al) = (a >> 4, a & 15);
         _nextRestart = 0;
         _scanNumber++;
-        _sawSos = true;
     }
 
     private void ReadHuffmanTables()
@@ -382,6 +413,17 @@ internal sealed partial class JpegDecoder : IDisposable
 
     // ---- Decoding control ----------------------------------------------------------------------------------------
 
+    internal bool IsMultiScan => MultipleScans;
+    /// <summary>The error that ended <see cref="DecodeOrFail"/> and left an incomplete image.</summary>
+    internal string? Failure { get; private set; }
+
+    /// <summary>As <see cref="Decode"/>, but where the decoder is suspended the image so far remains, with a <see cref="Failure"/>.</summary>
+    internal void DecodeOrFail(Action<JpegDecoder, int, int> emit)
+    {
+        try { Decode(emit); }
+        catch (MagickException e) when (Suspended) { Failure = e.Message; }
+    }
+
     private bool MultipleScans => _progressive || _scan.Count < _components.Length;
 
     /// <summary>
@@ -394,7 +436,8 @@ internal sealed partial class JpegDecoder : IDisposable
         if (_components.Length > 4) throw new MagickException("image type not supported");
         foreach (JpegComponent c in _components)
             if (_maxH * _minSize % (c.H * c.Size) != 0 || _maxV * _minSize % (c.V * c.Size) != 0) throw new MagickException("Fractional sampling not implemented yet");
-        JpegHuffmanTable.SetStandard(_dcTables, _acTables);
+        // libjpeg-turbo does so for Motion JPEG, hence not for progressive files.
+        if (!_progressive) JpegHuffmanTable.SetStandard(_dcTables, _acTables);
         bool multiple = MultipleScans;
         int threads = RowParallel.ThreadCount(ImageHeight, ImageWidth * 8L);
         bool whole = multiple || threads > 1;
@@ -451,14 +494,14 @@ internal sealed partial class JpegDecoder : IDisposable
             });
             RowParallel.ForRange(Height, Width * 8L, (from, to) => emit(this, from, to));
         }
-        if (!multiple) FinishFile();
+        if (!multiple && !StrictRestarts) FinishFile();
     }
 
     /// <summary>Reads what follows the only scan, for profiles stored there. Defects no longer matter.</summary>
     private void FinishFile()
     {
-        try { while (!_eoi && ReadMarkers()) Warn("didn't expect more than one scan"); }
-        catch (MagickException e) { Warn(e.Message); }
+        try { while (!_eoi && ReadMarkers()) Warn("Didn't expect more than one scan"); }
+        catch (MagickException e) when (!Suspended && !StrictEnd) { Warn(e.Message); }
     }
 
     private void InverseTransform(int row, int storedRow, bool smooth)

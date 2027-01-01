@@ -60,7 +60,7 @@ public static class Evaluation
     /// Whether an image takes part in a meta channel of the canvas: the original goes through as many channels as the image
     /// has, by their position in the canvas.
     /// </summary>
-    private static bool HasMeta(Image image, Image canvas, int m) => SharesMeta(image, canvas, m) && canvas.Channels + m < image.Channels + image.MetaChannels;
+    private static bool HasMeta(Image image, Image canvas, int m) => SharesMeta(image, canvas, m) && canvas.Channels + m < image.ChannelsWithMasks;
 
     private static bool SharesMeta(Image image, Image canvas, int m)
         => image.UpdatesMeta(m) && m < image.MetaChannels && canvas.UpdatesMeta(m);
@@ -91,10 +91,10 @@ public static class Evaluation
     private static void NoiseSequence(IReadOnlyList<Image> images, Image canvas, NoiseType type, MagickSettings settings)
     {
         int n = canvas.Channels, stride = canvas.Stride, update = PointMap.UpdateBits(canvas);
-        ChannelMap[] maps = [.. images.Select(i => ChannelMap.ByName(i, canvas, i.Channels + i.MetaChannels))];
+        ChannelMap[] maps = [.. images.Select(i => ChannelMap.ByName(i, canvas, i.ChannelsWithMasks))];
         bool two = type is NoiseType.Gaussian or NoiseType.Multiplicative;
         int meta = canvas.MetaChannels;
-        if (meta > 0)
+        if (meta > 0 || images.Any(i => HasGhost(i, canvas)))
         {
             NoiseSequenceWithMeta(images, canvas, type, settings, maps, update);
             return;
@@ -135,10 +135,17 @@ public static class Evaluation
         });
     }
 
+    /// <summary>
+    /// Whether an image has one channel more than the canvas, the index into its colormap. The original takes that for another red
+    /// one, which draws random numbers, too.
+    /// </summary>
+    private static bool HasGhost(Image image, Image canvas)
+        => image.Attributes.StorageClass == StorageClass.Pseudo && image.Channels + 1 + image.MetaChannels > canvas.Channels + canvas.MetaChannels;
+
     /// <summary>The same with meta channels, which take their share of the random numbers. On one thread.</summary>
     private static void NoiseSequenceWithMeta(IReadOnlyList<Image> images, Image canvas, NoiseType type, MagickSettings settings, ChannelMap[] maps, int update)
     {
-        int n = canvas.Channels, meta = canvas.MetaChannels, all = n + meta;
+        int n = canvas.Channels, meta = canvas.MetaChannels, all = n + meta + 1;
         FilterRandom random = FilterRandom.FromSettings(settings);
         double[] total = new double[all * canvas.Width];
         float[] line = new float[canvas.Width * 5], extra = new float[canvas.Width * meta];
@@ -156,11 +163,12 @@ public static class Evaluation
                     using Image plane = next.MetaPlane(m);
                     VirtualPixels.CopyRow(plane, 0, y, canvas.Width, extra.AsSpan(m * canvas.Width, canvas.Width));
                 }
+                bool ghost = HasGhost(next, canvas) && (maps[j].Bits & 1) != 0;
                 for (int x = 0; x < canvas.Width; x++)
                     for (int c = 0; c < all; c++)
                     {
-                        if (c < n ? (maps[j].Bits >> c & 1) == 0 : !there[c - n]) continue;
-                        double sample = c < n ? line[x * next.Channels + maps[j].Source[c]] : extra[(c - n) * canvas.Width + x];
+                        if (c < n ? (maps[j].Bits >> c & 1) == 0 : c < n + meta ? !there[c - n] : !ghost) continue;
+                        double sample = c == n + meta ? line[x * next.Channels] : c < n ? line[x * next.Channels + maps[j].Source[c]] : extra[(c - n) * canvas.Width + x];
                         ref double t = ref total[x * all + c];
                         t = j == 0 ? sample : Visual.Noise(random, sample, type, t);
                     }
@@ -194,6 +202,10 @@ public static class Evaluation
                 break;
             case ImageFunction.Arctan:
                 PointMap.ApplyDouble(image, new Arctan(P(0, 1.0), P(1, 0.5), P(2, 1.0), P(3, 0.5)), 8);
+                break;
+            default:
+                // "Undefined" gives 0.
+                PointMap.ApplyDouble(image, new Polynomial([]));
                 break;
         }
     }
@@ -286,6 +298,7 @@ public static class Evaluation
         Image canvas = Transform.NewCanvas(best, width, height);
         canvas.MutablePixels.Clear();
         canvas.SetMetaChannels(best.MetaChannels);
+        ImageTypes.SetDirect(canvas);
         return canvas;
     }
 
@@ -592,7 +605,7 @@ public static class Evaluation
                 _ => 1.0,
             };
             bool root = op == EvaluateOperator.RootMeanSquare;
-            ChannelMap[] maps = [.. images.Select(i => ChannelMap.ByName(i, target, i.Channels + i.MetaChannels))];
+            ChannelMap[] maps = [.. images.Select(i => ChannelMap.ByName(i, target, i.ChannelsWithMasks))];
             FoldRows(images, canvas, maps, count, (cost + 1) * count, static (j, row, total, masks) =>
             {
                 if (j == 0) Accumulate(row, total, masks, default(AddOp));

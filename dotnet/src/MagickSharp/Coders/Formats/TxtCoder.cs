@@ -72,25 +72,16 @@ internal sealed class TxtCoder : IImageCoder
             if (!TryParse(line, out Page page)) throw CoderSupport.Corrupt("improper image header");
             Image image = frames.Add(CoderSupport.NewImage(page.Width, page.Height, page.Space, page.Alpha, data.Length, 8));
             image.Attributes.Depth = Math.Min((int)Math.Round(Math.Log2(page.Range + 1)), 64);
-            Fill(image, settings.Background ?? PixelColor.FromBytes(255, 255, 255));
+            FormatSupport.Fill(image, settings.Background ?? PixelColor.FromBytes(255, 255, 255));
             image.SetMetaChannels(page.Meta);
-            if (!ReadPixels(ref s, image, page.Range)) break;
+            if (!ReadPixels(ref s, image, page.Range))
+            {
+                settings.Session.Warn("UnexpectedEndOfFile `'");
+                break;
+            }
             more = TryLine(ref s, out line) && line.Length >= Header.Length && Ascii.EqualsIgnoreCase(line[..Header.Length], Header);
         }
         return frames.Take();
-    }
-
-    /// <summary>SetImageBackgroundColor()</summary>
-    private static void Fill(Image image, PixelColor color)
-    {
-        using Image one = new(1, 1, Colorspace.sRGB, image.HasAlpha);
-        Span<float> p = one.MutableRow(0);
-        (p[0], p[1], p[2]) = ((float)color.Red, (float)color.Green, (float)color.Blue);
-        if (image.HasAlpha) p[3] = (float)color.Alpha;
-        ColorspaceTransform.Convert(one, image.Colorspace);
-        ReadOnlySpan<float> pixel = one.Row(0);
-        for (int y = 0; y < image.Height; y++)
-            for (Span<float> t = image.MutableRow(y); t.Length > 0; t = t[pixel.Length..]) pixel.CopyTo(t);
     }
 
     /// <summary>One line for each pixel; the position in the line counts. False at the end of the file.</summary>

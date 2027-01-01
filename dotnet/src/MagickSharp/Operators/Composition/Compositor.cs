@@ -13,6 +13,7 @@ public static partial class Compositor
     /// </summary>
     public static void Composite(Image image, Image source, ComposeOperator compose, bool clipToSelf, int x, int y)
     {
+        image.Attributes.StorageClass = StorageClass.Direct;
         x = Math.Clamp(x, -source.Width, image.Width);
         y = Math.Clamp(y, -source.Height, image.Height);
         // Turning the source into alpha leaves meta channels alone, except that masks blend them like the rest.
@@ -50,7 +51,9 @@ public static partial class Compositor
                     image.AddAlpha();
                     break;
                 case ComposeOperator.Blur:
-                    source = mapped = BlurByMap(image, source, x, y, args);
+                    mapped = BlurByMap(image, source, x, y, args);
+                    if (mapped is null) return;
+                    source = mapped;
                     break;
                 case ComposeOperator.Displace or ComposeOperator.Distort:
                     source = mapped = DisplaceByMap(image, source, x, y, args, compose == ComposeOperator.Distort);
@@ -81,7 +84,7 @@ public static partial class Compositor
     private static void CompositeMasked(Image image, Image source, ComposeOperator compose, bool clipToSelf, int x, int y, bool inside,
         ChannelMask missing = ChannelMask.None)
     {
-        if (compose is ComposeOperator.CopyAlpha or ComposeOperator.ChangeMask) image.AddAlpha();
+        if (compose is ComposeOperator.CopyAlpha or ComposeOperator.ChangeMask) AlphaChannel.Require(image);
         image.Synchronize();
         using Image work = image.Clone();
         work.DropMasks();

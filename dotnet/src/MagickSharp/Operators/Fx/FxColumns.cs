@@ -198,7 +198,7 @@ internal sealed class FxColumns : IDisposable
 
     private static void Intensity(Image image, ReadOnlySpan<float> pixels, Span<double> d)
     {
-        FilterIntensity.Row(pixels, image.Channels, image.ColorChannels, image.Colorspace, image.Attributes.Intensity, d);
+        FilterIntensity.Row(pixels, image.Channels, image.ColorChannels, image.Colorspace, image.Attributes.Intensity, d, image.HasHiddenChannels);
         TensorPrimitives.Multiply(d, Quantum.Scale, d);
     }
 
@@ -206,7 +206,7 @@ internal sealed class FxColumns : IDisposable
     {
         ref readonly FxNode first = ref _plan.Nodes[members[0]];
         Image image = _expression.Images[first.Image];
-        InterpolateMethod method = image.Attributes.Interpolate;
+        InterpolateMethod method = FxMachine.ChannelMethod(image);
         ReadOnlySpan<double> px = Values(first.A, count, 0), py = Values(first.B, count, 1);
         bool weighted = false, plain = false;
         foreach (int m in members)

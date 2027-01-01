@@ -1,46 +1,125 @@
 using System.Buffers;
 using System.Buffers.Binary;
-using System.IO.Compression;
+using System.IO.Hashing;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 
 namespace MagickSharp.Coders.Lossy;
 
-/// <summary>Reads .xz streams with the LZMA2 and delta filters, as LZMA-compressed TIFF and MIFF files hold them.</summary>
+/// <summary>Reads .xz streams with the LZMA2, delta and jump filters, as LZMA-compressed TIFF and MIFF files hold them.</summary>
 internal static class LzmaDecoder
 {
     internal static ReadOnlySpan<byte> Magic => [0xFD, (byte)'7', (byte)'z', (byte)'X', (byte)'Z', 0];
 
-    /// <summary>
-    /// Decodes until <paramref name="target"/> is full; false when the data are damaged or end earlier. Check sums of the
-    /// contents are not looked at.
-    /// </summary>
-    internal static bool Decode(ReadOnlySpan<byte> source, Span<byte> target)
+    /// <summary>The results of lzma_code() that matter, under the names that libtiff has for them.</summary>
+    internal enum Status { Good, Ended, Truncated, Damaged, NotRecognized, Unsupported }
+
+    private const int MaxFilters = 4;
+
+    private struct Header
     {
-        if (source.Length < 12 || !source.StartsWith(Magic) || source[6] != 0 || source[7] > 15) return false;
-        int check = CheckSize(source[7]), done = 0;
+        /// <summary>The sizes of the block, or -1: the header need not know them.</summary>
+        internal long Packed, Size;
+        /// <summary>The filters before LZMA2 with their distance or start, the last to be undone first.</summary>
+        internal (int Id, uint Value) First, Second, Third;
+        internal int Filters;
+        internal bool HasJumps;
+
+        internal void Add(int id, uint value)
+        {
+            (First, Second, Third) = ((id, value), First, Second);
+            Filters++;
+            HasJumps |= id != Delta;
+        }
+
+        internal readonly (int Id, uint Value) Filter(int i) => i == 0 ? First : i == 1 ? Second : Third;
+    }
+
+    private const int Delta = 3, Lzma2 = 0x21;
+
+    /// <summary>Decodes until <paramref name="target"/> is full; false when the data are damaged or end earlier.</summary>
+    internal static bool Decode(ReadOnlySpan<byte> source, Span<byte> target) => Decode(source, target, out _) == Status.Good;
+
+    /// <param name="done">How many bytes there are. All of them can be there, and a check sum behind them wrong.</param>
+    internal static Status Decode(ReadOnlySpan<byte> source, Span<byte> target, out int done)
+    {
+        done = 0;
+        if (!source[..Math.Min(source.Length, 6)].SequenceEqual(Magic[..Math.Min(source.Length, 6)])) return Status.NotRecognized;
+        if (source.Length < 12) return Status.Truncated;
+        if (Crc32.HashToUInt32(source.Slice(6, 2)) != BinaryPrimitives.ReadUInt32LittleEndian(source[8..])) return Status.Damaged;
+        if (source[6] != 0 || source[7] > 15) return Status.Unsupported;
+        int kind = source[7], check = CheckSize(kind);
+        ReadOnlySpan<byte> flags = source.Slice(6, 2);
         source = source[12..];
         ushort[] model = ArrayPool<ushort>.Shared.Rent(LzmaModel.Size);
+        List<(long Packed, long Size)>? blocks = null;
         try
         {
-            while (done < target.Length)
+            while (true)
             {
-                // A zero is the index, which comes after the last block.
-                if (source.Length < 8 || source[0] == 0) return false;
-                int header = (source[0] + 1) * 4, delta = 0;
-                if (source.Length < header || !ReadHeader(source[..header], ref delta)) return false;
-                int used = Block(source[header..], target[done..], model, out int written);
-                if (used < 0) return false;
-                Span<byte> block = target.Slice(done, written);
-                if (delta > 0) TiffCodec.SumBytes(block, delta);
+                // What liblzma does not get to when the target is full is not looked at, but it goes on while there is something.
+                if (source.IsEmpty) return End(done, target);
+                if (source[0] == 0) return !Index(source, blocks, flags) ? Status.Damaged : done == target.Length ? Status.Good : Status.Ended;
+                int header = (source[0] + 1) * 4;
+                if (source.Length < header) return End(done, target);
+                Status status = ReadHeader(source[..header], out Header h);
+                if (status != Status.Good) return status;
+                if (done == target.Length) return Status.Good;
+                source = source[header..];
+                status = Block(source, h, target[done..], model, out int used, out int written, out bool ended);
                 done += written;
-                used = (used + 3 & ~3) + check;
-                if (done == target.Length) break;
-                if (source.Length - header < used) return false;
-                source = source[(header + used)..];
+                if (status != Status.Good) return status;
+                // The target ends inside of the block.
+                if (!ended) return Status.Good;
+                if (h.Packed >= 0 && h.Packed != used || h.Size >= 0 && h.Size != written) return Status.Damaged;
+                for (int i = used; i < (used + 3 & ~3) && i < source.Length; i++) if (source[i] != 0) return Status.Damaged;
+                (blocks ??= []).Add((header + (long)used + check, written));
+                used = used + 3 & ~3;
+                if (source.Length < used + check) return End(done, target);
+                if (!Agrees(kind, source.Slice(used, check), target.Slice(done - written, written))) return Status.Damaged;
+                source = source[(used + check)..];
             }
-            return true;
         }
         finally { ArrayPool<ushort>.Shared.Return(model); }
+
+        static Status End(int done, Span<byte> target) => done == target.Length ? Status.Good : Status.Truncated;
+    }
+
+    /// <summary>Compares a check sum; liblzma lets the kinds pass that it does not know.</summary>
+    private static bool Agrees(int kind, ReadOnlySpan<byte> sum, ReadOnlySpan<byte> data)
+    {
+        switch (kind)
+        {
+            case 1: return Crc32.HashToUInt32(data) == BinaryPrimitives.ReadUInt32LittleEndian(sum);
+            case 4: return LzmaCrc64.Of(data) == BinaryPrimitives.ReadUInt64LittleEndian(sum);
+            case 10:
+                Span<byte> hash = stackalloc byte[32];
+                SHA256.HashData(data, hash);
+                return hash.SequenceEqual(sum);
+            default: return true;
+        }
+    }
+
+    /// <summary>The index and the footer behind it, as far as they are there.</summary>
+    private static bool Index(ReadOnlySpan<byte> s, List<(long Packed, long Size)>? blocks, ReadOnlySpan<byte> flags)
+    {
+        int at = 1, count = blocks?.Count ?? 0;
+        for (int i = -1; i < 2 * count; i++)
+        {
+            long wanted = i < 0 ? count : (i & 1) == 0 ? blocks![i / 2].Packed : blocks![i / 2].Size;
+            if (!Number(s, ref at, out long value)) return at >= s.Length;
+            if (value != wanted) return false;
+        }
+        for (; (at & 3) != 0; at++)
+        {
+            if (at >= s.Length) return true;
+            if (s[at] != 0) return false;
+        }
+        if (at + 4 > s.Length) return true;
+        if (Crc32.HashToUInt32(s[..at]) != BinaryPrimitives.ReadUInt32LittleEndian(s[at..])) return false;
+        ReadOnlySpan<byte> footer = s[(at + 4)..];
+        return footer.Length < 12 || footer[10] == 'Y' && footer[11] == 'Z' && Crc32.HashToUInt32(footer.Slice(4, 6)) == BinaryPrimitives.ReadUInt32LittleEndian(footer)
+            && BinaryPrimitives.ReadUInt32LittleEndian(footer[4..]) == (uint)(at / 4) && footer.Slice(8, 2).SequenceEqual(flags);
     }
 
     /// <summary>Follows the parts of a stream that arrives in pieces.</summary>
@@ -96,74 +175,131 @@ internal static class LzmaDecoder
 
     private static int CheckSize(int kind) => kind switch { 0 => 0, <= 3 => 4, <= 6 => 8, <= 9 => 16, <= 12 => 32, _ => 64 };
 
-    private static bool ReadHeader(ReadOnlySpan<byte> h, ref int delta)
+    /// <summary>lzma_block_header_decode()</summary>
+    private static Status ReadHeader(ReadOnlySpan<byte> h, out Header header)
     {
+        header = new() { Packed = -1, Size = -1 };
         int flags = h[1], at = 2, filters = (flags & 3) + 1;
-        if ((flags & 0x3C) != 0 || filters > 2) return false;
-        if ((flags & 0x40) != 0 && !Skip(h, ref at) || (flags & 0x80) != 0 && !Skip(h, ref at)) return false;
+        if (Crc32.HashToUInt32(h[..^4]) != BinaryPrimitives.ReadUInt32LittleEndian(h[^4..])) return Status.Damaged;
+        h = h[..^4];
+        if ((flags & 0x3C) != 0) return Status.Unsupported;
+        if ((flags & 0x40) != 0 && (!Number(h, ref at, out header.Packed) || header.Packed == 0) || (flags & 0x80) != 0 && !Number(h, ref at, out header.Size)) return Status.Damaged;
         for (int i = 0; i < filters; i++)
         {
-            // Every filter that matters has an identifier of one byte and one byte of properties.
-            if (at + 3 > h.Length - 4 || h[at + 1] != 1) return false;
-            if (i == filters - 1) { if (h[at] != 0x21 || h[at + 2] > 40) return false; }
-            else if (h[at] == 3) delta = h[at + 2] + 1;
-            else return false;
-            at += 3;
+            if (!Number(h, ref at, out long id) || id >= 1L << 62 || !Number(h, ref at, out long size) || size > h.Length - at) return Status.Damaged;
+            ReadOnlySpan<byte> p = h.Slice(at, (int)size);
+            at += (int)size;
+            if (i == filters - 1)
+            {
+                if (id != Lzma2 || size != 1 || p[0] > 40) return Status.Unsupported;
+            }
+            else if (id == Delta && size == 1) header.Add(Delta, p[0] + 1u);
+            else if (id <= LzmaFilters.Arm64 && LzmaFilters.IsKnown((int)id) && size is 0 or 4)
+            {
+                uint start = size == 0 ? 0 : BinaryPrimitives.ReadUInt32LittleEndian(p);
+                if (start % (uint)LzmaFilters.Alignment((int)id) != 0) return Status.Unsupported;
+                header.Add((int)id, start);
+            }
+            else return Status.Unsupported;
         }
-        return true;
-
-        static bool Skip(ReadOnlySpan<byte> h, ref int at)
-        {
-            for (int n = 0; n < 9 && at < h.Length; n++) if (h[at++] < 0x80) return true;
-            return false;
-        }
+        return h[at..].ContainsAnyExcept((byte)0) ? Status.Unsupported : Status.Good;
     }
 
-    /// <summary>The LZMA2 chunks of a block. Returns the bytes read, or -1.</summary>
-    private static int Block(ReadOnlySpan<byte> s, Span<byte> target, ushort[] model, out int written)
+    /// <summary>A number with seven bits in each byte.</summary>
+    private static bool Number(ReadOnlySpan<byte> s, ref int at, out long value)
     {
-        written = 0;
-        int at = 0, start = 0;
+        value = 0;
+        for (int shift = 0; shift < 63; shift += 7)
+        {
+            if (at >= s.Length) return false;
+            int b = s[at++];
+            value |= (long)(b & 0x7F) << shift;
+            if (b < 0x80) return b != 0 || shift == 0;
+        }
+        return false;
+    }
+
+    /// <summary>A block with all its filters. <paramref name="ended"/> tells whether all of it was decoded.</summary>
+    private static Status Block(ReadOnlySpan<byte> s, in Header h, Span<byte> target, ushort[] model, out int used, out int written, out bool ended)
+    {
+        byte[]? rented = null;
+        try
+        {
+            Span<byte> t = target;
+            // The filters for jumps look at bytes behind the one that they change.
+            if (h.HasJumps) t = (rented = ArrayPool<byte>.Shared.Rent(CoderSupport.Size((long)target.Length + LzmaFilters.Ahead * MaxFilters))).AsSpan(0, target.Length + LzmaFilters.Ahead * MaxFilters);
+            Status status = Chunks(s, t, model, out used, out written, out ended);
+            for (int i = 0; i < h.Filters; i++)
+            {
+                (int id, uint value) = h.Filter(i);
+                if (id == Delta) TiffCodec.SumBytes(t[..written], (int)value);
+                else LzmaFilters.Undo(id, value, t[..written]);
+            }
+            if (rented is null) return status;
+            if (written > target.Length) (written, ended) = (target.Length, false);
+            t[..written].CopyTo(target);
+            return written == target.Length && !ended ? Status.Good : status;
+        }
+        finally { if (rented is not null) ArrayPool<byte>.Shared.Return(rented); }
+    }
+
+    /// <summary>The LZMA2 chunks of a block.</summary>
+    private static Status Chunks(ReadOnlySpan<byte> s, Span<byte> target, ushort[] model, out int at, out int written, out bool ended)
+    {
+        at = written = 0;
+        ended = false;
+        int start = 0;
         Decoder d = new(model);
         bool dictionary = false, properties = false, state = false;
         while (true)
         {
             Cancellation.Check();
-            if (at >= s.Length) return written == target.Length ? at : -1;
-            int control = s[at++];
-            if (control == 0) return at;
-            if (written == target.Length) return at;
+            if (at >= s.Length) return written == target.Length ? Status.Good : Status.Truncated;
+            int control = s[at];
+            if (control == 0)
+            {
+                at++;
+                ended = true;
+                return Status.Good;
+            }
+            if (written == target.Length) return control is > 2 and < 0x80 ? Status.Damaged : Status.Good;
+            at++;
             if (control < 0x80)
             {
                 // Stored bytes.
-                if (control > 2 || at + 2 > s.Length) return -1;
+                if (control > 2 || control == 2 && !dictionary) return Status.Damaged;
                 if (control == 1) (dictionary, start, properties) = (true, written, false);
-                if (!dictionary) return -1;
+                if (at + 2 > s.Length) return Status.Truncated;
                 int n = BinaryPrimitives.ReadUInt16BigEndian(s[at..]) + 1, fits = Math.Min(n, target.Length - written);
                 at += 2;
-                if (s.Length - at < fits) return -1;
+                bool cut = s.Length - at < fits;
+                if (cut) fits = s.Length - at;
                 s.Slice(at, fits).CopyTo(target[written..]);
                 written += fits;
+                if (cut) return Status.Truncated;
+                if (fits < n) return Status.Good;
                 at = Math.Min(at + n, s.Length);
                 continue;
             }
-            if (at + 4 > s.Length) return -1;
-            int size = ((control & 0x1F) << 16 | BinaryPrimitives.ReadUInt16BigEndian(s[at..])) + 1, packed = BinaryPrimitives.ReadUInt16BigEndian(s[(at + 2)..]) + 1;
             int reset = control >> 5 & 3;
-            at += 4;
             if (reset == 3) (dictionary, start) = (true, written);
-            if (!dictionary) return -1;
+            if (!dictionary || reset < 2 && !properties || reset == 0 && !state) return Status.Damaged;
+            if (at + 4 > s.Length) return Status.Truncated;
+            int size = ((control & 0x1F) << 16 | BinaryPrimitives.ReadUInt16BigEndian(s[at..])) + 1, packed = BinaryPrimitives.ReadUInt16BigEndian(s[(at + 2)..]) + 1;
+            at += 4;
             if (reset >= 2)
             {
-                if (at >= s.Length || !d.SetProperties(s[at++])) return -1;
+                if (at >= s.Length) return Status.Truncated;
+                if (!d.SetProperties(s[at++])) return Status.Damaged;
                 properties = true;
             }
-            if (!properties || reset == 0 && !state) return -1;
             if (reset > 0) d.Reset();
             state = true;
-            int end = Math.Min(written + size, target.Length);
-            if (!d.Run(s.Slice(at, Math.Min(packed, s.Length - at)), target[start..end], written - start, written + size <= target.Length)) return -1;
-            written = end;
+            int end = Math.Min(written + size, target.Length), position = written - start, missing = packed - (s.Length - at);
+            bool whole = written + size <= target.Length;
+            Status status = d.Run(s.Slice(at, Math.Min(packed, s.Length - at)), target[start..end], ref position, whole, missing > 0);
+            written = start + position;
+            if (status != Status.Good || !whole) return status;
             at = Math.Min(at + packed, s.Length);
         }
     }
@@ -189,9 +325,11 @@ internal static class LzmaDecoder
         }
 
         /// <summary>One chunk. <paramref name="window"/> starts at the dictionary's beginning and ends with the chunk.</summary>
-        internal bool Run(ReadOnlySpan<byte> s, Span<byte> window, int position, bool whole)
+        internal Status Run(ReadOnlySpan<byte> s, Span<byte> window, ref int place, bool whole, bool cut)
         {
-            if (s.Length < 5 || s[0] != 0) return false;
+            int position = place;
+            if (s.Length > 0 && s[0] != 0) return Status.Damaged;
+            if (s.Length < 5) return cut ? Status.Truncated : Status.Damaged;
             RangeDecoder rc = new(s);
             Span<ushort> p = model.AsSpan(0, LzmaModel.Size);
             int state = _state, lc = _lc, literalMask = (1 << _lp) - 1, positionMask = (1 << _pb) - 1;
@@ -199,6 +337,9 @@ internal static class LzmaDecoder
             (uint range, uint code) = rc.State;
             while (position < window.Length)
             {
+                // All input is used up: this symbol was the last that was whole.
+                if (cut && rc.IsBeyond) return Status.Truncated;
+                place = position;
                 int ps = position & positionMask;
                 if (Bit(ref rc, ref range, ref code, ref p[LzmaModel.IsMatch + state * LzmaModel.PositionStates + ps]) == 0)
                 {
@@ -235,12 +376,12 @@ internal static class LzmaDecoder
                 }
                 else
                 {
-                    if (position == 0) return false;
+                    if (position == 0) return cut && rc.IsBeyond ? Status.Truncated : Status.Damaged;
                     if (Bit(ref rc, ref range, ref code, ref p[LzmaModel.IsRep0 + state]) == 0)
                     {
                         if (Bit(ref rc, ref range, ref code, ref p[LzmaModel.IsLongRep + state * LzmaModel.PositionStates + ps]) == 0)
                         {
-                            if (rep0 >= (uint)position) return false;
+                            if (rep0 >= (uint)position) return cut && rc.IsBeyond ? Status.Truncated : Status.Damaged;
                             window[position] = window[position - (int)rep0 - 1];
                             position++;
                             state = LzmaModel.AfterShortRep(state);
@@ -255,20 +396,23 @@ internal static class LzmaDecoder
                     (range, code) = rc.State;
                     state = LzmaModel.AfterRep(state);
                 }
-                if (rep0 >= (uint)position) return false;
-                if (length > window.Length - position)
-                {
-                    if (whole) return false;
-                    length = window.Length - position;
-                }
+                if (rep0 >= (uint)position) return cut && rc.IsBeyond ? Status.Truncated : Status.Damaged;
+                bool over = length > window.Length - position;
+                if (over) length = window.Length - position;
                 int distance = (int)rep0 + 1;
                 if (distance >= length) window.Slice(position - distance, length).CopyTo(window[position..]);
                 else for (int i = 0; i < length; i++) window[position + i] = window[position + i - distance];
                 position += length;
+                if (!over || !whole) continue;
+                // The match is longer than what is left of the chunk.
+                place = position;
+                return Status.Damaged;
             }
             rc.Put(range, code);
             (_state, _rep0, _rep1, _rep2, _rep3) = (state, rep0, rep1, rep2, rep3);
-            return rc.Finish(whole);
+            if (cut && rc.IsBeyond) return Status.Truncated;
+            place = position;
+            return rc.Finish(whole && !cut) ? Status.Good : cut ? Status.Truncated : Status.Damaged;
         }
 
         /// <summary>A bit that decides what comes next.</summary>
@@ -309,6 +453,9 @@ internal static class LzmaDecoder
             if (whole) Normalize();
             return whole ? _code == 0 && _at == _s.Length : _at <= _s.Length;
         }
+
+        /// <summary>Whether bytes were needed that are not there.</summary>
+        internal readonly bool IsBeyond => _at > _s.Length;
 
         private void Normalize()
         {

@@ -80,3 +80,15 @@ cli | palm-info | - | palm:{repo}/dotnet/tests/data/readonly/8-map.palm -format 
 cli | sixel-info | - | sixel:{repo}/dotnet/tests/data/readonly/transparent.six -format '%m %wx%h %z %[type] %[colorspace] [%c] %C\n' info:
 cli | ipl-info | - | ipl:{repo}/dotnet/tests/data/readonly/float.ipl -format '%m %wx%h %z %[type] %[colorspace] [%c] %C\n' info:
 cli | jnx-info | - | jnx:{repo}/dotnet/tests/data/readonly/three.jnx -format '%m %wx%h %z %[type] %[colorspace] [%c] %C %[jnx:northeast] %[jnx:southwest]\n' info:
+
+# PALM: alpha makes colormap entries of their own, and the first image decides on dithering
+copy | palm-few-graya-1 | photo:23x17:graya | MIFF -depth 1 -- PALM | bytes
+copy | palm-few-graya-2 | photo:23x17:graya | MIFF -depth 2 -- PALM | bytes
+copy | palm-few-rgba-1 | photo:23x17:rgba | MIFF -depth 1 -- PALM | bytes
+copy | palm-few-rgba-2 | photo:23x17:rgba | MIFF -depth 2 -- PALM | bytes
+copy | palm-few-gray-1 | photo:23x17:gray | MIFF -depth 1 -- PALM | bytes
+copy | palm-few-gray-2 | photo:23x17:gray | MIFF -depth 2 -- PALM | bytes
+copy | palm-few-bilevel-1 | photo:23x17:bilevel | MIFF -depth 1 -- PALM | bytes
+copy | palm-few-bilevel-2 | photo:23x17:bilevel | MIFF -depth 2 -- PALM | bytes
+copy | palm-few-rle | photo:23x17:graya | MIFF -depth 1 -- -compress rle PALM | bytes
+cli | palm-list | photo:31x27:gray | {in} -colors 200 ( +clone -negate -type TrueColor ) {out}/a.palm | bytes

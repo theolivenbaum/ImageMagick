@@ -41,7 +41,7 @@ internal static class FilmHeader
         }
     }
 
-    public static void Write(Span<byte> header, ReadOnlySpan<FilmProperty> fields, Func<string, string?> find)
+    public static void Write(Span<byte> header, ReadOnlySpan<FilmProperty> fields, bool bigEndian, Func<string, string?> find)
     {
         foreach (FilmProperty f in fields)
         {
@@ -50,8 +50,8 @@ internal static class FilmHeader
             switch (f.Kind)
             {
                 case FilmField.Text: PutText(t[..f.Length], value); break;
-                case FilmField.U32 or FilmField.S32: BinaryPrimitives.WriteUInt32BigEndian(t, (uint)(long)Math.Clamp(OptionParser.Number(value), int.MinValue, uint.MaxValue)); break;
-                case FilmField.Float: BinaryPrimitives.WriteSingleBigEndian(t, (float)OptionParser.Number(value)); break;
+                case FilmField.U32 or FilmField.S32: PutU32(t, (uint)(long)Math.Clamp(OptionParser.Number(value), int.MinValue, uint.MaxValue), bigEndian); break;
+                case FilmField.Float: PutU32(t, BitConverter.SingleToUInt32Bits((float)OptionParser.Number(value)), bigEndian); break;
                 case FilmField.U8 or FilmField.S8: t[0] = (byte)(long)Math.Clamp(OptionParser.Number(value), -128, 255); break;
                 case FilmField.TimeCode:
                     uint code = 0;
@@ -62,7 +62,7 @@ internal static class FilmHeader
                         code |= (uint)Convert.ToInt32(c.ToString(), 16) << shift;
                         shift -= 4;
                     }
-                    BinaryPrimitives.WriteUInt32BigEndian(t, code);
+                    PutU32(t, code, bigEndian);
                     break;
             }
         }
@@ -74,6 +74,16 @@ internal static class FilmHeader
         target.Clear();
         byte[] s = Encoding.UTF8.GetBytes(value);
         s.AsSpan(0, Math.Min(s.Length, target.Length - 1)).CopyTo(target);
+    }
+
+    public static void PutU32(Span<byte> t, uint v, bool bigEndian)
+    {
+        if (bigEndian) BinaryPrimitives.WriteUInt32BigEndian(t, v); else BinaryPrimitives.WriteUInt32LittleEndian(t, v);
+    }
+
+    public static void PutU16(Span<byte> t, int v, bool bigEndian)
+    {
+        if (bigEndian) BinaryPrimitives.WriteUInt16BigEndian(t, (ushort)v); else BinaryPrimitives.WriteUInt16LittleEndian(t, (ushort)v);
     }
 
     public static uint U32(ReadOnlySpan<byte> s, bool bigEndian) => bigEndian ? BinaryPrimitives.ReadUInt32BigEndian(s) : BinaryPrimitives.ReadUInt32LittleEndian(s);

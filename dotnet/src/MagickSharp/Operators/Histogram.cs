@@ -104,7 +104,8 @@ public static class HistogramOperations
     /// </summary>
     public static void ContrastStretch(Image image, double blackPoint, double whitePoint)
     {
-        if (ImageTypes.IdentifyGray(image) != ImageType.Undefined)
+        // IdentifyImageType() calls no CMYK image gray, whatever -type said.
+        if (image.Colorspace != Colorspace.CMYK && ImageTypes.IdentifyGray(image) != ImageType.Undefined)
             ColorspaceTransform.Assign(image, Colorspace.Gray);
         int n = image.Channels, bits = PointMap.UpdateBits(image);
         bool shared = image.Attributes.ChannelMask == ChannelMask.Default;
@@ -131,7 +132,13 @@ public static class HistogramOperations
             }
             if (limits.Black != limits.White) StretchRows(plane, [limits.Black], [limits.White], [limits.Scale], 1);
         });
-        if (bits != 0) StretchRows(image, black, white, scale, bits);
+        // The colormap is not spared where black and white are equal.
+        if (!Colormaps.Apply(image, map => StretchRows(map, black, white, scale, PointMap.UpdateBits(map)), Run, syncs: false)) Run(image);
+
+        void Run(Image image)
+        {
+            if (bits != 0) StretchRows(image, black, white, scale, bits);
+        }
 
         double Level(float[] v) => image.ColorChannels == 1 ? v[0]
             : ColorMath.Intensity(image.Attributes.Intensity, image.Colorspace, v[0], v[1], v[2]);
@@ -247,6 +254,7 @@ public static class HistogramOperations
         uint[] histogram = shared ? IntensityHistogram(image) : ChannelHistograms(image);
         int maps = shared ? 1 : n;
         float[] map = ArrayPool<float>.Shared.Rent(maps * Bins);
+        int varied = ~0;
         for (int c = 0; c < maps; c++)
         {
             ReadOnlySpan<uint> bins = histogram.AsSpan(c * Bins, Bins);
@@ -255,7 +263,7 @@ public static class HistogramOperations
             foreach (uint b in bins) white += b;
             if (black == white)
             {
-                bits &= shared ? 0 : ~(1 << c);
+                varied &= shared ? 0 : ~(1 << c);
                 continue;
             }
             for (int j = 0; j < m.Length; j++)
@@ -265,14 +273,22 @@ public static class HistogramOperations
             }
         }
         ArrayPool<uint>.Shared.Return(histogram);
+        bits &= varied;
         if (!shared || bits != 0)
             MetaPlanes.Update(image, plane =>
             {
                 if (shared) ApplyMaps(plane, map, 1, shared);
                 else Equalize(plane);
             });
-        if (bits != 0) ApplyMaps(image, map, bits, shared);
+        // (For alpha, and for gray with alpha, the original reads limits that it never set.)
+        if (!Colormaps.Apply(image, Run, Run, syncs: false)) Run(image);
         ArrayPool<float>.Shared.Return(map);
+
+        void Run(Image image)
+        {
+            int selected = PointMap.UpdateBits(image) & varied;
+            if (selected != 0) ApplyMaps(image, map, selected, shared);
+        }
     }
 
     /// <summary>Looks each selected sample up in a 65536-entry table, one for all channels or one per channel.</summary>

@@ -115,7 +115,9 @@ internal static class RandomWindows
         {
             double dx = x - centerX, dy = y - centerY, radius = FilterMath.Hypot(dx, dy);
             long i = (long)j * (radius == 0 ? 1 : Math.Clamp((int)(blurRadius / radius), 1, n - 1));
-            return i >= n ? null : ((int)(centerX + dx * cos[i] - dy * sin[i] + 0.5), (int)(centerY + dx * sin[i] + dy * cos[i] + 0.5), 1.0);
+            if (i >= n) return null;
+            (int u, int v) = RotationalBlur.Position(centerX, centerY, dx, dy, cos[i], sin[i]);
+            return (u, v, 1.0);
         }, normalized: false);
     }
 
@@ -185,6 +187,7 @@ internal static class RandomWindows
         int ch = image.Channels, cc = image.ColorChannels, reach = size - 1, area = size * size;
         float[] window = new float[checked(area * ch)];
         double[] mean = new double[ch];
+        bool[]? update = Interpolation.UpdateFlags(blurred);
         Run(image, (x, y, _, d) =>
         {
             double least = double.MaxValue;
@@ -204,7 +207,7 @@ internal static class RandomWindows
                 }
                 if (variance < least) (least, left, top) = (variance, qx, qy);
             }
-            Interpolation.SampleChannels(blurred, InterpolateMethod.Undefined, left + size / 2.0, top + size / 2.0, d);
+            Interpolation.SampleChannels(blurred, InterpolateMethod.Undefined, left + size / 2.0, top + size / 2.0, d, update);
         });
 
         static double Luma(double r, double g, double b, int colors) => colors == 1 ? r : FilterIntensity.Luma(r, g, b);

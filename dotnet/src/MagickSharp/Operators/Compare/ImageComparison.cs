@@ -117,7 +117,7 @@ public static partial class ImageComparison
         Image result;
         Span<bool> update = stackalloc bool[5];
         image.GetUpdateFlags(update);
-        if (compose == ComposeOperator.Over && !image.HasAlpha && image.Width == width && image.Height == height
+        if (compose == ComposeOperator.Over && !image.HasAlpha && !image.IsMasked && image.Width == width && image.Height == height
             && !update[..image.Channels].Contains(false) && image.UpdatesAllMeta
             && !(image.Attributes.Artifacts.TryGetValue("compose:clamp", out string? clamp) && Compositor.IsTrue(clamp))) result = image.Clone();
         else

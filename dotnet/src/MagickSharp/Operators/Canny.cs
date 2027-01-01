@@ -7,10 +7,13 @@ internal static class Canny
 {
     public static void Apply(Image image, double radius, double sigma, double lowerPercent, double upperPercent)
     {
+        ImageTypes.SetDirect(image);
         Effect.Blur(image, radius, sigma, precise: true);
+        bool alpha = image.HasAlpha;
         // Alpha only matters where a mask blends the gray pixels with the coloured ones.
         if (!image.IsMasked) image.RemoveAlphaChannel();
         ColorspaceTransform.Convert(image, Colorspace.Gray);
+        if (alpha) image.Attributes.Type = ImageType.Undefined;
         image.RemoveAlphaChannel();
         int width = image.Width, height = image.Height, stride = width + 2, length = checked(stride * (height + 2));
         // Gradient magnitudes with a one-pixel border that repeats the edge.

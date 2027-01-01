@@ -28,9 +28,7 @@ internal static class RawPartitions
         Rect size = default;
         Geometry.ParseRect(settings.Size, ref size);
         if (size.Width <= 0 || size.Height <= 0) throw new MagickException("must specify image size");
-        int depth = settings.Depth ?? 16;
-        if (string.Equals(settings.Option("quantum:format"), "floating-point", StringComparison.OrdinalIgnoreCase)) depth = depth <= 16 ? 16 : 32;
-        int plane = CoderSupport.Size(((long)size.Width * depth + 7) / 8 * size.Height);
+        int plane = CoderSupport.Size(new QuantumFormat(settings, settings.Depth ?? 16, false).RowBytes(size.Width) * size.Height);
         // Blue is read first in BGR files. The offset is that of the first file, in CMYK files of all.
         bool reversed = format.StartsWith("BGR", StringComparison.Ordinal), ink = format.StartsWith("CMYK", StringComparison.Ordinal);
         ReadOnlySpan<int> order = reversed ? [2, 1, 0, 3] : [0, 1, 2, 3, 4];
