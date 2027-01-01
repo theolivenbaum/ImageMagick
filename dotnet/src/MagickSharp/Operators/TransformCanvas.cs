@@ -38,13 +38,17 @@ public static partial class Transform
         ComposeOperator compose = ComposeOperators.Parse(image.Attributes.Compose);
         PixelColor background = image.Attributes.Background;
         Image canvas = NewBackground(image, r.Width, r.Height, ref background);
-        if (compose is not (ComposeOperator.Over or ComposeOperator.SrcOver))
+        int columns = image.Width, rows = image.Height;
+        Span<bool> update = stackalloc bool[5];
+        canvas.GetUpdateFlags(update);
+        if (compose is not (ComposeOperator.Over or ComposeOperator.SrcOver) || update[..canvas.Channels].Contains(false))
         {
             // DisableCompositeClampUnlessSpecified()
             bool clampByDefault = canvas.Attributes.Artifacts.TryAdd("compose:clamp", "off");
             Compositor.Composite(canvas, image, compose, true, -Math.Max(r.X, -int.MaxValue), -Math.Max(r.Y, -int.MaxValue));
             if (clampByDefault) canvas.Attributes.Artifacts.Remove("compose:clamp");
             Adopt(image, canvas);
+            Coders.Metadata.PhotoshopResources.MoveClipPaths(image, columns, rows, r);
             return;
         }
         long x = -(long)r.X, y = -(long)r.Y;
@@ -71,7 +75,6 @@ public static partial class Transform
                 }
             });
         }
-        int columns = image.Width, rows = image.Height;
         Adopt(image, canvas);
         Coders.Metadata.PhotoshopResources.MoveClipPaths(image, columns, rows, r);
     }

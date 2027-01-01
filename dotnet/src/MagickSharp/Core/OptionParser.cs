@@ -17,6 +17,8 @@ public static class OptionParser
     /// <summary>Second names that option.c accepts for some values.</summary>
     private static string Canonical<T>(string name) => (default(T), name.ToLowerInvariant()) switch
     {
+        (Gravity, "none") or (Gravity, "forget") => nameof(Gravity.Undefined),
+        (PixelIntensity, "mean") => nameof(PixelIntensity.Average),
         (VirtualPixelMethod, "none") => nameof(VirtualPixelMethod.Transparent),
         (VirtualPixelMethod, "constant") => nameof(VirtualPixelMethod.Background),
         (InterpolateMethod, "average4") => nameof(InterpolateMethod.Average),

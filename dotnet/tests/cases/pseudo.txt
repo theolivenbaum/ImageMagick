@@ -92,3 +92,14 @@ cli | canvas-g-gray | - | -size 5x3 'xc:gray' {out}/a.miff
 cli | canvas-g-graya-20 | - | -size 5x3 'xc:graya(20%)' {out}/a.miff
 op | caption-bench | photo:1x1:rgb | -delete 0 -font {repo}/PerlMagick/t/Generic.ttf -size 900x500 'caption:The quick brown fox jumps over the lazy dog and runs away from it' | tol=0 bench=1x1
 op | label-bench | photo:1x1:rgb | -delete 0 -font {repo}/PerlMagick/t/Generic.ttf -pointsize 72 'label:The quick brown fox' | tol=0 bench=1x1
+cli | gradient-gray-blue | photo:9x7:rgb | -size 5x9 gradient:gray50-blue {out}/o.miff | tol=1
+cli | gradient-gray-cmyk | photo:9x7:rgb | -size 5x9 'gradient:gray50-cmyk(10,20,30,40)' {out}/o.miff | tol=1
+cli | gradient-cmyk-blue | photo:9x7:rgb | -size 5x9 'gradient:cmyk(10,20,30,40)-blue' {out}/o.miff | tol=1
+cli | gradient-cmyka-blue | photo:9x7:rgb | -size 5x9 'gradient:cmyka(10,20,30,40,0.5)-blue' {out}/o.miff | tol=1
+cli | tile-compose-xor | photo:9x7:rgba | -size 30x20 -compose xor tile:{in} {out}/o.miff | tol=1
+cli | tile-compose-multiply | photo:9x7:rgb | -size 30x20 -compose multiply -tile-offset +2+3 tile:{in} {out}/o.miff | tol=1
+cli | tile-offset | photo:9x7:rgb | -size 30x20 -tile-offset +2-31 tile:{in} {out}/o.miff | tol=1
+cli | tile-offset-alpha | photo:9x7:rgba | -size 30x20 -compose copy -tile-offset +2+3 tile:{in} {out}/o.miff | tol=1
+cli | pattern-compose | photo:9x7:rgb | -size 40x40 -compose dstover pattern:checkerboard {out}/o.miff | tol=1
+cli | pattern-offset | photo:9x7:rgb | -size 40x40 -tile-offset +3+5 -background '#8844' pattern:checkerboard {out}/o.miff | tol=1
+cli | pattern-offset-copy | photo:9x7:rgb | -size 40x40 -tile-offset +3+5 -compose copy pattern:hexagons {out}/o.miff | tol=1

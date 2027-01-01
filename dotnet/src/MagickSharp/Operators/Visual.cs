@@ -227,6 +227,7 @@ public static partial class Visual
         });
         if (image.IsMasked) ColorspaceTransform.Assign(image, gray.Colorspace);
         image.ReplacePixels(gray);
+        image.Attributes.Type = ImageType.Grayscale;
     }
 
     /// <summary>ColorizeImage(): blends with a colour by a percentage per channel, "r[,g[,b[,a]]]".</summary>
@@ -427,9 +428,14 @@ public static partial class Visual
         mask.Attributes.ChannelMask = ChannelMask.All;
         mask.Attributes.VirtualPixel = VirtualPixelMethod.Edge;
         int ch = image.Channels, a = image.AlphaIndex;
+        Image shadow = image.CloneEmpty(width, height, colorspace, hasAlpha: true);
+        Span<bool> update = stackalloc bool[5];
+        shadow.GetUpdateFlags(update);
+        // Without the alpha channel nothing of the image gets onto the transparent border.
+        bool visible = update[shadow.AlphaIndex];
         // The original composites the image on its border, which clamps.
         bool clamp = !image.Attributes.Artifacts.TryGetValue("compose:clamp", out string? text) || Compositor.IsTrue(text);
-        RowParallel.For(image.Height, image.Stride, y =>
+        if (visible) RowParallel.For(image.Height, image.Stride, y =>
         {
             ReadOnlySpan<float> s = image.Row(y);
             Span<float> d = mask.MutableRow(y + border).Slice(border, image.Width);
@@ -440,7 +446,6 @@ public static partial class Visual
             }
         });
         Effect.Blur(mask, 0.0, sigma);
-        Image shadow = image.CloneEmpty(width, height, colorspace, hasAlpha: true);
         shadow.SetMetaChannels(image.MetaChannels);
         for (int m = 0; m < image.MetaChannels; m++)
             for (int y = 0; y < image.Height; y++)
