@@ -1,0 +1,114 @@
+# Headerless samples of any depth, and the values read back from what was written.
+cli | raw-rgb-1 | photo:13x9:rgb | {in} -depth 1 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-gray-1 | photo:13x9:gray | {in} -depth 1 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-rgb-2 | photo:13x9:rgb | {in} -depth 2 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-gray-2 | photo:13x9:gray | {in} -depth 2 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-rgb-3 | photo:13x9:rgb | {in} -depth 3 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-gray-3 | photo:13x9:gray | {in} -depth 3 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-rgb-4 | photo:13x9:rgb | {in} -depth 4 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-gray-4 | photo:13x9:gray | {in} -depth 4 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-rgb-5 | photo:13x9:rgb | {in} -depth 5 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-gray-5 | photo:13x9:gray | {in} -depth 5 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-rgb-7 | photo:13x9:rgb | {in} -depth 7 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-gray-7 | photo:13x9:gray | {in} -depth 7 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-rgb-10 | photo:13x9:rgb | {in} -depth 10 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-gray-10 | photo:13x9:gray | {in} -depth 10 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-rgb-12 | photo:13x9:rgb | {in} -depth 12 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-gray-12 | photo:13x9:gray | {in} -depth 12 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-rgb-14 | photo:13x9:rgb | {in} -depth 14 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-gray-14 | photo:13x9:gray | {in} -depth 14 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-rgb-20 | photo:13x9:rgb | {in} -depth 20 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-gray-20 | photo:13x9:gray | {in} -depth 20 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-rgb-24 | photo:13x9:rgb | {in} -depth 24 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-gray-24 | photo:13x9:gray | {in} -depth 24 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-rgb-31 | photo:13x9:rgb | {in} -depth 31 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-gray-31 | photo:13x9:gray | {in} -depth 31 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-rgb-32 | photo:13x9:rgb | {in} -depth 32 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-gray-32 | photo:13x9:gray | {in} -depth 32 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-rgb-33 | photo:13x9:rgb | {in} -depth 33 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-gray-33 | photo:13x9:gray | {in} -depth 33 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-rgb-48 | photo:13x9:rgb | {in} -depth 48 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-gray-48 | photo:13x9:gray | {in} -depth 48 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-rgb-63 | photo:13x9:rgb | {in} -depth 63 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-gray-63 | photo:13x9:gray | {in} -depth 63 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-rgb-64 | photo:13x9:rgb | {in} -depth 64 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-gray-64 | photo:13x9:gray | {in} -depth 64 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-bgra-3 | photo:13x9:rgba | {in} -depth 3 -write {out}/a.bgra -delete 0 -size 13x9 {out}/a.bgra {out}/b.fl32 | bytes
+cli | raw-rgbo-3 | photo:13x9:rgba | {in} -depth 3 -write {out}/a.rgbo -delete 0 -size 13x9 {out}/a.rgbo {out}/b.fl32 | bytes
+cli | raw-graya-3 | photo:13x9:graya | {in} -depth 3 -write {out}/a.graya -delete 0 -size 13x9 {out}/a.graya {out}/b.fl32 | bytes
+cli | raw-cmyka-3 | photo:13x9:cmyk | {in} -depth 3 -write {out}/a.cmyka -delete 0 -size 13x9 {out}/a.cmyka -interlace none -depth 16 {out}/b.cmyk | bytes
+cli | raw-ycbcr-3 | photo:13x9:rgb | {in} -depth 3 -write {out}/a.ycbcr -delete 0 -size 13x9 {out}/a.ycbcr {out}/b.fl32 | bytes
+cli | raw-bgra-3-line | photo:13x9:rgba | {in} -interlace line -depth 3 -write {out}/a.bgra -delete 0 -size 13x9 {out}/a.bgra {out}/b.fl32 | bytes
+cli | raw-cmyk-3-line | photo:13x9:cmyk | {in} -interlace line -depth 3 -write {out}/a.cmyk -delete 0 -size 13x9 {out}/a.cmyk -interlace none -depth 16 {out}/b.cmyk | bytes
+cli | raw-graya-3-line | photo:13x9:graya | {in} -interlace line -depth 3 -write {out}/a.graya -delete 0 -size 13x9 {out}/a.graya {out}/b.fl32 | bytes
+cli | raw-bgra-3-plane | photo:13x9:rgba | {in} -interlace plane -depth 3 -write {out}/a.bgra -delete 0 -size 13x9 {out}/a.bgra {out}/b.fl32 | bytes
+cli | raw-cmyk-3-plane | photo:13x9:cmyk | {in} -interlace plane -depth 3 -write {out}/a.cmyk -delete 0 -size 13x9 {out}/a.cmyk -interlace none -depth 16 {out}/b.cmyk | bytes
+cli | raw-graya-3-plane | photo:13x9:graya | {in} -interlace plane -depth 3 -write {out}/a.graya -delete 0 -size 13x9 {out}/a.graya {out}/b.fl32 | bytes
+cli | raw-bgra-3-partition | photo:13x9:rgba | {in} -interlace partition -depth 3 -write {out}/a.bgra -delete 0 -size 13x9 {out}/a.bgra {out}/b.fl32 | bytes
+cli | raw-cmyk-3-partition | photo:13x9:cmyk | {in} -interlace partition -depth 3 -write {out}/a.cmyk -delete 0 -size 13x9 {out}/a.cmyk -interlace none -depth 16 {out}/b.cmyk | bytes
+cli | raw-graya-3-partition | photo:13x9:graya | {in} -interlace partition -depth 3 -write {out}/a.graya -delete 0 -size 13x9 {out}/a.graya {out}/b.fl32 | bytes
+cli | raw-bgra-12 | photo:13x9:rgba | {in} -depth 12 -write {out}/a.bgra -delete 0 -size 13x9 {out}/a.bgra {out}/b.fl32 | bytes
+cli | raw-rgbo-12 | photo:13x9:rgba | {in} -depth 12 -write {out}/a.rgbo -delete 0 -size 13x9 {out}/a.rgbo {out}/b.fl32 | bytes
+cli | raw-graya-12 | photo:13x9:graya | {in} -depth 12 -write {out}/a.graya -delete 0 -size 13x9 {out}/a.graya {out}/b.fl32 | bytes
+cli | raw-cmyka-12 | photo:13x9:cmyk | {in} -depth 12 -write {out}/a.cmyka -delete 0 -size 13x9 {out}/a.cmyka -interlace none -depth 16 {out}/b.cmyk | bytes
+cli | raw-ycbcr-12 | photo:13x9:rgb | {in} -depth 12 -write {out}/a.ycbcr -delete 0 -size 13x9 {out}/a.ycbcr {out}/b.fl32 | bytes
+cli | raw-bgra-12-line | photo:13x9:rgba | {in} -interlace line -depth 12 -write {out}/a.bgra -delete 0 -size 13x9 {out}/a.bgra {out}/b.fl32 | bytes
+cli | raw-cmyk-12-line | photo:13x9:cmyk | {in} -interlace line -depth 12 -write {out}/a.cmyk -delete 0 -size 13x9 {out}/a.cmyk -interlace none -depth 16 {out}/b.cmyk | bytes
+cli | raw-graya-12-line | photo:13x9:graya | {in} -interlace line -depth 12 -write {out}/a.graya -delete 0 -size 13x9 {out}/a.graya {out}/b.fl32 | bytes
+cli | raw-bgra-12-plane | photo:13x9:rgba | {in} -interlace plane -depth 12 -write {out}/a.bgra -delete 0 -size 13x9 {out}/a.bgra {out}/b.fl32 | bytes
+cli | raw-cmyk-12-plane | photo:13x9:cmyk | {in} -interlace plane -depth 12 -write {out}/a.cmyk -delete 0 -size 13x9 {out}/a.cmyk -interlace none -depth 16 {out}/b.cmyk | bytes
+cli | raw-graya-12-plane | photo:13x9:graya | {in} -interlace plane -depth 12 -write {out}/a.graya -delete 0 -size 13x9 {out}/a.graya {out}/b.fl32 | bytes
+cli | raw-bgra-12-partition | photo:13x9:rgba | {in} -interlace partition -depth 12 -write {out}/a.bgra -delete 0 -size 13x9 {out}/a.bgra {out}/b.fl32 | bytes
+cli | raw-cmyk-12-partition | photo:13x9:cmyk | {in} -interlace partition -depth 12 -write {out}/a.cmyk -delete 0 -size 13x9 {out}/a.cmyk -interlace none -depth 16 {out}/b.cmyk | bytes
+cli | raw-graya-12-partition | photo:13x9:graya | {in} -interlace partition -depth 12 -write {out}/a.graya -delete 0 -size 13x9 {out}/a.graya {out}/b.fl32 | bytes
+cli | raw-bgra-40 | photo:13x9:rgba | {in} -depth 40 -write {out}/a.bgra -delete 0 -size 13x9 {out}/a.bgra {out}/b.fl32 | bytes
+cli | raw-rgbo-40 | photo:13x9:rgba | {in} -depth 40 -write {out}/a.rgbo -delete 0 -size 13x9 {out}/a.rgbo {out}/b.fl32 | bytes
+cli | raw-graya-40 | photo:13x9:graya | {in} -depth 40 -write {out}/a.graya -delete 0 -size 13x9 {out}/a.graya {out}/b.fl32 | bytes
+cli | raw-cmyka-40 | photo:13x9:cmyk | {in} -depth 40 -write {out}/a.cmyka -delete 0 -size 13x9 {out}/a.cmyka -interlace none -depth 16 {out}/b.cmyk | bytes
+cli | raw-ycbcr-40 | photo:13x9:rgb | {in} -depth 40 -write {out}/a.ycbcr -delete 0 -size 13x9 {out}/a.ycbcr {out}/b.fl32 | bytes
+cli | raw-bgra-40-line | photo:13x9:rgba | {in} -interlace line -depth 40 -write {out}/a.bgra -delete 0 -size 13x9 {out}/a.bgra {out}/b.fl32 | bytes
+cli | raw-cmyk-40-line | photo:13x9:cmyk | {in} -interlace line -depth 40 -write {out}/a.cmyk -delete 0 -size 13x9 {out}/a.cmyk -interlace none -depth 16 {out}/b.cmyk | bytes
+cli | raw-graya-40-line | photo:13x9:graya | {in} -interlace line -depth 40 -write {out}/a.graya -delete 0 -size 13x9 {out}/a.graya {out}/b.fl32 | bytes
+cli | raw-bgra-40-plane | photo:13x9:rgba | {in} -interlace plane -depth 40 -write {out}/a.bgra -delete 0 -size 13x9 {out}/a.bgra {out}/b.fl32 | bytes
+cli | raw-cmyk-40-plane | photo:13x9:cmyk | {in} -interlace plane -depth 40 -write {out}/a.cmyk -delete 0 -size 13x9 {out}/a.cmyk -interlace none -depth 16 {out}/b.cmyk | bytes
+cli | raw-graya-40-plane | photo:13x9:graya | {in} -interlace plane -depth 40 -write {out}/a.graya -delete 0 -size 13x9 {out}/a.graya {out}/b.fl32 | bytes
+cli | raw-bgra-40-partition | photo:13x9:rgba | {in} -interlace partition -depth 40 -write {out}/a.bgra -delete 0 -size 13x9 {out}/a.bgra {out}/b.fl32 | bytes
+cli | raw-cmyk-40-partition | photo:13x9:cmyk | {in} -interlace partition -depth 40 -write {out}/a.cmyk -delete 0 -size 13x9 {out}/a.cmyk -interlace none -depth 16 {out}/b.cmyk | bytes
+cli | raw-graya-40-partition | photo:13x9:graya | {in} -interlace partition -depth 40 -write {out}/a.graya -delete 0 -size 13x9 {out}/a.graya {out}/b.fl32 | bytes
+cli | raw-float8-lsb | photo:13x9:rgb | {in} -define quantum:format=floating-point -endian LSB -depth 8 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-float8-gray-lsb | photo:13x9:gray | {in} -define quantum:format=floating-point -endian LSB -depth 8 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-float8-msb | photo:13x9:rgb | {in} -define quantum:format=floating-point -endian MSB -depth 8 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-float8-gray-msb | photo:13x9:gray | {in} -define quantum:format=floating-point -endian MSB -depth 8 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-float16-lsb | photo:13x9:rgb | {in} -define quantum:format=floating-point -endian LSB -depth 16 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-float16-gray-lsb | photo:13x9:gray | {in} -define quantum:format=floating-point -endian LSB -depth 16 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-float16-msb | photo:13x9:rgb | {in} -define quantum:format=floating-point -endian MSB -depth 16 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-float16-gray-msb | photo:13x9:gray | {in} -define quantum:format=floating-point -endian MSB -depth 16 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-float24-lsb | photo:13x9:rgb | {in} -define quantum:format=floating-point -endian LSB -depth 24 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-float24-gray-lsb | photo:13x9:gray | {in} -define quantum:format=floating-point -endian LSB -depth 24 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-float24-msb | photo:13x9:rgb | {in} -define quantum:format=floating-point -endian MSB -depth 24 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-float24-gray-msb | photo:13x9:gray | {in} -define quantum:format=floating-point -endian MSB -depth 24 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-float32-lsb | photo:13x9:rgb | {in} -define quantum:format=floating-point -endian LSB -depth 32 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-float32-gray-lsb | photo:13x9:gray | {in} -define quantum:format=floating-point -endian LSB -depth 32 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-float32-msb | photo:13x9:rgb | {in} -define quantum:format=floating-point -endian MSB -depth 32 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-float32-gray-msb | photo:13x9:gray | {in} -define quantum:format=floating-point -endian MSB -depth 32 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-float64-lsb | photo:13x9:rgb | {in} -define quantum:format=floating-point -endian LSB -depth 64 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-float64-gray-lsb | photo:13x9:gray | {in} -define quantum:format=floating-point -endian LSB -depth 64 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-float64-msb | photo:13x9:rgb | {in} -define quantum:format=floating-point -endian MSB -depth 64 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-float64-gray-msb | photo:13x9:gray | {in} -define quantum:format=floating-point -endian MSB -depth 64 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-range-16 | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:minimum=-3 -define quantum:maximum=255 -endian LSB -depth 16 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-scale-16 | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:scale=1000 -endian LSB -depth 16 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-range-24 | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:minimum=-3 -define quantum:maximum=255 -endian LSB -depth 24 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-scale-24 | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:scale=1000 -endian LSB -depth 24 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-range-32 | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:minimum=-3 -define quantum:maximum=255 -endian LSB -depth 32 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-scale-32 | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:scale=1000 -endian LSB -depth 32 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-range-64 | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:minimum=-3 -define quantum:maximum=255 -endian LSB -depth 64 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-scale-64 | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:scale=1000 -endian LSB -depth 64 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-range-same | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:minimum=2 -define quantum:maximum=2 -endian LSB -depth 32 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-range-zero | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:maximum=0 -endian LSB -depth 32 -write {out}/a.rgb -delete 0 -size 13x9 {out}/a.rgb {out}/b.fl32 | bytes
+cli | raw-polarity-1 | photo:13x9:gray | {in} -define quantum:polarity=min-is-white -depth 1 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-polarity-4 | photo:13x9:gray | {in} -define quantum:polarity=min-is-white -depth 4 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-polarity-8 | photo:13x9:gray | {in} -define quantum:polarity=min-is-white -depth 8 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-polarity-12 | photo:13x9:gray | {in} -define quantum:polarity=min-is-white -depth 12 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-polarity-16 | photo:13x9:gray | {in} -define quantum:polarity=min-is-white -depth 16 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-polarity-32 | photo:13x9:gray | {in} -define quantum:polarity=min-is-white -depth 32 -write {out}/a.gray -delete 0 -size 13x9 {out}/a.gray {out}/b.fl32 | bytes
+cli | raw-polarity-graya | photo:13x9:graya | {in} -define quantum:polarity=min-is-white -depth 16 -write {out}/a.graya -delete 0 -size 13x9 {out}/a.graya {out}/b.fl32 | bytes

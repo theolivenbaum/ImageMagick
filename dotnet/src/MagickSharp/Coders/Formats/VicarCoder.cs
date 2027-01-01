@@ -30,18 +30,15 @@ internal sealed class VicarCoder : IImageCoder
         image.Attributes.Depth = depth;
         ReadOnlyMemory<byte> source = data[at..];
         bool big = type is "half" or "full" ? !IsValue("vicar:intfmt", "low") : !IsValue("vicar:realfmt", "rieee");
-        SamplePacker packer = new(depth, SamplePacking.Stream, big);
+        QuantumFormat samples = new(settings, depth, big, type is "real" or "doub");
         RowParallel.ForRange(image.Height, image.Stride, (from, to) =>
         {
             for (int y = from; y < to; y++)
             {
                 ReadOnlySpan<byte> s = source.Span.Slice(y * row, row);
                 Span<float> t = image.MutableRow(y);
-                if (type == "real") SampleConversion.FromSingle(s, t, big);
-                else if (type == "doub")
-                    for (; t.Length > 0; t = t[1..], s = s[8..])
-                        t[0] = Quantum.FromDouble((big ? BinaryPrimitives.ReadDoubleBigEndian(s) : BinaryPrimitives.ReadDoubleLittleEndian(s)) * Quantum.Range);
-                else packer.Unpack(s, t);
+                samples.Unpack(s, t);
+                if (samples.IsMinWhite) QuantumFormat.Invert(t, 1);
             }
         });
         return [image];

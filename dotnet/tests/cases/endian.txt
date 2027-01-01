@@ -1,0 +1,89 @@
+# The byte order of a file is an attribute of the image, and decides that of the next file.
+cli | endian-pfm | photo:13x9:rgb | {in} -depth 16 -write {out}/a.pfm -delete 0 {out}/a.pfm -verbose info:
+cli | endian-phm | photo:13x9:rgb | {in} -depth 16 -write {out}/a.phm -delete 0 {out}/a.phm -verbose info:
+cli | endian-fits | photo:13x9:rgb | {in} -depth 16 -write {out}/a.fits -delete 0 {out}/a.fits -verbose info:
+cli | endian-farbfeld | photo:13x9:rgb | {in} -depth 16 -write {out}/a.farbfeld -delete 0 {out}/a.farbfeld -verbose info:
+cli | endian-fl32 | photo:13x9:rgb | {in} -depth 16 -write {out}/a.fl32 -delete 0 {out}/a.fl32 -verbose info:
+cli | endian-ipl | photo:13x9:rgb | {in} -depth 16 -write {out}/a.ipl -delete 0 {out}/a.ipl -verbose info:
+cli | endian-mat | photo:13x9:rgb | {in} -depth 16 -write {out}/a.mat -delete 0 {out}/a.mat -verbose info:
+cli | endian-psd | photo:13x9:rgb | {in} -depth 16 -write {out}/a.psd -delete 0 {out}/a.psd -verbose info:
+cli | endian-art | photo:13x9:rgb | {in} -depth 16 -write {out}/a.art -delete 0 {out}/a.art -verbose info:
+cli | endian-dds | photo:13x9:rgb | {in} -depth 16 -write {out}/a.dds -delete 0 {out}/a.dds -verbose info:
+cli | endian-qoi | photo:13x9:rgb | {in} -depth 16 -write {out}/a.qoi -delete 0 {out}/a.qoi -verbose info:
+cli | endian-viff | photo:13x9:rgb | {in} -depth 16 -write {out}/a.viff -delete 0 {out}/a.viff -verbose info:
+cli | endian-xwd | photo:13x9:rgb | {in} -depth 16 -write {out}/a.xwd -delete 0 {out}/a.xwd -verbose info:
+cli | endian-sgi | photo:13x9:rgb | {in} -depth 16 -write {out}/a.sgi -delete 0 {out}/a.sgi -verbose info:
+cli | endian-miff | photo:13x9:rgb | {in} -depth 16 -write {out}/a.miff -delete 0 {out}/a.miff -verbose info:
+cli | little-dpx-8-rgb | photo:13x9:rgb | {in} -endian LSB -depth 8 {out}/a.dpx
+cli | little-dpx-8-rgb-read | photo:13x9:rgb | {in} -depth 8 -endian LSB -write {out}/a.dpx -delete 0 {out}/a.dpx -format '%z %c %r\n' info:
+cli | little-dpx-10-rgb | photo:13x9:rgb | {in} -endian LSB -depth 10 {out}/a.dpx
+cli | little-dpx-10-rgb-read | photo:13x9:rgb | {in} -depth 10 -endian LSB -write {out}/a.dpx -delete 0 {out}/a.dpx -format '%z %c %r\n' info:
+cli | little-dpx-12-rgb | photo:13x9:rgb | {in} -endian LSB -depth 12 {out}/a.dpx
+cli | little-dpx-12-rgb-read | photo:13x9:rgb | {in} -depth 12 -endian LSB -write {out}/a.dpx -delete 0 {out}/a.dpx -format '%z %c %r\n' info:
+cli | little-dpx-16-rgb | photo:13x9:rgb | {in} -endian LSB -depth 16 {out}/a.dpx
+cli | little-dpx-16-rgb-read | photo:13x9:rgb | {in} -depth 16 -endian LSB -write {out}/a.dpx -delete 0 {out}/a.dpx -format '%z %c %r\n' info:
+cli | little-dpx-32-rgb | photo:13x9:rgb | {in} -endian LSB -depth 32 {out}/a.dpx
+cli | little-dpx-32-rgb-read | photo:13x9:rgb | {in} -depth 32 -endian LSB -write {out}/a.dpx -delete 0 {out}/a.dpx -format '%z %c %r\n' info:
+cli | little-dpx-8-gray | photo:13x9:gray | {in} -endian LSB -depth 8 {out}/a.dpx
+cli | little-dpx-8-gray-read | photo:13x9:gray | {in} -depth 8 -endian LSB -write {out}/a.dpx -delete 0 {out}/a.dpx -format '%z %c %r\n' info:
+cli | little-dpx-10-gray | photo:13x9:gray | {in} -endian LSB -depth 10 {out}/a.dpx
+cli | little-dpx-10-gray-read | photo:13x9:gray | {in} -depth 10 -endian LSB -write {out}/a.dpx -delete 0 {out}/a.dpx -format '%z %c %r\n' info:
+cli | little-dpx-12-gray | photo:13x9:gray | {in} -endian LSB -depth 12 {out}/a.dpx
+cli | little-dpx-12-gray-read | photo:13x9:gray | {in} -depth 12 -endian LSB -write {out}/a.dpx -delete 0 {out}/a.dpx -format '%z %c %r\n' info:
+cli | little-dpx-16-gray | photo:13x9:gray | {in} -endian LSB -depth 16 {out}/a.dpx
+cli | little-dpx-16-gray-read | photo:13x9:gray | {in} -depth 16 -endian LSB -write {out}/a.dpx -delete 0 {out}/a.dpx -format '%z %c %r\n' info:
+cli | little-dpx-32-gray | photo:13x9:gray | {in} -endian LSB -depth 32 {out}/a.dpx
+cli | little-dpx-32-gray-read | photo:13x9:gray | {in} -depth 32 -endian LSB -write {out}/a.dpx -delete 0 {out}/a.dpx -format '%z %c %r\n' info:
+cli | little-pfm-32-rgb | photo:13x9:rgb | {in} -endian LSB -depth 32 {out}/a.pfm
+cli | little-pfm-32-rgb-read | photo:13x9:rgb | {in} -depth 32 -endian LSB -write {out}/a.pfm -delete 0 {out}/a.pfm -format '%z %c %r\n' info:
+cli | little-pfm-32-gray | photo:13x9:gray | {in} -endian LSB -depth 32 {out}/a.pfm
+cli | little-pfm-32-gray-read | photo:13x9:gray | {in} -depth 32 -endian LSB -write {out}/a.pfm -delete 0 {out}/a.pfm -format '%z %c %r\n' info:
+cli | little-phm-32-rgb | photo:13x9:rgb | {in} -endian LSB -depth 32 {out}/a.phm
+cli | little-phm-32-rgb-read | photo:13x9:rgb | {in} -depth 32 -endian LSB -write {out}/a.phm -delete 0 {out}/a.phm -format '%z %c %r\n' info:
+cli | little-phm-32-gray | photo:13x9:gray | {in} -endian LSB -depth 32 {out}/a.phm
+cli | little-phm-32-gray-read | photo:13x9:gray | {in} -depth 32 -endian LSB -write {out}/a.phm -delete 0 {out}/a.phm -format '%z %c %r\n' info:
+cli | little-pfm-bytes | photo:13x9:rgb | {in} -endian LSB {out}/a.pfm | bytes
+copy | little-pfm-copy | photo:13x9:rgb | PFM -endian LSB -- PFM | bytes
+copy | little-phm-copy | photo:13x9:rgb | PHM -endian LSB -- PHM | bytes
+copy | little-ipl-copy | photo:13x9:rgb | IPL -depth 32 -- IPL | bytes
+copy | little-pfm-miff | photo:13x9:rgb | PFM -endian LSB -- MIFF
+copy | little-dpx-copy | photo:13x9:rgb | DPX -endian LSB -- DPX
+copy | little-dpx-10-copy | photo:13x9:rgb | DPX -endian LSB -depth 10 -- DPX
+cli | dpx-12-rgba-lsb | photo:13x9:rgba | {in} -depth 12 -endian LSB {out}/a.dpx
+read | dpx-12-rgba-lsb-read | photo:13x9:rgba | DPX -depth 12 -endian LSB
+cli | dpx-12-rgba-msb | photo:13x9:rgba | {in} -depth 12 -endian MSB {out}/a.dpx
+read | dpx-12-rgba-msb-read | photo:13x9:rgba | DPX -depth 12 -endian MSB
+cli | dpx-12-graya-lsb | photo:13x9:graya | {in} -depth 12 -endian LSB {out}/a.dpx
+read | dpx-12-graya-lsb-read | photo:13x9:graya | DPX -depth 12 -endian LSB
+cli | dpx-12-graya-msb | photo:13x9:graya | {in} -depth 12 -endian MSB {out}/a.dpx
+read | dpx-12-graya-msb-read | photo:13x9:graya | DPX -depth 12 -endian MSB
+# Floating-point samples where the format has room for them, and the range that they have
+cli | float-dpx-16 | photo:13x9:rgb | {in} -define quantum:format=floating-point  -depth 16 -write {out}/a.dpx -delete 0 {out}/a.dpx -format %# info:
+cli | float-dpx-16-range | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:minimum=-1 -define quantum:maximum=3 -depth 16 -write {out}/a.dpx -delete 0 {out}/a.dpx -format %# info:
+cli | float-dpx-16-scale | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:scale=20000 -depth 16 -write {out}/a.dpx -delete 0 {out}/a.dpx -format %# info:
+cli | float-dpx-32 | photo:13x9:rgb | {in} -define quantum:format=floating-point  -depth 32 -write {out}/a.dpx -delete 0 {out}/a.dpx -format %# info:
+cli | float-dpx-32-range | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:minimum=-1 -define quantum:maximum=3 -depth 32 -write {out}/a.dpx -delete 0 {out}/a.dpx -format %# info:
+cli | float-dpx-32-scale | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:scale=20000 -depth 32 -write {out}/a.dpx -delete 0 {out}/a.dpx -format %# info:
+cli | float-cin-16 | photo:13x9:rgb | {in} -define quantum:format=floating-point  -depth 16 -write {out}/a.cin -delete 0 {out}/a.cin -format %# info:
+cli | float-cin-16-range | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:minimum=-1 -define quantum:maximum=3 -depth 16 -write {out}/a.cin -delete 0 {out}/a.cin -format %# info:
+cli | float-cin-16-scale | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:scale=20000 -depth 16 -write {out}/a.cin -delete 0 {out}/a.cin -format %# info:
+cli | float-cin-32 | photo:13x9:rgb | {in} -define quantum:format=floating-point  -depth 32 -write {out}/a.cin -delete 0 {out}/a.cin -format %# info:
+cli | float-cin-32-range | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:minimum=-1 -define quantum:maximum=3 -depth 32 -write {out}/a.cin -delete 0 {out}/a.cin -format %# info:
+cli | float-cin-32-scale | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:scale=20000 -depth 32 -write {out}/a.cin -delete 0 {out}/a.cin -format %# info:
+cli | float-ipl-32 | photo:13x9:rgb | {in} -define quantum:format=floating-point  -depth 32 -write {out}/a.ipl -delete 0 {out}/a.ipl -format %# info:
+cli | float-ipl-32-range | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:minimum=-1 -define quantum:maximum=3 -depth 32 -write {out}/a.ipl -delete 0 {out}/a.ipl -format %# info:
+cli | float-ipl-32-scale | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:scale=20000 -depth 32 -write {out}/a.ipl -delete 0 {out}/a.ipl -format %# info:
+cli | float-ipl-64 | photo:13x9:rgb | {in} -define quantum:format=floating-point  -depth 64 -write {out}/a.ipl -delete 0 {out}/a.ipl -format %# info:
+cli | float-ipl-64-range | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:minimum=-1 -define quantum:maximum=3 -depth 64 -write {out}/a.ipl -delete 0 {out}/a.ipl -format %# info:
+cli | float-ipl-64-scale | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:scale=20000 -depth 64 -write {out}/a.ipl -delete 0 {out}/a.ipl -format %# info:
+cli | float-fl32-32 | photo:13x9:rgb | {in} -define quantum:format=floating-point  -depth 32 -write {out}/a.fl32 -delete 0 {out}/a.fl32 -format %# info:
+cli | float-fl32-32-range | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:minimum=-1 -define quantum:maximum=3 -depth 32 -write {out}/a.fl32 -delete 0 {out}/a.fl32 -format %# info:
+cli | float-fl32-32-scale | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:scale=20000 -depth 32 -write {out}/a.fl32 -delete 0 {out}/a.fl32 -format %# info:
+cli | float-pfm-32 | photo:13x9:rgb | {in} -define quantum:format=floating-point  -depth 32 -write {out}/a.pfm -delete 0 {out}/a.pfm -format %# info:
+cli | float-pfm-32-range | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:minimum=-1 -define quantum:maximum=3 -depth 32 -write {out}/a.pfm -delete 0 {out}/a.pfm -format %# info:
+cli | float-pfm-32-scale | photo:13x9:rgb | {in} -define quantum:format=floating-point -define quantum:scale=20000 -depth 32 -write {out}/a.pfm -delete 0 {out}/a.pfm -format %# info:
+cli | polarity-dpx | photo:13x9:gray | {in} -define quantum:polarity=min-is-white -depth 8 {out}/a.dpx
+cli | polarity-fl32 | photo:13x9:gray | {in} -define quantum:polarity=min-is-white -depth 32 {out}/a.fl32
+cli | polarity-pfm | photo:13x9:gray | {in} -define quantum:polarity=min-is-white -depth 8 {out}/a.pfm
+cli | polarity-ipl | photo:13x9:gray | {in} -define quantum:polarity=min-is-white -depth 8 {out}/a.ipl
+cli | polarity-fits | photo:13x9:gray | {in} -define quantum:polarity=min-is-white -depth 8 {out}/a.fits

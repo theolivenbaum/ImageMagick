@@ -129,6 +129,7 @@ internal sealed class MatCoder : IImageCoder
             bool gray = dimensions == 8 && !complex;
             int w = (int)width, h = (int)height;
             Image image = frames.Add(CoderSupport.NewImage(h, w, gray ? Colorspace.Gray : Colorspace.sRGB, false, data.Length, 1));
+            image.Attributes.Endian = big ? "MSB" : "LSB";
             image.Attributes.Depth = logical && bytes == 1 ? 1 : 8 * bytes;
             if (gray) image.Attributes.Type = logical && bytes == 1 ? ImageType.Bilevel : ImageType.Grayscale;
             else if (logical && bytes == 1) image.Attributes.Type = ImageType.Bilevel;

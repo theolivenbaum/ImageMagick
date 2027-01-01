@@ -32,6 +32,9 @@ internal sealed class CineonCoder : IImageCoder
 
     private static long RowBytes(long width, int samples, int bits) => FilmHeader.RowBytes(width, samples, bits, bits != 16);
 
+    /// <summary>"-define quantum:format=floating-point", as far as the numbers have the size that the header says.</summary>
+    private static QuantumFormat Real(MagickSettings settings, int bits) => new QuantumFormat(settings, bits, true) is var f && f.Depth == bits ? f : default;
+
     public List<Image> Read(ReadOnlyMemory<byte> data, string format, MagickSettings settings)
     {
         ReadOnlySpan<byte> h = data.Span;
@@ -39,7 +42,7 @@ internal sealed class CineonCoder : IImageCoder
         if (!Matches(h)) throw CoderSupport.Corrupt("improper image header");
         uint start = BinaryPrimitives.ReadUInt32BigEndian(h[4..]), user = BinaryPrimitives.ReadUInt32BigEndian(h[16..]);
         if (start < 712) throw CoderSupport.Corrupt("improper image header");
-        ImageAttributes a = new();
+        ImageAttributes a = new() { Endian = "MSB" };
         FilmHeader.Read(h, Header, true, a);
         if (h[192] != 255) a.Properties["dpx:image.orientation"] = h[192].ToString(CultureInfo.InvariantCulture);
         a.Orientation = FilmHeader.ToOrientation(h[192]);
@@ -63,7 +66,7 @@ internal sealed class CineonCoder : IImageCoder
         a.Describe(Colorspace.Log);
         a.Depth = bits;
         a.Type = samples == 3 ? ImageType.TrueColor : bits == 1 ? ImageType.Bilevel : ImageType.Grayscale;
-        SamplePacker packer = new(bits, samples == 1 ? SamplePacking.PaddedReversed : SamplePacking.Padded, true);
+        SamplePacker packer = new(bits, samples == 1 ? SamplePacking.PaddedReversed : SamplePacking.Padded, true, Real(settings, bits));
         long row = RowBytes(width, samples, bits);
         ReadOnlyMemory<byte> source = data[(int)at..];
         int count = image.Width * samples;
@@ -128,14 +131,14 @@ internal sealed class CineonCoder : IImageCoder
             o += 4;
         }
         h[681] = 5;
-        FilmHeader.Write(h, Array.FindAll(Header, static f => !f.Name.Contains("create", StringComparison.Ordinal) && f.Name != "dpx:file.version"), Find);
+        FilmHeader.Write(h, Array.FindAll(Header, static f => !f.Name.Contains("create", StringComparison.Ordinal) && f.Name != "dpx:file.version"), true, Find);
         FilmHeader.Write(h, [new(972, FilmField.Float, "dpx:origination.x_pitch"), new(976, FilmField.Float, "dpx:origination.y_pitch"), .. Film,
-            new(1032, FilmField.U32, "dpx:film.count")], Find);
+            new(1032, FilmField.U32, "dpx:film.count")], true, Find);
         Float(h, 980, a.Gamma);
         profile?.CopyTo(h[2048..]);
         output.Write(header);
         DpxCoder.WriteRows(image, output, CoderSupport.Size(RowBytes(image.Width, 3, bits)), SampleLayout.Rgb,
-            new(bits, SamplePacking.Padded, true));
+            new(bits, SamplePacking.Padded, true, Real(settings, bits)));
 
         string? Find(string key) => settings.Option(key) ?? a.Properties.GetValueOrDefault(key);
         static void U32(Span<byte> h, int at, uint v) => BinaryPrimitives.WriteUInt32BigEndian(h[at..], v);

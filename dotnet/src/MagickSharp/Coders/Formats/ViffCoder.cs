@@ -33,6 +33,7 @@ internal sealed class ViffCoder : IImageCoder
             if (mapping is not (0 or 1 or 3)) throw CoderSupport.Corrupt("colormap type not supported");
             bool direct = mapping == 0 && bands >= 3 && type != Bit;
             Image image = frames.Add(CoderSupport.NewImage(width, height, type == Bit ? Colorspace.Gray : Colorspace.sRGB, direct && bands == 4, data.Length, 8));
+            image.Attributes.Endian = little ? "LSB" : "MSB";
             image.Attributes.Depth = bits <= 8 ? 8 : 16;
             string comment = CoderSupport.Text(h.Slice(8, CommentSize - 1));
             if (comment.Length > 4) image.Attributes.Properties["comment"] = comment;

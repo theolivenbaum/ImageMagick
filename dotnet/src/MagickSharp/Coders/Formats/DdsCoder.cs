@@ -137,6 +137,7 @@ internal sealed class DdsCoder : IImageCoder
         {
             if (layout == Layout.Dxt1) alpha |= DdsBlocks.HasTransparency(source.Span, (int)width, (int)height);
             image = CoderSupport.NewImage(width, height, Colorspace.sRGB, alpha, data.Length, 2);
+            image.Attributes.Endian = "LSB";
             DdsBlocks.Decode(image, source, layout == Layout.Dxt1 ? 1 : layout == Layout.Dxt3 ? 3 : layout == Layout.Bc5 ? 5 : layout == Layout.Bc7 ? 7 : 4);
         }
         else image = ReadPlain(source, h, layout, width, height, alpha, data.Length);
@@ -166,6 +167,7 @@ internal sealed class DdsCoder : IImageCoder
             gray = h.Red == h.Green && h.Green == h.Blue || (h.Green | h.Blue) == 0;
         }
         Image image = CoderSupport.NewImage(width, height, gray ? Colorspace.Gray : Colorspace.sRGB, alpha, length, 1);
+        image.Attributes.Endian = "LSB";
         if (gray) image.Attributes.Type = alpha ? ImageType.GrayscaleAlpha : ImageType.Grayscale;
         if (size != 2 && !(h.Extended == 24 && layout == Layout.Rgba))
         {

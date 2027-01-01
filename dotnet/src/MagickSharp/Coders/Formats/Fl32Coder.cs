@@ -18,6 +18,8 @@ internal sealed class Fl32Coder : IImageCoder
         if ((UInt128)width * height * (4 * channels) > (ulong)r.Remaining) throw CoderSupport.Truncated();
         Image image = CoderSupport.NewImage(width, height, channels <= 2 ? Colorspace.Gray : Colorspace.sRGB, channels is 2 or 4, data.Length, 1);
         image.Attributes.Depth = 32;
+        image.Attributes.Endian = "LSB";
+        QuantumFormat f = new(settings, 32, false, true);
         if (channels > 4) image.SetMetaChannels((int)channels - 3);
         ReadOnlyMemory<byte> source = data[r.Position..];
         int row = CoderSupport.Size(4L * width * channels), n = (int)channels;
@@ -29,8 +31,13 @@ internal sealed class Fl32Coder : IImageCoder
             {
                 ReadOnlySpan<byte> s = source.Span.Slice(y * row, row);
                 Span<float> t = image.MutableRow(y);
-                if (n <= 4) { SampleConversion.FromSingle(s, t, bigEndian: false); continue; }
-                SampleConversion.FromSingle(s, samples, bigEndian: false);
+                if (n <= 4)
+                {
+                    f.Unpack(s, t);
+                    if (n <= 2 && f.IsMinWhite) QuantumFormat.Invert(t, n);
+                    continue;
+                }
+                f.Unpack(s, samples);
                 for (int i = 0; t.Length >= 3; i += n, t = t[3..]) samples.Slice(i, 3).CopyTo(t);
                 for (int m = 0; m < n - 3; m++)
                 {
@@ -40,7 +47,7 @@ internal sealed class Fl32Coder : IImageCoder
             }
             ArrayPool<float>.Shared.Return(rented);
         });
-        if (channels > 4) image.Attributes.Type = ImageType.ColorSeparation;
+        image.Attributes.Type = channels > 4 ? ImageType.ColorSeparation : channels <= 2 ? ImageType.Grayscale : ImageType.TrueColor;
         return [image];
     }
 
@@ -54,6 +61,8 @@ internal sealed class Fl32Coder : IImageCoder
         foreach (int v in (ReadOnlySpan<int>)[image.Height, image.Width, channels]) output.WriteU32LE((uint)v);
         int row = CoderSupport.Size(4L * image.Width * channels), total = CoderSupport.Size((long)row * image.Height);
         Memory<byte> target = output.GetMemory(total)[..total];
+        QuantumFormat f = new(settings, 32, false, true);
+        bool isInverted = channels <= 2 && f.IsMinWhite;
         RowParallel.ForRange(image.Height, image.Stride, (from, to) =>
         {
             float[] rented = ArrayPool<float>.Shared.Rent(image.Width * channels);
@@ -61,16 +70,17 @@ internal sealed class Fl32Coder : IImageCoder
             for (int y = from; y < to; y++)
             {
                 ReadOnlySpan<float> s = image.Row(y);
-                if (channels != n)
+                if (channels != n || isInverted)
                 {
                     for (int c = 0; c < channels; c++)
                     {
                         int k = c == 3 || channels == 2 && c == 1 ? image.AlphaIndex : Math.Min(c, colors - 1);
                         for (int i = c; i < samples.Length; i += channels, k += n) samples[i] = s[k];
                     }
+                    if (isInverted) QuantumFormat.Invert(samples, channels);
                     s = samples;
                 }
-                SampleConversion.ToSingle(s, target.Span.Slice(y * row, row), bigEndian: false);
+                f.Pack(s, target.Span.Slice(y * row, row));
             }
             ArrayPool<float>.Shared.Return(rented);
         });

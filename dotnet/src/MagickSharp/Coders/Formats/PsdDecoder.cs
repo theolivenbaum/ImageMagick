@@ -152,6 +152,7 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
         if (_channels < _minimum || _depth == 1 && space != Colorspace.Gray) throw CoderSupport.Corrupt("improper image header");
         // One bit per pixel, run-length encoded.
         Image image = CoderSupport.NewImage(width, height, space, false, data.Length, 512, clear: true);
+        image.Attributes.Endian = "MSB";
         List<Image> images = [image];
         try
         {
