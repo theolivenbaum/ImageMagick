@@ -268,6 +268,23 @@ public class CoderRobustnessTests
         else Assert.Throws<MagickException>(() => ImageFile.Read(data, format));
     }
 
+    /// <summary>No case for the harness: the original cannot read floating-point files that it wrote.</summary>
+    [Theory]
+    [InlineData(32)]
+    [InlineData(64)]
+    public void FloatingPointFitsFilesAreReadBack(int depth)
+    {
+        Seed file = Encode("fits", "FITS", "photo:13x9:rgb", $"-define quantum:format=floating-point -depth {depth}");
+        using Image image = TestImages.Load("photo:13x9:rgb")[0];
+        // One gray image for each plane.
+        List<Image> back = ImageFile.Read(file.Data, "FITS");
+        Assert.Equal(3, back.Count);
+        for (int c = 0; c < 3; c++)
+            using (back[c])
+                for (int y = 0; y < image.Height; y++)
+                    for (int x = 0; x < image.Width; x++) Assert.Equal(image.Row(y)[3 * x + c], back[c].Row(y)[x], 1.0);
+    }
+
     private static void RepairChecksums(byte[] png)
     {
         for (long at = 8; at + 12 <= png.Length;)
