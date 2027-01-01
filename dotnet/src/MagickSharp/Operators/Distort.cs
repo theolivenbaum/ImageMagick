@@ -178,6 +178,7 @@ public static class Distort
         double[] corners = [0, 0, 0, 0, image.Width, 0, width, 0, 0, image.Height, 0, height];
         ImageAttributes saved = image.Attributes;
         VirtualPixelMethod outside = saved.VirtualPixel;
+        using Image original = image.Clone();
         Image? alpha = null;
         // Otherwise the detour over gray of the original's alpha is visible.
         bool plain = (saved.ChannelMask & ChannelMask.RGBA) == ChannelMask.RGBA && saved.Intensity == PixelIntensity.Undefined;
@@ -217,7 +218,12 @@ public static class Distort
             alpha.Dispose();
         }
         image.Attributes.VirtualPixel = outside;
-        Transform.Crop(image, new Rect(0, 0, width, height));
+        if (!Transform.Crop(image, new Rect(0, 0, width, height)))
+        {
+            // A "distort:viewport" can leave nothing within the new size: the operator then does nothing.
+            Transform.Adopt(image, original);
+            return;
+        }
         image.Attributes.Page = image.Attributes.Page with { Width = 0, Height = 0 };
 
         void Stretch(Image x)

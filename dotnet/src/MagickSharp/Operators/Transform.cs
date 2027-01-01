@@ -400,7 +400,9 @@ public static partial class Transform
     {
         image.Attributes.VirtualPixel = method;
         PixelColor background = image.Attributes.Background;
-        if (method == VirtualPixelMethod.Transparent || method == VirtualPixelMethod.Background && background.HasAlpha) image.AddAlpha();
+        // An alpha channel that is there but does not blend, e.g. after -alpha deactivate, is made opaque, too.
+        if (!image.Blends && (method == VirtualPixelMethod.Transparent || method == VirtualPixelMethod.Background && background.HasAlpha))
+            AlphaChannel.Set(image, Quantum.Opaque);
         if (method == VirtualPixelMethod.Background && !background.IsGray) GrayToColor(image);
     }
 }

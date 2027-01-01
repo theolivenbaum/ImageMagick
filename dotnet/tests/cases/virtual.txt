@@ -60,3 +60,7 @@ cli | virtual-random-sharpen | photo:61x43:rgba | {in} -seed 11 -virtual-pixel r
 cli | page-wave | photo:61x43:rgb | {in} -repage 100x80+7+5 -wave 5x20 {out}/a.miff
 cli | page-fft | photo:61x43:rgb | {in} -repage 100x80+7+5 -fft -format '%g|' info:
 cli | page-polaroid | photo:61x43:rgb | {in} -repage 100x80+7+5 -polaroid 0 -format '%wx%h%g|' info:
+# An alpha channel that does not blend is made opaque when the virtual pixels need one.
+op | deactivated-transparent | photo:19x13:rgba | -virtual-pixel transparent -alpha deactivate -flip
+op | discrete-background | photo:19x13:rgba | -background #1234 -virtual-pixel background -alpha discrete -flip
+op | voronoi-transparent | photo:19x13:graya | -virtual-pixel transparent -morphology Voronoi Euclidean:3

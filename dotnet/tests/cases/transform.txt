@@ -146,3 +146,5 @@ op | crop-grid-over-equal | photo:41x33:rgb | -repage 60x60+5+7 -crop 2x2@+41+0
 op | crop-grid-over-extend | photo:41x33:rgb | -repage 60x60+5+7 -crop 2x2@!+60+50
 op | crop-grid-over-three | photo:41x33:rgb | -crop 3x4@+50+60
 op | crop-grid-over-one | photo:41x33:rgb | -crop 1x3@+50+60
+# Tiles that end before they start are left out.
+op | crop-grid-extend-tiny | photo:1x2:cmyk | -background none -gravity East -crop 3x4@!

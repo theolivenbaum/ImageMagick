@@ -313,8 +313,10 @@ public static class Effect
                 Span<float> d = result.MutableRow(y);
                 for (int x = 0; x < width; x++)
                 {
-                    double nx = pre[x] + mid[x] + post[x] - pre[x + 2] - mid[x + 2] - post[x + 2];
-                    double ny = post[x] + post[x + 1] + post[x + 2] - pre[x] - pre[x + 1] - pre[x + 2];
+                    // The original adds the intensities up as floats: even those of a flat area need not cancel out.
+                    float a0 = (float)pre[x], a1 = (float)pre[x + 1], a2 = (float)pre[x + 2];
+                    float c0 = (float)post[x], c1 = (float)post[x + 1], c2 = (float)post[x + 2];
+                    double nx = a0 + (float)mid[x] + c0 - a2 - (float)mid[x + 2] - c2, ny = c0 + c1 + c2 - a0 - a1 - a2;
                     const double nz = 2.0 * Quantum.Range;
                     double shade = lz;
                     if (Math.Abs(nx) > Quantum.Epsilon || Math.Abs(ny) > Quantum.Epsilon)

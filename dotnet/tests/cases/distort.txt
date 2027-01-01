@@ -195,3 +195,5 @@ op | resize-channel-alpha | photo:41x37:rgba | -channel A -distort Resize 30x20!
 op | resize-channel-colors | photo:41x37:rgba | -channel RG -distort Resize 30x20!
 op | resize-intensity | photo:41x37:rgba | -intensity Rec709Luminance -distort Resize 30x20!
 op | scale-to-nothing | photo:20x1:rgb | -define distort:scale=0.2 -distort SRT 10
+# The viewport leaves nothing within the new size: the image stays.
+op | resize-outside-viewport | photo:15x31:rgba | -define distort:viewport=78x10-14-14 -define distort:scale=0.244 -distort Resize 32x25

@@ -188,7 +188,7 @@ public sealed class ResampleFilter : IDisposable
         return false;
     }
 
-    private static double[] ToArray(in PixelColor c) => [c.Red, c.Green, c.Blue, c.Black, c.HasAlpha ? c.Alpha : Quantum.Opaque];
+    private static double[] ToArray(in PixelColor c) => [c.Red, c.Green, c.Blue, c.Black, c.Alpha];
 
     /// <summary>True when the whole area lies outside the image where the virtual pixels are all alike.</summary>
     private bool OutsideIsPlain(double u, double v)

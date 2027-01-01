@@ -273,3 +273,6 @@ op | rotational-half | photo:32x23:rgb | -background red -virtual-pixel backgrou
 op | rotational-full-rgba | photo:40x24:rgba | -background none -virtual-pixel background -rotational-blur 360
 op | rotational-full-tile | photo:17x40:graya | -virtual-pixel tile -rotational-blur 360
 op | rotational-quarter | photo:40x40:rgb | -virtual-pixel gray -rotational-blur 90
+# The original adds the intensities as floats, which leaves a slope even in flat areas.
+op | shade-flat-below | flat:23x61:rgb | -intensity Rec709Luminance -shade -72x-1
+op | charcoal-ms | photo:15x23:graya | -intensity MS -charcoal 2x2.63
