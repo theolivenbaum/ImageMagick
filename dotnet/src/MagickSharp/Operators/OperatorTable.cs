@@ -52,7 +52,7 @@ public sealed class OperatorTable
 
     /// <summary>Operators that hand on the type of the image before, which is otherwise forgotten with the colormap.</summary>
     private static readonly FrozenSet<string> KeepsType = FrozenSet.ToFrozenSet(
-        ["adaptive-blur", "adaptive-sharpen", "bilateral-blur", "despeckle", "lat", "unsharp"], StringComparer.OrdinalIgnoreCase);
+        ["adaptive-blur", "adaptive-sharpen", "bilateral-blur", "despeckle", "lat", "selective-blur", "unsharp"], StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Operators whose result is a new image of no known type.</summary>
     private static readonly FrozenSet<string> MakesNew = FrozenSet.ToFrozenSet(

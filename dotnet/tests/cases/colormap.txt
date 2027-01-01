@@ -78,6 +78,7 @@ op | rescale-resize | photo:23x17:rgb | -colors 9 -liquid-rescale 60% -resize 15
 cli | class-layers | photo:12x9:rgb+flat:12x9:gray | {in} -colors 9 ( -clone 0,1 -layers removedups ) ( -clone 0,1 -layers coalesce ) ( -clone 0,1 -layers merge ) -format '%r %[type]\n' info:
 cli | class-operators | photo:12x9:rgb+flat:12x9:gray | {in} -colors 9 ( -clone 0,1 -polaroid 0 ) ( -clone 0,1 -fft ) ( -clone 0,1 -combine ) ( -clone 0,1 -morph 1 ) ( -clone 1 -level-colors red,blue ) -format '%r %[type]\n' info:
 cli | type-kept | photo:12x9:rgb+flat:12x9:gray | {in} -colors 9 ( -clone 1 -lat 3x3 ) ( -clone 1 -unsharp 0x1 ) ( -clone 1 -despeckle ) ( -clone 1 -resize 50% ) ( -clone 0 -grayscale average ) -threshold 50% -format '%r %[type]\n' info:
+cli | type-kept-selective | photo:12x9:rgb | {in} -monochrome -selective-blur 0x1+10% -format '%r %[type]\n' info:
 op | rescale-rgb | photo:23x17:rgb | -colors 9 -liquid-rescale 130%x80%
 op | rescale-graya | photo:23x17:graya | -colors 9 -liquid-rescale 130%x80%
 op | rescale-write-mask | photo:33x27:rgb | -colors 200 -write-mask gradient: -liquid-rescale 80%x100%
