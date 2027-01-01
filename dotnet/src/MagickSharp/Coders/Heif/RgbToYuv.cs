@@ -9,6 +9,8 @@ internal enum ChromaDownsampling
     Default,
     /// <summary>Means of the rounded chroma samples.</summary>
     Average,
+    /// <summary>For RGB the same as the default.</summary>
+    Nearest,
 }
 
 /// <summary>Images to the planes that an encoder takes, with the formulas and the rounding of the original.</summary>
@@ -49,13 +51,14 @@ internal static class RgbToYuv
     }
 
     /// <summary>
-    /// An image whose three channels already are Y'CbCr. The original first thins out the chroma of 8-bit samples,
-    /// unless the file is to be lossless.
+    /// An image whose three channels already are Y'CbCr. The original hands it over with every other chroma sample of every
+    /// other row, unless the file is to be lossless; the library below it then makes the chroma format of the file of that.
     /// </summary>
-    public static YuvPicture FromYCbCr(Image image, ChromaFormat chroma, bool thinned)
+    public static YuvPicture FromYCbCr(Image image, ChromaFormat chroma, bool thinned, NclxColor color, ChromaDownsampling downsampling)
     {
-        YuvPicture picture = new(image.Width, image.Height, chroma, 8, 8);
-        int width = image.Width, n = image.Channels, sx = picture.ShiftX, sy = picture.ShiftY;
+        ChromaFormat given = thinned ? ChromaFormat.Yuv420 : ChromaFormat.Yuv444;
+        YuvPicture picture = new(image.Width, image.Height, given, 8, 8);
+        int width = image.Width, n = image.Channels, shift = picture.ShiftX;
         RowParallel.ForRange(image.Height, image.Stride, (from, to) =>
         {
             for (int y = from; y < to; y++)
@@ -63,21 +66,67 @@ internal static class RgbToYuv
                 ReadOnlySpan<float> s = image.Row(y);
                 Span<ushort> luma = picture.Row(0, y);
                 for (int x = 0; x < width; x++) luma[x] = Quantum.ToByte(s[x * n]);
-                if ((y & (1 << sy) - 1) != 0) continue;
-                Span<ushort> u = picture.Row(1, y >> sy), v = picture.Row(2, y >> sy);
-                if (thinned) s = image.Row(y & ~1);
+                if ((y & (1 << shift) - 1) != 0) continue;
+                Span<ushort> u = picture.Row(1, y >> shift), v = picture.Row(2, y >> shift);
                 for (int x = 0; x < u.Length; x++)
                 {
-                    int at = (thinned ? x << sx & ~1 : x << sx) * n;
+                    int at = (x << shift) * n;
                     (u[x], v[x]) = (Quantum.ToByte(s[at + 1]), Quantum.ToByte(s[at + 2]));
                 }
             }
         });
+        if (chroma == given) return picture;
+        using (picture)
+        {
+            if (chroma == ChromaFormat.Yuv444 || given == ChromaFormat.Yuv444 && downsampling != ChromaDownsampling.Nearest) return Resample(picture, chroma);
+            // For these the library has no direct way: it goes through 8-bit RGB, which loses what is out of gamut.
+            using Image rgb = new(image.Width, image.Height, Colorspace.sRGB, false, clear: false);
+            new YuvToRgb(picture, color, ChromaUpsampling.Nearest).Convert(0, 0, rgb, 0, 0, rgb.Width, rgb.Height);
+            return FromRgb(rgb, chroma, 8, color, downsampling, exactMeans: true);
+        }
+    }
+
+    /// <summary>
+    /// Changes the chroma format as the library of the original does: interpolation from 4:2:0 to full size, and means from
+    /// there down.
+    /// </summary>
+    private static YuvPicture Resample(YuvPicture source, ChromaFormat chroma)
+    {
+        YuvPicture picture = new(source.Width, source.Height, chroma, source.LumaDepth, source.ChromaDepth);
+        int width = source.Width, height = source.Height, rowsPerStep = 1 << picture.ShiftY;
+        RowParallel.ForRange(picture.ChromaHeight, width * 3L * rowsPerStep, (from, to) =>
+        {
+            int stride = width + YuvToRgb.RowSlack;
+            ushort[] scratch = ArrayPool<ushort>.Shared.Rent(stride);
+            for (int c = from; c < to; c++)
+            {
+                int y = c * rowsPerStep;
+                for (int i = y; i < Math.Min(y + rowsPerStep, height); i++) source.Row(0, i).CopyTo(picture.Row(0, i));
+                for (int plane = 1; plane < 3; plane++)
+                {
+                    Span<ushort> target = picture.Row(plane, c);
+                    if (chroma == ChromaFormat.Yuv444) YuvToRgb.ChromaRow(source, plane, y, ChromaUpsampling.Bilinear, scratch)[..width].CopyTo(target);
+                    // An odd last column or row counts twice. With a single row per step this is the mean of two samples.
+                    else Mean(source.Row(plane, y), source.Row(plane, Math.Min(y + rowsPerStep - 1, height - 1)), target);
+                }
+            }
+            ArrayPool<ushort>.Shared.Return(scratch);
+        });
         return picture;
     }
 
+    private static void Mean(ReadOnlySpan<ushort> first, ReadOnlySpan<ushort> second, Span<ushort> target)
+    {
+        for (int x = 0; x < target.Length; x++)
+        {
+            int a = 2 * x, b = Math.Min(a + 1, first.Length - 1);
+            target[x] = (ushort)(first[a] + first[b] + second[a] + second[b] + 2 >> 2);
+        }
+    }
+
     /// <summary>The first three channels of an image, or its gray channel three times.</summary>
-    public static YuvPicture FromRgb(Image image, ChromaFormat chroma, int depth, NclxColor color, ChromaDownsampling downsampling)
+    /// <param name="exactMeans">Whether means of 8-bit RGB samples keep their fraction, as they do on the way from Y'CbCr.</param>
+    public static YuvPicture FromRgb(Image image, ChromaFormat chroma, int depth, NclxColor color, ChromaDownsampling downsampling, bool exactMeans = false)
     {
         if (color.Matrix is 8 or 3 or 11 or >= 14) throw new MagickException("Unsupported feature: Unsupported color conversion");
         if (color.Matrix == 0 && chroma != ChromaFormat.Yuv444) throw new MagickException("Unsupported feature: Unsupported color conversion");
@@ -121,7 +170,7 @@ internal static class RgbToYuv
                     {
                         Span<float> a = Line(buffer, 0, channel, stride);
                         if (rowsPerStep == 1) Thin(a, width);
-                        else Mean(a, Line(buffer, 1, channel, stride), width, depth == 8);
+                        else Mean(a, Line(buffer, 1, channel, stride), width, depth == 8 && !exactMeans);
                     }
                     k.Chroma(Line(buffer, 0, 0, stride), Line(buffer, 0, 1, stride), Line(buffer, 0, 2, stride), u, v);
                 }

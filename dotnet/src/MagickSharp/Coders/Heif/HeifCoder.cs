@@ -118,7 +118,7 @@ namespace MagickSharp.Coders.Heif
             using Image image = source.Clone();
             ImageAttributes a = image.Attributes;
             // The quality is that of the first image.
-            int quality = Math.Clamp(settings.Quality ?? images[0].Attributes.Quality, 0, 100);
+            int quality = Math.Clamp(settings.Quality ?? 0, 0, 100);
             bool lossless = quality >= 100, avif = codec.Brand == "avif";
             bool compatible = IsRgbCompatible(image.Colorspace);
             if (!compatible) ColorspaceTransform.Convert(image, image.HasAlpha ? Colorspace.sRGB : Colorspace.YCbCr);
@@ -140,11 +140,15 @@ namespace MagickSharp.Coders.Heif
 
             // AV1 has code points for a gray picture only with luma; x265 and libaom both store it that way.
             bool gray = image.Channels == 1;
-            ChromaDownsampling downsampling = string.Equals(settings.Option("heic:chroma-downsampling"), "average", StringComparison.OrdinalIgnoreCase)
-                ? ChromaDownsampling.Average : ChromaDownsampling.Default;
+            ChromaDownsampling downsampling = settings.Option("heic:chroma-downsampling")?.ToLowerInvariant() switch
+            {
+                "average" => ChromaDownsampling.Average,
+                "nearest-neighbor" => ChromaDownsampling.Nearest,
+                _ => ChromaDownsampling.Default,
+            };
             using YuvPicture picture = gray ? RgbToYuv.FromChannel(image, 0, depth)
                 : compatible ? RgbToYuv.FromRgb(image, chroma, depth, color, downsampling)
-                : RgbToYuv.FromYCbCr(image, chroma, thinned: !lossless);
+                : RgbToYuv.FromYCbCr(image, chroma, thinned: !lossless, color, downsampling);
 
             HeifEncodeOptions options = new() { Quality = quality, Lossless = lossless, Speed = settings.Option("heic:speed"), Color = color };
             EncodedPicture coded = codec.Encode(picture, options);
