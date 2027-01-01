@@ -11,20 +11,19 @@ against the original and its benchmarks are within 2x.
 - [x] Image model with copy-on-write, geometry, colours, options, command-line pipeline, virtual pixels
 
 ## Performance
-779 benchmarks, 2026-12-25, 4 cores of a Xeon at 2.30 GHz, nothing else running. Time relative to the original:
+780 benchmarks, 2027-01-01, after the fixes of the review, 4 cores of a Xeon at 2.30 GHz, nothing else running. Time relative to the original:
 
 | | Geometric mean | Slower than the original | Slowest |
 |---|---|---|---|
-| 4 threads | 0.18x | about 10 | 1.46x (reading LZMA-compressed MIFF) |
-| 1 thread | 0.30x | about 65 | 1.7x (writing HEIC) |
+| 4 threads | 0.18x | 13 | 1.50x (reading LZMA-compressed MIFF) |
+| 1 thread | 0.31x | 65 | 1.58x (writing lossless HEIC) |
 
 On one thread the original is limited to one core, too: its AVIF and HEIC encoders ignore its thread limit.
 
-Means are of the full runs; HEIC and AVIF writing and PostScript reading were made faster and measured again after them.
-
 - [ ] Largest allocations left: PostScript reading (380 MB for a 1080p image), lossless JPEG XL writing (40-50 MB per image)
-- [ ] Above the original's time on one core: HEIC writing (1.1-1.7x), LZMA (1.2-1.5x), `-rotate 90` (1.4x), AVIF writing (0.7-1.4x),
-  lossy WebP and lossless JPEG XL reading (1.2x), `-complex` polar (1.2x); on four: LZMA reading (1.45x), fax writing (1.4x)
+- [ ] Above the original's time on one core: HEIC writing (1.2-1.6x), LZMA (1.2-1.5x), `-rotate 90` (1.35x), AVIF writing (up to 1.3x),
+  lossy WebP and lossless JPEG XL reading, lossless WebP writing, `-compare` with alpha (1.2-1.3x), `-complex` polar (1.3x);
+  on four: LZMA reading (1.5x), fax writing (1.3-1.5x), JPEG with `jpeg:size` (1.2-1.4x)
 - [x] Palette files: readers keep the indices, too; file to file 0.15-0.55x, MAP writing 0.15-0.54x
 - [x] Asynchronous reading and writing, cancellation everywhere: every case was cancelled at up to 25 places. At 1920x1080 work
   stops within 0.17 s
@@ -34,8 +33,8 @@ Means are of the full runs; HEIC and AVIF writing and PostScript reading were ma
 - [ ] Start-up of the command line (about 125 ms, the original 18 ms): try ReadyToRun
 
 ## Review against the C source (2027-01)
-Six areas were read against the original and tested with several hundred thousand generated commands and files. All confirmed
-findings are fixed. What is known to differ still:
+Six areas were read against the original and tested with several hundred thousand generated commands and files. The confirmed
+findings are fixed, a few of them in part. What is known to differ still:
 - [ ] `+antialias` text with different x and y density: right size within 2 px, other glyph pixels (HarfBuzz.Net hints for one
   scale only)
 - [ ] `-distort Barrel`: 2 random cases up to 113 of 65535 off, perhaps rounding; random virtual pixels with `-channel` on images
