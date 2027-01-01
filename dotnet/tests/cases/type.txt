@@ -63,3 +63,13 @@ op | depth-dither-rgba | photo:123x77:rgba | -dither FloydSteinberg -depth 1 | t
 op | depth-dither-channel | photo:123x77:rgb | -dither FloydSteinberg -channel B -depth 1 | tol=0
 op | depth-dither-tiny | photo:1x9:gray | -dither FloydSteinberg -depth 1 | tol=0
 op | depth-riemersma | photo:123x77:rgb | -dither Riemersma -depth 2 | tol=0
+# The type that an image was read with is forgotten where the original lays out the pixels anew.
+cli | listing-border | photo:24x18:rgba | {in} -border 2 info:
+cli | listing-extent | photo:24x18:rgb | {in} -extent 50x50 info:
+cli | listing-rotate | photo:24x18:gray | {in} -rotate 20 info:
+cli | listing-rotate-90 | photo:24x18:gray | {in} -rotate 90 info:
+cli | listing-channel-negate | photo:24x18:rgb | {in} -channel R -negate info:
+cli | listing-channel-blur | photo:24x18:rgb | {in} -channel R -blur 0x1 info:
+cli | listing-channel-gray | photo:24x18:gray | {in} -channel R -negate info:
+cli | listing-grayscale | photo:24x18:rgba | {in} -grayscale rec709luma info:
+cli | listing-coalesce | photo:24x18:rgba | {in} -coalesce info:

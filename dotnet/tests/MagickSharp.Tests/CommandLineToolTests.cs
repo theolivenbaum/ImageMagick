@@ -44,6 +44,29 @@ public sealed class CommandLineToolTests : IDisposable
         return (process.ExitCode, text, errors);
     }
 
+    [Theory]
+    [InlineData("-extent", "200000x200000")]
+    [InlineData("-sample", "100000x100000!")]
+    [InlineData("-scale", "60000x60000!")]
+    [InlineData("-splice", "200000x200000")]
+    [InlineData("-frame", "100000x100000")]
+    [InlineData("-border", "1e30")]
+    [InlineData("-border", "3e9x1")]
+    [InlineData("-adaptive-resize", "90000x90000!")]
+    [InlineData("-resize", "2000000000x2000000000!")]
+    [InlineData("-distort", "Resize", "90000x90000!")]
+    [InlineData("-page", "900000x900000", "-coalesce")]
+    public void SizesBeyondMemoryAreAnError(params string[] arguments)
+    {
+        foreach (string[] program in (string[][])[[], ["convert"]])
+        {
+            (int exit, string errors) = Run([.. program, "xc:red", .. arguments, "out.miff"]);
+            Assert.Equal(1, exit);
+            Assert.DoesNotContain("   at ", errors);
+            Assert.NotEqual("", errors);
+        }
+    }
+
     /// <summary>Interrupts the program after a moment. Returns how it ended, as a shell sees it, and how long that took.</summary>
     private (int Exit, TimeSpan Took) Interrupt(string signal, string arguments)
     {

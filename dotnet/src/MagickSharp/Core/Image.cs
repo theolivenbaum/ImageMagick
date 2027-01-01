@@ -21,10 +21,17 @@ public sealed partial class Image : IDisposable
         HasAlpha = hasAlpha;
         ColorChannels = ColorChannelCount(colorspace);
         Channels = ColorChannels + (hasAlpha ? 1 : 0);
-        Stride = checked(width * Channels);
-        _buffer = new PixelBuffer(checked(Stride * height), clear);
+        CheckSize(width, height, Channels);
+        Stride = width * Channels;
+        _buffer = new PixelBuffer(Stride * height, clear);
         if (ColorChannels == 1 && !hasAlpha) Attributes.Type = ImageType.Grayscale;
         if (colorspace != Colorspace.sRGB) Attributes.Describe(colorspace);
+    }
+
+    /// <summary>Reports an image that no array can hold, as the original does when it cannot extend its pixel cache.</summary>
+    internal static void CheckSize(double width, double height, int channels)
+    {
+        if (!(width * height * channels <= Array.MaxLength)) throw new MagickException($"image is too large {width:F0}x{height:F0}");
     }
 
     public int Width { get; private set; }

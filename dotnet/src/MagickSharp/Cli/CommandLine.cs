@@ -129,10 +129,10 @@ public sealed partial class CommandLine
             c.Say(e.Message);
             return 16;
         }
-        catch (Exception e) when (e is MagickException or IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is MagickException or IOException or UnauthorizedAccessException or OutOfMemoryException or OverflowException)
         {
             c.Report(stop: false, last: true);
-            c.Say(e.Message);
+            c.Say(e is OutOfMemoryException or OverflowException ? "memory allocation failed" : e.Message);
             return e is UsageException && !c._older ? 11 : c._failure;
         }
         finally { foreach (Image i in c._context.Images) i.Dispose(); }
@@ -487,6 +487,40 @@ public sealed partial class CommandLine
         if (_context.Images.Count > 0) _context.Settings.PendingPage = null;
     }
 
+    /// <summary>
+    /// The older programs apply the settings to the images present only before an operator, and at the end: these operators do
+    /// without, and these settings do it as well.
+    /// </summary>
+    private static readonly HashSet<string> Unsynchronized = new(StringComparer.OrdinalIgnoreCase)
+        { "delete", "features", "gaussian", "gaussian-blur", "insert", "level-colors", "matte", "moments", "raise", "repage", "reverse", "set", "swap", "unique" };
+    private static readonly HashSet<string> SynchronizedSettings = new(StringComparer.OrdinalIgnoreCase)
+        { "channel", "compose", "depth", "geometry", "preview", "render", "type" };
+
+    private string? _usedPage;
+
+    /// <summary>
+    /// MogrifyImage() and MogrifyImageList() on their own copy of the settings: -page holds for every operator on single images,
+    /// but for the first one on the list only. What comes after them starts with it again.
+    /// </summary>
+    private void SynchronizeOlder(string option)
+    {
+        MagickSettings settings = _context.Settings;
+        if (_context.Images.Count == 0 || (SettingParser.IsKnown(option) ? SynchronizedSettings : Unsynchronized).Contains(option[1..]) != SettingParser.IsKnown(option)) return;
+        foreach (Image image in _context.Images) settings.ApplyTo(image);
+        if (!ToolLine.ListOperators.Contains(option[1..])) return;
+        _usedPage = settings.PendingPage ?? _usedPage;
+        settings.PendingPage = null;
+    }
+
+    /// <summary>AppendImageStack(): adds images that were read or copied, with the settings in force.</summary>
+    internal void Append(List<Image> images)
+    {
+        _context.Images.AddRange(images);
+        if (!_older || images.Count == 0) return;
+        foreach (Image image in images) _context.Settings.ApplyTo(image);
+        _context.Settings.PendingPage = null;
+    }
+
     /// <summary>Older options that still work, and what the original suggests instead.</summary>
     private static readonly Dictionary<string, string> Replaced = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -573,6 +607,13 @@ public sealed partial class CommandLine
         _context.Settings = settings;
     }
 
+    /// <summary>Goes on with a copy, so that the settings of the caller are in force again, and his own, at the end.</summary>
+    private void PushSettings()
+    {
+        _settings.Push(_context.Settings);
+        _context.Settings = _context.Settings.Clone();
+    }
+
     private UsageException Missing(string option) => new(Error($"MissingArgument `{option}'").Message);
 
     public void Run(ReadOnlySpan<string> tokens)
@@ -583,14 +624,15 @@ public sealed partial class CommandLine
             Cancellation.Check();
             string t = tokens[i++];
             _position = i;
-            Synchronize();
+            if (!_older) Synchronize();
+            else if (IsOption(t)) SynchronizeOlder(t);
             switch (t)
             {
                 case "(":
                     if (_stack.Count >= 512) throw Error("parenthesis nested too deeply `('");
                     _stack.Push(_context.Images);
                     _context.Images = [];
-                    if (BracketsSettings) _settings.Push(_context.Settings.Clone());
+                    if (BracketsSettings) PushSettings();
                     continue;
                 case ")":
                     if (_stack.Count == 0) throw Error("unbalanced parenthesis `)'");
@@ -601,7 +643,7 @@ public sealed partial class CommandLine
                     continue;
                 case "{":
                     if (_settings.Count >= 512) throw Error("CurlyBracesNestedTooDeeply `{'");
-                    _settings.Push(_context.Settings.Clone());
+                    PushSettings();
                     continue;
                 case "}":
                     if (_settings.Count == 0) throw Error("UnbalancedCurlyBraces `}'");
@@ -617,7 +659,7 @@ public sealed partial class CommandLine
             }
             if (!IsOption(t))
             {
-                _context.Images.AddRange(ImageFile.ReadFile(t, _context.Settings));
+                Append(ImageFile.ReadFile(t, _context.Settings));
                 continue;
             }
             if (_older && t.Equals("-verbose", StringComparison.OrdinalIgnoreCase))
@@ -635,6 +677,7 @@ public sealed partial class CommandLine
                 // The older programs forget the type that an image was read with.
                 if (_older && t == "-type") foreach (Image image in _context.Images) image.Attributes.Type = ImageType.Undefined;
                 if (t is "-distort" or "+distort" or "-function" or "-sparse-color" && args.Any(static a => a.Contains('%')) || t is "-region" && args[0].Contains("%[")) RunInterpreted(entry, t, args);
+                else if (_older && t == "-gamma") OperatorTable.RunAs("-gamma-map", _context, image => Enhancement.GammaMap(image, OptionParser.Number(args[0])));
                 else if (!_older) entry.Run(_context, new OperatorArguments(t, args, _context.Settings));
                 else
                 {
@@ -655,6 +698,8 @@ public sealed partial class CommandLine
             try { i += Set(t, tokens[i..]); }
             catch (MagickException e) when (!_older && e.Message.EndsWith('\'') && e.Message.Contains($"'{t}'")) { throw Error(e.Message); }
         }
+        _context.Settings.PendingPage ??= _usedPage;
+        _usedPage = null;
         if (_stack.Count != open && tokens.Length > 0 && _errors is null) throw new MagickException("unbalanced parenthesis");
     }
 
@@ -771,6 +816,18 @@ public sealed partial class CommandLine
         return args;
     }
 
+    /// <summary>What -clone copies from: inside parentheses, the images outside.</summary>
+    internal List<Image> CloneSources => _stack.Count > 0 ? _stack.Peek() : _context.Images;
+
+    internal void Clone(string option, string scenes, List<Image> from)
+    {
+        if (!PathParts.IsSceneList(scenes)) throw new MagickException($"invalid argument for option '{option}': {scenes}");
+        if (from.Count == 0) throw new MagickException($"image sequence is required `{option}'");
+        List<Image> copies = ImageLists.Clone(from, scenes, _context.Settings.Session);
+        if (copies.Count == 0 && _older) throw new MagickException($"no such image `{option}'");
+        Append(copies);
+    }
+
     private bool ListOperators(string t, ReadOnlySpan<string> tokens, ref int i)
     {
         List<Image> l = _context.Images;
@@ -789,16 +846,8 @@ public sealed partial class CommandLine
                 return true;
             case "-identify": foreach (Image x in l) Print(Describe(x, l)); return true;
             case "+clone": case "-clone":
-            {
-                string scenes = t[0] == '+' ? "-1" : Take(tokens, ref i, 1, t)[0];
-                if (!PathParts.IsSceneList(scenes)) throw new MagickException($"invalid argument for option '{t}': {scenes}");
-                List<Image> from = _stack.Count > 0 ? _stack.Peek() : l;
-                if (from.Count == 0) throw new MagickException($"image sequence is required `{t}'");
-                List<Image> copies = ImageLists.Clone(from, scenes, _context.Settings.Session);
-                if (copies.Count == 0 && _older) throw new MagickException($"no such image `{t}'");
-                l.AddRange(copies);
+                Clone(t, t[0] == '+' ? "-1" : Take(tokens, ref i, 1, t)[0], CloneSources);
                 return true;
-            }
             case "+delete": case "-delete":
             {
                 HashSet<int> drop = ImageLists.Select(l.Count, t[0] == '+' ? "-1" : Take(tokens, ref i, 1, t)[0]);

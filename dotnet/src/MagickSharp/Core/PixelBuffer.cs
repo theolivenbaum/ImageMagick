@@ -33,7 +33,8 @@ internal sealed class PixelBuffer
     public PixelBuffer(int length, bool clear)
     {
         Length = length;
-        _data = ArrayPool<float>.Shared.Rent(Math.Max(length, 1));
+        try { _data = ArrayPool<float>.Shared.Rent(Math.Max(length, 1)); }
+        catch (OutOfMemoryException e) { throw new MagickException("memory allocation failed", e); }
         if (clear) _data.AsSpan(0, length).Clear();
     }
 

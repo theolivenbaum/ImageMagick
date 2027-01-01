@@ -186,6 +186,7 @@ public static class ColorOperations
         ColorspaceTransform.Assign(image, target);
         image.Attributes.Gamma = luminance ? 1.0 : 1.0 / 2.2;
         image.Attributes.Intensity = method;
+        image.Attributes.Type = ImageType.Grayscale;
     }
 
     /// <summary>ColorMatrixImage(): up to 6x6, rows and columns R G B K A and a constant.</summary>

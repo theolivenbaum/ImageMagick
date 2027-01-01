@@ -793,3 +793,20 @@ cli | compare-over-range-brightness | photo:24x18:rgb | compare {in} {in} -brigh
 cli | compare-over-range-clamp | photo:24x18:rgb | compare -define compose:clamp=true {in} {in} -rotate 2 {out}/o.miff | errors
 cli | composite-unsharp-args | photo:24x18:rgb | composite -unsharp 0x2 -size 24x18 gradient: {in} {out}/o.miff | errors tol=1
 cli | composite-unsharp-amount | photo:24x18:rgb | composite -unsharp 2 -size 24x18 gradient: {in} {out}/o.miff | errors tol=1
+# The older programs: -geometry counts once, the settings reach the images present with the next operator only, and -clone
+# copies the images as they are before the waiting operators.
+cli | convert-geometry-percent | photo:40x31:rgb | convert {in} -geometry 50% {out}/o.miff | tol=1
+cli | mogrify-geometry-percent | photo:40x31:rgb | mogrify -path {out} -geometry 50% {in} | tol=1
+cli | composite-geometry-percent | photo:40x31:rgb | composite -geometry 50% {in} {in} {out}/o.miff | tol=1
+cli | convert-page-between | photo:9x7:rgb | convert {in} -page 40x40+3+3 xc:red info:
+cli | convert-page-after | photo:9x7:rgb | convert {in} -page 40x40+3+3 info:
+cli | convert-page-repage | photo:9x7:rgb | convert {in} -page 40x40+3+3 -repage +1+1 -negate info:
+cli | convert-page-list | photo:9x7:rgb | convert {in} xc:red -page 40x40+3+3 -append -repage +3+2 -negate info:
+cli | convert-clone-plus | photo:20x15:rgb | convert {in} -negate +clone {out}/o.miff | tol=1
+cli | convert-clone-resize | photo:20x15:rgb | convert {in} -resize 50% -clone 0 info: | tol=1
+cli | montage-clone | photo:20x15:rgb | montage {in} -rotate 90 +clone {out}/o.miff | tol=1
+cli | montage-shadow-flip | photo:20x15:rgb | montage -shadow -flip {in} {out}/o.miff | tol=1
+cli | montage-shadow-background | photo:20x15:rgb | montage -shadow -background yellow -geometry +1+1 {in} {out}/o.miff | tol=1
+cli | convert-gamma-clip | flat:20x15:rgb | convert {in} -unsharp 0x3+4 -gamma 1.5 {out}/o.miff | tol=1
+cli | convert-gamma-palette | flat:20x15:rgb | convert {in} -colors 9 -gamma 1.5 -format '%r %k' info: | tol=1
+cli | convert-hald-clut-second | photo:20x15:rgb | convert {in} {in} '(' {in} -resize 8x8! ')' -hald-clut {out}/o.miff | tol=1

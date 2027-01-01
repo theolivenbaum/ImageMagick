@@ -48,6 +48,7 @@ public static class Shear
         // The result keeps this setting, unless -virtual-pixel sets it again.
         Transform.UseVirtualPixel(image, VirtualPixelMethod.Background);
         Distort.Apply(image, DistortMethod.ScaleRotateTranslate, [degrees], bestFit: true);
+        image.Attributes.Type = ImageType.Undefined;
     }
 
     /// <summary>

@@ -7,13 +7,13 @@ public static class Decorator
 {
     /// <summary>BorderImage(): surrounds the image with its border colour.</summary>
     public static void Border(Image image, int width, int height, ComposeOperator compose)
-        => Surround(image, new(width, height, image.Width + 2 * width, image.Height + 2 * height), 0, 0, image.Attributes.BorderColor, compose);
+        => Surround(image, new(width, height, checked(image.Width + 2 * width), checked(image.Height + 2 * height)), 0, 0, image.Attributes.BorderColor, compose);
 
     /// <summary>
     /// FrameImage(): surrounds the image with a frame of its matte colour, with lit bevels at the outer and inner edge.
     /// </summary>
     public static void Frame(Image image, int width, int height, int outerBevel, int innerBevel, ComposeOperator compose)
-        => Surround(image, new(width, height, image.Width + 2 * width, image.Height + 2 * height), outerBevel, innerBevel,
+        => Surround(image, new(width, height, checked(image.Width + 2 * width), checked(image.Height + 2 * height)), outerBevel, innerBevel,
             image.Attributes.MatteColor, compose);
 
     /// <summary>

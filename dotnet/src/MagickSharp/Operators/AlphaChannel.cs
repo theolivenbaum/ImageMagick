@@ -42,6 +42,7 @@ public static class AlphaChannel
                 break;
             case AlphaChannelOption.Copy:
                 CopyIntensity(image);
+                a.Type = ImageType.Undefined;
                 break;
             case AlphaChannelOption.Deactivate:
                 if (!blends) Set(image, Quantum.Opaque);

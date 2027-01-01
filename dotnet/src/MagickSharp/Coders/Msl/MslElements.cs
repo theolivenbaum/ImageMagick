@@ -217,7 +217,7 @@ internal sealed partial class MslInterpreter
                     }
                 // Only the first of three numbers is ever used.
                 double exponent = gamma.Length > 0 ? Number(gamma) : Number(MvgReader.FormatG(parts[0]));
-                Change("-gamma", i => Enhancement.Gamma(i, exponent, inverse: false));
+                Change("-gamma-map", i => Enhancement.GammaMap(i, exponent));
                 break;
             }
             case "get":
@@ -375,6 +375,7 @@ internal sealed partial class MslInterpreter
             _ => ("threshold", (string?)null, false),
         };
         ChannelMask channel = ChannelMask.Default;
+        if (tag == "threshold" && attributes.Count == 0) return;
         foreach ((string key, string value, string name) in Values(attributes))
         {
             if (key == one) first = Number(value);
@@ -407,9 +408,18 @@ internal sealed partial class MslInterpreter
         if (!allowed.Contains($"{key} ")) return false;
         switch (key)
         {
-            case "geometry" when allowed.StartsWith("gravity", StringComparison.Ordinal): ImageGeometry.ParseGravity(Image, value, out r); break;
-            case "geometry" when allowed.StartsWith("region", StringComparison.Ordinal): ImageGeometry.ParseRegion(Image, value, out r); break;
-            case "geometry": ImageGeometry.ParsePage(Image, value, out r); break;
+            case "geometry":
+                GeometryFlags flags = GeometryFlags.None;
+                try
+                {
+                    flags = allowed.StartsWith("gravity", StringComparison.Ordinal) ? ImageGeometry.ParseGravity(Image, value, out r)
+                        : allowed.StartsWith("region", StringComparison.Ordinal) ? ImageGeometry.ParseRegion(Image, value, out r)
+                        : ImageGeometry.ParsePage(Image, value, out r);
+                }
+                // What is there without a geometry is used then.
+                catch (MagickException e) { Error(e.Message); }
+                if (allowed.StartsWith("geometry", StringComparison.Ordinal) && (flags & GeometryFlags.Height) == 0) r.Height = r.Width;
+                break;
             case "width": r.Width = Whole(value); break;
             case "height": r.Height = Whole(value); break;
             case "x": r.X = Whole(value); break;

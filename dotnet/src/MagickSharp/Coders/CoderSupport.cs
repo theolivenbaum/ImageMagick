@@ -52,8 +52,7 @@ internal static class CoderSupport
     {
         if (width <= 0 || height <= 0) throw new MagickException($"negative or zero image size {width}x{height}");
         if (width > int.MaxValue / 8 || height > int.MaxValue / 8) throw new MagickException($"width or height exceeds limit {width}x{height}");
-        long channels = Image.ColorChannelCount(colorspace) + (alpha ? 1 : 0);
-        if ((double)width * height * channels > Array.MaxLength) throw new MagickException($"image is too large {width}x{height}");
+        Image.CheckSize(width, height, Image.ColorChannelCount(colorspace) + (alpha ? 1 : 0));
         if ((double)width * height > maxPixelsPerByte * dataLength + 64) throw Truncated();
         return new Image((int)width, (int)height, colorspace, alpha, clear);
     }

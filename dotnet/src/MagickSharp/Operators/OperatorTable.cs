@@ -35,7 +35,7 @@ public sealed class OperatorTable
     /// <summary>Operators that first store an image with a colormap directly (SetImageStorageClass()).</summary>
     private static readonly FrozenSet<string> MakesDirect = FrozenSet.ToFrozenSet(
     [
-        "adaptive-blur", "adaptive-sharpen", "append", "auto-threshold", "bilateral-blur", "black-threshold", "blue-shift",
+        "adaptive-blur", "adaptive-sharpen", "auto-threshold", "bilateral-blur", "black-threshold", "blue-shift",
         "blur", "border", "brightness-contrast", "channel-fx", "charcoal", "coalesce", "color-matrix", "recolor",
         "colorize", "convolve", "despeckle", "draw", "annotate", "edge", "emboss", "enhance", "evaluate", "evaluate-sequence",
         "extent", "flatten", "floodfill", "frame", "function", "fx", "gamma", "gaussian-blur", "grayscale", "guided-filter",
@@ -50,11 +50,38 @@ public sealed class OperatorTable
     private static readonly FrozenSet<string> MakesNew = FrozenSet.ToFrozenSet(
         ["append", "smush", "flatten", "mosaic", "evaluate-sequence", "combine"], StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Operators after which the type is not known: the original lays out the pixels anew and does not copy the type over.
+    /// </summary>
+    private static readonly FrozenSet<string> ForgetsType = FrozenSet.ToFrozenSet(
+    [
+        "adaptive-resize", "border", "deskew", "distort", "extent", "frame", "interpolative-resize", "level-colors",
+        "liquid-rescale", "magnify", "polaroid", "shadow", "shear", "splice", "transform", "unique-colors", "vignette", "wave",
+    ], StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Operators that change the image itself, which is laid out anew when -channel leaves channels out.</summary>
+    private static readonly FrozenSet<string> ForgetsTypeUnderMask = FrozenSet.ToFrozenSet(
+    [
+        "alpha", "annotate", "auto-gamma", "auto-level", "auto-threshold", "black-threshold", "brightness-contrast", "clahe", "clamp",
+        "clut", "colorspace", "composite", "contrast", "contrast-stretch", "draw", "equalize", "evaluate", "floodfill", "function",
+        "gamma", "gamma-map", "hald-clut", "level", "linear-stretch", "modulate", "negate", "normalize", "opaque", "ordered-dither",
+        "perceptible", "posterize", "raise", "random-threshold", "range-threshold", "sigmoidal-contrast", "solarize", "threshold",
+        "transparent", "white-balance", "white-threshold",
+    ], StringComparer.OrdinalIgnoreCase);
+
+    private static bool LeavesOut(Image image)
+    {
+        if (image.Attributes.ChannelMask == ChannelMask.Default) return false;
+        Span<bool> update = stackalloc bool[5];
+        image.GetUpdateFlags(update);
+        return update[..image.Channels].Contains(false);
+    }
+
     /// <summary>Operators that change the entries of a colormap in the same way as the pixels.</summary>
     private static readonly FrozenSet<string> ChangesColormap = FrozenSet.ToFrozenSet(
     [
         "contrast", "contrast-stretch", "normalize", "auto-gamma", "auto-level", "linear-stretch", "equalize", "level",
-        "level-colors", "modulate", "negate", "sigmoidal-contrast", "clamp", "perceptible", "solarize",
+        "level-colors", "modulate", "negate", "gamma-map", "sigmoidal-contrast", "clamp", "perceptible", "solarize",
     ], StringComparer.OrdinalIgnoreCase);
 
     private readonly Dictionary<string, Entry> _entries = new(StringComparer.OrdinalIgnoreCase);
@@ -108,6 +135,7 @@ public sealed class OperatorTable
                     if (!before.Contains(image)) image.Attributes.Type = ImageType.Undefined;
             };
         }
+        bool forgets = ForgetsType.Contains(signedName[1..]), underMask = ForgetsTypeUnderMask.Contains(signedName[1..]);
         if (MakesDirect.Contains(signedName[1..]))
         {
             Action<PipelineContext, OperatorArguments> inner = run;
@@ -133,9 +161,21 @@ public sealed class OperatorTable
         }
         return (context, args) =>
         {
-            if (context.Images.Exists(static i => i.Attributes.VirtualPixel == VirtualPixelMethod.Random)) RowParallel.InOrder(() => run(context, args));
-            else run(context, args);
-            foreach (Image image in context.Images) image.Synchronize();
+            if (underMask)
+                foreach (Image image in context.Images)
+                    if (LeavesOut(image) && !(signedName == "-alpha" && args[0].Equals("off", StringComparison.OrdinalIgnoreCase))) image.Attributes.Type = ImageType.Undefined;
+            try
+            {
+                if (context.Images.Exists(static i => i.Attributes.VirtualPixel == VirtualPixelMethod.Random)) RowParallel.InOrder(() => run(context, args));
+                else run(context, args);
+            }
+            // Sizes that follow from absurd arguments, such as the kernel of "-sharpen 1e5".
+            catch (Exception e) when (e is OverflowException or OutOfMemoryException) { throw new MagickException($"memory allocation failed `{signedName}'", e); }
+            foreach (Image image in context.Images)
+            {
+                image.Synchronize();
+                if (forgets) image.Attributes.Type = ImageType.Undefined;
+            }
         };
     }
 

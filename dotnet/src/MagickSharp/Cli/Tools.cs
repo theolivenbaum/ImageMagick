@@ -47,8 +47,14 @@ internal sealed class ToolLine(CommandLine line)
             }
             else if (line.Name == "convert" && token[1..].Equals("clone", StringComparison.OrdinalIgnoreCase) && token[0] is '-' or '+')
             {
-                Fire(advance: true);
-                line.Run(token[0] == '+' ? [token] : [token, i < arguments.Length ? arguments[i++] : throw new MagickException($"missing required argument `{token}'")]);
+                // The copies are of the images as they are before the waiting options.
+                List<Image> from = [.. line.CloneSources.Select(static image => image.Clone())];
+                try
+                {
+                    Fire(advance: true);
+                    line.Clone(token, token[0] == '+' ? "-1" : i < arguments.Length ? arguments[i++] : throw new MagickException($"missing required argument `{token}'"), from);
+                }
+                finally { foreach (Image image in from) image.Dispose(); }
             }
             else if (token == ")")
             {
@@ -62,7 +68,7 @@ internal sealed class ToolLine(CommandLine line)
                 Fire(Advances, _pending, lastFirst: !Advances);
                 if (_waiting.Count > 0) _waiting.Add(token);
                 if (File is not null) File(token);
-                else if (Read(token) is { } images) Images.AddRange(images);
+                else if (Read(token) is { } images) line.Append(images);
             }
             else
             {
@@ -140,8 +146,9 @@ internal sealed class ToolLine(CommandLine line)
             int count = (known < 0 ? Math.Max(MagickOptions.CountArguments(option), 0) : known) + 1;
             if (i + count > _waiting.Count) break;
             bool either = option[0] == '+' && CommandLine.IsOption(option) && CommandLine.SignMeansNothing(option);
+            // -geometry resizes, too, which must not happen in both passes.
             if (CommandLine.IsOption(option) && (known >= 0 || either) && !CommandLine.Skip.Contains(option)
-                && (ListOperators.Contains(option[1..]) == lists || SettingParser.IsKnown(option)))
+                && (ListOperators.Contains(option[1..]) == lists || SettingParser.IsKnown(option) && !option[1..].Equals("geometry", StringComparison.OrdinalIgnoreCase)))
             {
                 if (either) AddMinus(option, i + 1);
                 else result.AddRange(_waiting.GetRange(i, count));
@@ -167,7 +174,7 @@ internal sealed class ToolLine(CommandLine line)
     }
 
     /// <summary>What MogrifyImageList() handles.</summary>
-    private static readonly HashSet<string> ListOperators = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly HashSet<string> ListOperators = new(StringComparer.OrdinalIgnoreCase)
     {
         "affinity", "append", "average", "channel-fx", "clut", "coalesce", "combine", "compare", "complex", "composite",
         "copy", "deconstruct", "delete", "dither", "duplicate", "evaluate-sequence", "fft", "flatten", "fx", "hald-clut",
@@ -255,7 +262,8 @@ internal static class Tools
                 if (format is not null) target = WithFormat(target, format);
                 DateTime written = System.IO.File.Exists(file) ? System.IO.File.GetLastWriteTimeUtc(file) : default;
                 foreach (Image image in images) image.Attributes.FileName = target;
-                line.Context.Images = images;
+                line.Context.Images = [];
+                line.Append(images);
                 tool.Finish(advance: false);
                 images = line.Context.Images;
                 if (images.Count == 0) return;
