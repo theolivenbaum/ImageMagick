@@ -31,7 +31,7 @@ namespace MagickSharp.Coders.JpegXl
             long at = br.BitsConsumed / 8;
             if (m.HasAnimation && m.HasTimecodes) throw new MagickException("no decode delegate for this image format: animation with time codes");
 
-            bool asFloat = m.Depth.Bits > 16 || m.Depth.Bits > 8 && string.Equals(settings.Option("quantum:format") ?? (m.Depth.IsFloat ? "floating-point" : ""), "floating-point", StringComparison.OrdinalIgnoreCase);
+            bool asFloat = m.Depth.Bits > 16 || m.Depth.Bits > 8 && m.Depth.IsFloat;
             // An XYB picture whose profile is not one of the enumerated spaces becomes sRGB, except for float output.
             JxlColorEncoding? preferred = m.IsXyb && !asFloat && m.Color.WantsIcc ? JxlColorEncoding.Create(m.Color.IsGray, linear: false) : null;
             JxlOutputColor color = new(m, preferred);
@@ -90,6 +90,8 @@ namespace MagickSharp.Coders.JpegXl
         private static void SetAttributes(Image image, JxlMetadata m, JxlColorEncoding c, byte[] icc, JxlFrameHeader h, bool asFloat)
         {
             ImageAttributes a = image.Attributes;
+            // The original only names the colorspace, which leaves the primaries of a new image. Linear gray is an exception.
+            a.Chromaticity = image.Colorspace == Colorspace.LinearGray ? default : Chromaticity.Srgb;
             a.Depth = m.Depth.Bits;
             if (m.Depth.ExponentBits != 0) a.Properties["quantum:format"] = "floating-point";
             a.Orientation = m.Orientation switch
