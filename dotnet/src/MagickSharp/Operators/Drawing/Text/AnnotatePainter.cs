@@ -77,7 +77,8 @@ internal static class AnnotatePainter
                 rule.Affine.Tx = offset.X;
                 rule.Affine.Ty = offset.Y - up;
                 PixelColor color = Written(info.Stroke.Alpha != 0 ? info.Stroke : info.Fill);
-                rule.Stroke = rule.StrokeAlpha != Quantum.Range && (rule.Compliance != Compliance.SVG || color.Alpha != 0) ? color with { Alpha = rule.StrokeAlpha } : color;
+                bool faded = rule.StrokeAlpha != Quantum.Range && (rule.Compliance != Compliance.SVG || color.Alpha != 0);
+                rule.Stroke = faded ? color with { Alpha = rule.StrokeAlpha } : color;
                 Draw(rule, $"stroke-width {MvgReader.FormatG(m.UnderlineThickness)} line 0,0 {MvgReader.FormatG(m.Width)},0");
             }
 

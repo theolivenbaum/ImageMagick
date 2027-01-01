@@ -221,7 +221,8 @@ public static class Enhancement
             for (int i = 0; i < channels.Length; i++)
             {
                 // -channel does not rule the green and blue of a gray image, which only matter in a colormap.
-                if ((mask & channels[i]) == 0 && !(palette && image.IsGray && i is 1 or 2) || i == 3 && image.ColorChannels != 4 || i == 4 && !image.HasAlpha) continue;
+                if ((mask & channels[i]) == 0 && !(palette && image.IsGray && i is 1 or 2)) continue;
+                if (i == 3 && image.ColorChannels != 4 || i == 4 && !image.HasAlpha) continue;
                 image.Attributes.ChannelMask = channels[i];
                 if (invert) Levelize(image, from[i], to[i], 1.0);
                 else Level(image, from[i], to[i], 1.0);
