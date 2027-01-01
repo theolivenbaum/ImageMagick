@@ -20,6 +20,8 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
     private bool _merged = true;
     private PaletteReader? _palette;
     private int _colors;
+    private bool _isRamp;
+    private readonly bool _keepsMasks = VerboseDescription.IsTrue(settings.Option("psd:preserve-opacity-mask"));
 
     private struct Channel
     {
@@ -152,6 +154,7 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
         if (_channels < _minimum || _depth == 1 && space != Colorspace.Gray) throw CoderSupport.Corrupt("improper image header");
         // One bit per pixel, run-length encoded.
         Image image = CoderSupport.NewImage(width, height, space, false, data.Length, 512, clear: true);
+        image.Attributes.Endian = "MSB";
         List<Image> images = [image];
         try
         {
@@ -219,7 +222,8 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
         long length = U32();
         if (_mode == PsdMode.Indexed && length < 3) throw CoderSupport.Corrupt("improper image header");
         int start = _at;
-        if (_mode == PsdMode.Indexed && _depth != 32)
+        // Duotone data is not documented. Gray images may have a table, too, which replaces the gray ramp.
+        if (length >= 3 && _mode != PsdMode.Duotone && _depth != 32)
         {
             int n = length / 3 is <= 65536 and long l ? (int)l : throw CoderSupport.Corrupt("improper image header");
             ReadOnlySpan<byte> s = Take(3L * n);
@@ -230,6 +234,14 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
             _palette = new(map);
             _colors = n;
         }
+        // The original gives gray images of 16 bits a ramp, too, of 65536 entries; that is left out.
+        else if (_mode is PsdMode.Bitmap or PsdMode.Grayscale or PsdMode.Duotone && _depth <= 8)
+        {
+            FormatSupport.SetColormap(image, FormatSupport.GrayRamp(256));
+            _palette = new(image.Attributes.Colormap!);
+            (_colors, _isRamp) = (256, true);
+        }
+        if (image.Colorspace == Colorspace.Gray) image.Attributes.Type = ImageType.Grayscale;
         Seek(start + length);
     }
 
@@ -453,6 +465,7 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
         Image image = layer.Image = CoderSupport.NewImage(layer.Page.Width, layer.Page.Height, source.Colorspace, alpha, layer.Bytes, 8L * Zlib.MaxRatio);
         ImageAttributes a = image.Attributes = source.Attributes.Clone();
         Fill(image, _mode == PsdMode.Indexed ? default : PixelColor.FromBytes(255, 255, 255));
+        if (_mode != PsdMode.Indexed) a.StorageClass = StorageClass.Direct;
         a.Page = layer.Page;
         a.Compose = layer.Visible ? PsdCoder.ComposeOf(layer.BlendKey) : "No";
         a.Artifacts["psd:layer.x"] = Text(layer.Page.X);
@@ -475,11 +488,34 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
             // Nothing is read into the meta channels of layers in TIFF files.
             if (_mode == PsdMode.Tiff) for (int m = 0; m < image.MetaChannels; m++) for (int y = 0; y < image.Height; y++) image.MutableMetaRow(m, y).Fill(Quantum.Range);
         }
-        if (layer.MaskImage is not null && (layer.MaskFlags & 2) == 0) ApplyMask(image, layer);
+        if (layer.MaskImage is { } mask)
+        {
+            bool isDisabled = (layer.MaskFlags & 2) != 0;
+            Rect place = layer.MaskPage;
+            if (!isDisabled) PsdCoder.ApplyMask(image, mask, place.X, place.Y, layer.MaskBackground != 0, revert: false);
+            if (_keepsMasks) KeepMask(layer, mask, isDisabled);
+        }
         layer.MaskImage?.Dispose();
         layer.MaskImage = null;
 
         static string Text(int v) => v.ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// PreservePSDOpacityMask(): the mask goes to the registry, where the writer finds it. The ninth character of its name says
+    /// that it is opaque around the mask.
+    /// </summary>
+    private void KeepMask(Layer layer, Image mask, bool isDisabled)
+    {
+        Image kept = mask.Clone();
+        ImageAttributes a = kept.Attributes;
+        a.Page = new(layer.MaskPage.X + layer.Page.X, layer.MaskPage.Y + layer.Page.Y, 0, 0);
+        a.Depth = _depth;
+        if (isDisabled) a.Compose = "No";
+        string key = System.Security.Cryptography.RandomNumberGenerator.GetString("abcdefghijklmnopqrstuvwxyz", 8);
+        if (layer.MaskBackground != 0) key += (char)layer.MaskBackground;
+        settings.Session.Images[key] = [kept];
+        layer.Image!.Attributes.Artifacts["psd:opacity-mask"] = key;
     }
 
     internal static string NameOf(PsdCompression compression) => compression switch
@@ -497,8 +533,8 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
         if (kind == Mask)
         {
             Rect p = layer.MaskPage;
-            // Vector masks and disabled masks are not used.
-            if (layer.MaskFlags > 2 || (layer.MaskFlags & 2) != 0 || p.Width < 1 || p.Height < 1) kind = Unsupported;
+            // Vector masks are not used, disabled masks only when they are to be kept.
+            if (layer.MaskFlags > 2 || (layer.MaskFlags & 2) != 0 && !_keepsMasks || p.Width < 1 || p.Height < 1) kind = Unsupported;
             else
             {
                 layer.MaskImage?.Dispose();
@@ -520,33 +556,6 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
         Seek(end);
     }
 
-    /// <summary>ApplyPSDOpacityMask(): multiplies alpha by the mask, or by its background outside of it.</summary>
-    private static void ApplyMask(Image image, Layer layer)
-    {
-        if (!image.HasAlpha) return;
-        Image mask = layer.MaskImage!;
-        (int left, int top) = (layer.MaskPage.X, layer.MaskPage.Y);
-        // Only the red channel of the background is set, so that it counts less in colour images.
-        double background = layer.MaskBackground == 0 ? 0 : image.IsGray ? Quantum.Range : 0.212656 * Quantum.Range;
-        bool ink = image.Colorspace == Colorspace.CMYK;
-        int n = image.Channels, a = image.AlphaIndex;
-        RowParallel.ForRange(image.Height, image.Stride, (from, to) =>
-        {
-            for (int y = from; y < to; y++)
-            {
-                Span<float> row = image.MutableRow(y);
-                long my = (long)y - top;
-                ReadOnlySpan<float> values = my >= 0 && my < mask.Height ? mask.Row((int)my) : default;
-                for (int x = 0; x < image.Width; x++)
-                {
-                    long mx = (long)x - left;
-                    double intensity = mx < 0 || mx >= values.Length ? background : ink ? 0 : values[(int)mx];
-                    row[x * n + a] = (float)(intensity * (Quantum.Scale * row[x * n + a]));
-                }
-            }
-        });
-    }
-
     /// <summary>ReadPSDMergedImage(): false when the composite cannot be decoded.</summary>
     private bool ReadMerged(Image image)
     {
@@ -557,7 +566,7 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
             if (compression is not (PsdCompression.Raw or PsdCompression.Rle)) return false;
             SetMetaChannels(image, _channels);
             // An alpha channel does not come from the colormap.
-            if (image is { HasAlpha: false, Colorspace: not Colorspace.Gray }) _palette?.KeepIndices(image);
+            if (!image.HasAlpha) _palette?.KeepIndices(image);
             long[] sizes = compression == PsdCompression.Rle ? ReadRowSizes((long)image.Height * _channels) : [];
             for (int i = 0; i < _channels; i++)
             {
@@ -624,7 +633,7 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
     /// <summary>SetPSDMetaChannels()</summary>
     private void SetMetaChannels(Image image, int channels)
     {
-        int count = _palette is null ? Math.Max(channels - _minimum - (image.HasAlpha ? 1 : 0), 0) : 0;
+        int count = image.Attributes.StorageClass != StorageClass.Pseudo ? Math.Max(channels - _minimum - (image.HasAlpha ? 1 : 0), 0) : 0;
         if ((double)image.Width * image.Height * count > 8.0 * Zlib.MaxRatio * data.Length) throw CoderSupport.Truncated();
         image.SetMetaChannels(count);
     }
@@ -785,9 +794,11 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
         bool isMeta = kind >= Meta && kind - Meta < image.MetaChannels;
         int channel = kind == Alpha ? image.AlphaIndex : kind;
         if (!isMeta && (channel < 0 || channel >= image.Channels)) return;
-        if (kind == 0 && _palette is not null && image.Colorspace != Colorspace.Gray)
+        // Masks have no colormap.
+        if (_palette is not null && !isMeta && kind >= 0 && image.Attributes.StorageClass == StorageClass.Pseudo)
         {
-            StoreIndices(image, y, source);
+            // The first channel selects all colours.
+            if (kind == 0) StoreIndices(image, y, source);
             return;
         }
         Span<float> plane = isMeta ? image.MutableMetaRow(kind - Meta, y) : scratch.AsSpan(0, image.Width);
@@ -810,14 +821,29 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
     {
         PixelColor[] map = image.Attributes.Colormap!;
         Span<float> row = image.MutableRow(y);
-        int n = image.Channels;
+        int n = image.Channels, colors = image.ColorChannels;
         Span<byte> kept = _palette!.IndicesOf(image, y);
+        if (_isRamp && _depth == 8 && n == 1)
+        {
+            source = source[..row.Length];
+            SampleConversion.FromBytes(source, row);
+            if (!kept.IsEmpty) source.CopyTo(kept);
+            return;
+        }
         for (int x = 0; x < image.Width; x++)
         {
-            int index = _depth == 16 ? BinaryPrimitives.ReadUInt16BigEndian(source[(2 * x)..]) : source[x];
+            int index = _depth switch
+            {
+                1 => (source[x >> 3] & 0x80 >> (x & 7)) != 0 ? 0 : 255,
+                16 => BinaryPrimitives.ReadUInt16BigEndian(source[(2 * x)..]),
+                _ => source[x],
+            };
             if (index >= _colors) throw CoderSupport.Corrupt("invalid colormap index");
             PixelColor c = map[index];
-            (row[x * n], row[x * n + 1], row[x * n + 2]) = ((float)c.Red, (float)c.Green, (float)c.Blue);
+            // The three components of a gray pixel have the same place in the original: the last one stays.
+            if (colors == 1) row[x * n] = (float)c.Blue;
+            else (row[x * n], row[x * n + 1], row[x * n + 2]) = ((float)c.Red, (float)c.Green, (float)c.Blue);
+            if (colors == 4) row[x * n + 3] = 0;
             if (x < kept.Length) kept[x] = (byte)index;
         }
     }

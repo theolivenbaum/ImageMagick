@@ -21,9 +21,10 @@ namespace MagickSharp.Coders.Jpeg2000
         private const int MaxComponents = 64;
 
         public IReadOnlyList<string> Formats { get; } = ["JP2", "J2C", "J2K", "JPM", "JPT", "JPC"];
+        public bool TrustsExtension(string format, ReadOnlySpan<byte> header) => IsFile(header);
         public bool CanWrite => true;
         public bool Matches(ReadOnlySpan<byte> header) => header.Length >= 16 && (IsCodestream(header) || IsFile(header));
-        public string Name(ReadOnlySpan<byte> header) => IsCodestream(header) ? "J2C" : "JP2";
+        public string Name(ReadOnlySpan<byte> header) => IsCodestream(header) ? "J2K" : "JP2";
 
         private static bool IsCodestream(ReadOnlySpan<byte> s) => s.StartsWith((ReadOnlySpan<byte>)[0xFF, 0x4F, 0xFF, 0x51]);
 

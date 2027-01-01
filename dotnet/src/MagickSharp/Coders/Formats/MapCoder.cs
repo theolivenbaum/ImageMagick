@@ -48,6 +48,7 @@ internal sealed class MapCoder : IImageCoder
             }
         }
         if (isWhole) palette.AttachIndices(image);
+        palette.Report(settings);
         return [image];
     }
 

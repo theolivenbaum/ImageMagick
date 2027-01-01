@@ -75,6 +75,9 @@ public sealed class ImageAttributes
     public Interlace Interlace { get; set; } = Interlace.None;
     public Orientation Orientation { get; set; }
     public DisposeMethod Dispose { get; set; }
+
+    /// <summary>GIF files can hold numbers without a meaning, which are kept.</summary>
+    internal string DisposeName => Dispose <= DisposeMethod.Previous ? Dispose.ToString() : "Unrecognized";
     public int Delay { get; set; }
     public int TicksPerSecond { get; set; } = 100;
     public int Iterations { get; set; }

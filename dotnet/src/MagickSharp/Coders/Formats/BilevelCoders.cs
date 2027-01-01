@@ -119,7 +119,10 @@ internal sealed class ArtCoder : IImageCoder
         Image image = FormatSupport.ReadBilevel(data[r.Position..], width, height, (width + 15) / 16 * 2, Quantum.Range, lsbFirst: false);
         ColorspaceTransform.Assign(image, Colorspace.Gray);
         ImageAttributes a = image.Attributes;
-        (a.Depth, a.Type, a.StorageClass, a.Colormap) = (1, ImageType.Bilevel, StorageClass.Direct, null);
+        (a.Depth, a.StorageClass, a.Colormap) = (1, StorageClass.Direct, null);
+        a.Type = ImageType.Bilevel;
+        a.Endian = "MSB";
+        QuantumFormat.PolarizeGray(image, settings);
         return [image];
     }
 
@@ -129,6 +132,6 @@ internal sealed class ArtCoder : IImageCoder
         if (width > 65535 || height > 65535) throw new MagickException("width or height exceeds limit");
         using Image image = FormatSupport.ToBilevel(images[0], settings);
         foreach (int v in (ReadOnlySpan<int>)[0, width, 0, height]) output.WriteU16LE(v);
-        FormatSupport.WriteBilevel(image, output, (width + 15) / 16 * 2, dark: false, lsbFirst: false);
+        FormatSupport.WriteBilevel(image, output, (width + 15) / 16 * 2, dark: QuantumFormat.AsksForMinWhite(settings), lsbFirst: false);
     }
 }

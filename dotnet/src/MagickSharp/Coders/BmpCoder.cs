@@ -94,7 +94,7 @@ internal static class WindowsBitmap
         return o;
     }
 
-    public static void UnpackIndices(Image image, ReadOnlyMemory<byte> data, int rowBytes, int bits, PaletteReader palette)
+    public static void UnpackIndices(Image image, ReadOnlyMemory<byte> data, int rowBytes, int bits, PaletteReader palette, MagickSettings settings, bool isIcon = false)
     {
         palette.KeepIndices(image);
         RowParallel.ForRange(image.Height, image.Stride, (from, to) =>
@@ -103,6 +103,7 @@ internal static class WindowsBitmap
                 palette.Expand(data.Span.Slice((image.Height - 1 - y) * rowBytes, rowBytes), bits, image, y);
         });
         palette.AttachIndices(image);
+        palette.Report(settings, isIcon);
     }
 
     /// <summary>Lays out palette rows bottom up, padded to 32 bits.</summary>
@@ -294,7 +295,7 @@ internal sealed class BmpCoder : IImageCoder
         if (offset == previousOffset) throw CoderSupport.Corrupt("improper image header");
         previousOffset = offset;
         a.Compression = compression switch { WindowsBitmap.Rgb => "None", WindowsBitmap.Rle8 or WindowsBitmap.Rle4 => "RLE", _ => null };
-        a.Format = size switch { 12 => "BMP2", 40 => "BMP3", _ => "BMP" };
+        a.Format = size switch { 12 => "BMP2", 40 => "BMP3", _ => "" };
         a.Depth = bits <= 8 ? bits : bits == 64 ? 16 : 8;
         int rows = Math.Abs(height);
         bool runs = compression is WindowsBitmap.Rle8 or WindowsBitmap.Rle4, fields = compression is WindowsBitmap.Bitfields or WindowsBitmap.AlphaBitfields;
@@ -316,7 +317,7 @@ internal sealed class BmpCoder : IImageCoder
                 int count = colors == 0 ? 1 << bits : (int)colors, entry = size is 12 or 64 ? 3 : 4;
                 r.Position = start + 14 + (int)size;
                 PaletteReader palette = PaletteReader.Attach(image, r.Take(count * entry), entry, bgr: true);
-                if (!runs) WindowsBitmap.UnpackIndices(image, pixels, rowBytes, bits, palette);
+                if (!runs) WindowsBitmap.UnpackIndices(image, pixels, rowBytes, bits, palette, settings);
                 else
                 {
                     int total = CoderSupport.Size((long)width * rows);
@@ -324,7 +325,7 @@ internal sealed class BmpCoder : IImageCoder
                     try
                     {
                         used = WindowsBitmap.DecodeRunLength(pixels.Span, indices.AsSpan(0, total), width, rows, compression == WindowsBitmap.Rle4);
-                        WindowsBitmap.UnpackIndices(image, indices, width, 8, palette);
+                        WindowsBitmap.UnpackIndices(image, indices, width, 8, palette, settings);
                     }
                     finally { Zlib.Pool.Return(indices); }
                 }
@@ -361,7 +362,7 @@ internal sealed class BmpCoder : IImageCoder
         ReadOnlySpan<byte> p = file.Slice((int)offset, (int)size);
         uint actual = BinaryPrimitives.ReadUInt32BigEndian(p);
         if (actual > 0 && actual < size) p = p[..(int)actual];
-        a.Profiles["icc"] = p.ToArray();
+        Metadata.ProfileReader.Set(a, "icc", p.ToArray());
         r.Position = (int)(offset + size);
     }
 
@@ -594,7 +595,7 @@ internal sealed class DibCoder : IImageCoder
             if (bits <= 8)
             {
                 PaletteReader palette = PaletteReader.Attach(image, r.Take(start - r.Position), 4, bgr: true);
-                if (!runs) WindowsBitmap.UnpackIndices(image, pixels, rowBytes, bits, palette);
+                if (!runs) WindowsBitmap.UnpackIndices(image, pixels, rowBytes, bits, palette, settings);
                 else
                 {
                     int total = CoderSupport.Size((long)width * rows);
@@ -602,7 +603,7 @@ internal sealed class DibCoder : IImageCoder
                     try
                     {
                         WindowsBitmap.DecodeRunLength(pixels.Span, indices.AsSpan(0, total), width, rows, compression == WindowsBitmap.Rle4);
-                        WindowsBitmap.UnpackIndices(image, indices, width, 8, palette);
+                        WindowsBitmap.UnpackIndices(image, indices, width, 8, palette, settings);
                     }
                     finally { Zlib.Pool.Return(indices); }
                 }

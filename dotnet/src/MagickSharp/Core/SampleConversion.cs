@@ -211,13 +211,14 @@ public static class SampleConversion
         {
             Vector<uint> u = Vector.AsVectorUInt32(new Vector<byte>(source));
             Vector.Widen(Vector.AsVectorSingle(swap ? Swap(u) : u), out Vector<double> a, out Vector<double> b);
-            Vector<float> v = Vector.Narrow(a * k, b * k);
-            Vector.ConditionalSelect(Vector.Equals(v, v), v, Vector<float>.Zero).CopyTo(target);
+            // ScaleFloatPixel() clamps to what a float can hold.
+            Vector<float> v = Vector.Narrow(a * k, b * k), c = Vector.Min(Vector.Max(v, new(-float.MaxValue)), new(float.MaxValue));
+            Vector.ConditionalSelect(Vector.Equals(v, v), c, Vector<float>.Zero).CopyTo(target);
             source = source[(4 * n)..];
             target = target[n..];
         }
         for (; target.Length > 0; source = source[4..], target = target[1..])
-            target[0] = Quantum.FromDouble((bigEndian ? BinaryPrimitives.ReadSingleBigEndian(source) : BinaryPrimitives.ReadSingleLittleEndian(source)) * scale);
+            target[0] = Math.Clamp(Quantum.FromDouble((bigEndian ? BinaryPrimitives.ReadSingleBigEndian(source) : BinaryPrimitives.ReadSingleLittleEndian(source)) * scale), -float.MaxValue, float.MaxValue);
     }
 
     /// <summary>Quanta to IEEE half samples (1.0 is QuantumRange).</summary>

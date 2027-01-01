@@ -75,7 +75,7 @@ internal sealed class DpxCoder : IImageCoder
         bool big = h[0] == 'S';
         uint start = FilmHeader.U32(h[4..], big);
         if (start > data.Length || start >= 1664 && data.Length < Math.Min(start, 2080)) throw CoderSupport.Truncated();
-        ImageAttributes a = new();
+        ImageAttributes a = new() { Endian = big ? "MSB" : "LSB" };
         FilmHeader.Read(h, File, big, a);
         int orientation = FilmHeader.U16(h[768..], big), elements = FilmHeader.U16(h[770..], big);
         if (orientation > 7 || elements is < 1 or > 8) throw CoderSupport.Corrupt("improper image header");
@@ -110,7 +110,7 @@ internal sealed class DpxCoder : IImageCoder
         List<Image> images = [];
         try
         {
-            for (int i = 0; i < elements; i++) images.Add(ReadElement(data, h.Slice(780 + 72 * i, 72), big, a, width, height, ref at));
+            for (int i = 0; i < elements; i++) images.Add(ReadElement(data, h.Slice(780 + 72 * i, 72), big, a, width, height, settings, ref at));
             return images;
         }
         catch
@@ -120,7 +120,7 @@ internal sealed class DpxCoder : IImageCoder
         }
     }
 
-    private static Image ReadElement(ReadOnlyMemory<byte> data, ReadOnlySpan<byte> e, bool big, ImageAttributes a, uint width, uint height, ref long at)
+    private static Image ReadElement(ReadOnlyMemory<byte> data, ReadOnlySpan<byte> e, bool big, ImageAttributes a, uint width, uint height, MagickSettings settings, ref long at)
     {
         uint offset = FilmHeader.U32(e[28..], big);
         if (offset is not (0 or uint.MaxValue)) at = offset;
@@ -141,11 +141,15 @@ internal sealed class DpxCoder : IImageCoder
         image.Attributes.Describe(space);
         image.Attributes.Depth = bits;
         image.Attributes.Type = samples > 1 ? ImageType.TrueColor : bits == 1 ? ImageType.Bilevel : ImageType.Grayscale;
-        SamplePacker packer = new(bits, pad ? samples == 1 && big ? SamplePacking.PaddedReversed : SamplePacking.Padded
-            : samples is 3 or 4 or 2 ? SamplePacking.Words : SamplePacking.Stream, big);
+        QuantumFormat real = new(settings, bits, big);
+        if (real.Depth != bits) real = default;
+        // 12-bit samples of four channels are one stream of bits, whatever the header says.
+        SamplePacker packer = new(bits, samples == 4 && bits == 12 ? SamplePacking.Stream : pad ? samples == 1 && big ? SamplePacking.PaddedReversed : SamplePacking.Padded
+            : samples is 3 or 4 or 2 ? SamplePacking.Words : SamplePacking.Stream, big, real);
         ReadOnlyMemory<byte> source = data.Slice((int)at, (int)(row * height));
         at += row * height;
         int columns = image.Width, count = columns * samples;
+        bool isInverted = samples == 1 && new QuantumFormat(settings, bits, big).IsMinWhite;
         RowParallel.ForRange(image.Height, count * 2L, (from, to) =>
         {
             float[] scratch = ArrayPool<float>.Shared.Rent(count);
@@ -153,6 +157,7 @@ internal sealed class DpxCoder : IImageCoder
             for (int y = from; y < to; y++)
             {
                 packer.Unpack(source.Span.Slice((int)(y * row), (int)row), s);
+                if (isInverted) QuantumFormat.Invert(s, 1);
                 Span<float> t = image.MutableRow(y);
                 if (descriptor == CbYCrY422) Expand422(s, t);
                 else if (samples == 1 && image.ColorChannels > 1) Planes.Insert(s, t, 0, image.Channels);
@@ -200,29 +205,30 @@ internal sealed class DpxCoder : IImageCoder
         int descriptor = ycc ? CbYCr444 : image.HasAlpha ? Rgba : !IsTrueColor(settings) && CoderSupport.IdentifyGray(image) != GrayKind.Color ? Luma : Rgb;
         int samples = descriptor switch { Luma => 1, Rgba => 4, _ => 3 };
         long channels = (ImageTypes.IsGray(a.Type) ? 1 : 3) + (image.HasAlpha ? 1 : 0);
-        "SDPX"u8.CopyTo(h);
-        U32(h, 4, (uint)start);
+        bool big = a.Endian != "LSB";
+        (big ? "SDPX"u8 : "XPDS"u8).CopyTo(h);
+        FilmHeader.PutU32(h[4..], (uint)start, big);
         "V2.0"u8.CopyTo(h[8..]);
-        U32(h, 16, (uint)(channels * image.Width * image.Height + start));
-        U32(h, 20, 1);
-        U32(h, 24, 0x680);
-        U32(h, 28, 0x180);
-        if (profile is not null) U32(h, 32, (uint)((profile.Length + HeaderSize - 1) / HeaderSize * HeaderSize));
+        FilmHeader.PutU32(h[16..], (uint)(channels * image.Width * image.Height + start), big);
+        FilmHeader.PutU32(h[20..], 1, big);
+        FilmHeader.PutU32(h[24..], 0x680, big);
+        FilmHeader.PutU32(h[28..], 0x180, big);
+        if (profile is not null) FilmHeader.PutU32(h[32..], (uint)((profile.Length + HeaderSize - 1) / HeaderSize * HeaderSize), big);
         FilmHeader.PutText(h.Slice(136, 24), DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss+00:00", CultureInfo.InvariantCulture));
         FilmHeader.PutText(h.Slice(160, 100), "MagickSharp");
-        FilmHeader.Write(h, Array.FindAll(File, static f => f.Name is "dpx:file.filename" or "dpx:file.creator" or "dpx:file.project" or "dpx:file.copyright"), Find);
-        U32(h, 660, uint.MaxValue);
-        BinaryPrimitives.WriteUInt16BigEndian(h[768..], (ushort)FilmHeader.FromOrientation(a.Orientation));
-        BinaryPrimitives.WriteUInt16BigEndian(h[770..], 1);
-        U32(h, 772, (uint)image.Width);
-        U32(h, 776, (uint)image.Height);
+        FilmHeader.Write(h, Array.FindAll(File, static f => f.Name is "dpx:file.filename" or "dpx:file.creator" or "dpx:file.project" or "dpx:file.copyright"), big, Find);
+        FilmHeader.PutU32(h[660..], uint.MaxValue, big);
+        FilmHeader.PutU16(h[768..], (ushort)FilmHeader.FromOrientation(a.Orientation), big);
+        FilmHeader.PutU16(h[770..], 1, big);
+        FilmHeader.PutU32(h[772..], (uint)image.Width, big);
+        FilmHeader.PutU32(h[776..], (uint)image.Height, big);
         h[800] = (byte)descriptor;
         h[801] = image.Colorspace == Colorspace.Log ? (byte)1 : (byte)0;
         h[803] = (byte)bits;
         h[805] = pad ? (byte)1 : (byte)0;
-        U32(h, 808, (uint)start);
-        if (a.SourceWidth == image.Width && a.SourceHeight == image.Height) FilmHeader.Write(h, Position, Find);
-        FilmHeader.Write(h, Array.FindAll(Source, static f => f.Name != "dpx:orientation.timestamp"), Find);
+        FilmHeader.PutU32(h[808..], (uint)start, big);
+        if (a.SourceWidth == image.Width && a.SourceHeight == image.Height) FilmHeader.Write(h, Position, big, Find);
+        FilmHeader.Write(h, Array.FindAll(Source, static f => f.Name != "dpx:orientation.timestamp"), big, Find);
         if (Find("dpx:orientation.border") is { } border)
         {
             Geometry.Parse(border, out GeometryInfo g);
@@ -230,34 +236,37 @@ internal sealed class DpxCoder : IImageCoder
             int at = 1620;
             foreach (double v in (ReadOnlySpan<double>)[g.Rho, sigma, g.Xi, g.Psi])
             {
-                BinaryPrimitives.WriteUInt16BigEndian(h[at..], (ushort)(int)Math.Clamp(v + 0.5, 0, 65535));
+                FilmHeader.PutU16(h[at..], (ushort)(int)Math.Clamp(v + 0.5, 0, 65535), big);
                 at += 2;
             }
         }
         if (Find("dpx:orientation.aspect_ratio") is { } ratio)
         {
             GeometryFlags f = Geometry.Parse(ratio, out GeometryInfo g);
-            U32(h, 1628, (uint)Math.Clamp(g.Rho + 0.5, 0, uint.MaxValue));
-            U32(h, 1632, (uint)Math.Clamp(((f & GeometryFlags.Sigma) != 0 ? g.Sigma : g.Rho) + 0.5, 0, uint.MaxValue));
+            FilmHeader.PutU32(h[1628..], (uint)Math.Clamp(g.Rho + 0.5, 0, uint.MaxValue), big);
+            FilmHeader.PutU32(h[1632..], (uint)Math.Clamp(((f & GeometryFlags.Sigma) != 0 ? g.Sigma : g.Rho) + 0.5, 0, uint.MaxValue), big);
         }
-        FilmHeader.Write(h, Film, Find);
-        FilmHeader.Write(h, Television, Find);
-        FilmHeader.Write(h, User, Find);
+        FilmHeader.Write(h, Film, big, Find);
+        FilmHeader.Write(h, Television, big, Find);
+        FilmHeader.Write(h, User, big, Find);
         profile?.CopyTo(h[2080..]);
         output.Write(header);
 
-        SamplePacker packer = new(bits, pad ? samples == 1 ? SamplePacking.PaddedReversed : SamplePacking.Padded : SamplePacking.Stream, true);
+        // Floating-point numbers of another size than the header says cannot be read.
+        QuantumFormat real = new(settings, bits, big);
+        bool isInverted = samples == 1 && real.IsMinWhite;
+        if (real.Depth != bits) real = default;
+        SamplePacker packer = new(bits, !pad || samples == 4 && bits == 12 ? SamplePacking.Stream : samples == 1 && big ? SamplePacking.PaddedReversed : SamplePacking.Padded, big, real);
         SampleLayout layout = descriptor switch { Luma => SampleLayout.Gray, Rgba => SampleLayout.Rgba, _ => SampleLayout.Rgb };
-        WriteRows(image, output, CoderSupport.Size(FilmHeader.RowBytes(image.Width, samples, bits, pad)), layout, packer, ycc);
+        WriteRows(image, output, CoderSupport.Size(FilmHeader.RowBytes(image.Width, samples, bits, pad)), layout, packer, ycc, isInverted);
 
         string? Find(string key) => a.Artifacts.GetValueOrDefault(key) ?? a.Properties.GetValueOrDefault(key);
-        static void U32(Span<byte> h, int at, uint v) => BinaryPrimitives.WriteUInt32BigEndian(h[at..], v);
     }
 
     private static bool IsTrueColor(MagickSettings settings) => string.Equals(settings.Type, "TrueColor", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Writes all rows through a packer, in parallel bands.</summary>
-    internal static void WriteRows(Image image, IBufferWriter<byte> output, int rowBytes, SampleLayout layout, SamplePacker packer, bool swapLuma = false)
+    internal static void WriteRows(Image image, IBufferWriter<byte> output, int rowBytes, SampleLayout layout, SamplePacker packer, bool swapLuma = false, bool isInverted = false)
     {
         int count = image.Width * SampleConversion.ChannelCount(layout), band = Math.Max(1, Math.Min(image.Height, (1 << 22) / Math.Max(rowBytes, 1)));
         byte[] data = ArrayPool<byte>.Shared.Rent(CoderSupport.Size((long)rowBytes * band));
@@ -274,6 +283,7 @@ internal sealed class DpxCoder : IImageCoder
                     {
                         SampleConversion.SelectChannels(image, top + y, s, layout);
                         if (swapLuma) for (int x = 0; x + 1 < s.Length; x += 3) (s[x], s[x + 1]) = (s[x + 1], s[x]);
+                        if (isInverted) QuantumFormat.Invert(s, 1);
                         Span<byte> t = data.AsSpan(y * rowBytes, rowBytes);
                         t.Clear();
                         packer.Pack(s, t);

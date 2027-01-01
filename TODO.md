@@ -75,6 +75,20 @@ Means are of the full runs; HEIC and AVIF writing and PostScript reading were ma
 - [x] SVG (the original's internal renderer) and MVG: validated; external references are never allowed
 - [x] PSD, HDR, DPX, CIN, DDS, SUN, XBM, XPM, WBMP, PICT, VIFF, VICAR, FITS, PCD, PALM, SIXEL, XCF, MAT, IPL, JNX, JBIG, TXT,
   YUV and about 25 smaller formats: validated
+- [ ] Formats that the original has and we lack:
+  - single channels: R, G, B, A, C, M, Y, K, O
+  - raw mosaics of cameras: BAYER, BAYERA
+  - medicine, science and volumes: DCM, VIPS, PGX
+  - fax and icons: FAX, G3, G4, CAL, CALS, ICN, RGF
+  - graphics programs, games and hand-held devices: ASE, ASEPRITE, CIP, PCL, PDB, PWP, SCT, SF3, SFW, STI, TM2, UIL, WPG, WBINFO
+  - braille: BRF, UBRL, UBRL6, ISOBRL, ISOBRL6
+  - parts of an image: CLIP, MASK, MATTE, KERNEL, THUMBNAIL
+  - generated or assembled: ASHLAR, CUBE, FRACTAL, HALD, STEGANO, STRIMG, VID
+  - text: HTML, HTM, SHTML, FTXT
+  - fonts as images: TTF, OTF, TTC, PFA, PFB, DFONT
+  - the pixel cache: MPC, CACHE
+  - with programs or libraries outside: APNG and video (through ffmpeg), camera raw (DNG, CR2, NEF and others), ORA, PANGO, C2PA,
+    X, SCREENSHOT, and the addresses HTTP, HTTPS, FTP, FILE
 - [x] JPEG 2000 (port of OpenJPEG 2.5.0, reads HTJ2K, too): exact, files byte-identical. On purpose unlike the original, which
   damages some tiled lossless files and returns gray for reduced or cropped HTJ2K
 - [x] OpenEXR, XWD: read and write validated

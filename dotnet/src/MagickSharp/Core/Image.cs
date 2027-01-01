@@ -473,7 +473,8 @@ public sealed partial class Image : IDisposable
             Span<float> d = r.MutableRow(y);
             for (int i = 0, o = 0; o + cc <= d.Length; i += cc + 1, o += cc) s.Slice(i, cc).CopyTo(d[o..]);
         });
-        // The original only forgets that there is one. Each pixel keeps its entry of the colormap.
+        // The original only forgets that there is one. Entries of the colormap may differ in alpha alone, so that the
+        // colours would no longer tell which one it was: each pixel keeps its entry.
         bool tainted = IsTainted;
         ReplaceLayout(r);
         IsTainted = tainted;

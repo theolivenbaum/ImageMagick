@@ -80,6 +80,7 @@ internal sealed class PalmCoder : IImageCoder
             }
             if (compressed) r.Skip(2);
             ReadRows(ref r, image, rowBytes, bits, compressed ? compression : None, palette);
+            palette?.Report(settings);
             if ((flags & HasTransparency) != 0) Painter.Transparent(image, key, 0, false);
             start += next * 4;
             if (next != 0 && start >= data.Length) throw CoderSupport.Truncated();
@@ -142,10 +143,12 @@ internal sealed class PalmCoder : IImageCoder
     public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings)
     {
         int compression = settings.Compression?.ToUpperInvariant() switch { "RLE" or "RUNLENGTHENCODED" => Rle, "FAX" => ScanLine, _ => None };
+        // As in the original, what one image sets for dithering holds for the next ones.
+        QuantizeSettings quantize = BuiltinOperators.GetQuantizeSettings(settings);
         for (int i = 0; i < images.Count; i++)
         {
             using PooledBufferWriter w = new();
-            WriteOne(images[i], w, compression, settings);
+            WriteOne(images[i], w, compression, settings, ref quantize);
             if (i + 1 == images.Count)
             {
                 output.Write(w.WrittenSpan);
@@ -159,7 +162,7 @@ internal sealed class PalmCoder : IImageCoder
         }
     }
 
-    private static void WriteOne(Image source, IBufferWriter<byte> output, int compression, MagickSettings settings)
+    private static void WriteOne(Image source, IBufferWriter<byte> output, int compression, MagickSettings settings, ref QuantizeSettings quantize)
     {
         using Image image = CoderSupport.ToRgbCompatible(source);
         int colors = PropertyText.CountColors(image), bits = colors switch { <= 2 => 1, <= 4 => 2, <= 16 => 4, <= 256 => 8, _ => 16 };
@@ -169,23 +172,25 @@ internal sealed class PalmCoder : IImageCoder
         {
             if (image.Colorspace != Colorspace.Gray) ColorspaceTransform.Convert(image, Colorspace.Gray);
             ImageTypes.SetType(image, ImageType.Palette, settings);
-            // SortColormapByIntensity(): brightest first.
-            if (image.Attributes.Colormap is { } map) image.Attributes.Colormap = [.. map.OrderByDescending(static c => c.Red)];
         }
         IndexedImage? indexed = null;
         try
         {
-            QuantizeSettings quantize = BuiltinOperators.GetQuantizeSettings(settings);
             bool ownMap = false;
             byte[]? indices = null;
-            if (bits < 8) indices = (indexed = IndexedImage.ForWriter(image) ?? throw new MagickException("unable to write indices")).Indices;
+            if (bits < 8)
+            {
+                indexed = IndexedImage.ForWriter(image) ?? throw new MagickException("unable to write indices");
+                indices = SortByIntensity(indexed.Indices, image);
+            }
             else if (bits == 8 && (indexed = IndexedImage.ForWriter(image)) is not null)
             {
                 ownMap = true;
                 int count = indexed.Count;
                 indexed.Dispose();
                 indexed = null;
-                Quantization.Quantize(image, quantize with { Colors = count, Dither = ImageTypes.HoldsPalette(image) ? DitherMethod.None : DitherMethod.Riemersma });
+                quantize = quantize with { Colors = count, Dither = ImageTypes.HoldsPalette(image) ? DitherMethod.None : DitherMethod.Riemersma };
+                Quantization.Quantize(image, quantize);
                 indexed = IndexedImage.ForWriter(image) ?? throw new MagickException("unable to write indices");
                 indices = indexed.Indices;
             }
@@ -234,6 +239,20 @@ internal sealed class PalmCoder : IImageCoder
                 if (color << 8 == ((uint)Quantum.ToByte((float)Palette[i].Red) << 8 | (uint)Quantum.ToByte((float)Palette[i].Green) << 16 | (uint)Quantum.ToByte((float)Palette[i].Blue) << 24)) return (byte)i;
             return 0;
         }
+    }
+
+    /// <summary>
+    /// SortColormapByIntensity(): the indices for a colormap with the brightest entry first. Entries that only differ in alpha
+    /// keep places of their own.
+    /// </summary>
+    private static byte[] SortByIntensity(byte[] indices, Image image)
+    {
+        PixelColor[] map = image.Attributes.Colormap!;
+        int[] order = [.. Enumerable.Range(0, map.Length).OrderByDescending(i => map[i].Red)];
+        byte[] place = new byte[256], sorted = new byte[image.Width * image.Height];
+        for (int i = 0; i < order.Length; i++) place[order[i]] = (byte)i;
+        for (int i = 0; i < sorted.Length; i++) sorted[i] = place[indices[i]];
+        return sorted;
     }
 
     private static void WriteRows(Image image, PooledBufferWriter output, int bits, int rowBytes, int compression, byte[]? indices, int colors, ref int flags, ref int key)

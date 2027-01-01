@@ -76,20 +76,24 @@ internal static class PngEncoder
         };
         int Original(string key, int fallback) => a.Properties.TryGetValue(key, out string? v) ? OptionParser.Integer(v) : fallback;
         bool fixedLayout = kind is "PNG8" or "PNG24" or "PNG32" or "PNG48" or "PNG64";
-        if (Define("png:bit-depth") is "1" or "2" or "4" or "8" or "16") depth = OptionParser.Integer(Define("png:bit-depth")!);
-        if (Define("png:color-type") is "0" or "2" or "3" or "4" or "6") type = OptionParser.Integer(Define("png:color-type")!);
+        string? bitDepth = Define("png:bit-depth"), colorType = Define("png:color-type");
+        if (bitDepth is "1" or "2" or "4" or "8" or "16") depth = OptionParser.Integer(bitDepth);
+        else if (bitDepth is not null) settings.Session.Warn($"ignoring invalid defined png:bit-depth ={bitDepth}");
+        if (colorType is "0" or "2" or "3" or "4" or "6") type = OptionParser.Integer(colorType);
+        else if (colorType is not null) settings.Session.Warn($"ignoring invalid defined png:color-type ={colorType}");
         bool byType = type < 0;
         if (byType)
             type = settings.ImageType switch { ImageType.TrueColor => Rgb, ImageType.TrueColorAlpha => Rgba, ImageType.Palette or ImageType.PaletteAlpha => Palette, _ => -1 };
 
         using Image image = CoderSupport.ToRgbCompatible(source);
         if (kind == "PNG8") ImageTypes.SetType(image, image.HasAlpha ? ImageType.PaletteAlpha : ImageType.Palette, settings);
-        int samples = a.Depth > 8 || fixedLayout && depth == 16 ? 16 : 8;
-        if (fixedLayout) samples = depth;
-        else if (samples == 16 && depth != 16 && FitsInBytes(image)) samples = 8;
+        int samples = a.Depth > 8 ? 16 : 8;
+        bool isRounded = false;
+        if (fixedLayout) samples = depth > 8 ? 16 : 8;
+        else if (samples == 16 && depth != 16 && (FitsInBytes(image) || (isRounded = depth != 0))) samples = 8;
         // The original rounds to 8 bits with SetImageDepth(), which diffuses errors if -dither asks for it. For PNG8 that
         // undoes the quantisation just made, so that the colours have to be reduced again.
-        if (samples == 8 && type != Rgba && "FloydSteinberg".Equals(settings.Dither, StringComparison.OrdinalIgnoreCase) && !FitsInBytes(image))
+        if (samples == 8 && !isRounded && type != Rgba && "FloydSteinberg".Equals(settings.Dither, StringComparison.OrdinalIgnoreCase) && !FitsInBytes(image))
             ImageTypes.SetDepth(image, 8, settings.Dither);
         int size = samples / 8;
         SampleLayout layout = SampleConversion.LayoutOf(image);
@@ -111,18 +115,28 @@ internal static class PngEncoder
             census = Scan(packed.WrittenSpan, layout, size);
         }
         // -type only decides when there is no palette; an explicit color type always does.
-        if (byType && census.Exact && (!census.HasColor || samples == 8 && type != Palette)) type = -1;
-        // The original builds a colormap when there are few colours, which counts as a change like other conversions, and makes generated images late.
-        bool changed = source.IsTainted || a.IsGenerated || kind == "PNG8" || census.Exact || ImageTypes.IsIndexed(source) || !ReferenceEquals(image, source) && image.Colorspace != source.Colorspace;
+        if (byType && census.Exact && (!census.HasColor || samples == 8 && type != Palette || type == Rgba)) type = -1;
+        // The original builds a colormap when there are few colours and the type is open or a palette, and adds the alpha channel that a type
+        // asks for. Both count as a change like other conversions. It makes generated images late.
+        bool changed = source.IsTainted || a.IsGenerated || kind == "PNG8" || census.Exact && (fixedLayout || byType || type == Palette) || type >= GrayAlpha && !image.HasAlpha || ImageTypes.IsIndexed(source) || !ReferenceEquals(image, source) && image.Colorspace != source.Colorspace;
         Metadata metadata = new(output, settings, a, changed, embedding?.Without);
         // Without a colour key, transparency needs a channel.
-        if (!fixedLayout && census.Transparent + census.Semitransparent > 0 && metadata.Excludes("tRNS")) type = census.HasColor ? Rgba : GrayAlpha;
+        int asked = byType ? -1 : type;
+        bool isReplaced = false;
+        if (!fixedLayout && census.Transparent + census.Semitransparent > 0 && metadata.Excludes("tRNS"))
+        {
+            type = census.HasColor ? Rgba : GrayAlpha;
+            isReplaced = asked >= 0 && type != asked;
+            asked = type;
+        }
         if (embedding is not null)
         {
             if (type >= GrayAlpha) embedding.ColorType = type;
             else if (embedding.ColorType >= 0) type = embedding.ColorType;
         }
         Plan plan = Decide(census, layout, samples, type, depth, fixedLayout, image.HasAlpha);
+        if (isReplaced || depth != 0 && plan.Depth != depth || asked is >= 0 and not Rgba && plan.Type != asked && !(asked == GrayAlpha && plan.Type == Gray))
+            settings.Session.Warn($"Cannot write image with defined png:bit-depth or png:color-type. `{a.FileName}'");
 
         if (embedding is null) output.Write(PngCoder.Signature);
         bool difference = embedding is not null && plan.Type is Rgb or Rgba && FilterOf(settings, Define) == 7;
@@ -136,7 +150,7 @@ internal static class PngEncoder
         header[11] = difference ? (byte)64 : (byte)0;
         header[12] = interlaced ? (byte)1 : (byte)0;
         Chunk(output, "IHDR"u8, header);
-        metadata.WriteBeforePalette(image);
+        metadata.WriteBeforePalette(plan.Type);
         if (plan.Type == Palette) WritePalette(output, census, plan, size, metadata.Excludes("tRNS"));
         else if (plan.TransparentKey is { } key && !metadata.Excludes("tRNS")) WriteTransparentKey(output, key, plan, size);
         metadata.WriteAfterPalette(image, plan.Type, plan.Depth, plan.Type == Palette ? census.Colors : null, size);
@@ -418,7 +432,7 @@ internal static class PngEncoder
     {
         (int level, ZLibCompressionStrategy strategy, int filter) = Compression(settings, define, plan.Type, plan.Depth);
         int channels = plan.Type switch { Gray or Palette => 1, GrayAlpha => 2, Rgb => 3, _ => 4 };
-        RowPacker packer = new(packed, layout, size, plan, census, width) { IsDifference = difference };
+        RowPacker packer = new(packed, layout, size, plan, census, width) { IsDifference = difference, IsMinWhite = QuantumFormat.AsksForMinWhite(settings) };
         int bits = channels * plan.Depth;
         List<(int X, int Y, int Dx, int Dy, int Width, int Height)> passes = [];
         if (!interlaced) passes.Add((0, 0, 1, 1, width, height));
@@ -501,6 +515,7 @@ internal static class PngEncoder
         private readonly bool _widen;
         private readonly ColorTable? _palette;
         public bool IsDifference { get; init; }
+        public bool IsMinWhite { get; init; }
 
         public RowPacker(ReadOnlyMemory<byte> packed, SampleLayout from, int size, Plan plan, Census census, int width)
         {
@@ -518,9 +533,17 @@ internal static class PngEncoder
         public void Pack(int y, int x0, int dx, int width, Span<byte> target, Span<byte> wide)
         {
             PackPlain(y, x0, dx, width, target, wide);
+            if (IsMinWhite && _palette is null && _to is SampleLayout.Gray or SampleLayout.GrayAlpha) Invert(target, width);
             if (!IsDifference) return;
             int bpp = SampleConversion.ChannelCount(_to) * _depth / 8;
             PngFilters.SubtractGreen(target[..(width * bpp)], bpp, _depth);
+        }
+
+        private void Invert(Span<byte> t, int width)
+        {
+            int size = Math.Max(_depth / 8, 1), step = _to == SampleLayout.GrayAlpha ? 2 * size : size;
+            t = t[..(_depth < 8 ? (width * _depth + 7) / 8 : width * step)];
+            for (; t.Length > 0; t = t[step..]) for (int i = 0; i < size; i++) t[i] ^= 255;
         }
 
         private void PackPlain(int y, int x0, int dx, int width, Span<byte> target, Span<byte> wide)
@@ -613,7 +636,23 @@ internal static class PngEncoder
             return set;
         }
 
-        public void WriteBeforePalette(Image image)
+        /// <summary>An ICC profile is written twice, as a chunk and as text: libpng drops chunks that do not fit the colour type.</summary>
+        private bool _keepsIcc;
+
+        private bool Fits(byte[] icc, int type)
+        {
+            if (icc.Length < 132 || (icc.Length & 3) != 0 && icc[8] > 3 || BinaryPrimitives.ReadUInt32BigEndian(icc) != icc.Length) return false;
+            ReadOnlySpan<byte> s = icc, space = s.Slice(16, 4), use = s.Slice(12, 4);
+            if (!s[36..].StartsWith("acsp"u8) || BinaryPrimitives.ReadUInt32BigEndian(s[64..]) >= 0xffff || use.SequenceEqual("abst"u8) || use.SequenceEqual("link"u8)
+                || !s[20..].StartsWith("XYZ "u8) && !s[20..].StartsWith("Lab "u8)) return false;
+            bool isColor = (type & Rgb) != 0;
+            string? problem = space.SequenceEqual("RGB "u8) ? isColor ? null : "RGB color space not permitted on grayscale PNG"
+                : space.SequenceEqual("GRAY"u8) ? isColor ? "Gray color space not permitted on RGB PNG" : null : "invalid ICC profile color space";
+            if (problem is not null) settings.Session.Warn($"profile 'icc': '{CoderSupport.Latin1(space)}': {problem} `{a.FileName}'");
+            return problem is null;
+        }
+
+        public void WriteBeforePalette(int type)
         {
             double gamma = a.Gamma;
             bool icc = false;
@@ -626,9 +665,9 @@ internal static class PngEncoder
                     Chunk(output, "sRGB"u8, [a.RenderingIntent switch { RenderingIntent.Relative => 1, RenderingIntent.Saturation => 2, RenderingIntent.Absolute => 3, _ => 0 }]);
                     return;
                 }
-                if (!Excludes("iCCP"))
+                _keepsIcc = icc = !Excludes("iCCP") && !(Excludes("tEXt") && Excludes("zTXt"));
+                if (icc && Fits(profile, type))
                 {
-                    icc = true;
                     using PooledBufferWriter w = new();
                     w.Write("icc\0\0"u8);
                     Zlib.Compress(profile, 9, ZLibCompressionStrategy.Default, p => w.Write(p.Span));
@@ -719,8 +758,9 @@ internal static class PngEncoder
                 Chunk(output, "tIME"u8, t[..7]);
             }
             if (Excludes("tEXt") && Excludes("zTXt")) return;
-            foreach ((string name, byte[] profile) in a.Profiles)
-                if (name.ToLowerInvariant() is not ("icc" or "icm" or "exif")) WriteRawProfile(name, profile);
+            if (!Excludes("iCCP") || !Excludes("zCCP"))
+                foreach ((string name, byte[] profile) in a.Profiles)
+                    if (name.ToLowerInvariant() is not "exif" and var kind && (_keepsIcc || kind is not ("icc" or "icm"))) WriteRawProfile(name, profile);
             foreach ((string key, string value) in a.Properties) WriteProperty(key, value);
         }
 
@@ -776,9 +816,10 @@ internal static class PngEncoder
         private void WriteText(string key, string value)
         {
             if (key.Length is 0 or > 79) return;
-            bool international = false;
-            foreach (char c in value) if (c > 127) { international = true; break; }
-            bool plain = string.Equals(settings.Compression, "None", StringComparison.OrdinalIgnoreCase) || value.Length < 128;
+            byte[] body = Encoding.UTF8.GetBytes(value);
+            bool international = !System.Text.Ascii.IsValid(body);
+            bool plain = string.Equals(settings.Compression, "None", StringComparison.OrdinalIgnoreCase)
+                || (settings.Compression is null || settings.Compression.Equals("Undefined", StringComparison.OrdinalIgnoreCase)) && body.Length < 128;
             if (Excludes("tEXt")) plain = false;
             else if (Excludes("zTXt")) plain = true;
             using PooledBufferWriter w = new(value.Length + 256);
@@ -792,7 +833,6 @@ internal static class PngEncoder
                 w.WriteByte(0);
             }
             else if (!plain) w.WriteByte(0);
-            byte[] body = international ? Encoding.UTF8.GetBytes(value) : Encoding.Latin1.GetBytes(value);
             if (plain) w.Write(body);
             else Zlib.Compress(body, 9, ZLibCompressionStrategy.Default, p => w.Write(p.Span));
             Chunk(output, international ? "iTXt"u8 : plain ? "tEXt"u8 : "zTXt"u8, w.WrittenSpan);

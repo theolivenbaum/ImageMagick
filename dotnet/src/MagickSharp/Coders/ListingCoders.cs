@@ -204,7 +204,7 @@ internal sealed class ImageListing(bool json, int precision)
         Text(4, "compose", a.Compose ?? "Over");
         if (a.Page != default) Area("pageGeometry", a.Page.Width, a.Page.Height, a.Page.X, a.Page.Y);
         if (a.Page.X != 0 || a.Page.Y != 0) Quoted(4, "originGeometry", CFormat.Signed(a.Page.X) + CFormat.Signed(a.Page.Y));
-        Text(4, "dispose", a.Dispose.ToString());
+        Text(4, "dispose", a.DisposeName);
         if (a.Delay != 0) Quoted(4, "delay", $"{a.Delay}x{a.TicksPerSecond}");
         if (a.Iterations != 1) Plain(4, "iterations", $"{a.Iterations}");
         if (list.Count > 1 || a.Scene != 0) Plain(4, "scene", $"{a.Scene}");

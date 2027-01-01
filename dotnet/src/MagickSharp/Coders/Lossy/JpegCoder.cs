@@ -21,6 +21,7 @@ namespace MagickSharp.Coders.Lossy
     internal sealed partial class JpegCoder : IImageCoder
     {
         public IReadOnlyList<string> Formats { get; } = ["JPEG", "JPG", "JPE", "JPS", "PJPEG"];
+        public bool TrustsExtension(string format, ReadOnlySpan<byte> header) => false;
         public bool CanWrite => true;
         public bool Matches(ReadOnlySpan<byte> header) => header.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF]);
 

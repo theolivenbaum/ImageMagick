@@ -40,6 +40,7 @@ internal sealed class QoiCoder : IImageCoder
         if (width == 0 || height == 0 || channels is not (3 or 4) || space > 1) throw CoderSupport.Corrupt("improper image header");
         if ((double)width * height > MaxPixels) throw new MagickException("width or height exceeds limit");
         Image image = CoderSupport.NewImage(width, height, space == 0 ? Colorspace.sRGB : Colorspace.RGB, channels == 4, r.Remaining, 62);
+        image.Attributes.Endian = "MSB";
         int total = CoderSupport.Size((long)width * height * 4);
         byte[] pixels = Zlib.Pool.Rent(total);
         try
@@ -182,6 +183,8 @@ internal sealed class FarbfeldCoder : IImageCoder
         uint width = r.U32BE(), height = r.U32BE();
         if ((double)width * height * 8 > r.Remaining) throw CoderSupport.Truncated();
         Image image = CoderSupport.NewImage(width, height, Colorspace.sRGB, true, r.Remaining, 1 / 8.0);
+        image.Attributes.Endian = "MSB";
+        image.Attributes.Type = ImageType.TrueColor;
         CoderSupport.UnpackRows(image, data[16..], (int)width * 8, SampleLayout.Rgba, SampleFormat.UInt16BigEndian);
         return [image];
     }
@@ -275,6 +278,8 @@ internal sealed class PcxCoder : IImageCoder
     private const uint DcxMagic = 0x3ADE68B1;
 
     public IReadOnlyList<string> Formats { get; } = ["PCX", "DCX"];
+    public string Name(ReadOnlySpan<byte> h) => BinaryPrimitives.ReadUInt32LittleEndian(h) == DcxMagic ? "DCX" : "PCX";
+    public bool TrustsExtension(string format, ReadOnlySpan<byte> header) => false;
     public bool CanWrite => true;
 
     public bool Matches(ReadOnlySpan<byte> h)
@@ -303,7 +308,7 @@ internal sealed class PcxCoder : IImageCoder
             foreach (int page in pages)
             {
                 if (images.Count > 0 && data.Span[page] != 10) break;
-                images.Add(ReadPage(data[page..]));
+                images.Add(ReadPage(data[page..], settings));
                 images[^1].Attributes.Scene = images.Count - 1;
             }
             return images;
@@ -315,7 +320,7 @@ internal sealed class PcxCoder : IImageCoder
         }
     }
 
-    private static Image ReadPage(ReadOnlyMemory<byte> data)
+    private static Image ReadPage(ReadOnlyMemory<byte> data, MagickSettings settings)
     {
         ByteReader r = new(data.Span);
         if (r.Byte() != 10) throw CoderSupport.Corrupt("improper image header");
@@ -383,10 +388,11 @@ internal sealed class PcxCoder : IImageCoder
                 else if (bits == 8) s[..width].CopyTo(index);
                 else PaletteReader.Unpack(s, index, bits);
                 if (bits * planes == 1) for (int x = 0; x < index.Length; x++) index[x] ^= 1;
-                PaletteReader.Constrain(index, image.Attributes.Colormap!.Length);
+                palette.Constrain(index);
                 palette.Expand(index, image.MutableRow(y), alpha: false);
             }
             palette.AttachIndices(image);
+            palette.Report(settings, isWarning: true);
             return image;
         }
         catch { image.Dispose(); throw; }
@@ -529,7 +535,7 @@ internal sealed class SgiCoder : IImageCoder
             do
             {
                 if (magic != 0x1da) throw CoderSupport.Corrupt("improper image header");
-                images.Add(ReadFrame(data, ref r));
+                images.Add(ReadFrame(data, ref r, settings));
                 images[^1].Attributes.Scene = images.Count - 1;
                 if (r.Remaining < 2) break;
                 magic = r.U16BE();
@@ -544,7 +550,7 @@ internal sealed class SgiCoder : IImageCoder
         }
     }
 
-    private static Image ReadFrame(ReadOnlyMemory<byte> data, ref ByteReader r)
+    private static Image ReadFrame(ReadOnlyMemory<byte> data, ref ByteReader r, MagickSettings settings)
     {
         int storage = r.Byte(), bytes = r.Byte(), dimension = r.U16BE(), width = r.U16BE(), height = r.U16BE(), planes = r.U16BE();
         r.Skip(12);
@@ -552,16 +558,19 @@ internal sealed class SgiCoder : IImageCoder
         if (storage > 1 || bytes is not (1 or 2) || dimension is 0 or > 3 || planes is 0 or > 4 || r.U32BE() != 0) throw CoderSupport.Corrupt("improper image header");
         r.Skip(404);
         int row = width * bytes, count = height * planes;
-        if (storage == 0 && (long)row * count > r.Remaining || (long)width * height / 255 > data.Length) throw CoderSupport.Truncated();
+        if ((long)width * height / 255 > data.Length) throw CoderSupport.Truncated();
+        if (storage == 0 && (long)row * count > r.Remaining) throw Session.EndOfFile(settings.Session.FileName);
         Image image = CoderSupport.NewImage(width, height, Colorspace.sRGB, planes == 4, data.Length, 512);
         int start = r.Position;
         int[]? offsets = null, lengths = null;
+        // The first row and plane that is not there, when the file ends early.
+        int endRow = height, endPlane = 0;
         try
         {
             image.Attributes.Depth = 8 * bytes;
             image.Attributes.Compression = storage == 0 ? "None" : "RLE";
             int zero = name.IndexOf((byte)0);
-            if (zero != 0) image.Attributes.Properties["label"] = CoderSupport.Latin1(zero < 0 ? name[..79] : name[..zero]);
+            if (zero != 0) image.Attributes.Properties["label"] = CoderSupport.Text(name[..79]);
             if (storage == 1)
             {
                 if (count * 8L > r.Remaining) throw CoderSupport.Truncated();
@@ -569,8 +578,14 @@ internal sealed class SgiCoder : IImageCoder
                 lengths = new int[count];
                 for (int i = 0; i < count; i++) offsets[i] = (int)Math.Min(r.U32BE(), int.MaxValue);
                 for (int i = 0; i < count; i++) lengths[i] = (int)Math.Min(r.U32BE(), int.MaxValue);
-                for (int i = 0; i < count; i++)
-                    if ((long)offsets[i] + lengths[i] > data.Length || lengths[i] > 4 * width + 10) throw CoderSupport.Corrupt("improper image header");
+                if (offsets.AsSpan().Contains(int.MaxValue) || lengths.AsSpan().IndexOfAnyExceptInRange(0, 4 * width + 10) >= 0) throw CoderSupport.Corrupt("improper image header");
+                for (int i = 0; i < count && endRow == height; i++)
+                {
+                    int at = i / planes + i % planes * height;
+                    if ((long)offsets[at] + lengths[at] > data.Length) (endRow, endPlane) = (i / planes, i % planes);
+                }
+                // The original goes back after reading in this order, and sees no end of the file.
+                if (endRow < height && !IsByRow(offsets, height)) throw Session.EndOfFile(settings.Session.FileName);
             }
             // One and two planes are gray; the original ignores the second.
             int used = planes < 3 ? 1 : planes;
@@ -588,7 +603,8 @@ internal sealed class SgiCoder : IImageCoder
                         {
                             int i = y + p * height;
                             ReadOnlySpan<byte> s = storage == 0 ? data.Span.Slice(start + i * row, row) : expanded.AsSpan(0, row);
-                            if (storage == 1) Expand(data.Span.Slice(offsets![i], lengths![i]), expanded.AsSpan(0, row), bytes);
+                            if (y > endRow || y == endRow && p >= endPlane) expanded.AsSpan(0, row).Clear();
+                            else if (storage == 1) Expand(data.Span.Slice(offsets![i], lengths![i]), expanded.AsSpan(0, row), bytes);
                             if (bytes == 1) SampleConversion.FromBytes(s, plane);
                             else SampleConversion.FromUInt16(s, plane, bigEndian: true);
                             Planes.Insert(plane, t, p, image.Channels);
@@ -612,6 +628,14 @@ internal sealed class SgiCoder : IImageCoder
             return image;
         }
         catch { image.Dispose(); throw; }
+    }
+
+    /// <summary>Whether the planes of a row follow each other in the file.</summary>
+    private static bool IsByRow(int[] offsets, int height)
+    {
+        for (int i = 1, planes = offsets.Length / height; i < offsets.Length; i++)
+            if (offsets[i / planes + i % planes * height] < offsets[(i - 1) / planes + (i - 1) % planes * height]) return false;
+        return true;
     }
 
     /// <summary>SGIDecode(). A zero count ends the row early; the rest is black.</summary>
@@ -655,7 +679,7 @@ internal sealed class SgiCoder : IImageCoder
             Span<byte> rest = output.GetSpan(488)[..488];
             rest.Clear();
             if (source.Attributes.Properties.TryGetValue("label", out string? label))
-                for (int i = 0; i < Math.Min(79, label.Length); i++) rest[i] = (byte)label[i];
+                CoderSupport.PutText(rest[..79], label);
             output.Advance(488);
             int size = CoderSupport.Size((long)row * planes * height);
             byte[] pixels = Zlib.Pool.Rent(size);
@@ -748,14 +772,13 @@ internal sealed class TgaCoder : IImageCoder
         if (type is < 1 or > 3 || bits is < 1 or (>= 17 and not 24 and not 32) || width == 0 || height == 0 || type == ColorMapped && mapLength == 0)
             throw CoderSupport.Corrupt("improper image header");
         bool alpha = type != Monochrome && ((flags & 15) > 0 || bits == 32 || mapSize == 32);
-        ImageAttributes a = new() { Page = new(x, y, 0, 0), Orientation = Orientation.TopLeft, Compression = type >= 9 ? "RLE" : "None" };
+        ImageAttributes a = new() { Page = new(x, y, 0, 0), Orientation = Orientation.TopLeft, Compression = runs ? "RLE" : "None" };
         int depthSource = type == ColorMapped ? mapSize : bits;
         a.Depth = depthSource <= 8 ? 8 : depthSource <= 16 ? 5 : 8;
         if (idLength > 0)
         {
             ReadOnlySpan<byte> id = r.Take(idLength);
-            int zero = id.IndexOf((byte)0);
-            a.Properties["comment"] = CoderSupport.Latin1(zero < 0 ? id : id[..zero]);
+            a.Properties["comment"] = CoderSupport.Text(id);
         }
         bool flipX = (flags & 0x10) != 0, flipY = (flags & 0x20) == 0;
         if (settings.Option("tga:preserve-orientation") is "true" or "on" or "yes" or "1")
@@ -816,6 +839,7 @@ internal sealed class TgaCoder : IImageCoder
                 if (mirrored is not null) Zlib.Pool.Return(mirrored);
             });
             palette?.AttachIndices(image);
+            palette?.Report(settings);
             if (ReadFooter(data.Span, a) is int attribute and not 3 && image.HasAlpha) image.RemoveAlphaChannel();
             return [image];
         }
@@ -899,12 +923,10 @@ internal sealed class TgaCoder : IImageCoder
         uint offset = BinaryPrimitives.ReadUInt32LittleEndian(s[^26..]);
         if (offset <= 3 || offset + 495L > s.Length || BinaryPrimitives.ReadUInt16LittleEndian(s[(int)offset..]) != 495) return null;
         ReadOnlySpan<byte> e = s[(int)offset..];
-        a.Properties["tga:author"] = Text(e.Slice(2, 41));
-        a.Properties["tga:comment"] = Text(e.Slice(43, 324));
-        a.Properties["tga:software"] = Text(e.Slice(426, 41));
+        a.Properties["tga:author"] = CoderSupport.Text(e.Slice(2, 41));
+        a.Properties["tga:comment"] = CoderSupport.Text(e.Slice(43, 324));
+        a.Properties["tga:software"] = CoderSupport.Text(e.Slice(426, 41));
         return e[494];
-
-        static string Text(ReadOnlySpan<byte> t) => CoderSupport.Latin1(t.IndexOf((byte)0) is >= 0 and int n ? t[..n] : t);
     }
 
     public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings)
@@ -920,7 +942,7 @@ internal sealed class TgaCoder : IImageCoder
         int bits = gray || indexed is not null ? 8 : five ? 16 : image.HasAlpha ? 32 : 24;
         int flags = bits == 16 && image.HasAlpha ? 1 : bits == 32 ? 8 : 0;
         flags |= a.Orientation switch { Orientation.BottomRight => 0x10, Orientation.Undefined or Orientation.TopLeft => 0x20, Orientation.TopRight => 0x30, _ => 0 };
-        string comment = a.Properties.GetValueOrDefault("comment") ?? "";
+        ReadOnlySpan<byte> comment = System.Text.Encoding.UTF8.GetBytes(a.Properties.GetValueOrDefault("comment") ?? "");
         if (comment.Length > 255) comment = comment[..255];
         output.WriteByte(comment.Length);
         output.WriteByte(indexed is null ? 0 : 1);
@@ -1045,16 +1067,6 @@ internal sealed class RawCoder : IImageCoder
 
     private static bool BigEndian(MagickSettings settings) => string.Equals(settings.Option("endian"), "MSB", StringComparison.OrdinalIgnoreCase);
 
-    private static bool Floating(MagickSettings settings) => string.Equals(settings.Option("quantum:format"), "floating-point", StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>Bits per stored sample, or an error for the depths that need bit packing across samples.</summary>
-    private static int CheckDepth(int depth, SampleLayout layout, bool floating)
-    {
-        if (floating) return depth <= 16 ? 16 : depth <= 32 ? 32 : throw new MagickException("64-bit raw samples are not supported");
-        return depth is 8 or 16 or 32 || layout == SampleLayout.Gray && depth is 1 or 2 or 4 ? depth
-            : throw new MagickException($"raw samples of {depth} bits are not supported");
-    }
-
     public List<Image> Read(ReadOnlyMemory<byte> data, string format, MagickSettings settings)
     {
         Rect size = default;
@@ -1063,11 +1075,13 @@ internal sealed class RawCoder : IImageCoder
         if (width <= 0 || height <= 0) throw new MagickException("must specify image size");
         if (size.X > 0) data = data[Math.Min(size.X, data.Length)..];
         SampleLayout layout = LayoutOf(format);
-        bool packed = format == "RGB565", floating = !packed && Floating(settings), big = BigEndian(settings);
-        int depth = packed ? 16 : CheckDepth(settings.Depth ?? 16, layout, floating), channels = SampleConversion.ChannelCount(layout);
-        long row = ((long)width * channels * depth + 7) / 8, frame = row * height;
-        if (frame > data.Length) throw Short();
+        bool packed = format == "RGB565", big = BigEndian(settings), gray = layout is SampleLayout.Gray or SampleLayout.GrayAlpha;
+        QuantumFormat samples = new(settings, packed ? 16 : settings.Depth ?? 16, big, packed ? false : null);
+        int depth = samples.Depth, channels = SampleConversion.ChannelCount(layout);
         Interlace interlace = settings.Interlace ?? Interlace.None;
+        bool planar = interlace is Interlace.Line or Interlace.Plane && channels > 1;
+        long row = planar ? samples.RowBytes(width) * channels : samples.RowBytes((long)width * channels), frame = row * height;
+        if (frame > data.Length) throw Short();
         List<Image> images = [];
         try
         {
@@ -1080,39 +1094,41 @@ internal sealed class RawCoder : IImageCoder
                 image.Attributes.Depth = depth;
                 image.Attributes.Scene = images.Count - 1;
                 ReadOnlyMemory<byte> pixels = data;
-                byte[]? interleaved = interlace is Interlace.Line or Interlace.Plane && depth >= 8 && channels > 1
-                    ? Interleave(data.Span, width, height, layout, depth / 8, interlace == Interlace.Line) : null;
-                if (interleaved is not null) pixels = interleaved;
                 RowParallel.ForRange(height, image.Stride, (from, to) =>
                 {
-                    float[]? wide = depth == 32 || floating ? ArrayPool<float>.Shared.Rent(width * channels) : null;
+                    bool isPlain = !planar && !samples.IsFloat && depth is 8 or 16;
+                    float[]? wide = packed || isPlain ? null : ArrayPool<float>.Shared.Rent(width * channels);
                     for (int y = from; y < to; y++)
                     {
-                        ReadOnlySpan<byte> s = pixels.Span.Slice((int)(y * row), (int)row);
                         Span<float> t = image.MutableRow(y);
-                        if (packed) Unpack565(s, t, big);
-                        else if (wide is not null)
+                        if (planar)
                         {
-                            Span<float> f = wide.AsSpan(0, width * channels);
-                            if (!floating) SampleConversion.FromUInt32(s, f, big);
-                            else if (depth == 16) SampleConversion.FromHalf(s, f, big);
-                            else SampleConversion.FromSingle(s, f, big);
-                            if (layout is SampleLayout.Bgr or SampleLayout.Bgra)
-                                for (int i = 0; i < f.Length; i += channels) (f[i], f[i + 2]) = (f[i + 2], f[i]);
-                            f.CopyTo(t);
+                            long plane = row / channels;
+                            for (int p = 0; p < channels; p++)
+                            {
+                                samples.Unpack(pixels.Span[(int)(interlace == Interlace.Line ? y * row + p * plane : (p * (long)height + y) * plane)..], wide.AsSpan(0, width));
+                                Planes.Insert(wide.AsSpan(0, width), t, StoredChannel(layout, p, interlace == Interlace.Line), channels);
+                            }
                         }
-                        else if (depth >= 8) SampleConversion.UnpackRow(s, layout, depth == 8 ? SampleFormat.UInt8 : big ? SampleFormat.UInt16BigEndian : SampleFormat.UInt16LittleEndian, image, y);
                         else
                         {
-                            int max = (1 << depth) - 1;
-                            for (int x = 0; x < width; x++)
-                                t[x] = (s[x * depth >> 3] >> 8 - depth - (x * depth & 7) & max) * (Quantum.Range / max);
+                            ReadOnlySpan<byte> s = pixels.Span.Slice((int)(y * row), (int)row);
+                            if (packed) Unpack565(s, t, big);
+                            else if (isPlain) SampleConversion.UnpackRow(s, layout, depth == 8 ? SampleFormat.UInt8 : big ? SampleFormat.UInt16BigEndian : SampleFormat.UInt16LittleEndian, image, y);
+                            else
+                            {
+                                Span<float> f = wide.AsSpan(0, width * channels);
+                                samples.Unpack(s, f);
+                                if (layout is SampleLayout.Bgr or SampleLayout.Bgra)
+                                    for (int i = 0; i < f.Length; i += channels) (f[i], f[i + 2]) = (f[i + 2], f[i]);
+                                f.CopyTo(t);
+                            }
                         }
+                        if (gray && !packed && samples.IsMinWhite) QuantumFormat.Invert(t, channels);
                         if (format[^1] == 'O') InvertAlpha(t);
                     }
                     if (wide is not null) ArrayPool<float>.Shared.Return(wide);
                 });
-                if (interleaved is not null) Zlib.Pool.Return(interleaved);
                 if (images.Count >= 100_000) break;
             }
             // Less than a row is ignored; more is a broken frame.
@@ -1146,82 +1162,55 @@ internal sealed class RawCoder : IImageCoder
     }
 
     /// <summary>
-    /// Position in the interleaved pixel of the n-th stored plane. BGR files are B, G, R line by line but, in the
+    /// Position among the channels of an image of the n-th stored plane. BGR files are B, G, R line by line but, in the
     /// original as well, R, G, B when whole planes follow each other.
     /// </summary>
-    private static int PlaneChannel(SampleLayout layout, int plane, bool lines)
-        => !lines && plane < 3 && (layout is SampleLayout.Bgr or SampleLayout.Bgra) ? 2 - plane : plane;
-
-    private static byte[] Interleave(ReadOnlySpan<byte> s, int width, int height, SampleLayout layout, int bytes, bool lines)
-    {
-        int n = SampleConversion.ChannelCount(layout), row = width * bytes;
-        byte[] t = Zlib.Pool.Rent(CoderSupport.Size((long)row * n * height));
-        for (int y = 0; y < height; y++)
-            for (int p = 0; p < n; p++)
-                Planes.Insert(s.Slice(row * (lines ? y * n + p : p * height + y), row), t.AsSpan(y * row * n, row * n), PlaneChannel(layout, p, lines), n, bytes);
-        return t;
-    }
+    private static int StoredChannel(SampleLayout layout, int plane, bool lines)
+        => lines && plane < 3 && layout is SampleLayout.Bgr or SampleLayout.Bgra ? 2 - plane : plane;
 
     public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings)
     {
         SampleLayout layout = LayoutOf(format);
-        bool floating = Floating(settings), big = BigEndian(settings), cmyk = layout is SampleLayout.Cmyk or SampleLayout.Cmyka, ycc = format[0] == 'Y';
+        bool big = BigEndian(settings), cmyk = layout is SampleLayout.Cmyk or SampleLayout.Cmyka, ycc = format[0] == 'Y', gray = layout is SampleLayout.Gray or SampleLayout.GrayAlpha;
         int channels = SampleConversion.ChannelCount(layout);
         Interlace interlace = settings.Interlace ?? Interlace.None;
+        bool planar = interlace is Interlace.Line or Interlace.Plane && channels > 1;
+        // Planes are stored in another order than lines.
+        SampleLayout order = !planar ? layout : layout == SampleLayout.Bgr ? SampleLayout.Rgb : layout == SampleLayout.Bgra ? SampleLayout.Rgba : layout;
         foreach (Image source in images)
         {
             using Image image = cmyk || ycc ? source.Clone() : CoderSupport.ToRgbCompatible(source);
             if (cmyk && image.Colorspace != Colorspace.CMYK) ColorspaceTransform.Convert(image, Colorspace.CMYK);
             if (ycc && image.Colorspace != Colorspace.YCbCr) ColorspaceTransform.Convert(image, Colorspace.YCbCr);
-            int depth = CheckDepth(source.Attributes.Depth, layout, floating), width = image.Width, height = image.Height;
-            int row = CoderSupport.Size(((long)width * channels * depth + 7) / 8), total = CoderSupport.Size((long)row * height);
+            QuantumFormat samples = new(settings, source.Attributes.Depth, big);
+            bool isPlain = !planar && !samples.IsFloat && samples.Depth is 8 or 16 && format[^1] != 'O' && !(gray && samples.IsMinWhite);
+            int width = image.Width, height = image.Height;
+            int plane = CoderSupport.Size(samples.RowBytes(planar ? width : (long)width * channels)), row = planar ? plane * channels : plane, total = CoderSupport.Size((long)row * height);
             Memory<byte> target = output.GetMemory(total)[..total];
-            bool planar = interlace is Interlace.Line or Interlace.Plane && depth >= 8 && channels > 1;
-            byte[]? scratch = planar ? Zlib.Pool.Rent(total) : null;
-            Memory<byte> packed = scratch is null ? target : scratch.AsMemory(0, total);
             RowParallel.ForRange(height, image.Stride, (from, to) =>
             {
-                float[] f = ArrayPool<float>.Shared.Rent(width * channels);
+                float[] scratch = ArrayPool<float>.Shared.Rent(width * (channels + 1));
+                Span<float> f = scratch.AsSpan(0, width * channels), single = scratch.AsSpan(width * channels, width);
                 for (int y = from; y < to; y++)
                 {
-                    Span<byte> t = packed.Span.Slice(y * row, row);
-                    Span<float> wide = f.AsSpan(0, width * channels);
-                    if (depth is 8 or 16 && !floating && format[^1] != 'O')
+                    if (isPlain)
                     {
-                        SampleConversion.PackRow(image, y, t, layout, depth == 8 ? SampleFormat.UInt8 : big ? SampleFormat.UInt16BigEndian : SampleFormat.UInt16LittleEndian);
+                        SampleConversion.PackRow(image, y, target.Span.Slice(y * row, row), layout, samples.Depth == 8 ? SampleFormat.UInt8 : big ? SampleFormat.UInt16BigEndian : SampleFormat.UInt16LittleEndian);
                         continue;
                     }
-                    SampleConversion.SelectChannels(image, y, wide, layout);
-                    if (format[^1] == 'O') InvertAlpha(wide);
-                    if (floating) { if (depth == 16) SampleConversion.ToHalf(wide, t, big); else SampleConversion.ToSingle(wide, t, big); }
-                    else if (depth == 32) SampleConversion.ToUInt32(wide, t, big);
-                    else if (depth == 16) SampleConversion.ToUInt16(wide, t, big);
-                    else if (depth == 8) SampleConversion.ToBytes(wide, t);
-                    else PackBits(wide, t, depth);
+                    SampleConversion.SelectChannels(image, y, f, order);
+                    if (gray && samples.IsMinWhite) QuantumFormat.Invert(f, channels);
+                    if (format[^1] == 'O') InvertAlpha(f);
+                    if (!planar) samples.Pack(f, target.Span.Slice(y * row, row));
+                    else for (int p = 0; p < channels; p++)
+                    {
+                        Planes.Extract(f, single, StoredChannel(layout, p, interlace == Interlace.Line), channels);
+                        samples.Pack(single, target.Span.Slice(interlace == Interlace.Line ? y * row + p * plane : (p * height + y) * plane, plane));
+                    }
                 }
-                ArrayPool<float>.Shared.Return(f);
+                ArrayPool<float>.Shared.Return(scratch);
             });
-            if (scratch is not null)
-            {
-                int bytes = depth / 8, plane = width * bytes;
-                for (int y = 0; y < height; y++)
-                    for (int p = 0; p < channels; p++)
-                        Planes.Extract(packed.Span.Slice(y * row, row), target.Span.Slice(plane * (interlace == Interlace.Line ? y * channels + p : p * height + y), plane),
-                            PlaneChannel(layout, p, interlace == Interlace.Line), channels, bytes);
-                Zlib.Pool.Return(scratch);
-            }
             output.Advance(total);
-        }
-    }
-
-    private static void PackBits(ReadOnlySpan<float> s, Span<byte> t, int depth)
-    {
-        t.Clear();
-        int max = (1 << depth) - 1;
-        for (int x = 0; x < s.Length; x++)
-        {
-            int v = depth == 1 ? s[x] >= Quantum.Range / 2 ? 1 : 0 : SampleConversion.ToLevel(s[x], max);
-            t[x * depth >> 3] |= (byte)(v << 8 - depth - (x * depth & 7));
         }
     }
 }

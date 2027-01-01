@@ -138,9 +138,20 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
             if (_interlaced) DecodeInterlaced(converter, bits);
             else DecodeRows(converter, bits);
             converter.Finish();
+            converter.Colors?.Report(settings);
+            // Only these samples go through the quantum import of the original.
+            if (_depth == 16 || _type == GrayAlpha) QuantumFormat.PolarizeGray(image, settings);
             return image;
         }
         catch { image.Dispose(); throw; }
+    }
+
+    /// <summary>png_format_buffer(): what is not a letter is shown as a number.</summary>
+    private static string ChunkName(uint name)
+    {
+        string s = "";
+        for (int shift = 24; shift >= 0; shift -= 8) s += (byte)(name >> shift) is var c && char.IsAsciiLetter((char)c) ? ((char)c).ToString() : $"[{c:X2}]";
+        return s;
     }
 
     private void ReadChunks()
@@ -154,6 +165,9 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
             uint length = r.U32BE();
             if (length > int.MaxValue || length + 8L > r.Remaining) throw CoderSupport.Truncated();
             uint name = r.U32BE();
+            // png_check_chunk_name(): four letters.
+            for (uint letters = name | 0x20202020; letters != 0; letters >>= 8)
+                if ((byte)letters is < (byte)'a' or > (byte)'z') throw new MagickException($"{ChunkName(name)}: invalid chunk type `'");
             ReadOnlySpan<byte> body = r.Take((int)length);
             uint crc = r.U32BE();
             bool ancillary = (name & 0x20000000) != 0;
@@ -334,13 +348,13 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
         if (Zlib.TryInflate(s[(zero + 2)..], MaxText * 4) is not { Length: >= 132 } profile) return;
         if (BinaryPrimitives.ReadUInt32BigEndian(profile) != profile.Length) return;
         _iccp = true;
-        if (settings.Option("png:preserve-iCCP") is not null || !IsStandardRgbProfile(profile)) _attributes.Profiles["icc"] = profile;
+        if (settings.Option("png:preserve-iCCP") is not null || !IsStandardRgbProfile(profile)) Metadata.ProfileReader.Set(_attributes, "icc", profile);
     }
 
     private void SetExif(ReadOnlySpan<byte> s)
     {
         if (s.Length < 6) return;
-        _attributes.Profiles["exif"] = s.StartsWith("Exif\0\0"u8) ? s.ToArray() : [.. "Exif\0\0"u8, .. s];
+        Metadata.ProfileReader.Set(_attributes, "exif", s.StartsWith("Exif\0\0"u8) ? s.ToArray() : [.. "Exif\0\0"u8, .. s]);
     }
 
     private void ReadText(ReadOnlySpan<byte> s, bool compressed)
@@ -355,13 +369,12 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
             text = inflated;
         }
         if (key.StartsWith("Raw profile type ", StringComparison.Ordinal)) ReadRawProfile(key[17..], text);
-        else SetText(key, CoderSupport.Latin1(text));
+        else SetText(key, CoderSupport.Text(text));
     }
 
     private void SetText(string key, string value)
     {
         _texts++;
-        if (value.IndexOf('\0') is >= 0 and int end) value = value[..end];
         if (key.Equals("density", StringComparison.OrdinalIgnoreCase) || key.Equals("units", StringComparison.OrdinalIgnoreCase))
             if (_attributes.ResolutionX != 0) return;
         if (key.Equals("version", StringComparison.OrdinalIgnoreCase) || key.Equals("width", StringComparison.OrdinalIgnoreCase)) key = "png:" + key;
@@ -387,7 +400,7 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
             if (Zlib.TryInflate(rest, MaxText) is not { } inflated) return;
             rest = inflated;
         }
-        if (key == "XML:com.adobe.xmp") { if (rest.Length > 0) _attributes.Profiles["xmp"] = rest.ToArray(); }
+        if (key == "XML:com.adobe.xmp") { if (rest.Length > 0) Metadata.ProfileReader.Set(_attributes, "xmp", rest.ToArray()); }
         else _attributes.Properties[key] = Encoding.UTF8.GetString(rest).TrimEnd('\0');
     }
 
@@ -413,7 +426,7 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
             profile[nibbles >> 1] = (byte)(profile[nibbles >> 1] << 4 | v);
             if (++nibbles == 2 * length) break;
         }
-        _attributes.Profiles[name.ToLowerInvariant() is "icm" ? "icc" : name.ToLowerInvariant()] = profile;
+        Metadata.ProfileReader.Set(_attributes, name.ToLowerInvariant() is "icm" ? "icc" : name.ToLowerInvariant(), profile);
     }
 
     private void DecodeRows(RowConverter converter, int bits)
@@ -513,6 +526,7 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
         private readonly byte[]? _indices;
         private readonly float[]? _levels;
         private readonly PaletteReader? _colors;
+        public PaletteReader? Colors => _colors;
         private readonly SampleLayout _layout;
         private readonly SampleFormat _format;
 

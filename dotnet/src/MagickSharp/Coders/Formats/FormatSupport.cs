@@ -64,6 +64,19 @@ internal static class FormatSupport
         return map;
     }
 
+    /// <summary>SetImageBackgroundColor()</summary>
+    public static void Fill(Image image, PixelColor color)
+    {
+        using Image one = new(1, 1, Colorspace.sRGB, image.HasAlpha);
+        Span<float> p = one.MutableRow(0);
+        (p[0], p[1], p[2]) = ((float)color.Red, (float)color.Green, (float)color.Blue);
+        if (image.HasAlpha) p[3] = (float)color.Alpha;
+        ColorspaceTransform.Convert(one, image.Colorspace);
+        ReadOnlySpan<float> pixel = one.Row(0);
+        for (int y = 0; y < image.Height; y++)
+            for (Span<float> t = image.MutableRow(y); t.Length > 0; t = t[pixel.Length..]) pixel.CopyTo(t);
+    }
+
     /// <summary>Gives an image a colormap and returns the reader for its indices.</summary>
     public static PaletteReader SetColormap(Image image, PixelColor[] map)
     {

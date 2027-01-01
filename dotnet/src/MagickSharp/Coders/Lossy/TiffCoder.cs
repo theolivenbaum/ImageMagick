@@ -16,6 +16,7 @@ namespace MagickSharp.Coders.Lossy
     internal sealed partial class TiffCoder : IImageCoder
     {
         public IReadOnlyList<string> Formats { get; } = ["TIFF", "TIF", "TIFF64", "PTIF", "GROUP4"];
+        public bool TrustsExtension(string format, ReadOnlySpan<byte> header) => false;
         public bool CanWrite => true;
         public bool Matches(ReadOnlySpan<byte> header) => TiffDirectory.Matches(header);
 
@@ -36,6 +37,7 @@ namespace MagickSharp.Coders.Lossy
                     images.Add(image);
                     image.Attributes.Scene = images.Count - 1;
                     SetAttributes(d, image.Attributes);
+                    image.Attributes.Endian = bigEndian ? "MSB" : "LSB";
                     TiffSubdirectory.ReadProperties(d, image.Attributes.Properties, settings);
                 }
                 if (images.Count == 0) throw new MagickException("cannot read TIFF directory");

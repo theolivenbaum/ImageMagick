@@ -793,3 +793,36 @@ cli | compare-over-range-brightness | photo:24x18:rgb | compare {in} {in} -brigh
 cli | compare-over-range-clamp | photo:24x18:rgb | compare -define compose:clamp=true {in} {in} -rotate 2 {out}/o.miff | errors
 cli | composite-unsharp-args | photo:24x18:rgb | composite -unsharp 0x2 -size 24x18 gradient: {in} {out}/o.miff | errors tol=1
 cli | composite-unsharp-amount | photo:24x18:rgb | composite -unsharp 2 -size 24x18 gradient: {in} {out}/o.miff | errors tol=1
+cli | identify-odd-depth | photo:31x22:rgb | {in} -depth 12 -verbose -moments info:
+cli | identify-odd-depth-json | photo:31x22:rgb | {in} -depth 12 json:
+
+# The name of the format is that of the extension where it is another name of what the bytes say. Also the compression.
+cli | name-ras | photo:9x7:rgb | {in} -write sun:{out}/a.ras +delete {out}/a.ras -format '%m %C %[type]\n' info:
+cli | name-six | photo:9x7:rgb | {in} -write sixel:{out}/a.six +delete {out}/a.six -format '%m %C %[type]\n' info:
+cli | name-fts | photo:9x7:rgb | {in} -write fits:{out}/a.fts +delete {out}/a.fts -format '%m %C %[type]\n' info:
+cli | name-ff | photo:9x7:rgb | {in} -write farbfeld:{out}/a.ff +delete {out}/a.ff -format '%m %C %[type]\n' info:
+cli | name-psb-of-psd | photo:9x7:rgb | {in} -write psd:{out}/a.psb +delete {out}/a.psb -format '%m %C %[type]\n' info:
+cli | name-dxt1 | photo:9x7:rgb | {in} -write dds:{out}/a.dxt1 +delete {out}/a.dxt1 -format '%m %C %[type]\n' info:
+cli | name-dcx | photo:9x7:rgb | {in} -write dcx:{out}/a.pcx +delete {out}/a.pcx -format '%m %C %[type]\n' info:
+cli | name-bmp2 | photo:9x7:rgb | {in} -write bmp:{out}/a.bmp2 +delete {out}/a.bmp2 -format '%m %C %[type]\n' info:
+cli | name-bmp3 | photo:9x7:rgb | {in} -write bmp:{out}/a.bmp3 +delete {out}/a.bmp3 -format '%m %C %[type]\n' info:
+cli | name-dib | photo:9x7:rgb | {in} -write dib:{out}/a.bmp +delete {out}/a.bmp -format '%m %C %[type]\n' info:
+cli | name-cur | photo:9x7:rgb | {in} -write ico:{out}/a.cur +delete {out}/a.cur -format '%m %C %[type]\n' info:
+cli | name-png8 | photo:9x7:rgb | {in} -write png:{out}/a.png8 +delete {out}/a.png8 -format '%m %C %[type]\n' info:
+cli | name-gif87 | photo:9x7:rgb | {in} -write gif:{out}/a.gif87 +delete {out}/a.gif87 -format '%m %C %[type]\n' info:
+cli | name-j2k | photo:9x7:rgb | {in} -write j2k:{out}/a.jp2 +delete {out}/a.jp2 -format '%m %C %[type]\n' info:
+cli | name-jpc | photo:9x7:rgb | {in} -write jp2:{out}/a.jpc +delete {out}/a.jpc -format '%m %C %[type]\n' info:
+cli | name-pgm | photo:9x7:rgb | {in} -write ppm:{out}/a.pgm +delete {out}/a.pgm -format '%m %C %[type]\n' info:
+cli | name-ptif | photo:9x7:rgb | {in} -write tiff:{out}/a.ptif +delete {out}/a.ptif -format '%m %C %[type]\n' info:
+cli | name-jpe | photo:9x7:rgb | {in} -write jpeg:{out}/a.jpe +delete {out}/a.jpe -format '%m %C %[type]\n' info:
+cli | name-xv | photo:9x7:rgb | {in} -write viff:{out}/a.xv +delete {out}/a.xv -format '%m %C %[type]\n' info:
+cli | name-pct | photo:9x7:rgb | {in} -write pict:{out}/a.pct +delete {out}/a.pct -format '%m %C %[type]\n' info:
+cli | name-pam | photo:9x7:rgb | {in} -write pam:{out}/a.pam +delete {out}/a.pam -format '%m %C %[type]\n' info:
+cli | name-tga-rle | photo:9x7:rgb | {in} -compress rle -write tga:{out}/a.tga +delete {out}/a.tga -format '%m %C %[type]\n' info:
+cli | name-tga-again | photo:9x7:rgb | {in} -compress rle -write {out}/a.tga +delete {out}/a.tga {out}/b.tga | bytes
+cli | name-bc5 | - | {repo}/dotnet/tests/data/dds/ati2.dds -format '%m %C\n' info:
+cli | name-verbose-gif | - | -size 4x4 xc:red xc:blue -set delay 20 -write gif:{out}/a.gif +delete +delete {out}/a.gif -verbose info:
+cli | name-verbose-farbfeld | - | -size 4x4 xc:red -set delay 20 -write farbfeld:{out}/a.farbfeld +delete {out}/a.farbfeld -verbose info:
+cli | name-verbose-fl32 | - | -size 4x4 xc:red -set delay 20 -write fl32:{out}/a.fl32 +delete {out}/a.fl32 -verbose info:
+cli | name-verbose-ipl | - | -size 4x4 xc:red -set delay 20 -write ipl:{out}/a.ipl +delete {out}/a.ipl -verbose info:
+cli | name-verbose-pam | - | -size 4x4 xc:red -set delay 20 -write pam:{out}/a.pam +delete {out}/a.pam -verbose info:

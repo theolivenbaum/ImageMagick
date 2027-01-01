@@ -53,13 +53,13 @@ internal sealed class FitsCoder : IImageCoder
                         case "comment": if (comment is null || comment.Length < 1 << 20) comment += value; break;
                         case "xendian": LittleEndian = !value.StartsWith("big", StringComparison.OrdinalIgnoreCase); break;
                     }
-                    Properties["fits:" + key] = value;
+                    Properties["fits:" + CoderSupport.Text(key)] = CoderSupport.Text(value);
                 }
                 Pad(ref r);
                 if (BitsPerPixel is not (8 or 16 or 32 or 64 or -32 or -64) || Columns <= 0 || Rows <= 0 || Axes < 0 || Planes <= 0)
                     throw CoderSupport.Corrupt("improper image header");
             } while (!Simple || Axes is < 1 or > 4);
-            if (comment is not null) Properties["comment"] = comment;
+            if (comment is not null) Properties["comment"] = CoderSupport.Text(comment);
         }
     }
 
@@ -79,6 +79,7 @@ internal sealed class FitsCoder : IImageCoder
                 if ((UInt128)h.Columns * (ulong)h.Rows * (ulong)bytes > (ulong)r.Remaining) throw CoderSupport.Truncated();
                 Image image = frames.Add(CoderSupport.NewImage(h.Columns, h.Rows, Colorspace.Gray, false, data.Length, 1));
                 image.Attributes.Depth = 8 * bytes;
+                image.Attributes.Endian = h.LittleEndian ? "LSB" : "MSB";
                 foreach ((string key, string value) in h.Properties) image.Attributes.Properties[key] = value;
                 h.Properties.Clear();
                 int total = image.Width * image.Height * bytes;
@@ -138,7 +139,12 @@ internal sealed class FitsCoder : IImageCoder
         foreach (Image source in images)
         {
             using Image image = CoderSupport.ToRgbCompatible(source);
-            int depth = image.Attributes.Depth switch { <= 8 => 8, <= 16 => 16, _ => 32 }, bytes = depth / 8;
+            int depth = image.Attributes.Depth switch { <= 8 => 8, <= 16 => 16, <= 32 => 32, _ => 64 };
+            // The format has no floating-point numbers of 16 bits.
+            QuantumFormat samples = new(settings, depth, true, depth > 16 ? null : false);
+            // Integers of 64 bits are not read back right, neither by the original nor here.
+            if (!samples.IsFloat) samples = new(settings, depth = Math.Min(depth, 32), true, false);
+            int bytes = depth / 8;
             bool gray = CoderSupport.IdentifyGray(image) != GrayKind.Color;
             double range = Math.Pow(2, depth) - 1;
             StringBuilder b = new();
@@ -146,35 +152,36 @@ internal sealed class FitsCoder : IImageCoder
             void Integer(string key, long value) => Record($"{key,-8}=           {value,10}");
             void Number(string key, double value) => Record(string.Create(CultureInfo.InvariantCulture, $"{key,-8}=         {value:0.000000E+00}"));
             Record("SIMPLE  =                    T");
-            Integer("BITPIX", depth);
+            Integer("BITPIX", samples.IsFloat ? -depth : depth);
             Integer("NAXIS", gray ? 2 : 3);
             Integer("NAXIS1", image.Width);
             Integer("NAXIS2", image.Height);
             if (!gray) Integer("NAXIS3", 3);
             Number("BSCALE", 1);
-            Number("BZERO", depth > 8 ? (range + 1) / 2 : 0);
-            Number("DATAMAX", range);
-            Number("DATAMIN", 0);
+            // The original describes integers here even when it writes floating-point numbers, so that nothing can read them.
+            Number("BZERO", depth > 8 && !samples.IsFloat ? (range + 1) / 2 : 0);
+            Number("DATAMAX", samples.IsFloat ? samples.White : range);
+            Number("DATAMIN", samples.IsFloat ? samples.Black : 0);
             Record("HISTORY https://imagemagick.org");
             Record("END");
             output.Write(b.ToString().PadRight(BlockSize));
 
             int row = CoderSupport.Size((long)image.Width * bytes), plane = CoderSupport.Size((long)row * image.Height);
-            SamplePacker packer = new(depth, SamplePacking.Stream, true);
             for (int channel = 0; channel < (gray ? 1 : 3); channel++)
             {
                 Memory<byte> target = output.GetMemory(plane)[..plane];
                 RowParallel.ForRange(image.Height, 2L * image.Stride, (from, to) =>
                 {
                     float[] rented = ArrayPool<float>.Shared.Rent(image.Width);
-                    Span<float> samples = rented.AsSpan(0, image.Width);
+                    Span<float> plain = rented.AsSpan(0, image.Width);
                     for (int y = from; y < to; y++)
                     {
                         Span<byte> t = target.Span.Slice((image.Height - 1 - y) * row, row);
-                        if (gray) SampleConversion.SelectChannels(image, y, samples, SampleLayout.Gray);
-                        else Planes.Extract(image.Row(y), samples, channel, image.Channels);
-                        packer.Pack(samples, t);
-                        if (bytes > 1) for (int i = 0; i < t.Length; i += bytes) t[i] ^= 0x80;
+                        if (gray) SampleConversion.SelectChannels(image, y, plain, SampleLayout.Gray);
+                        else Planes.Extract(image.Row(y), plain, channel, image.Channels);
+                        if (gray && samples.IsMinWhite) QuantumFormat.Invert(plain, 1);
+                        samples.Pack(plain, t);
+                        if (bytes > 1 && !samples.IsFloat) for (int i = 0; i < t.Length; i += bytes) t[i] ^= 0x80;
                     }
                     ArrayPool<float>.Shared.Return(rented);
                 });

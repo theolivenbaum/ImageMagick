@@ -1,0 +1,23 @@
+# Files that end early or have a changed byte: what is left of the image, the messages and the exit code.
+# The samples in dotnet/tests/data/damaged are files of the original, cut off or with one byte changed.
+
+cli | cut-cube-more-dds | - | {repo}/dotnet/tests/data/damaged/cut-cube-more.dds -format '%wx%h %m %#\n' info: | errors
+cli | cut-cube-dds | - | {repo}/dotnet/tests/data/damaged/cut-cube.dds -format '%wx%h %m %#\n' info: | errors
+cli | cut-plain-dds | - | {repo}/dotnet/tests/data/damaged/cut-plain.dds -format '%wx%h %m %#\n' info: | errors
+cli | cut-volume-dds | - | {repo}/dotnet/tests/data/damaged/cut-volume.dds -format '%wx%h %m %#\n' info: | errors
+cli | cut-cin | - | {repo}/dotnet/tests/data/damaged/cut.cin -format '%wx%h %m %#\n' info: | errors
+cli | cut-cut | - | {repo}/dotnet/tests/data/damaged/cut.cut -format '%wx%h %m %#\n' info: | errors
+cli | cut-sgi | - | {repo}/dotnet/tests/data/damaged/cut.sgi -format '%wx%h %m %#\n' info: | errors
+cli | cut-txt | - | {repo}/dotnet/tests/data/damaged/cut.txt -format '%wx%h %m %#\n' info: | errors
+cli | end-miff | - | {repo}/dotnet/tests/data/damaged/end.miff -format '%wx%h %m %#\n' info: | errors
+cli | index-16-miff | - | {repo}/dotnet/tests/data/damaged/index-16.miff -format '%wx%h %m %#\n' info: | errors
+cli | index-rle-miff | - | {repo}/dotnet/tests/data/damaged/index-rle.miff -format '%wx%h %m %#\n' info: | errors
+cli | index-miff | - | {repo}/dotnet/tests/data/damaged/index.miff -format '%wx%h %m %#\n' info: | errors
+cli | index-pict | - | {repo}/dotnet/tests/data/damaged/index.pict -format '%wx%h %m %#\n' info: | errors
+cli | index-png | - | {repo}/dotnet/tests/data/damaged/index.png -format '%wx%h %m %#\n' info: | errors
+cli | index-ras | - | {repo}/dotnet/tests/data/damaged/index.ras -format '%wx%h %m %#\n' info: | errors
+cli | index-tga | - | {repo}/dotnet/tests/data/damaged/index.tga -format '%wx%h %m %#\n' info: | errors
+cli | index-viff | - | {repo}/dotnet/tests/data/damaged/index.viff -format '%wx%h %m %#\n' info: | errors
+cli | index-xwd | - | {repo}/dotnet/tests/data/damaged/index.xwd -format '%wx%h %m %#\n' info: | errors
+cli | name-png | - | {repo}/dotnet/tests/data/damaged/name.png -format '%wx%h %m %#\n' info: | errors
+cli | run-rle | - | {repo}/dotnet/tests/data/damaged/run.rle -format '%wx%h %m %#\n' info: | errors

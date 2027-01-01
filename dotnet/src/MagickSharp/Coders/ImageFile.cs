@@ -20,7 +20,7 @@ public static partial class ImageFile
             "EXR", "FARBFELD", "FF", "FL32",
             "GIF87", "GROUP4", "HRZ", "ICB", "ICODIB", "ICON", "J2C", "J2K", "JBG", "JBIG", "JNG", "JP2", "JPC", "JPE", "JPEG",
             "JPG", "JPM", "JPS", "JPT", "MAP", "MONO", "MPR", "MPRI", "NULL", "OTB", "PAL", "PCD", "PCDS", "PCT", "PCX", "PICON",
-            "PICT", "PJPEG", "PM", "PNG", "PNG00", "PNG24", "PNG32", "PNG48", "PNG64", "PNG8", "QOI", "RGF", "RLA", "RLE", "SCR", "TGA",
+            "PICT", "PJPEG", "PM", "PNG", "PNG00", "PNG24", "PNG32", "PNG48", "PNG64", "PNG8", "QOI", "RGF", "RLA", "RLE", "SCR", "SIX", "SIXEL", "TGA",
             "UYVY", "VDA", "VICAR", "VST", "WBMP", "XBM", "XPM", "XPS", "XWD", "YUV"], StringComparer.OrdinalIgnoreCase);
 
     private static List<IImageCoder> Build()
@@ -72,7 +72,7 @@ public static partial class ImageFile
             if (a.Format.Length == 0) a.Format = format;
             MetadataSync.AfterRead(images[i], settings);
             // The original opens a multi-picture file once for every picture.
-            Finish(images[i], settings, "", coder is MpoCoder || i == (coder is Lossy.WebPCoder ? 0 : images.Count - 1) ? data.Length : 0);
+            Finish(images[i], settings, "", coder is MpoCoder || i == coder switch { Lossy.WebPCoder or Formats.PsdCoder => 0, Formats.MatCoder => -1, _ => images.Count - 1 } ? data.Length : 0);
         }
         return images;
     }
@@ -170,7 +170,7 @@ public static partial class ImageFile
                 : path == "-" ? ReadStandardInput() : ReadBytes(path, format ?? Extension(path) ?? "", settings.Session);
             size = data.Length;
             if (format is null && Extension(path) is { } e && Find(e) is { } named && Sniff(data.Span) is var sniffed
-                && (sniffed is null || named is MpoCoder && sniffed is JpegCoder || sniffed == named && named.TrustsExtension(e.ToUpperInvariant()))) format = e;
+                && (sniffed is null || named is MpoCoder && sniffed is JpegCoder || sniffed == named && named.TrustsExtension(e.ToUpperInvariant(), data.Span))) format = e;
             if (scenes is not null && PathParts.SceneRange(scenes) is { } range)
             {
                 reader = reader.Clone();
@@ -212,8 +212,7 @@ public static partial class ImageFile
             a.TileGeometry = new(0, 0, tile.Width, tile.Height);
             FormatInfo? info = FormatInfo.Find(format ?? a.FormatName);
             if (settings.Option("endian") is { } endian) a.Endian = endian.ToUpperInvariant();
-            else if (info is { HasEndian: false }) a.Endian = "Undefined";
-            else if (info is { IsRaw: true }) a.Endian = "LSB";
+            else if (info is { HasEndian: true, IsRaw: true } && a.Endian == "Undefined") a.Endian = "LSB";
             image.IsTainted = false;
             if (!settings.IsVerbose) continue;
             if (coder is BuiltInCoder || format == "PATTERN" && a.FormatName != "PATTERN")
@@ -488,7 +487,8 @@ public static partial class ImageFile
                 images[^1].Attributes.Scene = scenes[i];
                 // What was known about the file that was read is lost by opening another one.
                 if (!settings.KeepsFileMode) images[^1].Attributes.FileMode = 0;
-                if (FormatInfo.Find(format) is { HasEndian: false }) images[^1].Attributes.Endian = "Undefined";
+                if (i == first && FormatInfo.Find(format) is { HasEndian: false }) images[^1].Attributes.Endian = "Undefined";
+                else if (settings.Option("endian") is { } endian) images[^1].Attributes.Endian = endian.ToUpperInvariant();
             }
             if (IsRegistry(format))
             {

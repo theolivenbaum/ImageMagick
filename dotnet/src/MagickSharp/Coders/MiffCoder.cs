@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Buffers.Binary;
 using System.Globalization;
 using System.IO.Compression;
+using System.Numerics;
 using System.Runtime.Intrinsics;
 using System.Text;
 
@@ -28,7 +29,8 @@ internal sealed class MiffCoder : IImageCoder
     {
         public readonly ImageAttributes Attributes = new() { Compression = "None", Depth = 8, Orientation = Orientation.Undefined };
         public string Id = "", Compression = "none";
-        public bool Pseudo, Alpha, Floating, Versioned, LittleEndian;
+        public bool Pseudo, Alpha, Versioned, LittleEndian;
+        public bool? Floating;
         public Colorspace Colorspace = Colorspace.sRGB;
         public double Columns, Rows, Colors, MetaChannels;
         public readonly List<string> Profiles = [];
@@ -42,7 +44,7 @@ internal sealed class MiffCoder : IImageCoder
         {
             while (true)
             {
-                images.Add(ReadFrame(data, ref r));
+                images.Add(ReadFrame(data, settings, ref r));
                 int c;
                 do c = r.TryByte(); while (c is >= 0 and (<= 32 or >= 127));
                 if (c is not ('i' or 'I')) return images;
@@ -61,7 +63,7 @@ internal sealed class MiffCoder : IImageCoder
         Header h = new();
         StringBuilder key = new(), value = new();
         int c = r.TryByte();
-        while (c > 32 && c != ':' && c != 127)
+        while (c is > 32 and < 127 and not ':')
         {
             if (c == '{')
             {
@@ -74,7 +76,7 @@ internal sealed class MiffCoder : IImageCoder
                     if (c < 0) break;
                     value.Append((char)c);
                 }
-                h.Attributes.Properties["comment"] = value.ToString();
+                h.Attributes.Properties["comment"] = CoderSupport.Text(value.ToString());
                 c = r.TryByte();
             }
             else if (char.IsAsciiLetterOrDigit((char)c))
@@ -101,13 +103,12 @@ internal sealed class MiffCoder : IImageCoder
                     c = r.TryByte();
                     if (!braces && IsSpace(c)) break;
                 }
-                Set(h, key.ToString(), value.ToString());
+                Set(h, CoderSupport.Text(key.ToString()), CoderSupport.Text(value.ToString()));
             }
             else c = r.TryByte();
             while (IsSpace(c)) c = r.TryByte();
         }
-        // Old files end the header with ":\n", current ones with ":\x1a".
-        while (c >= 0 && c != ':') c = r.TryByte();
+        // Old files end the header with ":\n", current ones with ":\x1a"; what else is not a letter ends it, too.
         if (c < 0) throw CoderSupport.Truncated();
         r.Skip(1);
         return h;
@@ -136,8 +137,10 @@ internal sealed class MiffCoder : IImageCoder
             case "columns": h.Columns = Size(v); break;
             case "rows": h.Rows = Size(v); break;
             case "compression":
-                h.Compression = v.ToLowerInvariant();
-                a.Compression = v;
+                // What is no method at all leaves the image without compression.
+                if (!PropertyText.TryCompression(v, out string method)) break;
+                h.Compression = method.ToLowerInvariant();
+                a.Compression = method;
                 break;
             case "delay": a.Delay = Integer(v); break;
             case "type": if (OptionParser.TryEnum(v, out ImageType type)) a.Type = type; break;
@@ -146,7 +149,7 @@ internal sealed class MiffCoder : IImageCoder
             case "endian": h.LittleEndian = v.Equals("LSB", StringComparison.OrdinalIgnoreCase); break;
             case "gamma": a.Gamma = OptionParser.Number(v); break;
             case "gravity": if (OptionParser.TryEnum(v, out Gravity gravity)) a.Gravity = gravity; break;
-            case "id": h.Id = h.Id.Length == 0 ? v : throw CoderSupport.Corrupt("improper image header"); break;
+            case "id": h.Id = h.Id.Length == 0 ? v : throw new MagickException("improper image header `'"); break;
             case "iterations": a.Iterations = Integer(v); break;
             case "montage": a.Montage = v; break;
             case "number-meta-channels": h.MetaChannels = Size(v); break;
@@ -159,7 +162,7 @@ internal sealed class MiffCoder : IImageCoder
             case "pixel-intensity": if (OptionParser.TryEnum(v, out PixelIntensity intensity)) a.Intensity = intensity; break;
             case "profile": if (h.Profiles.Count < 1024) h.Profiles.Add(v); else throw new MagickException("too many profiles"); break;
             case "quality": a.Quality = Integer(v); break;
-            case "quantum-format" or "quantum:format": h.Floating = v.Equals("floating-point", StringComparison.OrdinalIgnoreCase); break;
+            case "quantum-format" or "quantum:format": h.Floating = v.Replace("-", "").Equals("FloatingPoint", StringComparison.OrdinalIgnoreCase); break;
             case "resolution":
                 GeometryFlags f = Geometry.Parse(v, out GeometryInfo g);
                 a.ResolutionX = g.Rho;
@@ -174,8 +177,9 @@ internal sealed class MiffCoder : IImageCoder
             case "blue-primary": a.Chromaticity = a.Chromaticity with { BlueX = Point(v).X, BlueY = Point(v).Y }; break;
             case "white-point": a.Chromaticity = a.Chromaticity with { WhiteX = Point(v).X, WhiteY = Point(v).Y }; break;
             case "rendering-intent": if (OptionParser.TryEnum(v, out RenderingIntent intent)) a.RenderingIntent = intent; break;
+            case "channel-mask": a.ChannelMask = (ChannelMask)Hexadecimal(v); break;
             // Known to the original, but without a counterpart here.
-            case "tile-offset" or "channel-mask" or "number-channels": break;
+            case "tile-offset" or "number-channels": break;
             default: a.Properties[key] = v; break;
         }
 
@@ -185,16 +189,30 @@ internal sealed class MiffCoder : IImageCoder
             return (g.Rho, (f & GeometryFlags.Sigma) != 0 ? g.Sigma : g.Rho);
         }
 
+        // strtoull() with base 16
+        static uint Hexadecimal(string s)
+        {
+            ReadOnlySpan<char> digits = s.AsSpan().TrimStart();
+            if (digits.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) digits = digits[2..];
+            ulong n = 0;
+            foreach (char c in digits)
+            {
+                if (!char.IsAsciiHexDigit(c)) break;
+                n = n << 4 | (uint)(char.IsAsciiDigit(c) ? c - '0' : (c | 32) - 'a' + 10);
+            }
+            return (uint)n;
+        }
+
         static int Integer(string s) => (int)Math.Clamp(OptionParser.Number(s), 0, int.MaxValue);
     }
 
-    private static Image ReadFrame(ReadOnlyMemory<byte> data, ref ByteReader r)
+    private static Image ReadFrame(ReadOnlyMemory<byte> data, MagickSettings settings, ref ByteReader r)
     {
         Header h = ReadHeader(ref r);
         ImageAttributes a = h.Attributes;
         if (!h.Id.Equals("ImageMagick", StringComparison.OrdinalIgnoreCase) || a.Depth is < 1 or > 64 || h.Columns < 1 || h.Rows < 1)
-            throw CoderSupport.Corrupt("improper image header");
-        if (h.MetaChannels > Image.MaxMetaChannels) throw CoderSupport.Corrupt("improper image header");
+            throw new MagickException("improper image header `'");
+        if (h.MetaChannels > Image.MaxMetaChannels) throw new MagickException("improper image header `'");
         int meta = (int)h.MetaChannels;
         if (a.Montage is not null)
         {
@@ -210,21 +228,26 @@ internal sealed class MiffCoder : IImageCoder
         {
             uint length = r.U32BE();
             if (length > r.Remaining) throw CoderSupport.Truncated();
-            if (length > 0) a.Profiles[name] = r.Take((int)length).ToArray();
+            if (length > 0) Metadata.ProfileReader.Set(a, name, r.Take((int)length).ToArray());
         }
         int depth = a.Depth <= 8 ? 8 : a.Depth <= 16 ? 16 : a.Depth <= 32 ? 32 : 64, bytes = depth / 8;
-        bool floating = h.Floating && depth > 8;
+        // Floating-point numbers of eight bits take two bytes in the original, which the file does not have.
+        bool floating = h.Floating ?? QuantumFormat.AsksForFloat(settings);
+        if (floating && depth == 8 && h.Compression != "rle") throw new MagickException("improper image header `'");
         if (depth == 64 && !floating) throw new MagickException("64-bit MIFF samples are not supported");
         a.Depth = depth;
         float[]? map = h.Pseudo ? ReadColormap(ref r, h, bytes) : null;
+        // Samples are stored plainly with the other methods, whose names come from the files that the images were read from.
         bool runs = h.Compression == "rle", deflated = h.Compression is "zip" or "lzw", sorted = h.Compression == "bzip", ranged = h.Compression == "lzma";
-        if (!runs && !deflated && !sorted && !ranged && h.Compression is not ("none" or "undefined")) throw new MagickException($"MIFF compression '{h.Compression}' is not supported");
-        if (runs && (floating || meta > 0)) throw CoderSupport.Corrupt("improper image header");
+        if (runs && (floating || meta > 0)) throw new MagickException("improper image header `'");
         // Runs are always written with the high byte first.
         bool bigEndian = runs || !h.LittleEndian;
         int samples = (h.Pseudo ? 1 : Image.ColorChannelCount(h.Colorspace)) + (h.Alpha ? 1 : 0), pixel = samples * bytes;
-        // With meta channels every pixel has room for all channels that the default mask lets through, even if it is an index.
-        if (meta > 0) pixel = (Image.ColorChannelCount(h.Colorspace) + (h.Alpha ? 1 : 0) + Math.Min(meta, DefaultMeta)) * bytes;
+        // The original makes room for black next to an index, too, and leaves it empty: the rows are longer than what they hold. Its runs are not.
+        if (h.Pseudo && h.Colorspace == Colorspace.CMYK && !runs) pixel += bytes;
+        // With meta channels every pixel has room for the channels that the mask in the file lets through, even if it is an index.
+        if (meta > 0) pixel = CountSelected(a.ChannelMask, Image.ColorChannelCount(h.Colorspace), h.Alpha, meta) * bytes;
+        if (pixel == 0) throw new MagickException("memory allocation failed");
         // Little limits what sorted blocks and LZMA can expand to: they are expanded first, into memory that grows with them.
         double wanted = h.Rows * h.Columns * pixel;
         if ((sorted || ranged) && !(wanted <= int.MaxValue - 1024)) throw new MagickException("cache resources exhausted");
@@ -258,9 +281,13 @@ internal sealed class MiffCoder : IImageCoder
             }
             SampleLayout layout = SampleConversion.LayoutOf(image);
             SampleFormat format = bytes == 1 ? SampleFormat.UInt8 : bigEndian ? SampleFormat.UInt16BigEndian : SampleFormat.UInt16LittleEndian;
-            // Alpha does not come from the colormap.
-            byte[]? indices = map is { Length: <= 3 * 256 } && !h.Alpha && meta == 0 && image.ColorChannels <= 3 ? IndexPlane.Rent(width * height) : null;
+            // The alpha samples of the file do not become part of the colormap.
+            a.ColormapAlphaIsStale = map is not null && h.Alpha;
+            byte[]? indices = map is { Length: <= 3 * 256 } && meta == 0 && image.ColorChannels <= 3 ? IndexPlane.Rent(width * height) : null;
             PaletteReader? palette = indices is not null && bytes == 1 && image.Channels == 3 ? new(a.Colormap) : null;
+            int failed = 0;
+            QuantumFormat numbers = new(settings, depth, bigEndian, floating);
+            bool isInverted = numbers.IsMinWhite && image.ColorChannels == 1 && map is null && meta == 0 && !runs;
             RowParallel.ForRange(height, image.Stride, (from, to) =>
             {
                 for (int y = from; y < to; y++)
@@ -272,24 +299,22 @@ internal sealed class MiffCoder : IImageCoder
                     {
                         Span<byte> kept = indices.AsSpan(y * width, width);
                         s.CopyTo(kept);
-                        PaletteReader.Constrain(kept, a.Colormap!.Length);
+                        palette.Constrain(kept);
                         palette.Expand(kept, t, alpha: false);
                     }
-                    else if (map is not null) Lookup(s, t, map, image.ColorChannels, h.Alpha, bytes, bigEndian, floating, indices is null ? default : indices.AsSpan(y * width, width));
-                    else if (floating && bytes == 2) SampleConversion.FromHalf(s, t, bigEndian);
-                    else if (floating && bytes == 4) SampleConversion.FromSingle(s, t, bigEndian);
-                    else if (floating)
+                    else if (map is not null)
                     {
-                        for (int i = 0; i < t.Length; i++)
-                        {
-                            t[i] = ReadDouble(s[(8 * i)..], bigEndian);
-                        }
+                        Span<byte> kept = indices is null ? default : indices.AsSpan(y * width, width);
+                        if (!Lookup(s, t, map, image.ColorChannels, h.Alpha, bytes, bigEndian, floating, kept)) Volatile.Write(ref failed, 1);
                     }
-                    else if (bytes == 4) SampleConversion.FromUInt32(s, t, bigEndian);
+                    else if (floating || bytes == 4) numbers.Unpack(s, t);
                     else SampleConversion.UnpackRow(s, layout, format, image, y);
+                    if (isInverted) QuantumFormat.Invert(t, image.Channels);
                 }
             });
             if (indices is not null) PaletteReader.AttachIndices(image, indices);
+            palette?.Report(settings);
+            if (failed != 0) PaletteReader.ReportIndex(settings);
             // SetQuantumImageType() goes by the layout of the samples, whatever the header says.
             a.Type = h.Pseudo ? ImageType.Palette : image.Colorspace == Colorspace.CMYK || meta > 0 ? ImageType.ColorSeparation
                 : image.IsGray ? a.Depth == 1 ? ImageType.Bilevel : ImageType.Grayscale : ImageType.TrueColor;
@@ -299,8 +324,13 @@ internal sealed class MiffCoder : IImageCoder
         finally { if (expanded is not null) Zlib.Pool.Return(expanded); }
     }
 
-    /// <summary>So many meta channels take part under the default channel mask, by which the samples of a file are counted.</summary>
-    private const int DefaultMeta = 17;
+    /// <summary>GetImageChannels(): the channels that the channel mask selects.</summary>
+    private static int CountSelected(ChannelMask mask, int colors, bool alpha, int meta)
+    {
+        int count = BitOperations.PopCount((uint)mask & ((1u << colors) - 1)) + (alpha && (mask & ChannelMask.Alpha) != 0 ? 1 : 0);
+        for (int m = 0; m < Math.Min(meta, 22); m++) if (((uint)mask >> (Operators.MetaPlanes.FirstChannel + m) & 1) != 0) count++;
+        return count;
+    }
 
     /// <summary>ImportMultispectralQuantum(): all channels of a pixel one after another. The last ones may not be in the file.</summary>
     private static void ReadWithMeta(ReadOnlySpan<byte> s, Image image, int y, int bytes, bool bigEndian, bool floating)
@@ -315,7 +345,8 @@ internal sealed class MiffCoder : IImageCoder
         else if (bytes == 2) SampleConversion.FromUInt16(s, all, bigEndian);
         else SampleConversion.FromUInt32(s, all, bigEndian);
         Span<float> row = image.MutableRow(y);
-        for (int i = 0, o = 0; o < row.Length; i += step, o += own) all.Slice(i, own).CopyTo(row[o..]);
+        if (step < own) row.Clear();
+        for (int i = 0, o = 0; o < row.Length; i += step, o += own) all.Slice(i, Math.Min(own, step)).CopyTo(row[o..]);
         for (int m = 0; own + m < step; m++)
         {
             Span<float> plane = image.MutableMetaRow(m, y);
@@ -379,9 +410,11 @@ internal sealed class MiffCoder : IImageCoder
         return map;
     }
 
-    private static void Lookup(ReadOnlySpan<byte> s, Span<float> t, float[] map, int colorChannels, bool alpha, int bytes, bool bigEndian, bool floating, Span<byte> kept)
+    /// <summary>The colours of indices. False when the colormap lacks one; it becomes 0.</summary>
+    private static bool Lookup(ReadOnlySpan<byte> s, Span<float> t, float[] map, int colorChannels, bool alpha, int bytes, bool bigEndian, bool floating, Span<byte> kept)
     {
         int step = colorChannels + (alpha ? 1 : 0), used = Math.Min(colorChannels, 3);
+        bool isRight = true;
         for (; !t.IsEmpty; t = t[step..])
         {
             uint index = Sample(s, bytes, bigEndian);
@@ -389,7 +422,7 @@ internal sealed class MiffCoder : IImageCoder
                 index = Index(Quantum.Range * (double)(bytes == 2 ? (float)BitConverter.UInt16BitsToHalf((ushort)index) : BitConverter.UInt32BitsToSingle(index)));
             s = s[bytes..];
             // ConstrainColormapIndex()
-            if (index >= (uint)map.Length / 3) index = 0;
+            if (index >= (uint)map.Length / 3) (index, isRight) = (0, false);
             if (!kept.IsEmpty)
             {
                 kept[0] = (byte)index;
@@ -403,6 +436,8 @@ internal sealed class MiffCoder : IImageCoder
             if (floating) t[colorChannels] = Quantum.Range * (bytes == 2 ? (float)BitConverter.UInt16BitsToHalf((ushort)v) : BitConverter.UInt32BitsToSingle(v));
             else t[colorChannels] = bytes switch { 1 => v * 257f, 2 => v, _ => (float)(v * (Quantum.Range / 4294967295.0)) };
         }
+
+        return isRight;
 
         static uint Index(double v) => double.IsNaN(v) ? 0 : v > -0.5 && v < int.MaxValue ? (uint)(v + 0.5) : uint.MaxValue;
 
@@ -485,7 +520,7 @@ internal sealed class MiffCoder : IImageCoder
     {
         ImageAttributes a = image.Attributes;
         int depth = a.Depth <= 8 ? 8 : a.Depth <= 16 ? 16 : 32, bytes = depth / 8;
-        bool floating = depth >= 16 && string.Equals(settings.Option("quantum:format"), "floating-point", StringComparison.OrdinalIgnoreCase);
+        bool floating = depth >= 16 && QuantumFormat.AsksForFloat(settings);
         // The original stores the image directly when the depth cannot count the colours, as for PCX with one bit in each of four planes.
         bool countable = image.Attributes.Depth >= 31 || (image.Attributes.Colormap?.Length ?? 0) <= 1 << image.Attributes.Depth;
         // Of an image with a colormap and meta channels the original writes a file that it cannot read: it announces indexes, but
@@ -523,46 +558,56 @@ internal sealed class MiffCoder : IImageCoder
                 output.Advance(bytes);
             }
         }
-        int samples = image.MetaChannels > 0 ? CountSelected(image) : indexed is null ? image.Channels : image.HasAlpha ? 2 : 1, width = image.Width, height = image.Height;
+        int samples = image.MetaChannels > 0 ? CountSelected(image) : indexed is null ? image.Channels : 1 + (image.HasAlpha ? 1 : 0) + (image.Colorspace == Colorspace.CMYK ? 1 : 0), width = image.Width, height = image.Height;
         int row = CoderSupport.Size((long)width * samples * bytes), total = CoderSupport.Size((long)row * height);
         if (compression == "RLE") { WriteRuns(image, output, indexed, bytes); return; }
         bool deflated = compression is "Zip" or "LZW" or "BZip" or "LZMA";
-        byte[]? scratch = deflated ? Zlib.Pool.Rent(total) : null;
-        Memory<byte> target = scratch is null ? output.GetMemory(total)[..total] : scratch.AsMemory(0, total);
+        byte[]? whole = deflated ? Zlib.Pool.Rent(total) : null;
+        Memory<byte> target = whole is null ? output.GetMemory(total)[..total] : whole.AsMemory(0, total);
         SampleLayout layout = SampleConversion.LayoutOf(image);
+        QuantumFormat numbers = new(settings, depth, isBigEndian: true, floating);
+        bool isInverted = numbers.IsMinWhite && image.ColorChannels == 1;
         RowParallel.ForRange(height, image.Stride, (from, to) =>
         {
             for (int y = from; y < to; y++)
             {
                 Span<byte> t = target.Span.Slice(y * row, row);
+                // The room for black is not used, see ReadFrame.
+                if (indexed is not null && image.Colorspace == Colorspace.CMYK) t[(row / samples * (samples - 1))..].Clear();
                 if (image.MetaChannels > 0) WriteWithMeta(image, y, t, bytes, floating);
                 else if (indexed is not null) indexed.Pack(image, y, t, bytes, floating);
-                else if (floating && bytes == 2) SampleConversion.ToHalf(image.Row(y), t, bigEndian: true);
-                else if (floating) SampleConversion.ToSingle(image.Row(y), t, bigEndian: true);
-                else if (bytes == 4) SampleConversion.ToUInt32(image.Row(y), t, bigEndian: true);
+                else if (isInverted)
+                {
+                    float[] scratch = ArrayPool<float>.Shared.Rent(image.Stride);
+                    image.Row(y).CopyTo(scratch);
+                    QuantumFormat.Invert(scratch.AsSpan(0, image.Stride), image.Channels);
+                    numbers.Pack(scratch.AsSpan(0, image.Stride), t);
+                    ArrayPool<float>.Shared.Return(scratch);
+                }
+                else if (floating || bytes == 4) numbers.Pack(image.Row(y), t);
                 else SampleConversion.PackRow(image, y, t, layout, bytes == 1 ? SampleFormat.UInt8 : SampleFormat.UInt16BigEndian);
             }
         });
-        if (scratch is null) { output.Advance(total); return; }
+        if (whole is null) { output.Advance(total); return; }
         if (compression == "BZip")
         {
-            Bzip2.Bzip2Encoder.Compress(scratch.AsMemory(0, total), row, a.Quality == 0 ? 7 : Math.Clamp(a.Quality / 10, 1, 9), output);
-            Zlib.Pool.Return(scratch);
+            Bzip2.Bzip2Encoder.Compress(whole.AsMemory(0, total), row, a.Quality == 0 ? 7 : Math.Clamp(a.Quality / 10, 1, 9), output);
+            Zlib.Pool.Return(whole);
             return;
         }
         if (compression == "LZMA")
         {
             byte[] packed = Zlib.Pool.Rent(CoderSupport.Size(Lossy.LzmaEncoder.MaxBytes(total)));
             // The original takes a quality that is not set for the lowest one here.
-            int n = Lossy.LzmaEncoder.Encode(scratch.AsSpan(0, total), packed, Math.Clamp(a.Quality / 10, 0, 9), 0, sha: true);
-            Zlib.Pool.Return(scratch);
+            int n = Lossy.LzmaEncoder.Encode(whole.AsSpan(0, total), packed, Math.Clamp(a.Quality / 10, 0, 9), 0, sha: true);
+            Zlib.Pool.Return(whole);
             WritePieces(packed.AsSpan(0, n), Math.Max(row, 256), output);
             Zlib.Pool.Return(packed);
             return;
         }
         using PooledBufferWriter stream = new(total / 2 + 64);
-        Zlib.Compress(scratch.AsMemory(0, total), a.Quality <= 0 ? 7 : Math.Min(a.Quality / 10, 9), ZLibCompressionStrategy.Default, m => stream.Write(m.Span));
-        Zlib.Pool.Return(scratch);
+        Zlib.Compress(whole.AsMemory(0, total), a.Quality <= 0 ? 7 : Math.Min(a.Quality / 10, 9), ZLibCompressionStrategy.Default, m => stream.Write(m.Span));
+        Zlib.Pool.Return(whole);
         // The original's reader has a buffer of this size.
         WritePieces(stream.WrittenSpan, CoderSupport.Size(row + row / 100L + 600), output);
     }
@@ -704,7 +749,7 @@ internal sealed class MiffCoder : IImageCoder
             if (a.TicksPerSecond != 100) b.Append(c, $"ticks-per-second={a.TicksPerSecond}\n");
         }
         if (a.Gravity != Gravity.Undefined) b.Append(c, $"gravity={a.Gravity}\n");
-        if (a.Dispose != DisposeMethod.Undefined) b.Append(c, $"dispose={a.Dispose}\n");
+        if (a.Dispose != DisposeMethod.Undefined) b.Append(c, $"dispose={a.DisposeName}\n");
         if (a.RenderingIntent != RenderingIntent.Undefined) b.Append(c, $"rendering-intent={a.RenderingIntent}\n");
         if (a.Gamma != 0) b.Append(c, $"gamma={CFormat.G(a.Gamma)}\n");
         Chromaticity q = a.Chromaticity;
@@ -720,7 +765,7 @@ internal sealed class MiffCoder : IImageCoder
             if (key.Equals("quantum:format", StringComparison.OrdinalIgnoreCase) || key.Length == 0 || !char.IsAsciiLetterOrDigit(key[0]) || key.Contains('=')) continue;
             b.Append(key).Append('=');
             bool plain = value.Length > 0;
-            foreach (char v in value) if (char.IsWhiteSpace(v) || v is '{' or '}' or '\\') plain = false;
+            foreach (char v in value) if (v is ' ' or >= '\t' and <= '\r' || v is '{' or '}' or '\\') plain = false;
             if (plain) b.Append(value);
             else
             {
@@ -735,7 +780,7 @@ internal sealed class MiffCoder : IImageCoder
             b.Append('\n');
         }
         b.Append("\f\n:\x1a");
-        output.Write(Encoding.Latin1.GetBytes(b.ToString()));
+        output.Write(Encoding.UTF8.GetBytes(b.ToString()));
     }
 
     private static void WriteRuns(Image image, IBufferWriter<byte> output, Indices? indexed, int bytes)

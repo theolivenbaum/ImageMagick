@@ -70,11 +70,11 @@ internal sealed class GifCoder : IImageCoder
                     if (opacity >= 0) a.TransparentColor = colormap[opacity] with { Depth = 8 };
                 }
                 foreach ((string key, string value) in properties) a.Properties[key] = value;
-                foreach ((string key, byte[] value) in profiles) a.Profiles[key] = value;
+                foreach ((string key, byte[] value) in profiles) Metadata.ProfileReader.Set(a, key, value);
                 properties.Clear();
                 profiles.Clear();
                 Colorspace space = gamma != 1.0 ? Colorspace.sRGB : Array.TrueForAll(colormap, k => k.Red == k.Green && k.Green == k.Blue) ? Colorspace.Gray : Colorspace.RGB;
-                images.Add(ReadFrame(data, ref r, width, height, a, space, opacity >= 0, (local & 0x40) != 0));
+                images.Add(ReadFrame(data, settings, ref r, width, height, a, space, opacity >= 0, (local & 0x40) != 0));
                 opacity = -1;
             }
             if (images.Count == 0) throw CoderSupport.Corrupt("negative or zero image size");
@@ -95,7 +95,7 @@ internal sealed class GifCoder : IImageCoder
                     for (ReadOnlySpan<byte> b = Block(ref r); !b.IsEmpty; b = Block(ref r))
                     {
                         if (b.Length < 4) continue;
-                        dispose = (DisposeMethod)Math.Min(b[0] >> 2 & 7, 3);
+                        dispose = (DisposeMethod)(b[0] >> 2 & 7);
                         delay = BinaryPrimitives.ReadUInt16LittleEndian(b[1..]);
                         if ((b[0] & 1) != 0) opacity = b[3];
                     }
@@ -103,7 +103,7 @@ internal sealed class GifCoder : IImageCoder
                 case 0xfe:
                     StringBuilder text = new();
                     for (ReadOnlySpan<byte> b = Block(ref r); !b.IsEmpty; b = Block(ref r)) text.Append(Encoding.Latin1.GetString(b));
-                    properties["comment"] = text.ToString();
+                    properties["comment"] = CoderSupport.Text(text.ToString());
                     break;
                 case 0xff:
                     ReadOnlySpan<byte> id = Block(ref r);
@@ -145,7 +145,7 @@ internal sealed class GifCoder : IImageCoder
         return r.Take(n);
     }
 
-    private static Image ReadFrame(ReadOnlyMemory<byte> data, ref ByteReader r, int width, int height, ImageAttributes attributes, Colorspace space, bool alpha, bool interlaced)
+    private static Image ReadFrame(ReadOnlyMemory<byte> data, MagickSettings settings, ref ByteReader r, int width, int height, ImageAttributes attributes, Colorspace space, bool alpha, bool interlaced)
     {
         int bits = r.Byte();
         if (bits > 11) throw CoderSupport.Corrupt("bad LZW code size");
@@ -179,7 +179,7 @@ internal sealed class GifCoder : IImageCoder
                     Span<byte> s = indices.AsSpan(i * width, width);
                     int y = interlaced ? InterlacedRow(i, height) : i;
                     Span<float> row = image.MutableRow(y);
-                    PaletteReader.Constrain(s, image.Attributes.Colormap!.Length);
+                    palette.Constrain(s);
                     if (inOrder is not null) s.CopyTo(inOrder.AsSpan(y * width));
                     if (wide is null) { palette.Expand(s, row, alpha); continue; }
                     palette.Expand(s, wide.AsSpan(0, width * 4), alpha: true);
@@ -188,6 +188,7 @@ internal sealed class GifCoder : IImageCoder
                 if (wide is not null) ArrayPool<float>.Shared.Return(wide);
             });
             PaletteReader.AttachIndices(image, inOrder ?? indices);
+            palette.Report(settings);
             if (inOrder is null) indices = null;
             return image;
         }
@@ -386,24 +387,26 @@ internal sealed class GifCoder : IImageCoder
     {
         if (loop)
         {
-            output.Write("!\u00ff\u000bNETSCAPE2.0\u0003\u0001");
+            output.Write((ReadOnlySpan<byte>)[(byte)'!', 0xff, 11]);
+            output.Write("NETSCAPE2.0\u0003\u0001"u8);
             output.WriteU16LE(a.Iterations > 0 ? a.Iterations - 1 : 0);
             output.WriteByte(0);
         }
-        output.Write("!\u00f9\u0004");
+        output.Write((ReadOnlySpan<byte>)[(byte)'!', 0xf9, 4]);
         output.WriteByte((int)a.Dispose << 2 | (opacity >= 0 ? 1 : 0));
         output.WriteU16LE((int)Math.Min(100L * Math.Max(a.Delay, 0) / Math.Max(a.TicksPerSecond, 1), 65535));
         output.WriteByte(Math.Max(opacity, 0));
         output.WriteByte(0);
         if (Math.Abs(a.Gamma - 1 / 2.2) > 1e-12)
         {
-            output.Write("!\u00ff\u000bImageMagick");
+            output.Write((ReadOnlySpan<byte>)[(byte)'!', 0xff, 11]);
+            output.Write("ImageMagick"u8);
             WriteBlocks(output, Encoding.ASCII.GetBytes(string.Create(CultureInfo.InvariantCulture, $"gamma={a.Gamma:G6}")));
         }
         if (a.Properties.TryGetValue("comment", out string? comment))
         {
-            output.Write("!\u00fe");
-            WriteBlocks(output, Encoding.Latin1.GetBytes(comment));
+            output.Write((ReadOnlySpan<byte>)[(byte)'!', 0xfe]);
+            WriteBlocks(output, Encoding.UTF8.GetBytes(comment));
         }
         foreach ((string name, byte[] profile) in a.Profiles)
         {
@@ -414,7 +417,8 @@ internal sealed class GifCoder : IImageCoder
                 _ => null,
             };
             if (id is null) continue;
-            output.Write("!\u00ff\u000b" + id);
+            output.Write((ReadOnlySpan<byte>)[(byte)'!', 0xff, 11]);
+            output.Write(Encoding.Latin1.GetBytes(id));
             WriteBlocks(output, profile);
         }
     }

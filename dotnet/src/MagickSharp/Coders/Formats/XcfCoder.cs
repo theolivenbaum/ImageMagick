@@ -55,6 +55,7 @@ internal sealed class XcfCoder : IImageCoder
         if (layers.Count == 0)
         {
             Image canvas = frames.Add(CoderSupport.NewImage(width, height, document.Gray ? Colorspace.Gray : Colorspace.sRGB, true, data.Length, 1024));
+            canvas.Attributes.Endian = "MSB";
             PixelColor c = settings.Background ?? PixelColor.FromBytes(255, 255, 255);
             ReadOnlySpan<float> pixel = document.Gray ? [(float)PixelLuma(c), Quantum.Opaque] : [(float)c.Red, (float)c.Green, (float)c.Blue, Quantum.Opaque];
             for (int y = 0; y < canvas.Height; y++)
@@ -152,6 +153,7 @@ internal sealed class XcfCoder : IImageCoder
         document.Offset(ref r);
         if (hierarchy == 0 || hierarchy >= r.Length) throw CoderSupport.Corrupt("improper image header");
         Image image = CoderSupport.NewImage(width, height, document.Gray ? Colorspace.Gray : Colorspace.sRGB, true, long.MaxValue, 1, clear: true);
+        image.Attributes.Endian = "MSB";
         try
         {
             Describe(image, document);

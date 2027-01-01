@@ -54,6 +54,34 @@ internal sealed class PsdCoder : IImageCoder
         });
     }
 
+    /// <summary>
+    /// ApplyPSDOpacityMask(): multiplies alpha by the mask, or by its background outside of it; or divides by them before writing.
+    /// </summary>
+    internal static void ApplyMask(Image image, Image mask, long left, long top, bool isOpaqueAround, bool revert)
+    {
+        if (!image.HasAlpha) return;
+        // Only the red channel of the background is set, so that it counts less. In gray images blue, which is 0, takes its place.
+        double background = isOpaqueAround && !image.IsGray ? 0.212656 * Quantum.Range : 0;
+        int n = image.Channels, a = image.AlphaIndex;
+        RowParallel.ForRange(image.Height, image.Stride, (from, to) =>
+        {
+            for (int y = from; y < to; y++)
+            {
+                Span<float> row = image.MutableRow(y);
+                long my = y - top;
+                ReadOnlySpan<float> values = my >= 0 && my < mask.Height ? mask.Row((int)my) : default;
+                for (int x = 0; x < image.Width; x++)
+                {
+                    long mx = x - left;
+                    double intensity = mx < 0 || mx >= values.Length ? background : values[(int)mx];
+                    ref float alpha = ref row[x * n + a];
+                    if (!revert) alpha = (float)(intensity * (Quantum.Scale * alpha));
+                    else if (intensity > 0) alpha = (float)(alpha / intensity * Quantum.Range);
+                }
+            }
+        });
+    }
+
     /// <summary>NegateCMYK(): Photoshop stores ink the other way round.</summary>
     internal static void Negate(Image image)
     {

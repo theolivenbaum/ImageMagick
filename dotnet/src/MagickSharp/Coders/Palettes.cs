@@ -10,8 +10,15 @@ internal sealed class PaletteReader
 {
     private readonly Vector128<float>[] _colors = new Vector128<float>[256];
 
+    /// <summary>Entries of the colormap, and whether an index was beyond them.</summary>
+    private readonly int _count;
+    private int _isWrong;
+
+    public bool HasWrongIndex => Volatile.Read(ref _isWrong) != 0;
+
     public PaletteReader(ReadOnlySpan<PixelColor> map)
     {
+        _count = map.Length;
         for (int i = 0; i < 256; i++)
         {
             PixelColor c = map[i < map.Length ? i : 0];
@@ -65,11 +72,36 @@ internal sealed class PaletteReader
     /// <summary>Gives the image indices, one byte per pixel from the pool, which it then owns. All must be in the colormap.</summary>
     public static void AttachIndices(Image image, byte[] indices) => image.AttachIndexes(indices, image.Attributes.Colormap!);
 
-    /// <summary>Replaces indices that a colormap of so many entries lacks by 0. Done row by row, while these are in the cache.</summary>
-    public static void Constrain(Span<byte> indices, int count)
+    /// <summary>Replaces indices that the colormap lacks by 0. Done row by row, while these are in the cache.</summary>
+    public void Constrain(Span<byte> indices)
     {
-        if (count >= 256 || indices.IndexOfAnyExceptInRange((byte)0, (byte)(count - 1)) is not (>= 0 and int first)) return;
-        foreach (ref byte index in indices[first..]) if (index >= count) index = 0;
+        int first = FindWrong(indices);
+        if (first >= 0) foreach (ref byte index in indices[first..]) if (index >= _count) index = 0;
+    }
+
+    private int FindWrong(ReadOnlySpan<byte> indices)
+    {
+        int first = _count is >= 256 or 0 ? -1 : indices.IndexOfAnyExceptInRange((byte)0, (byte)(_count - 1));
+        if (first >= 0) Volatile.Write(ref _isWrong, 1);
+        return first;
+    }
+
+    /// <summary>
+    /// Tells the command line of indices that the colormap lacks, as an error that comes with an image. Nothing happens in
+    /// other programs, which get the image.
+    /// </summary>
+    /// <param name="settings">What knows the program.</param>
+    /// <param name="isWarning">Whether the C coder sets indices and calls SyncImage(), instead of ConstrainColormapIndex() for each.</param>
+    public void Report(MagickSettings settings, bool isWarning = false)
+    {
+        if (!HasWrongIndex) return;
+        if (isWarning) settings.Session.Warn("InvalidColormapIndex `'");
+        else ReportIndex(settings);
+    }
+
+    public static void ReportIndex(MagickSettings settings)
+    {
+        if (settings.Session.CollectsErrors) settings.Session.Error("invalid colormap index `'");
     }
 
     /// <summary>Writes an RGB or RGBA row, one index per byte.</summary>
@@ -77,6 +109,7 @@ internal sealed class PaletteReader
     {
         int step = alpha ? 4 : 3;
         Vector128<float>[] colors = _colors;
+        FindWrong(indices);
         foreach (byte index in indices)
         {
             if (row.Length >= 4) { colors[index].CopyTo(row); row = row[step..]; continue; }
@@ -94,7 +127,7 @@ internal sealed class PaletteReader
         {
             if (bits == 8) packed[..image.Width].CopyTo(kept);
             else Unpack(packed, kept, bits);
-            Constrain(kept, image.Attributes.Colormap!.Length);
+            Constrain(kept);
             Expand(kept, row, image.HasAlpha);
             return;
         }

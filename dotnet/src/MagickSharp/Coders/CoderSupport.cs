@@ -162,12 +162,9 @@ internal static class CoderSupport
         return black != white;
     }
 
-    public static void Write(this IBufferWriter<byte> output, string ascii)
-    {
-        Span<byte> s = output.GetSpan(ascii.Length);
-        for (int i = 0; i < ascii.Length; i++) s[i] = (byte)ascii[i];
-        output.Advance(ascii.Length);
-    }
+    /// <summary>Text of files, as the original has it: UTF-8.</summary>
+    public static void Write(this IBufferWriter<byte> output, string text)
+        => output.Advance(Encoding.UTF8.GetBytes(text, output.GetSpan(Encoding.UTF8.GetByteCount(text))));
 
     public static void WriteByte(this IBufferWriter<byte> output, int value)
     {
@@ -199,7 +196,21 @@ internal static class CoderSupport
         output.Advance(4);
     }
 
+    /// <summary>For keywords and numbers. What users write (comments, labels, names) needs <see cref="Text(ReadOnlySpan{byte})"/>.</summary>
     public static string Latin1(ReadOnlySpan<byte> s) => Encoding.Latin1.GetString(s);
+
+    /// <summary>A comment or label: UTF-8 up to the first NUL, or one character per byte where it is no UTF-8.</summary>
+    public static string Text(ReadOnlySpan<byte> s) => Metadata.ProfileReader.Text(s);
+
+    /// <summary>The same for bytes that were collected as characters.</summary>
+    public static string Text(string bytes) => System.Text.Ascii.IsValid(bytes) ? bytes : Text(Encoding.Latin1.GetBytes(bytes));
+
+    /// <summary>Puts text into a field of a header, cut to its length.</summary>
+    public static void PutText(Span<byte> field, string text)
+    {
+        ReadOnlySpan<byte> s = Encoding.UTF8.GetBytes(text);
+        s[..Math.Min(s.Length, field.Length)].CopyTo(field);
+    }
 
     /// <summary>Decodes equally sized rows, in parallel when the image is large enough.</summary>
     /// <param name="bottomUp">The first stored row is the last image row.</param>

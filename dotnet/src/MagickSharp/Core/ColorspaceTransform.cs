@@ -18,7 +18,7 @@ public static class ColorspaceTransform
     {
         Colorspace source = image.Colorspace;
         if (source == target) return;
-        image.Attributes.Profiles.Remove("icc");
+        Coders.Metadata.ProfileReader.Remove(image.Attributes, "icc");
         image.Attributes.Profiles.Remove("icm");
         // TransformImageColorspace() goes through sRGB, and looks at the colormap on both ways.
         if (image.Attributes.StorageClass == StorageClass.Pseudo && target != Colorspace.Undefined)

@@ -26,6 +26,7 @@ namespace MagickSharp.Coders.Heif
 
         public bool Matches(ReadOnlySpan<byte> header) => HeifFile.IsHeif(header);
         public string Name(ReadOnlySpan<byte> header) => HeifFile.IsHeif(header, "avif") ? "AVIF" : "HEIC";
+        public bool TrustsExtension(string format, ReadOnlySpan<byte> header) => Name(header) == "HEIC";
 
         private static bool IsTrue(string? text) => text is not null && (text.ToLowerInvariant() is "true" or "on" or "yes" or "1");
 

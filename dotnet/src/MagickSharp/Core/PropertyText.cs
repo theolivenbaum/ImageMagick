@@ -201,7 +201,7 @@ public static class PropertyText
             case 'A': return image.HasAlpha ? a.AlphaTrait.ToString() : "Undefined";
             case 'B': return a.FileSize.ToString(CultureInfo.InvariantCulture);
             case 'C': return CompressionName(a.Compression);
-            case 'D': return a.Dispose.ToString();
+            case 'D': return a.DisposeName;
             case 'G': return $"{a.SourceWidth}x{a.SourceHeight}";
             case 'H': return Text(a.Page.Height);
             case 'M': return a.SourceName;
@@ -320,9 +320,17 @@ public static class PropertyText
     internal static string CompressionName(string? name)
     {
         if (name is null) return "Undefined";
+        return TryCompression(name, out string method) ? method : name;
+    }
+
+    /// <summary>Whether a name is one of -compress, and how option.c spells it.</summary>
+    internal static bool TryCompression(string name, out string method)
+    {
         if (name.Equals("Lossless", StringComparison.OrdinalIgnoreCase)) name = "LosslessJPEG";
         if (name.Equals("RunlengthEncoded", StringComparison.OrdinalIgnoreCase)) name = "RLE";
-        return Array.Find(Compressions, c => c.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? name;
+        string? found = Array.Find(Compressions, c => c.Equals(name, StringComparison.OrdinalIgnoreCase));
+        method = found ?? name;
+        return found is not null;
     }
 
     /// <summary>

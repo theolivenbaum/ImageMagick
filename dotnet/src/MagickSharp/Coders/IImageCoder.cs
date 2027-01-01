@@ -18,7 +18,8 @@ public interface IImageCoder
     /// <summary>Name of the format of data that <see cref="Matches"/>, where a coder has several.</summary>
     string Name(ReadOnlySpan<byte> header) => Formats[0];
     /// <summary>Whether a file with these bytes is still of the <see cref="Formats"/> that its extension names.</summary>
-    bool TrustsExtension(string format) => false;
+    /// <remarks>As in SetImageInfo(): true where the name that the original finds in the bytes is that of the coder.</remarks>
+    bool TrustsExtension(string format, ReadOnlySpan<byte> header) => true;
     /// <param name="format">Requested format name, or the canonical one when sniffed.</param>
     List<Image> Read(ReadOnlyMemory<byte> data, string format, MagickSettings settings);
     void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings);

@@ -38,7 +38,7 @@ internal sealed class IconCoder : IImageCoder
                     if (size < 16 || size > r.Remaining) throw CoderSupport.Truncated();
                     images.Add(new PngDecoder(data.Slice((int)offset, (int)size), settings).Decode());
                 }
-                else images.Add(ReadBitmap(data, ref r, width, height));
+                else images.Add(ReadBitmap(data, settings, ref r, width, height));
                 images[i].Attributes.Scene = i;
             }
             return images;
@@ -50,7 +50,7 @@ internal sealed class IconCoder : IImageCoder
         }
     }
 
-    private static Image ReadBitmap(ReadOnlyMemory<byte> data, ref ByteReader r, int directoryWidth, int directoryHeight)
+    private static Image ReadBitmap(ReadOnlyMemory<byte> data, MagickSettings settings, ref ByteReader r, int directoryWidth, int directoryHeight)
     {
         r.Skip(4);
         int width = r.I32LE(), height = r.I32LE() / 2;
@@ -75,7 +75,7 @@ internal sealed class IconCoder : IImageCoder
             {
                 PaletteReader palette = PaletteReader.Attach(image, map, 4, bgr: true);
                 image.Attributes.StorageClass = StorageClass.Direct;
-                if (bits <= 8) WindowsBitmap.UnpackIndices(image, pixels, row, bits, palette);
+                if (bits <= 8) WindowsBitmap.UnpackIndices(image, pixels, row, bits, palette, settings, isIcon: true);
                 else throw new MagickException("16-bit icons are not supported");
             }
             else CoderSupport.UnpackRows(image, pixels, row, bits == 24 ? SampleLayout.Bgr : SampleLayout.Bgra, SampleFormat.UInt8, bottomUp: true);
@@ -161,7 +161,8 @@ internal sealed class IconCoder : IImageCoder
 
     private static void WriteBitmap(Image source, IBufferWriter<byte> output, MagickSettings settings, out int bits, out int colors)
     {
-        using Image image = CoderSupport.ToRgbCompatible(source);
+        using Image image = source.Clone();
+        if (image.Colorspace is not (Colorspace.sRGB or Colorspace.Gray)) ColorspaceTransform.Convert(image, Colorspace.sRGB);
         using IndexedImage? indexed = IndexedImage.ForWriter(image);
         int width = image.Width, height = image.Height;
         bits = indexed is null ? 32 : indexed.Count <= 2 ? 1 : indexed.Count <= 16 ? 4 : 8;
