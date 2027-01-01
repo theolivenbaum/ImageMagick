@@ -123,6 +123,7 @@ public static class TwoImageEffects
                 Image frame = a.Clone();
                 Resize.Apply(frame, (int)(alpha * a.Width + beta * b.Width + 0.5), (int)(alpha * a.Height + beta * b.Height + 0.5),
                     a.Attributes.Filter);
+                frame.Attributes.StorageClass = StorageClass.Direct;
                 using Image other = b.Clone();
                 Resize.Apply(other, frame.Width, frame.Height, b.Attributes.Filter);
                 Blend(frame, other, alpha, beta);

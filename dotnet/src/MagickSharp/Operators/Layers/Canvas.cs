@@ -14,6 +14,7 @@ internal static class Canvas
         Image canvas = template.CloneEmpty(width, height, space, template.HasAlpha || background.HasAlpha || alpha);
         canvas.DropMasks();
         canvas.Attributes.Background = background;
+        canvas.Attributes.StorageClass = StorageClass.Direct;
         Fill(canvas, background);
         canvas.SetMetaChannels(template.MetaChannels);
         return canvas;

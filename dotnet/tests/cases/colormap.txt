@@ -69,3 +69,15 @@ op | intensity-selective-blur | noise:16x15:gray | -posterize 5 -intensity MS -s
 op | intensity-bilateral-blur | noise:16x15:gray | -posterize 5 -intensity MS -bilateral-blur 3x3
 op | intensity-sepia-tone | noise:16x15:gray | -posterize 5 -intensity MS -sepia-tone 50%
 op | clut-stretch | flat:23x17:graya | -colors 9 gradient:navy-gold -clut -contrast-stretch 62%
+# What is left of the colormap and the type afterwards: it decides about the filter of a later -resize or -morph, and about files.
+op | compare-any-morph | flat:12x16:gray+photo:5x5:gray | -set dispose None -colors 9 -layers compareany -morph 2
+op | trim-bounds-resize | photo:23x17:rgb | -colors 9 -layers trimbounds -resize 150%
+op | composite-resize | photo:23x17:rgb+flat:11x9:rgb | -colors 9 -composite -resize 150%
+op | combine-resize | photo:23x17:rgb | -colors 9 -separate -colors 9 -combine -resize 150%
+op | rescale-resize | photo:23x17:rgb | -colors 9 -liquid-rescale 60% -resize 150%
+cli | class-layers | photo:12x9:rgb+flat:12x9:gray | {in} -colors 9 ( -clone 0,1 -layers removedups ) ( -clone 0,1 -layers coalesce ) ( -clone 0,1 -layers merge ) -format '%r %[type]\n' info:
+cli | class-operators | photo:12x9:rgb+flat:12x9:gray | {in} -colors 9 ( -clone 0,1 -polaroid 0 ) ( -clone 0,1 -fft ) ( -clone 0,1 -combine ) ( -clone 0,1 -morph 1 ) ( -clone 1 -level-colors red,blue ) -format '%r %[type]\n' info:
+cli | type-kept | photo:12x9:rgb+flat:12x9:gray | {in} -colors 9 ( -clone 1 -lat 3x3 ) ( -clone 1 -unsharp 0x1 ) ( -clone 1 -despeckle ) ( -clone 1 -resize 50% ) ( -clone 0 -grayscale average ) -threshold 50% -format '%r %[type]\n' info:
+op | rescale-rgb | photo:23x17:rgb | -colors 9 -liquid-rescale 130%x80%
+op | rescale-graya | photo:23x17:graya | -colors 9 -liquid-rescale 130%x80%
+op | rescale-write-mask | photo:33x27:rgb | -colors 200 -write-mask gradient: -liquid-rescale 80%x100%

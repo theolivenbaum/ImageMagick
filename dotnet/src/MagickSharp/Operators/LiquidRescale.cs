@@ -26,8 +26,11 @@ public static class LiquidRescale
         if ((long)width * height * image.Channels > int.MaxValue) throw new MagickException("image too large");
         Rect page = ImageGeometry.ScalePage(image, width, height);
         Image work = Scaled(image);
-        // Masks are channels too: they move along and take part in the choice of paths.
-        List<Image> extra = image.Masks is null ? [] : [.. image.Masks.Images().Select(Scaled)];
+        // Masks and indexes are channels too: they move along and take part in the choice of paths.
+        List<Image> extra = [];
+        if (Indexes(image) is { } indexes) extra.Add(indexes);
+        image.Attributes.StorageClass = StorageClass.Direct;
+        if (image.Masks is not null) extra.AddRange(image.Masks.Images().Select(Scaled));
         int masks = extra.Count;
         // The meta channels as well.
         for (int i = 0; i < image.MetaChannels; i++)
@@ -59,6 +62,17 @@ public static class LiquidRescale
         }
         catch { work.Dispose(); throw; }
         finally { foreach (Image mask in extra) mask.Dispose(); }
+    }
+
+    /// <summary>The indexes of an image with a colormap of up to 256 colours, as samples.</summary>
+    private static Image? Indexes(Image image)
+    {
+        if (!ImageTypes.IsIndexed(image) || image.FindIndexes(out PixelBuffer? owner) is not { } indices) return null;
+        Image plane = new(image.Width, image.Height, Colorspace.Gray, false);
+        Span<float> d = plane.MutablePixels;
+        for (int i = 0; i < d.Length; i++) d[i] = (float)(Quantum.Scale * indices[i]);
+        owner!.Release();
+        return plane;
     }
 
     private static Image Scaled(Image image)

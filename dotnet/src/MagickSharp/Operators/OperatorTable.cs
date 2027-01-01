@@ -39,7 +39,7 @@ public sealed class OperatorTable
         "brightness-contrast", "channel-fx", "charcoal", "clut", "coalesce", "color-matrix", "recolor", "colorize",
         "complex", "convolve", "decipher", "encipher", "despeckle", "draw", "annotate", "edge", "emboss", "enhance",
         "evaluate", "extent", "flatten", "floodfill", "frame", "function", "gamma", "gaussian-blur", "guided-filter",
-        "hald-clut", "implode", "integral", "kuwahara", "lat", "layers", "local-contrast", "mean-shift", "median",
+        "hald-clut", "implode", "integral", "kuwahara", "lat", "local-contrast", "mean-shift", "median",
         "mode", "morphology", "mosaic", "motion-blur", "noise", "opaque", "ordered-dither", "paint", "raise",
         "random-threshold", "range-threshold", "rotational-blur", "radial-blur", "separate", "shadow", "sharpen",
         "smush", "splice", "spread", "statistic", "swirl", "threshold", "tint", "transparent", "unique-colors",
@@ -48,7 +48,11 @@ public sealed class OperatorTable
 
     /// <summary>The same for operators that take intensities of the image before: a gray image with indexes has more than one channel.</summary>
     private static readonly FrozenSet<string> EndsDirect = FrozenSet.ToFrozenSet(
-        ["bilateral-blur", "fx", "selective-blur", "sepia-tone", "shade"], StringComparer.OrdinalIgnoreCase);
+        ["bilateral-blur", "fft", "fx", "polaroid", "selective-blur", "sepia-tone", "shade", "subimage"], StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Operators that hand on the type of the image before, which is otherwise forgotten with the colormap.</summary>
+    private static readonly FrozenSet<string> KeepsType = FrozenSet.ToFrozenSet(
+        ["adaptive-blur", "adaptive-sharpen", "bilateral-blur", "despeckle", "lat", "unsharp"], StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Operators whose result is a new image of no known type.</summary>
     private static readonly FrozenSet<string> MakesNew = FrozenSet.ToFrozenSet(
@@ -121,6 +125,16 @@ public sealed class OperatorTable
             {
                 inner(context, args);
                 foreach (Image image in context.Images) image.Attributes.StorageClass = StorageClass.Direct;
+            };
+        }
+        if (KeepsType.Contains(signedName[1..]))
+        {
+            Action<PipelineContext, OperatorArguments> inner = run;
+            run = (context, args) =>
+            {
+                ImageType[] types = [.. context.Images.Select(static i => i.Attributes.Type)];
+                inner(context, args);
+                for (int i = 0; i < types.Length; i++) if (types[i] != ImageType.Undefined) context.Images[i].Attributes.Type = types[i];
             };
         }
         return (context, args) =>

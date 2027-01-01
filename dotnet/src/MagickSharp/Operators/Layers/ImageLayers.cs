@@ -285,6 +285,7 @@ public static partial class ImageLayers
         canvas.Attributes.Background = background;
         canvas.Attributes.Page = image.Attributes.Page with { X = 0, Y = 0 };
         canvas.Attributes.Dispose = DisposeMethod.None;
+        canvas.Attributes.StorageClass = StorageClass.Direct;
         Canvas.Fill(canvas, background);
         canvas.LoseMaskSamples();
         return canvas;

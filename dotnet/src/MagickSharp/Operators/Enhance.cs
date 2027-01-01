@@ -206,7 +206,10 @@ public static class Enhancement
     public static void LevelColors(Image image, PixelColor black, PixelColor white, bool invert)
     {
         if (image.IsGray && !(IsGray(black) && IsGray(white)))
+        {
             ColorspaceTransform.Assign(image, Colorspace.sRGB);
+            image.Attributes.Type = ImageType.Undefined;
+        }
         black = ColorspaceTransform.ConformColorspace(black, image.Colorspace, image);
         white = ColorspaceTransform.ConformColorspace(white, image.Colorspace, image);
         bool palette = ImageTypes.IsIndexed(image);

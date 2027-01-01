@@ -13,6 +13,7 @@ public static partial class Compositor
     /// </summary>
     public static void Composite(Image image, Image source, ComposeOperator compose, bool clipToSelf, int x, int y)
     {
+        image.Attributes.StorageClass = StorageClass.Direct;
         x = Math.Clamp(x, -source.Width, image.Width);
         y = Math.Clamp(y, -source.Height, image.Height);
         // Turning the source into alpha leaves meta channels alone, except that masks blend them like the rest.
