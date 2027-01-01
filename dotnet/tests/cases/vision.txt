@@ -65,3 +65,7 @@ op | segment-noise     | noise:131x77:rgb  | -segment 1x1
 op | segment-flat      | flat:31x27:rgb    | -segment 1x1
 op | segment-bilevel   | photo:61x47:bilevel | -segment 1x1
 op | segment-lab       | photo:131x77:rgb  | -colorspace Lab -segment 1x1.5
+# The original looks up channels by their place in the pixel, and under a mask adds each row to itself.
+op | integral-graya-alpha | photo:64x5:graya | -channel A -integral
+op | integral-region | noise:23x17:rgba | -region 9x9+2+3 -integral
+op | integral-write-mask | noise:23x17:rgb | -write-mask pattern:gray60 -integral

@@ -7,6 +7,7 @@ internal static class Canny
 {
     public static void Apply(Image image, double radius, double sigma, double lowerPercent, double upperPercent)
     {
+        ImageTypes.SetDirect(image);
         Effect.Blur(image, radius, sigma, precise: true);
         // Alpha only matters where a mask blends the gray pixels with the coloured ones.
         if (!image.IsMasked) image.RemoveAlphaChannel();

@@ -171,58 +171,6 @@ public static class Quantization
         foreach (ref S p in pixels[..image.Width]) p = p.WithElement(3, Quantum.Opaque);
     }
 
-    /// <summary>Runs an operator that maps colours to colours, and gives the entries of the colormaps the new values, too.</summary>
-    internal static void WithColormap(PipelineContext context, OperatorArguments args, Action<PipelineContext, OperatorArguments> run)
-    {
-        // NegateImage() forgets the alpha values of the colormap.
-        bool keepsAlpha = args.Name.EndsWith("negate", StringComparison.OrdinalIgnoreCase);
-        Image?[] before = [.. context.Images.Select(static i => HasColormap(i) ? i.Clone() : null)];
-        Image[] images = [.. context.Images];
-        run(context, args);
-        for (int i = 0; i < images.Length; i++)
-        {
-            using Image? old = before[i];
-            Image image = images[i];
-            if (old is null || (image.Width, image.Height) != (old.Width, old.Height)) continue;
-            PixelColor[] map = old.Attributes.Colormap!;
-            Dictionary<S, S> changed = [];
-            S[] from = ArrayPool<S>.Shared.Rent(image.Width), to = ArrayPool<S>.Shared.Rent(image.Width);
-            for (int y = 0; y < image.Height; y++)
-            {
-                Cancellation.Check();
-                LoadKeys(old, y, from);
-                ColorOctree.LoadRow(image, y, to);
-                for (int x = 0; x < image.Width; x++) if (x == 0 || from[x] != from[x - 1]) changed.TryAdd(from[x], to[x]);
-            }
-            ArrayPool<S>.Shared.Return(from);
-            ArrayPool<S>.Shared.Return(to);
-            PixelColor[] next = new PixelColor[map.Length];
-            PixelColor[] unused = [.. map.Where(c => !changed.ContainsKey(Key(old, c)))];
-            if (unused.Length > 0)
-            {
-                // An entry that no pixel has: this takes the value that a pixel would get.
-                Image strip = old.CloneEmpty(unused.Length, 1);
-                Span<float> row = strip.MutableRow(0);
-                for (int x = 0; x < unused.Length; x++) Store(row, x, strip.Channels, Key(old, unused[x]));
-                strip.Attributes.StorageClass = StorageClass.Direct;
-                PipelineContext side = new() { Images = [strip], Settings = context.Settings };
-                run(side, args);
-                S[] values = new S[unused.Length];
-                ColorOctree.LoadRow(side.Images[0], 0, values);
-                for (int x = 0; x < unused.Length; x++) changed.TryAdd(Key(old, unused[x]), values[x]);
-                side.Images[0].Dispose();
-            }
-            for (int k = 0; k < map.Length; k++)
-            {
-                S c = changed[Key(old, map[k])];
-                next[k] = map[k] with { Red = c[0], Green = c[1], Blue = c[2], Alpha = image.HasAlpha && !keepsAlpha ? c[3] : map[k].Alpha };
-            }
-            image.Attributes.Colormap = next;
-            image.Attributes.ColormapAlphaIsStale = old.Attributes.ColormapAlphaIsStale || keepsAlpha && image.HasAlpha;
-            image.Attributes.StorageClass = StorageClass.Pseudo;
-        }
-    }
-
     /// <summary>CompressImageColormap(): drops unused and duplicate colours without dithering.</summary>
     public static void CompressColormap(Image image)
         => Quantize(image, new(image.Attributes.Colormap!.Length, ColorOctree.MaxDepth, DitherMethod.None));
@@ -349,7 +297,7 @@ public static class Quantization
 
     /// <summary>Writes (r, g, b, alpha) to a pixel. The colormap knows no black, so K becomes 0 as in the original.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Store(Span<float> row, int x, int channels, S color)
+    internal static void Store(Span<float> row, int x, int channels, S color)
     {
         int i = x * channels;
         switch (channels)

@@ -259,7 +259,7 @@ public static class PropertyText
                 return $"{CFormat.G(box.X)},{CFormat.G(box.Y)} {CFormat.G((double)box.X + box.Width)},{CFormat.G((double)box.Y + box.Height)}";
             case "channels":
                 // An image with a colormap also has a channel of indices.
-                int channels = image.ChannelsWithMasks + (a.StorageClass == StorageClass.Pseudo ? 1 : 0);
+                int channels = image.ChannelsWithMasks;
                 return $"{ColorspaceTransform.Name(image.Colorspace)}{(image.HasAlpha ? "a" : " ")} {channels}.{image.MetaChannels}".ToLowerInvariant();
             case "colors": return Text(CountColors(image));
             case "colorspace": return ColorspaceTransform.Name(image.Colorspace);

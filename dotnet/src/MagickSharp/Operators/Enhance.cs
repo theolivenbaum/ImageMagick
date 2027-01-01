@@ -171,22 +171,35 @@ public static class Enhancement
     public static void Level(Image image, double black, double white, double gamma)
     {
         double scale = Quantum.SafeReciprocal(white - black), power = Quantum.SafeReciprocal(gamma);
+        if (Colormaps.Apply(image, Clamped, Open, syncs: true)) return;
         if (image.IsMasked)
         {
             // Clamping is a second pass, which can only be merged with the first when nothing is blended in between.
-            PointMap.ApplyDouble(image, new GammaLevel(black, scale, power, clamp: false), 12);
+            Open(image);
             Thresholds.Clamp(image);
             return;
         }
-        if (power == 1.0) PointMap.ApplyDouble(image, new LinearLevel(black, 65535.0 * scale));
-        else PointMap.ApplyDouble(image, new GammaLevel(black, scale, power), 12);
+        Clamped(image);
+
+        void Open(Image image) => PointMap.ApplyDouble(image, new GammaLevel(black, scale, power, clamp: false), 12);
+
+        void Clamped(Image image)
+        {
+            if (power == 1.0) PointMap.ApplyDouble(image, new LinearLevel(black, 65535.0 * scale));
+            else PointMap.ApplyDouble(image, new GammaLevel(black, scale, power), 12);
+        }
     }
 
     /// <summary>LevelizeImage(): the reverse of <see cref="Level"/>, not clamped.</summary>
     public static void Levelize(Image image, double black, double white, double gamma)
     {
-        if (gamma == 1.0) PointMap.ApplyDouble(image, new Affine(Quantum.Scale * (white - black), black));
-        else PointMap.ApplyDouble(image, new GammaLevelize(white - black, black, gamma), 12);
+        if (!Colormaps.Apply(image, Run, Run, syncs: false)) Run(image);
+
+        void Run(Image image)
+        {
+            if (gamma == 1.0) PointMap.ApplyDouble(image, new Affine(Quantum.Scale * (white - black), black));
+            else PointMap.ApplyDouble(image, new GammaLevelize(white - black, black, gamma), 12);
+        }
     }
 
     /// <summary>LevelImageColors(): a separate level (or levelize) per channel, taken from two colours.</summary>
@@ -196,14 +209,16 @@ public static class Enhancement
             ColorspaceTransform.Assign(image, Colorspace.sRGB);
         black = ColorspaceTransform.ConformColorspace(black, image.Colorspace, image);
         white = ColorspaceTransform.ConformColorspace(white, image.Colorspace, image);
-        if (image.IsMasked)
+        bool palette = ImageTypes.IsIndexed(image);
+        if (image.IsMasked || palette)
         {
             ChannelMask mask = image.Attributes.ChannelMask;
             ReadOnlySpan<ChannelMask> channels = [ChannelMask.Red, ChannelMask.Green, ChannelMask.Blue, ChannelMask.Black, ChannelMask.Alpha];
             double[] from = Lanes(black), to = Lanes(white);
             for (int i = 0; i < channels.Length; i++)
             {
-                if ((mask & channels[i]) == 0 || i == 3 && image.ColorChannels != 4 || i == 4 && !image.HasAlpha) continue;
+                // -channel does not rule the green and blue of a gray image, which only matter in a colormap.
+                if ((mask & channels[i]) == 0 && !(palette && image.IsGray && i is 1 or 2) || i == 3 && image.ColorChannels != 4 || i == 4 && !image.HasAlpha) continue;
                 image.Attributes.ChannelMask = channels[i];
                 if (invert) Levelize(image, from[i], to[i], 1.0);
                 else Level(image, from[i], to[i], 1.0);
@@ -235,7 +250,9 @@ public static class Enhancement
                 (float low, float high) = ChannelMeasure.Range(plane, 1);
                 (min, max) = (Math.Min(min, low), Math.Max(max, high));
             }
-            if (min <= max && Math.Abs((double)min - max) >= Quantum.Epsilon) Level(image, min, max, 1.0);
+            // Without channels the range is an impossible one, which still changes the blue of a gray colormap.
+            if (min > max) Level(image, double.MaxValue, -double.MaxValue, 1.0);
+            else if (Math.Abs((double)min - max) >= Quantum.Epsilon) Level(image, min, max, 1.0);
         }
     }
 
@@ -256,7 +273,7 @@ public static class Enhancement
                 using Image plane = image.MetaPlane(m);
                 mean += (ChannelMeasure.Mean(plane, 1) - mean) / ++channels;
             }
-            if (channels == 0) return;
+            // Without channels the mean is 0, which still changes the blue of a gray colormap.
             Level(image, 0.0, Quantum.Range, Math.Log(mean * Quantum.Scale) / Math.Log(0.5));
         }
     }
@@ -301,7 +318,11 @@ public static class Enhancement
 
     /// <summary>ContrastImage(): an S curve on HSB brightness.</summary>
     public static void Contrast(Image image, bool sharpen)
-        => PixelMap.Apply(image, new ContrastKernel(ColorspaceParameters.For(image), sharpen ? 0.5 : -0.5, image.IsGray), 10);
+    {
+        if (!Colormaps.Apply(image, Run, Run, syncs: false)) Run(image);
+
+        void Run(Image image) => PixelMap.Apply(image, new ContrastKernel(ColorspaceParameters.For(image), sharpen ? 0.5 : -0.5, image.IsGray), 10);
+    }
 
     /// <summary>SigmoidalContrastImage() or, without <paramref name="sharpen"/>, its inverse.</summary>
     public static void SigmoidalContrast(Image image, bool sharpen, double contrast, double midpoint)
@@ -309,11 +330,16 @@ public static class Enhancement
         if (!(contrast >= Quantum.Epsilon)) return;
         double b = Quantum.Scale * midpoint;
         double low = Math.Tanh(0.5 * contrast * (0.0 - b)), high = Math.Tanh(0.5 * contrast * (1.0 - b));
-        if (sharpen)
-            PointMap.ApplyDouble(image, new Sigmoid(0.5 * contrast * Quantum.Scale, 0.5 * contrast * b, low,
-                65535.0 * Quantum.SafeReciprocal(high - low)), 8);
-        else
-            PointMap.ApplyDouble(image, new InverseSigmoid((high - low) * Quantum.Scale, low, 65535.0 * 2.0 / contrast, 65535.0 * b), 8);
+        if (!Colormaps.Apply(image, Run, Run, syncs: false)) Run(image);
+
+        void Run(Image image)
+        {
+            if (sharpen)
+                PointMap.ApplyDouble(image, new Sigmoid(0.5 * contrast * Quantum.Scale, 0.5 * contrast * b, low,
+                    65535.0 * Quantum.SafeReciprocal(high - low)), 8);
+            else
+                PointMap.ApplyDouble(image, new InverseSigmoid((high - low) * Quantum.Scale, low, 65535.0 * 2.0 / contrast, 65535.0 * b), 8);
+        }
     }
 
     /// <summary>WhiteBalanceImage(): shifts Lab a and b by their mean, more for lighter pixels. The result is sRGB.</summary>

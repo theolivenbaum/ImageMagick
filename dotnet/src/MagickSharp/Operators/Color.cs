@@ -150,6 +150,14 @@ public static class ColorOperations
     /// <summary>NegateImage(). With <paramref name="onlyGray"/> only pixels whose components are equal change.</summary>
     public static void Negate(Image image, bool onlyGray)
     {
+        // The alpha values of a colormap are forgotten.
+        if (!Colormaps.Apply(image, Run, Run, syncs: false, keepsAlpha: true)) Run(image);
+
+        void Run(Image image) => NegatePixels(image, onlyGray);
+    }
+
+    private static void NegatePixels(Image image, bool onlyGray)
+    {
         if (!onlyGray || image.IsGray)
         {
             PointMap.Apply(image, default(NegateSample));
@@ -170,6 +178,7 @@ public static class ColorOperations
     /// <summary>GrayscaleImage().</summary>
     public static void Grayscale(Image image, PixelIntensity method)
     {
+        Colormaps.Resolve(image);
         bool luminance = method is PixelIntensity.Rec601Luminance or PixelIntensity.Rec709Luminance;
         bool luma = method is PixelIntensity.Rec601Luma or PixelIntensity.Rec709Luma or PixelIntensity.Undefined;
         GrayscaleKernel kernel = new(method, luma && image.Colorspace == Colorspace.RGB, luminance && image.Colorspace == Colorspace.sRGB);
@@ -233,6 +242,13 @@ public static class ColorOperations
         ColorspaceParameters p = ColorspaceParameters.For(image);
         double shift = (hue - 100.0) % 200.0 / 200.0;
         (double, double, double) cylinder = (0.01 * saturation, 0.01 * brightness, shift);
+        if (!Colormaps.Apply(image, Run, Run, syncs: false)) Run(image);
+
+        void Run(Image image) => ModulatePixels(image, space, p, cylinder);
+    }
+
+    private static void ModulatePixels(Image image, Colorspace space, ColorspaceParameters p, (double, double, double) cylinder)
+    {
         bool gray = image.IsGray;
         switch (space)
         {

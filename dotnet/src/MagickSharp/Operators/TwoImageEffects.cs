@@ -23,10 +23,11 @@ public static class TwoImageEffects
             MvgInterpreter.Draw(oval, info);
             Effect.Blur(oval, radius, sigma);
             oval.RemoveAlphaChannel();
-            if (oval.Colorspace == Colorspace.LinearGray && !oval.HasHiddenChannels)
+            PixelIntensity method = oval.Attributes.Intensity;
+            if ((oval.Colorspace == Colorspace.LinearGray || oval.IsGray && method != PixelIntensity.Undefined) && !oval.HasHiddenChannels)
             {
-                // The original drops only the alpha flag, so GetPixelIntensity() does not see a one-channel image and encodes.
-                foreach (ref float v in oval.MutablePixels) v = (float)PixelGamma.Encode(v);
+                // The original drops only the alpha flag, so GetPixelIntensity() does not see a one-channel image and applies its formula.
+                foreach (ref float v in oval.MutablePixels) v = (float)FilterIntensity.Pixel(v, v, v, oval.Colorspace, method);
             }
             Compositor.Composite(canvas, oval, ComposeOperator.Intensity, clipToSelf: true, 0, 0);
         }

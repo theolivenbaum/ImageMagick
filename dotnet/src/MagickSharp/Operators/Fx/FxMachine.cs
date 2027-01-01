@@ -171,7 +171,7 @@ internal sealed class FxMachine(FxExpression expression, MagickSettings settings
         Interpolation.Sample(image, image.Attributes.Interpolate, x, y, sample);
         for (int c = 0; c < image.Channels; c++) pixel[c] = Quantum.FromDouble(sample[c]);
         FilterIntensity.Row(pixel[..image.Channels], image.Channels, image.ColorChannels, image.Colorspace, image.Attributes.Intensity,
-            sample[..1]);
+            sample[..1], image.HasHiddenChannels);
         return Quantum.Scale * sample[0];
     }
 
