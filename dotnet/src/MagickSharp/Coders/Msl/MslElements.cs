@@ -410,14 +410,12 @@ internal sealed partial class MslInterpreter
         {
             case "geometry":
                 GeometryFlags flags = GeometryFlags.None;
-                try
-                {
-                    flags = allowed.StartsWith("gravity", StringComparison.Ordinal) ? ImageGeometry.ParseGravity(Image, value, out r)
-                        : allowed.StartsWith("region", StringComparison.Ordinal) ? ImageGeometry.ParseRegion(Image, value, out r)
-                        : ImageGeometry.ParsePage(Image, value, out r);
-                }
-                // What is there without a geometry is used then.
-                catch (MagickException e) { Error(e.Message); }
+                Rect given = r;
+                // A wrong one is not reported. What is there without a geometry is used then.
+                Ignore(() => flags = allowed.StartsWith("gravity", StringComparison.Ordinal) ? ImageGeometry.ParseGravity(Image, value, out given)
+                    : allowed.StartsWith("region", StringComparison.Ordinal) ? ImageGeometry.ParseRegion(Image, value, out given)
+                    : ImageGeometry.ParsePage(Image, value, out given));
+                r = given;
                 if (allowed.StartsWith("geometry", StringComparison.Ordinal) && (flags & GeometryFlags.Height) == 0) r.Height = r.Width;
                 break;
             case "width": r.Width = Whole(value); break;
@@ -595,8 +593,13 @@ internal sealed partial class MslInterpreter
                 case "fill": Ignore(() => info.Fill = ColorParser.Parse(value)); break;
                 case "family": info.Family = value; break;
                 case "font": info.Font = value; break;
-                case "geometry" when tag == "annotate": ImageGeometry.ParseGravity(Image, value, out place); break;
-                case "geometry": ImageGeometry.ParsePage(Image, value, out place); break;
+                case "geometry":
+                    Ignore(() =>
+                    {
+                        if (tag == "annotate") ImageGeometry.ParseGravity(Image, value, out place);
+                        else ImageGeometry.ParsePage(Image, value, out place);
+                    });
+                    break;
                 case "gravity":
                     if (Parse(value, out Gravity gravity, "unrecognized gravity type")) info.Gravity = gravity;
                     break;

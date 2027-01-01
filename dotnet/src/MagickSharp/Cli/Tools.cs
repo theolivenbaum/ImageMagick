@@ -123,14 +123,14 @@ internal sealed class ToolLine(CommandLine line)
         }
         // MogrifyImages(): the operators on lists of images come after all others, or before them.
         MagickSettings? before = lastFirst ? null : line.Context.Settings.Clone();
-        line.Run(Select(lastFirst));
+        if (lastFirst) line.RunLists(Select(true)); else line.RunEach(Select(false));
         // Settings take effect from their place in the line on, for the operators of either kind.
         if (before is not null && Select(true) is { Length: > 0 } lists)
         {
             line.Context.Settings = before;
-            line.Run(lists);
+            line.RunLists(lists);
         }
-        else if (before is null) line.Run(Select(false));
+        else if (before is null) line.RunEach(Select(false));
         _pending = false;
         if (advance) _waiting.Clear();
     }

@@ -100,7 +100,10 @@ public sealed partial class CommandLine
             if (arguments.Length > 0 && Programs.TryGetValue(arguments[0], out Tool? tool))
             {
                 c._name = arguments[0].ToLowerInvariant();
-                return c.Greet(arguments[1..]) ?? tool(c, arguments[1..]);
+                if (c.Greet(arguments[1..]) is { } answer) return answer;
+                int exit = tool(c, arguments[1..]);
+                // -quiet does not help: what it keeps from the screen counts all the same. Only these programs look at the option.
+                return exit == 0 && c._warned && RegardsWarnings(arguments[1..^1]) ? c._failure : exit;
             }
             if (arguments.Length < 2) return c.Start(arguments);
             if (arguments.Length == 2 && arguments[0].Equals("-list", StringComparison.OrdinalIgnoreCase))
@@ -136,6 +139,12 @@ public sealed partial class CommandLine
             return e is UsageException && !c._older ? 11 : c._failure;
         }
         finally { foreach (Image i in c._context.Images) i.Dispose(); }
+    }
+
+    private static bool RegardsWarnings(ReadOnlySpan<string> arguments)
+    {
+        foreach (string argument in arguments) if (argument.Equals("-regard-warnings", StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
     }
 
     /// <summary>-list NAME</summary>
@@ -237,6 +246,8 @@ public sealed partial class CommandLine
     internal static CommandLine Older(string name) => new() { _older = true, _name = name };
     /// <summary>The exit code after an error.</summary>
     private int _failure = 1;
+    /// <summary>Whether there was any message.</summary>
+    private bool _warned;
 
     internal void WriteMessage(string text) => _errors?.Write(text);
 
@@ -353,7 +364,11 @@ public sealed partial class CommandLine
         if (_errors is null || _older && !last) return;
         Session session = _context.Settings.Session;
         bool quiet = _context.Settings.Option("quiet") == "true", failed = session.HasError;
-        foreach ((bool error, string message) in session.Drain()) if (error || !quiet) Say(message);
+        foreach ((bool error, string message) in session.Drain())
+        {
+            _warned = true;
+            if (error || !quiet) Say(message);
+        }
         if (failed && stop) throw new StopException();
     }
 
@@ -637,6 +652,74 @@ public sealed partial class CommandLine
 
     private UsageException Missing(string option) => new(Error($"MissingArgument `{option}'").Message);
 
+    /// <summary>Set while the operators on lists of images run apart: the others have had their turn and now only count as settings.</summary>
+    private bool _listsOnly;
+
+    /// <summary>Whether -fill was given since the older programs began with the operators at hand, which know no earlier one.</summary>
+    private bool _hasFill;
+
+    /// <summary>The operators on lists among those that wait (MogrifyImageList()).</summary>
+    internal void RunLists(ReadOnlySpan<string> tokens)
+    {
+        _listsOnly = true;
+        try { Run(tokens); }
+        finally { _listsOnly = false; }
+    }
+
+    /// <summary>
+    /// The operators on single images among those that wait (MogrifyImages()). All of them work on one image before the next
+    /// has its turn. Where an operator makes several images of one, those after it see only the last of these.
+    /// </summary>
+    internal void RunEach(ReadOnlySpan<string> tokens)
+    {
+        _hasFill = false;
+        if (FindSplit(tokens) is var first && (first == 0 || first == tokens.Length))
+        {
+            Run(tokens);
+            return;
+        }
+        MagickSettings settings = _context.Settings;
+        List<Image> images = _context.Images, done = [];
+        int next = 0;
+        try
+        {
+            while (next < images.Count)
+            {
+                _context.Settings = settings.Clone();
+                _context.Images = [images[next++]];
+                _hasFill = false;
+                ReadOnlySpan<string> rest = tokens;
+                for (int end; rest.Length > 0 && _context.Images.Count > 0; rest = rest[end..])
+                {
+                    end = FindSplit(rest) is > 0 and var split ? split : rest.Length;
+                    done.AddRange(_context.Images[..^1]);
+                    _context.Images = [_context.Images[^1]];
+                    Run(rest[..end]);
+                }
+                done.AddRange(_context.Images);
+                _context.Images = [];
+            }
+        }
+        finally
+        {
+            done.AddRange(_context.Images);
+            done.AddRange(images[next..]);
+            _context.Images = done;
+        }
+    }
+
+    /// <summary>The end of the first operator that makes several images of one, or 0 without any.</summary>
+    private static int FindSplit(ReadOnlySpan<string> tokens)
+    {
+        for (int i = 0; i < tokens.Length;)
+        {
+            string option = tokens[i++];
+            if (IsOption(option)) i += Math.Max(CountArguments(option), 0);
+            if (option.Equals("-crop", StringComparison.OrdinalIgnoreCase) || option.Equals("-separate", StringComparison.OrdinalIgnoreCase)) return Math.Min(i, tokens.Length);
+        }
+        return 0;
+    }
+
     public void Run(ReadOnlySpan<string> tokens)
     {
         int open = _stack.Count;
@@ -690,7 +773,7 @@ public sealed partial class CommandLine
             if (_older && Removed.Contains(t)) { i += Math.Max(CountArguments(t), 0); continue; }
             if (!_older && i < tokens.Length && OptionNames.CheckNumber(t, tokens[i]) is { } problem) throw new MagickException(problem);
             if (Aliases.TryGetValue(t, out string[]? alias)) (t, given) = (alias[0], alias.Length > 1 ? alias[1..] : null);
-            if (OperatorTable.Default.TryGet(t, out OperatorTable.Entry entry))
+            if (OperatorTable.Default.TryGet(t, out OperatorTable.Entry entry) && !(_listsOnly && SettingParser.IsKnown(t)))
             {
                 string[] args = given ?? Take(tokens, ref i, entry.ArgumentCount, t);
                 Remember(t, args);
@@ -720,6 +803,7 @@ public sealed partial class CommandLine
                 continue;
             }
             if (ListOperators(t, tokens, ref i)) continue;
+            if (_older && t[1..].Equals("fill", StringComparison.OrdinalIgnoreCase)) _hasFill = true;
             try { i += Set(t, tokens[i..]); }
             catch (MagickException e) when (!_older && e.Message.EndsWith('\'') && e.Message.Contains($"'{t}'")) { throw Error(e.Message); }
         }
@@ -737,11 +821,11 @@ public sealed partial class CommandLine
         return [end < 0 ? $"{args[0]}x{second}" : $"{args[0][..end]}x{second}{args[0][end..]}"];
     }
 
-    /// <summary>The older programs paint with the background colour of the image as long as there is no -fill.</summary>
+    /// <summary>The older programs paint with the background colour of the image as long as there is no -fill among the options at hand.</summary>
     private MagickSettings OlderFill(string option)
     {
         MagickSettings settings = _context.Settings;
-        if (settings.Fill is not null || option is not ("-tint" or "-colorize" or "-opaque" or "+opaque")) return settings;
+        if (_hasFill && settings.Fill is not null || option is not ("-tint" or "-colorize" or "-opaque" or "+opaque")) return settings;
         settings = settings.Clone();
         if (_context.Images.Count > 0) settings.Fill = _context.Images[0].Attributes.Background;
         return settings;

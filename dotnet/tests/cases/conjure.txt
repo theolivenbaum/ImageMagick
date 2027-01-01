@@ -277,3 +277,12 @@ cli | as-image-malformed | photo:41x23:rgb | '{script:<msl>}' {out}/b.miff | err
 cli | as-image-identify | photo:41x23:rgb | identify '{script:<msl/>}' | errors
 cli | write-no-directory | - | conjure {script:<image><read filename="rose:"/><write filename="{out}/none/x.miff"/><negate/></image>} | errors
 cli | write-no-directory-png | - | conjure {script:<image><read filename="rose:"/><write filename="{out}/none/x.png"/><negate/></image>} | errors
+# Attributes that are missing or make no sense.
+cli | gamma-none | photo:61x37:rgb | conjure '{edit:<gamma/>}' | errors
+cli | gamma-green | photo:61x37:rgb | conjure '{edit:<gamma green="5"/>}' | errors
+cli | threshold-none | photo:61x37:rgb | conjure '{edit:<threshold/>}' | errors
+cli | border-offset | photo:61x37:rgb | conjure '{edit:<border geometry="+2+3"/>}' | errors
+cli | frame-offset | photo:61x37:rgb | conjure '{edit:<frame geometry="+2+3"/>}' | errors
+cli | resize-commas | photo:61x37:rgb | conjure '{edit:<resize geometry="40,50,60"/>}' | errors
+cli | border-commas | photo:61x37:rgb | conjure '{edit:<border geometry="40,50,60"/><roll geometry="1,2"/>}' | errors
+cli | annotate-commas | photo:61x37:rgb | conjure '{edit:<annotate geometry="1,2" text="x"/>}' | errors

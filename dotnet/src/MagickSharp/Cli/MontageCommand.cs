@@ -107,7 +107,7 @@ public sealed class MontageCommand
     private void Fire(bool finish)
     {
         bool any = Images.Count > 0;
-        if (any) _line.Run([.. _waiting]);
+        if (any) _line.RunEach(_waiting.ToArray());
         else _line.ApplySettings(_waiting);
         // The settings remain set; operators without an image wait for one.
         if (finish && any) _waiting.Clear();
