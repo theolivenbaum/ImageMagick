@@ -22,7 +22,7 @@ internal static partial class BuiltinOperators
         static void SetFromFile(PipelineContext context, OperatorArguments args, bool read)
         {
             List<Image> files = Coders.ImageFile.ReadFile(args[0], args.Settings);
-            context.Settings.Session.Values["cache:" + args[0]] = files[0].Attributes.FileName;
+            context.Settings.Session.SetValue("cache:" + args[0], files[0].Attributes.FileName);
             foreach (Image image in context.Images) Masking.Set(image, read, Masking.FromImage(image, files[0]));
             foreach (Image file in files) file.Dispose();
         }

@@ -39,7 +39,7 @@ internal static partial class BuiltinOperators
                 }
             }
             // The original keeps the file as a picture in the registry, which listings show.
-            context.Settings.Session.Values["cache:" + args[0]] = args[0][(args[0].IndexOf(':') + 1)..];
+            context.Settings.Session.SetValue("cache:" + args[0], args[0][(args[0].IndexOf(':') + 1)..]);
         });
         table.Each("+profile", 1, static (image, args) => ColorProfiles.Remove(image, args[0]));
     }

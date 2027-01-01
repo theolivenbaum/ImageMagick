@@ -16,13 +16,13 @@ public static class LiquidRescale
     public static void Apply(Image image, int width, int height, int maxShift = 1, double rigidity = 0)
     {
         if (width <= 0 || height <= 0) throw new MagickException($"negative or zero image size `{image.Attributes.FileName}'");
-        if (maxShift < 0) throw new MagickException("negative seam shift");
         if (width == image.Width && height == image.Height) return;
         if (width <= 2 || height <= 2)
         {
             Resize.Apply(image, width, height, image.Attributes.Filter);
             return;
         }
+        if (maxShift < 0) throw new MagickException("negative seam shift");
         if ((long)width * height * image.Channels > int.MaxValue) throw new MagickException("image too large");
         Rect page = ImageGeometry.ScalePage(image, width, height);
         Image work = Scaled(image);

@@ -41,7 +41,7 @@ internal static partial class BuiltinOperators
         if (s.Fill is { } fill) info.Fill = fill;
         if (s.Stroke is { } stroke) info.Stroke = stroke;
         if (s.BorderColor is { } border) info.BorderColor = border;
-        if ((s.Option("undercolor") ?? s.Option("box")) is { } under) info.Undercolor = ColorParser.Parse(under);
+        if ((s.Option("undercolor") ?? s.Option("box")) is { } under) info.Undercolor = ColorParser.TryParse(under, out PixelColor c) ? c : PixelColor.FromBytes(0, 0, 0);
         info.StrokeWidth = Number("strokewidth", 1.0);
         info.PointSize = Number("pointsize", 12.0);
         info.Kerning = Number("kerning", 0.0);

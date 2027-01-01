@@ -101,6 +101,8 @@ internal sealed class CanvasCoder : PseudoCoder
         // The original gives null: an alpha channel, but only a background that has alpha itself makes it transparent.
         PixelColor color = format == "NULL" ? background with { Alpha = background.HasAlpha ? 0 : Quantum.Range, HasAlpha = true, Colorspace = Colorspace.sRGB }
             : specification.Length == 0 ? background : ColorParser.Parse(specification);
+        // The one sample of a gray image is written for red, green and blue in turn. "gray (50%)" makes them differ.
+        if (color.Colorspace is Colorspace.Gray or Colorspace.LinearGray) color = color with { Red = color.Blue, Green = color.Blue };
         Image image = NewImage(width, height, color.Colorspace, color.HasAlpha);
         Fill(image, color);
         return image;

@@ -21,7 +21,7 @@ internal sealed class MslCoder : IImageCoder
     public List<Image> Read(ReadOnlyMemory<byte> data, string format, MagickSettings settings)
     {
         Session session = settings.Session;
-        if (session.Scripts.Count > MaxNesting) throw new MagickException($"vector graphics nested too deeply `{session.FileName}'");
+        if (Session.ScriptDepth > MaxNesting) throw new MagickException($"vector graphics nested too deeply `{session.FileName}'");
         using MslInterpreter script = new(settings);
         MslParser.Parse(data.Span, script, VerboseDescription.IsTrue(settings.Option("msl:substitute-entities")));
         // Even a warning keeps the original from returning the image.

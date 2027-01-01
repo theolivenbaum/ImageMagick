@@ -82,6 +82,7 @@ public static class OptionParser
     {
         if (TryNamedChannels(text, out ChannelMask mask)) return mask;
         mask = ChannelMask.None;
+        if (text.Length == 0) throw new MagickException("unrecognized channel type ''");
         for (int i = 0; i < text.Length; i++)
         {
             switch (char.ToLowerInvariant(text[i]))
@@ -91,47 +92,62 @@ public static class OptionParser
                 case 'b' or 'y': mask |= ChannelMask.Blue; break;
                 case 'k': mask |= ChannelMask.Black; break;
                 case 'a' or 'o': mask |= ChannelMask.Alpha; break;
-                case ',' when TryNamedChannels(text[(i + 1)..], out ChannelMask more): return mask | more;
+                case ',' when TryNamedChannels(text.AsSpan(i + 1), out ChannelMask more): return mask | more;
                 default: throw new MagickException($"unrecognized channel type '{text}'");
             }
         }
         return mask;
     }
 
-    /// <summary>A comma-separated list made of channel names only.</summary>
-    private static bool TryNamedChannels(string text, out ChannelMask mask)
+    /// <summary>ParseCommandOption() for lists of channel names with commas or bars between; "!" takes a channel out again.</summary>
+    private static bool TryNamedChannels(ReadOnlySpan<char> text, out ChannelMask mask)
     {
         mask = ChannelMask.None;
-        foreach (string part in text.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        if (text.IsEmpty) return false;
+        char separator = text.Contains('|') ? '|' : ',';
+        for (int p = 0; p >= 0;)
         {
-            switch (part.ToLowerInvariant())
-            {
-                case "all": mask |= ChannelMask.CMYKA; break;
-                case "default": mask |= ChannelMask.Default; break;
-                case "readmask": mask |= (ChannelMask)0x40; break;
-                case "writemask": mask |= (ChannelMask)0x80; break;
-                case "compositemask": mask |= (ChannelMask)0x200; break;
-                case "sync": mask |= ChannelMask.Sync; break;
-                case "alpha" or "a" or "opacity" or "matte" or "transparency": mask |= ChannelMask.Alpha; break;
-                case "red" or "r" or "cyan" or "c" or "gray" or "hue" or "h" or "0": mask |= ChannelMask.Red; break;
-                case "green" or "g" or "magenta" or "m" or "saturation" or "s" or "chroma" or "1": mask |= ChannelMask.Green; break;
-                case "blue" or "b" or "yellow" or "y" or "lightness" or "luminance" or "luminosity" or "l" or "2":
-                    mask |= ChannelMask.Blue;
-                    break;
-                case "black" or "k" or "3": mask |= ChannelMask.Black; break;
-                case "index": mask |= ChannelMask.Index; break;
-                // Neither a channel nor an error.
-                case "meta": mask |= (ChannelMask)0x100; break;
-                case ['m', 'e', 't', 'a', .. var number] when int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n < 22:
-                    mask |= (ChannelMask)((int)ChannelMask.Meta0 << n);
-                    break;
-                // The number of a channel is the place of its bit.
-                case var number when int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n < 32:
-                    mask |= (ChannelMask)(1 << n);
-                    break;
-                default: return false;
-            }
+            while (p < text.Length && (char.IsWhiteSpace(text[p]) || text[p] == separator)) p++;
+            bool remove = p < text.Length && text[p] == '!';
+            if (remove) p++;
+            int start = p;
+            while (p < text.Length && !char.IsWhiteSpace(text[p]) && text[p] != separator) p++;
+            string name = text[start..p].ToString();
+            if (!TryChannel(name, out ChannelMask channel) && !(name.Length > 1 && TryChannel(name[0] + name[1..].Replace("-", "").Replace("_", ""), out channel)))
+                return false;
+            mask = remove ? mask & ~channel : mask | channel;
+            // What follows a blank is ignored up to the next separator.
+            int next = text[p..].IndexOf(separator);
+            p = next < 0 ? -1 : p + next;
         }
-        return mask != ChannelMask.None;
+        return true;
+    }
+
+    private static bool TryChannel(string name, out ChannelMask channel)
+    {
+        channel = name.ToLowerInvariant() switch
+        {
+            "undefined" => ChannelMask.None,
+            "all" => ChannelMask.CMYKA,
+            "default" => ChannelMask.Default,
+            "sync" => ChannelMask.Sync,
+            "alpha" or "a" or "matte" => ChannelMask.Alpha,
+            "red" or "r" or "cyan" or "c" or "gray" or "hue" or "h" => ChannelMask.Red,
+            "green" or "g" or "magenta" or "m" or "saturation" or "s" or "chroma" => ChannelMask.Green,
+            "blue" or "b" or "yellow" or "y" or "lightness" or "luminance" or "luminosity" or "l" => ChannelMask.Blue,
+            "black" or "k" => ChannelMask.Black,
+            "readmask" => (ChannelMask)0x40,
+            "writemask" => (ChannelMask)0x80,
+            // Neither a channel nor an error.
+            "meta" => (ChannelMask)0x100,
+            ['m', 'e', 't', 'a', .. var number] when IsNumber(number, 22, out int n) => (ChannelMask)((int)ChannelMask.Meta0 << n),
+            // The number of a channel is the place of its bit.
+            var number when IsNumber(number, 32, out int n) => (ChannelMask)(1 << n),
+            _ => (ChannelMask)(-1),
+        };
+        return channel != (ChannelMask)(-1);
+
+        static bool IsNumber(string text, int limit, out int n)
+            => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out n) && n < limit && (text[0] != '0' || text.Length == 1);
     }
 }

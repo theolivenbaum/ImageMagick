@@ -547,7 +547,7 @@ public static partial class ImageFile
             }
             if (IsRegistry(format))
             {
-                if (settings.Session.Images.Remove(name, out List<Image>? old)) foreach (Image i in old) i.Dispose();
+                if (settings.Session.Images.TryRemove(name, out List<Image>? old)) foreach (Image i in old) i.Dispose();
                 settings.Session.Images[name] = images;
                 images = [];
                 return 0;

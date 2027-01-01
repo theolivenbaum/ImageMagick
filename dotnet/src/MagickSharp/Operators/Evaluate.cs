@@ -195,6 +195,10 @@ public static class Evaluation
             case ImageFunction.Arctan:
                 PointMap.ApplyDouble(image, new Arctan(P(0, 1.0), P(1, 0.5), P(2, 1.0), P(3, 0.5)), 8);
                 break;
+            default:
+                // "Undefined" gives 0.
+                PointMap.ApplyDouble(image, new Polynomial([]));
+                break;
         }
     }
 

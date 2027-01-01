@@ -39,11 +39,15 @@ public static partial class Compositor
         });
     }
 
-    /// <summary>Blur: per-pixel elliptical Gaussian whose axes scale with the source's red and green channels.</summary>
-    private static Image BlurByMap(Image image, Image source, int offsetX, int offsetY, string? args)
+    /// <summary>Blur: per-pixel elliptical Gaussian whose axes scale with the source's red and green channels. Null without the sizes.</summary>
+    private static Image? BlurByMap(Image image, Image source, int offsetX, int offsetY, string? args)
     {
         GeometryFlags f = Geometry.Parse(args, out GeometryInfo g);
-        if ((f & GeometryFlags.Width) == 0) throw new MagickException($"invalid setting 'compose:args' '{args}'");
+        if ((f & GeometryFlags.Width) == 0)
+        {
+            Session.Refuse($"invalid setting 'compose:args' '{args}'");
+            return null;
+        }
         double width = 2.0 * g.Rho, height = (f & GeometryFlags.Height) != 0 ? 2.0 * g.Sigma : width;
         // Not double.DegreesToRadians(): it rounds differently.
         double start = (f & GeometryFlags.X) != 0 ? Math.PI * g.Xi / 180.0 : 0.0;

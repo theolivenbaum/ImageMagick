@@ -193,7 +193,8 @@ public static class Geometry
             Parse(text, out info);
             double area = info.Rho + Math.Sqrt(Quantum.Epsilon);
             double k = Quantum.SafeReciprocal(Math.Sqrt((double)sw * sh) * Quantum.SafeReciprocal(Math.Sqrt(area)));
-            if (sw * k < r.Width || sh * k < r.Height)
+            // The root of a negative area is no number, and changes nothing.
+            if (area >= 0.0 && (sw * k < r.Width || sh * k < r.Height))
             {
                 r.Width = ToSize(sw * k + 0.5);
                 r.Height = ToSize(sh * k + 0.5);

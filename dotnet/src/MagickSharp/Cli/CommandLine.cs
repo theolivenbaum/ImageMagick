@@ -94,7 +94,7 @@ public sealed partial class CommandLine
         CommandLine c = new(errors) { _name = name };
         c._context.Settings = settings;
         ColorText.TrackNames();
-        settings.Session.Enter();
+        using IDisposable session = settings.Session.Enter();
         try
         {
             if (arguments.Length > 0 && Programs.TryGetValue(arguments[0], out Tool? tool))
@@ -578,6 +578,27 @@ public sealed partial class CommandLine
         return count >= 0 ? count : _older ? Math.Max(MagickOptions.CountArguments(option), 0) : throw new UsageException(Error($"unrecognized option `{option}'").Message);
     }
 
+    /// <summary>Colours of an operator of the older programs: one that does not exist is black, with a warning.</summary>
+    private string WithoutWrongColors(string colors, bool several)
+    {
+        System.Text.StringBuilder result = new();
+        for (int i = 0, depth = 0, start = 0; i <= colors.Length; i++)
+        {
+            char c = i < colors.Length ? colors[i] : ',';
+            if (c == '(') depth++;
+            else if (c == ')') depth--;
+            if ((!several || c is not (',' or ' ' or '-') || depth > 0) && i < colors.Length) continue;
+            string color = colors[start..i];
+            // In a list, what does not look like a colour stands for the default.
+            bool wrong = color.Length > 0 && (!several || char.IsAsciiLetter(color[0]) || color[0] == '#') && !ColorParser.TryParse(color, out _, out _);
+            if (wrong) _context.Settings.Session.Warn($"unrecognized color `{color}'");
+            result.Append(wrong ? "black" : color);
+            if (i < colors.Length) result.Append(c);
+            start = i + 1;
+        }
+        return result.ToString();
+    }
+
     /// <summary>
     /// SetPixelChannelMask() for the images present. The mask belongs to them: those read later have none, and an operator that
     /// makes an image of another kind, such as -separate, resets it.
@@ -682,8 +703,12 @@ public sealed partial class CommandLine
                 else
                 {
                     // These go on with the image as it was.
-                    try { entry.Run(_context, new OperatorArguments(t, FillIn(t, args), OlderFill(t))); }
-                    catch (MagickException e) when (TakesColors.Contains(t[1..]) && e.Message.StartsWith("unrecognized color", StringComparison.Ordinal)) { _context.Settings.Session.Warn(e.Message); }
+                    try
+                    {
+                        string[] filled = FillIn(t, args);
+                        if (TakesColors.Contains(t[1..])) filled = Array.ConvertAll(filled, c => WithoutWrongColors(c, several: t[1..] is "level-colors" or "color-threshold"));
+                        entry.Run(_context, new OperatorArguments(t, filled, OlderFill(t)));
+                    }
                     catch (MagickException e) { _context.Settings.Session.Error(e.Message); }
                     catch (IOException e) when (t is "-profile") { _context.Settings.Session.Error($"unable to read blob '{args[0]}': {ImageFile.Reason(args[0], e)}"); }
                 }
@@ -763,8 +788,7 @@ public sealed partial class CommandLine
         key = PropertyText.Interpret(key, images.FirstOrDefault(), settings, images);
         if (Is("registry:", out string name))
         {
-            settings.Session.Values.Remove(name);
-            if (value is not null) settings.Session.Values[name] = PropertyText.Interpret(value, images.FirstOrDefault(), settings, images);
+            settings.Session.SetValue(name, value is null ? null : PropertyText.Interpret(value, images.FirstOrDefault(), settings, images));
             return;
         }
         if (Is("option:", out name))

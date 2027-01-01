@@ -112,13 +112,13 @@ internal sealed partial class MslInterpreter
 
     private void ReadGuarded(string file)
     {
-        if (!_session.Scripts.Add(file))
+        if (!Session.EnterScript(file))
         {
             Error("vector graphics nested too deeply", file);
             return;
         }
         try { Read(file); }
-        finally { _session.Scripts.Remove(file); }
+        finally { Session.LeaveScript(file); }
     }
 
     private void Edit(string tag, string element, List<(string Name, string Value)> attributes)

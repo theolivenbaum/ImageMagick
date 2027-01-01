@@ -41,7 +41,7 @@ internal static partial class BuiltinOperators
         table.List("-remap", 1, static (context, args) =>
         {
             List<Image> maps = Coders.ImageFile.ReadFile(args[0], args.Settings);
-            context.Settings.Session.Values["cache:" + args[0]] = maps[0].Attributes.FileName;
+            context.Settings.Session.SetValue("cache:" + args[0], maps[0].Attributes.FileName);
             foreach (Image image in context.Images) Quantization.Remap(image, maps[0], GetQuantizeSettings(args.Settings));
             foreach (Image map in maps) map.Dispose();
         });
