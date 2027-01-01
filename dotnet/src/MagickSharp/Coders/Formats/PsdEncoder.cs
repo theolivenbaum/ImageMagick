@@ -151,7 +151,8 @@ internal sealed class PsdEncoder(MagickSettings settings, bool large, bool bigEn
         {
             double scale = a.Units == ResolutionUnits.PixelsPerCentimeter ? 2.54 * 65536 : 65536;
             int units = a.Units == ResolutionUnits.PixelsPerCentimeter ? 2 : 1;
-            output.Write("8BIM\u0003\u00ed\0\0\0\0\0\u0010");
+            output.Write("8BIM\u0003"u8);
+            output.Write((ReadOnlySpan<byte>)[0xed, 0, 0, 0, 0, 0, 0x10]);
             foreach (double v in (ReadOnlySpan<double>)[a.ResolutionX, a.ResolutionY])
             {
                 output.WriteU32BE((uint)Math.Min(scale * v + 0.5, uint.MaxValue));

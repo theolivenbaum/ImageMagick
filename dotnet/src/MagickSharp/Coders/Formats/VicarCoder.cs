@@ -76,7 +76,7 @@ internal sealed class VicarCoder : IImageCoder
                 }
                 else for (; c >= 0 && char.IsAsciiLetterOrDigit((char)c); c = r.TryByte()) Append(text, c);
                 string value = text.ToString(), name = key.ToUpperInvariant();
-                labels["vicar:" + key.ToLowerInvariant()] = value;
+                labels["vicar:" + key.ToLowerInvariant()] = CoderSupport.Text(value);
                 if (name == "END") break;
                 long number = Math.Max(FormatSupport.Integer(value), 0);
                 switch (name)

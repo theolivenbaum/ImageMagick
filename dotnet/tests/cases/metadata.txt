@@ -89,3 +89,27 @@ cli | tiff-primaries | photo:20x10:rgb | {in} -set red-primary 0.7,0.25 -set whi
 cli | tiff-gray-primaries | photo:20x10:gray | {in} {out}/o.tif
 cli | tiff-cmyk-primaries | photo:20x10:cmyk | {in} {out}/o.tif
 cli | tiff-linear-primaries | photo:20x10:rgb | {in} -colorspace RGB {out}/o.tif
+# Comments and labels are UTF-8; long ones are cut by bytes.
+cli | utf8-gif | photo:9x7:rgb | {in} -set comment 'hé {日}\本' -set label 'Ünï ß' -set title 'č=ž' -write {out}/o.gif -delete 0 {out}/o.gif -format '%c|%l|%[title]' info:
+cli | utf8-miff | photo:9x7:rgb | {in} -set comment 'hé {日}\本' -set label 'Ünï ß' -set title 'č=ž' -write {out}/o.miff -delete 0 {out}/o.miff -format '%c|%l|%[title]' info:
+cli | utf8-ppm | photo:9x7:rgb | {in} -set comment 'hé {日}\本' -set label 'Ünï ß' -set title 'č=ž' -write {out}/o.ppm -delete 0 {out}/o.ppm -format '%c|%l|%[title]' info:
+cli | utf8-pam | photo:9x7:rgb | {in} -set comment 'hé {日}\本' -set label 'Ünï ß' -set title 'č=ž' -write {out}/o.pam -delete 0 {out}/o.pam -format '%c|%l|%[title]' info:
+cli | utf8-pfm | photo:9x7:rgb | {in} -set comment 'hé {日}\本' -set label 'Ünï ß' -set title 'č=ž' -write {out}/o.pfm -delete 0 {out}/o.pfm -format '%c|%l|%[title]' info:
+cli | utf8-tga | photo:9x7:rgb | {in} -set comment 'hé {日}\本' -set label 'Ünï ß' -set title 'č=ž' -write {out}/o.tga -delete 0 {out}/o.tga -format '%c|%l|%[title]' info:
+cli | utf8-sgi | photo:9x7:rgb | {in} -set comment 'hé {日}\本' -set label 'Ünï ß' -set title 'č=ž' -write {out}/o.sgi -delete 0 {out}/o.sgi -format '%c|%l|%[title]' info:
+cli | utf8-viff | photo:9x7:rgb | {in} -set comment 'hé {日}\本' -set label 'Ünï ß' -set title 'č=ž' -write {out}/o.viff -delete 0 {out}/o.viff -format '%c|%l|%[title]' info:
+cli | utf8-hdr | photo:9x7:rgb | {in} -set comment 'hé {日}\本' -set label 'Ünï ß' -set title 'č=ž' -write {out}/o.hdr -delete 0 {out}/o.hdr -format '%c|%l|%[title]' info:
+cli | utf8-fits | photo:9x7:rgb | {in} -set comment 'hé {日}\本' -set label 'Ünï ß' -set title 'č=ž' -write {out}/o.fits -delete 0 {out}/o.fits -format '%c|%l|%[title]' info:
+cli | utf8-xwd | photo:9x7:rgb | {in} -set comment 'hé {日}\本' -set label 'Ünï ß' -set title 'č=ž' -write {out}/o.xwd -delete 0 {out}/o.xwd -format '%c|%l|%[title]' info:
+cli | utf8-png | photo:9x7:rgb | {in} -set comment 'hé {日}\本' -set label 'Ünï ß' -set title 'č=ž' -write {out}/o.png -delete 0 {out}/o.png -format '%c|%l|%[title]' info:
+cli | utf8-jpg | photo:9x7:rgb | {in} -set comment 'hé {日}\本' -set label 'Ünï ß' -set title 'č=ž' -write {out}/o.jpg -delete 0 {out}/o.jpg -format '%c|%l|%[title]' info:
+cli | utf8-tif | photo:9x7:rgb | {in} -set comment 'hé {日}\本' -set label 'Ünï ß' -set title 'č=ž' -write {out}/o.tif -delete 0 {out}/o.tif -format '%c|%l|%[title]' info:
+cli | utf8-psd | photo:9x7:rgb | {in} -set comment 'hé {日}\本' -set label 'Ünï ß' -set title 'č=ž' -write {out}/o.psd -delete 0 {out}/o.psd -format '%c|%l|%[title]' info:
+cli | utf8-dpx | photo:9x7:rgb | {in} -set comment 'hé {日}\本' -set label 'Ünï ß' -set title 'č=ž' -write {out}/o.dpx -delete 0 {out}/o.dpx -format '%c|%l|%[title]' info:
+cli | utf8-jp2 | photo:9x7:rgb | {in} -set comment 'hé {日}\本' -set label 'Ünï ß' -set title 'č=ž' -write {out}/o.jp2 -delete 0 {out}/o.jp2 -format '%c|%l|%[title]' info:
+cli | utf8-sgi-long | photo:9x7:rgb | {in} -set label '%[fx:1]éééééééééééééééééééééééééééééééééééééééééééééééééé' {out}/o.sgi | bytes
+cli | utf8-tga-bytes | photo:9x7:rgb | {in} -set comment 'ünï' {out}/o.tga | bytes
+cli | utf8-viff-bytes | photo:9x7:rgb | {in} -set comment 'ünï' {out}/o.viff | bytes
+cli | utf8-miff-bytes | photo:9x7:rgb | {in} -set comment 'ünï ß' -set prop\u00e9rty {x\y} +set date:create +set date:modify +set date:timestamp {out}/o.miff | bytes
+cli | utf8-pnm-bytes | photo:9x7:rgb | {in} -set comment 'ünï ß' {out}/o.ppm | bytes
+cli | utf8-gif-bytes | flat:9x7:rgb | {in} -set comment 'ünï ß' {out}/o.gif | bytes

@@ -74,7 +74,7 @@ internal sealed class MiffCoder : IImageCoder
                     if (c < 0) break;
                     value.Append((char)c);
                 }
-                h.Attributes.Properties["comment"] = value.ToString();
+                h.Attributes.Properties["comment"] = CoderSupport.Text(value.ToString());
                 c = r.TryByte();
             }
             else if (char.IsAsciiLetterOrDigit((char)c))
@@ -101,7 +101,7 @@ internal sealed class MiffCoder : IImageCoder
                     c = r.TryByte();
                     if (!braces && IsSpace(c)) break;
                 }
-                Set(h, key.ToString(), value.ToString());
+                Set(h, CoderSupport.Text(key.ToString()), CoderSupport.Text(value.ToString()));
             }
             else c = r.TryByte();
             while (IsSpace(c)) c = r.TryByte();
@@ -720,7 +720,7 @@ internal sealed class MiffCoder : IImageCoder
             if (key.Equals("quantum:format", StringComparison.OrdinalIgnoreCase) || key.Length == 0 || !char.IsAsciiLetterOrDigit(key[0]) || key.Contains('=')) continue;
             b.Append(key).Append('=');
             bool plain = value.Length > 0;
-            foreach (char v in value) if (char.IsWhiteSpace(v) || v is '{' or '}' or '\\') plain = false;
+            foreach (char v in value) if (v is ' ' or >= '\t' and <= '\r' || v is '{' or '}' or '\\') plain = false;
             if (plain) b.Append(value);
             else
             {
@@ -735,7 +735,7 @@ internal sealed class MiffCoder : IImageCoder
             b.Append('\n');
         }
         b.Append("\f\n:\x1a");
-        output.Write(Encoding.Latin1.GetBytes(b.ToString()));
+        output.Write(Encoding.UTF8.GetBytes(b.ToString()));
     }
 
     private static void WriteRuns(Image image, IBufferWriter<byte> output, Indices? indexed, int bytes)

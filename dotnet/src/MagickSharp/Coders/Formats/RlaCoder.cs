@@ -29,8 +29,7 @@ internal sealed class RlaCoder : IImageCoder
         if (4L * height > r.Remaining) throw CoderSupport.Truncated();
         Image image = CoderSupport.NewImage(width, height, Colorspace.sRGB, mattes > 0, data.Length, 1024);
         image.MutablePixels.Fill(Quantum.Range);
-        string description = CoderSupport.Latin1(s.Slice(Description, 127));
-        if (description.IndexOf('\0') is >= 0 and int end) description = description[..end];
+        string description = CoderSupport.Text(s.Slice(Description, 127));
         if (description.Length > 0) image.Attributes.Properties["comment"] = description;
         ReadOnlySpan<byte> offsets = r.Take(4 * height);
         try

@@ -355,13 +355,12 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
             text = inflated;
         }
         if (key.StartsWith("Raw profile type ", StringComparison.Ordinal)) ReadRawProfile(key[17..], text);
-        else SetText(key, CoderSupport.Latin1(text));
+        else SetText(key, CoderSupport.Text(text));
     }
 
     private void SetText(string key, string value)
     {
         _texts++;
-        if (value.IndexOf('\0') is >= 0 and int end) value = value[..end];
         if (key.Equals("density", StringComparison.OrdinalIgnoreCase) || key.Equals("units", StringComparison.OrdinalIgnoreCase))
             if (_attributes.ResolutionX != 0) return;
         if (key.Equals("version", StringComparison.OrdinalIgnoreCase) || key.Equals("width", StringComparison.OrdinalIgnoreCase)) key = "png:" + key;

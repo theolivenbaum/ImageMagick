@@ -53,13 +53,13 @@ internal sealed class FitsCoder : IImageCoder
                         case "comment": if (comment is null || comment.Length < 1 << 20) comment += value; break;
                         case "xendian": LittleEndian = !value.StartsWith("big", StringComparison.OrdinalIgnoreCase); break;
                     }
-                    Properties["fits:" + key] = value;
+                    Properties["fits:" + CoderSupport.Text(key)] = CoderSupport.Text(value);
                 }
                 Pad(ref r);
                 if (BitsPerPixel is not (8 or 16 or 32 or 64 or -32 or -64) || Columns <= 0 || Rows <= 0 || Axes < 0 || Planes <= 0)
                     throw CoderSupport.Corrupt("improper image header");
             } while (!Simple || Axes is < 1 or > 4);
-            if (comment is not null) Properties["comment"] = comment;
+            if (comment is not null) Properties["comment"] = CoderSupport.Text(comment);
         }
     }
 

@@ -103,7 +103,7 @@ internal sealed class GifCoder : IImageCoder
                 case 0xfe:
                     StringBuilder text = new();
                     for (ReadOnlySpan<byte> b = Block(ref r); !b.IsEmpty; b = Block(ref r)) text.Append(Encoding.Latin1.GetString(b));
-                    properties["comment"] = text.ToString();
+                    properties["comment"] = CoderSupport.Text(text.ToString());
                     break;
                 case 0xff:
                     ReadOnlySpan<byte> id = Block(ref r);
@@ -386,24 +386,26 @@ internal sealed class GifCoder : IImageCoder
     {
         if (loop)
         {
-            output.Write("!\u00ff\u000bNETSCAPE2.0\u0003\u0001");
+            output.Write((ReadOnlySpan<byte>)[(byte)'!', 0xff, 11]);
+            output.Write("NETSCAPE2.0\u0003\u0001"u8);
             output.WriteU16LE(a.Iterations > 0 ? a.Iterations - 1 : 0);
             output.WriteByte(0);
         }
-        output.Write("!\u00f9\u0004");
+        output.Write((ReadOnlySpan<byte>)[(byte)'!', 0xf9, 4]);
         output.WriteByte((int)a.Dispose << 2 | (opacity >= 0 ? 1 : 0));
         output.WriteU16LE((int)Math.Min(100L * Math.Max(a.Delay, 0) / Math.Max(a.TicksPerSecond, 1), 65535));
         output.WriteByte(Math.Max(opacity, 0));
         output.WriteByte(0);
         if (Math.Abs(a.Gamma - 1 / 2.2) > 1e-12)
         {
-            output.Write("!\u00ff\u000bImageMagick");
+            output.Write((ReadOnlySpan<byte>)[(byte)'!', 0xff, 11]);
+            output.Write("ImageMagick"u8);
             WriteBlocks(output, Encoding.ASCII.GetBytes(string.Create(CultureInfo.InvariantCulture, $"gamma={a.Gamma:G6}")));
         }
         if (a.Properties.TryGetValue("comment", out string? comment))
         {
-            output.Write("!\u00fe");
-            WriteBlocks(output, Encoding.Latin1.GetBytes(comment));
+            output.Write((ReadOnlySpan<byte>)[(byte)'!', 0xfe]);
+            WriteBlocks(output, Encoding.UTF8.GetBytes(comment));
         }
         foreach ((string name, byte[] profile) in a.Profiles)
         {
@@ -414,7 +416,8 @@ internal sealed class GifCoder : IImageCoder
                 _ => null,
             };
             if (id is null) continue;
-            output.Write("!\u00ff\u000b" + id);
+            output.Write((ReadOnlySpan<byte>)[(byte)'!', 0xff, 11]);
+            output.Write(Encoding.Latin1.GetBytes(id));
             WriteBlocks(output, profile);
         }
     }

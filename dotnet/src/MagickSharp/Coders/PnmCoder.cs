@@ -158,7 +158,7 @@ internal sealed class PnmCoder : IImageCoder
                 },
                 _ => ImageType.Undefined,
             };
-            if (p.Comment is { Length: > 0 } comment) image.Attributes.Properties["comment"] = comment.ToString();
+            if (p.Comment is { Length: > 0 } comment) image.Attributes.Properties["comment"] = CoderSupport.Text(comment.ToString());
             position = body;
             if (format is '1' or '2' or '3')
                 while (position < data.Length && data[position] != 'P') if (data[position++] == '\n') break;

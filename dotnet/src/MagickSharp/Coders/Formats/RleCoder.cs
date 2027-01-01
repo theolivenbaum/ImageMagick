@@ -38,8 +38,7 @@ internal sealed class RleCoder : IImageCoder
             string? comment = null;
             if ((flags & Comment) != 0 && (int)r.U16LE() is > 0 and int length)
             {
-                comment = CoderSupport.Latin1(r.Take(length - 1));
-                if (comment.IndexOf('\0') is >= 0 and int end) comment = comment[..end];
+                comment = CoderSupport.Text(r.Take(length - 1));
                 if ((length & 1) == 0) r.Skip(1);
             }
             byte[] pixels = Zlib.Pool.Rent(CoderSupport.Size(total));

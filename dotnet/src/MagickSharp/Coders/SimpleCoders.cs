@@ -561,7 +561,7 @@ internal sealed class SgiCoder : IImageCoder
             image.Attributes.Depth = 8 * bytes;
             image.Attributes.Compression = storage == 0 ? "None" : "RLE";
             int zero = name.IndexOf((byte)0);
-            if (zero != 0) image.Attributes.Properties["label"] = CoderSupport.Latin1(zero < 0 ? name[..79] : name[..zero]);
+            if (zero != 0) image.Attributes.Properties["label"] = CoderSupport.Text(name[..79]);
             if (storage == 1)
             {
                 if (count * 8L > r.Remaining) throw CoderSupport.Truncated();
@@ -655,7 +655,7 @@ internal sealed class SgiCoder : IImageCoder
             Span<byte> rest = output.GetSpan(488)[..488];
             rest.Clear();
             if (source.Attributes.Properties.TryGetValue("label", out string? label))
-                for (int i = 0; i < Math.Min(79, label.Length); i++) rest[i] = (byte)label[i];
+                CoderSupport.PutText(rest[..79], label);
             output.Advance(488);
             int size = CoderSupport.Size((long)row * planes * height);
             byte[] pixels = Zlib.Pool.Rent(size);
@@ -754,8 +754,7 @@ internal sealed class TgaCoder : IImageCoder
         if (idLength > 0)
         {
             ReadOnlySpan<byte> id = r.Take(idLength);
-            int zero = id.IndexOf((byte)0);
-            a.Properties["comment"] = CoderSupport.Latin1(zero < 0 ? id : id[..zero]);
+            a.Properties["comment"] = CoderSupport.Text(id);
         }
         bool flipX = (flags & 0x10) != 0, flipY = (flags & 0x20) == 0;
         if (settings.Option("tga:preserve-orientation") is "true" or "on" or "yes" or "1")
@@ -899,12 +898,10 @@ internal sealed class TgaCoder : IImageCoder
         uint offset = BinaryPrimitives.ReadUInt32LittleEndian(s[^26..]);
         if (offset <= 3 || offset + 495L > s.Length || BinaryPrimitives.ReadUInt16LittleEndian(s[(int)offset..]) != 495) return null;
         ReadOnlySpan<byte> e = s[(int)offset..];
-        a.Properties["tga:author"] = Text(e.Slice(2, 41));
-        a.Properties["tga:comment"] = Text(e.Slice(43, 324));
-        a.Properties["tga:software"] = Text(e.Slice(426, 41));
+        a.Properties["tga:author"] = CoderSupport.Text(e.Slice(2, 41));
+        a.Properties["tga:comment"] = CoderSupport.Text(e.Slice(43, 324));
+        a.Properties["tga:software"] = CoderSupport.Text(e.Slice(426, 41));
         return e[494];
-
-        static string Text(ReadOnlySpan<byte> t) => CoderSupport.Latin1(t.IndexOf((byte)0) is >= 0 and int n ? t[..n] : t);
     }
 
     public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings)
@@ -920,7 +917,7 @@ internal sealed class TgaCoder : IImageCoder
         int bits = gray || indexed is not null ? 8 : five ? 16 : image.HasAlpha ? 32 : 24;
         int flags = bits == 16 && image.HasAlpha ? 1 : bits == 32 ? 8 : 0;
         flags |= a.Orientation switch { Orientation.BottomRight => 0x10, Orientation.Undefined or Orientation.TopLeft => 0x20, Orientation.TopRight => 0x30, _ => 0 };
-        string comment = a.Properties.GetValueOrDefault("comment") ?? "";
+        ReadOnlySpan<byte> comment = System.Text.Encoding.UTF8.GetBytes(a.Properties.GetValueOrDefault("comment") ?? "");
         if (comment.Length > 255) comment = comment[..255];
         output.WriteByte(comment.Length);
         output.WriteByte(indexed is null ? 0 : 1);

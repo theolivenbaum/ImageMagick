@@ -117,7 +117,7 @@ internal sealed class XpmCoder : IImageCoder
             break;
         }
         target = target.Trim();
-        if (symbolic.Length > 2 && symbolic[0] == 's' && char.IsWhiteSpace(symbolic[1])) a.Properties["xpm:symbolic." + target] = symbolic[2..];
+        if (symbolic.Length > 2 && symbolic[0] == 's' && char.IsWhiteSpace(symbolic[1])) a.Properties["xpm:symbolic." + target] = CoderSupport.Text(symbolic[2..]);
         int grey = target.IndexOf("grey", StringComparison.Ordinal);
         return grey < 0 ? target : string.Concat(target.AsSpan(0, grey + 2), "a", target.AsSpan(grey + 3));
     }
