@@ -36,6 +36,11 @@ public static partial class ImageFile
         ["ASHLAR", "BRF", "CIP", "EPS2", "EPS3", "HISTOGRAM", "HTM", "HTML", "INFO", "ISOBRL", "ISOBRL6", "JSON", "KERNEL", "MATTE", "PS2",
             "PS3", "SHTML", "SPARSE-COLOR", "THUMBNAIL", "UBRL", "UBRL6", "UIL", "YAML"], StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Formats whose readers conclude the type of the image from the layout of the samples (SetQuantumImageType).</summary>
+    private static readonly FrozenSet<string> TypedByLayout = FrozenSet.ToFrozenSet(
+        ["ART", "BGR", "BGRA", "BGRO", "CMYK", "CMYKA", "FARBFELD", "FF", "FL32", "GRAYA", "IPL", "PFM", "PHM", "RGB", "RGBA", "RGBO", "YCBCR", "YCBCRA"],
+        StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Whether a format can be read, can be written, and holds several images.</summary>
     internal static (bool Reads, bool Writes, bool Several) Abilities(string format) => format.ToUpperInvariant() switch
     {
@@ -70,15 +75,20 @@ public static partial class ImageFile
         {
             ImageAttributes a = images[i].Attributes;
             if (a.Format.Length == 0) a.Format = format;
+            // These say nothing about the depth, so -depth does.
+            if (settings.Depth is { } depth && coder is (Formats.ExrCoder or Formats.HdrCoder or Formats.SixelCoder or Formats.WbmpCoder or Formats.PalmCoder)) a.Depth = depth;
+            if (a.Type == ImageType.Undefined && TypedByLayout.Contains(a.Format))
+                a.Type = images[i].Colorspace == Colorspace.CMYK ? ImageType.ColorSeparation : !images[i].IsGray ? ImageType.TrueColor
+                    : a.Depth == 1 ? ImageType.Bilevel : ImageType.Grayscale;
             MetadataSync.AfterRead(images[i], settings);
             // The original opens a multi-picture file once for every picture.
-            Finish(images[i], settings, "", coder is MpoCoder || i == (coder is Lossy.WebPCoder ? 0 : images.Count - 1) ? data.Length : 0);
+            Finish(images[i], settings, settings.Option("extract"), "", coder is MpoCoder || i == (coder is Lossy.WebPCoder or Lossy.TiffCoder or Formats.PsdCoder ? 0 : images.Count - 1) ? data.Length : 0);
         }
         return images;
     }
 
     /// <summary>What ReadImage() does with every image that a coder returns.</summary>
-    private static void Finish(Image image, MagickSettings settings, string source, long size)
+    private static void Finish(Image image, MagickSettings settings, string? extract, string source, long size)
     {
         ImageAttributes a = image.Attributes;
         a.SourceName = source;
@@ -86,7 +96,14 @@ public static partial class ImageFile
         (a.SourceWidth, a.SourceHeight) = (image.Width, image.Height);
         Rect page = a.Page;
         // -page is for images that say nothing about their canvas; an unset canvas is the image itself.
-        if (page == default && settings.Page is { } geometry) PageGeometry.Apply(geometry, ref page);
+        if (page is { Width: 0, Height: 0 } && (page is { X: 0, Y: 0 } || a.HasOwnOffset) && settings.Page is { } geometry)
+        {
+            // What the geometry leaves out is that of a region to be extracted.
+            Rect area = default;
+            if (extract is not null && (Geometry.ParseRect(extract, ref area) & (GeometryFlags.X | GeometryFlags.Y)) != 0) page = area;
+            PageGeometry.Apply(geometry, ref page);
+            if (a.HasOwnOffset) page = page with { X = a.Page.X, Y = a.Page.Y };
+        }
         if (page.Width == 0) page.Width = image.Width;
         if (page.Height == 0) page.Height = image.Height;
         a.Page = page;
@@ -131,6 +148,8 @@ public static partial class ImageFile
     {
         List<Image> images;
         IImageCoder? coder = format is null ? null : Find(format);
+        // Coders that read a file of the program.
+        bool pseudoFile = coder is BuiltInCoder || coder is PatternCoder && settings.Size is null;
         long size = 0;
         if (IsRegistry(format))
         {
@@ -151,9 +170,13 @@ public static partial class ImageFile
             // "xc:red[8x8+2+2]" is not a crop: the image is made in that size.
             if (extract is not null && (Geometry.ParseRect(extract, ref area) & (GeometryFlags.X | GeometryFlags.Y)) != 0)
                 (sized = settings.Clone()).Size = $"{area.Width}x{area.Height}";
+            // A built-in file is extracted from twice: when it is read within, and below.
+            if (extract is not null && pseudoFile && settings.Option("extract") != extract) (sized = settings.Clone()).Options["extract"] = extract;
             images = pseudo.Read(path, format!, sized);
+            if (extract is not null && pseudoFile)
+                foreach (Image i in images) Extract(i, extract);
             foreach (Image i in images) i.Attributes.IsGenerated = i.Attributes.FileSize == 0;
-            if (settings.Depth is { } depth) foreach (Image i in images) i.Attributes.Depth = depth;
+            if (settings.Depth is { } depth && !pseudoFile) foreach (Image i in images) i.Attributes.Depth = depth;
         }
         else
         {
@@ -194,16 +217,19 @@ public static partial class ImageFile
             foreach (Image i in all) i.Dispose();
             if (images.Count == 0) throw new MagickException($"no images found for '{spec}'");
         }
+        long whole = pseudoFile && extract is not null ? 0 : images.Max(static i => i.Attributes.FileSize);
         foreach (Image image in images)
         {
             ImageAttributes a = image.Attributes;
             // Only the last image of a sequence knows the size of the file.
-            Finish(image, settings, spec, a.FileSize);
+            Finish(image, settings, extract, spec, a.FileSize);
             if (!IsRegistry(format)) a.FileName = BuiltInCoder.NameOf(format, path);
+            if (settings.Session.IsOlder && (scenes is null || images.Count == 1)) a.OpenSize = whole;
+            SetTexts(image, settings, images, whole, pseudoFile);
+            // Text has no canvas.
+            if (format?.ToUpperInvariant() == "TEXT") a.Page = default;
             settings.ApplyToNew(image);
             if (Metadata.XmpProfile.Validate(a, settings, path)) MetadataSync.Load(image, "xmp:*", settings.Session);
-            foreach (string key in (ReadOnlySpan<string>)["caption", "comment", "label"])
-                if (settings.Option(key) is { } text) a.Properties[key] = PropertyText.Interpret(text, image, settings, images);
             if (extract is not null) Extract(image, extract);
             SetDates(a, size > 0 && path != "-" && !a.IsDetached ? path : null);
             Rect tile = default;
@@ -223,6 +249,36 @@ public static partial class ImageFile
             settings.Session.Log?.Invoke(Line(image, images.Count, settings));
         }
         return images;
+    }
+
+    private static readonly string[] Texts = ["caption", "comment", "label"];
+
+    /// <summary>
+    /// Interprets -caption, -comment and -label. The original does so as soon as the file is decoded: what the file does not
+    /// state has the value of the settings already, and the file is still open.
+    /// </summary>
+    private static void SetTexts(Image image, MagickSettings settings, List<Image> images, long size, bool builtIn)
+    {
+        if (!Array.Exists(Texts, key => settings.Option(key) is not null)) return;
+        ImageAttributes own = image.Attributes;
+        using Image open = image.Clone();
+        MagickSettings early = settings.Clone();
+        (early.PendingPage, early.VirtualPixel) = (null, null);
+        if (own.ResolutionX != 0) (early.Density, early.Units) = (null, null);
+        if (own.Units != ResolutionUnits.Undefined) (early.Density, early.Units) = (own.Format == "TIFF" ? early.Density : null, null);
+        early.ApplyTo(open);
+        ImageAttributes a = open.Attributes;
+        (a.OpenSize, a.FileSize) = (size, images.Max(static i => i.Attributes.FileSize));
+        if (settings.Option("scene") is not null && !own.IsGenerated)
+            a.Scene = own.Format != "MIFF" ? a.Scene + own.Scene : own.Scene != 0 ? own.Scene : a.Scene;
+        if (own.Quality != 0) a.Quality = own.Quality;
+        a.Compression = own.Compression ?? a.Compression;
+        if (own.Interlace != Interlace.None || own.Format is "GIF" or "PNG" or "JPEG" or "JPG") a.Interlace = own.Interlace;
+        if (own.Orientation != Orientation.Undefined) a.Orientation = own.Orientation;
+        if (own.Format != "GIF" || builtIn) settings.ApplyToNew(open);
+        List<Image> list = images.ConvertAll(i => ReferenceEquals(i, image) ? open : i);
+        foreach (string key in Texts)
+            if (settings.Option(key) is { } text) own.Properties[key] = open.Attributes.Properties[key] = PropertyText.Interpret(text, open, settings, list);
     }
 
     /// <summary>With -verbose, the line about a file that is part of the program.</summary>

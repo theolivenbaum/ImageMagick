@@ -149,7 +149,7 @@ internal sealed class PnmCoder : IImageCoder
             {
                 '1' or '4' => ImageType.Bilevel,
                 '2' or '5' or 'f' or 'h' => ImageType.Grayscale,
-                '7' => image.HasAlpha ? image.IsGray ? ImageType.GrayscaleAlpha : ImageType.TrueColorAlpha : image.IsGray ? ImageType.Grayscale : ImageType.TrueColor,
+                '7' => image.IsGray ? ImageType.Grayscale : image.Colorspace == Colorspace.CMYK ? ImageType.ColorSeparation : ImageType.TrueColor,
                 '3' or '6' => CoderSupport.IdentifyGray(image) switch
                 {
                     GrayKind.Color => ImageType.Undefined,

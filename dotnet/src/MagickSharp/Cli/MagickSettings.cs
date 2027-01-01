@@ -29,7 +29,7 @@ public sealed class MagickSettings
     public string? Density { get; set; }
     public ResolutionUnits? Units { get; set; }
     public Interlace? Interlace { get; set; }
-    public string? Compression { get; set; }
+    public string? Compression { get; set => field = value is null ? null : PropertyText.CompressionName(value); }
     public string? SamplingFactor { get; set; }
     /// <summary>"DELAY[xTICKS][&lt;&gt;]"</summary>
     public string? Delay { get; set; }

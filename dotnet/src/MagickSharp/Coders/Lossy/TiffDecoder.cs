@@ -83,6 +83,10 @@ internal sealed class TiffDecoder
             // The original goes on without the plane that it takes for alpha.
             if (decoder._missesAlpha) settings.Session.Error("ImageDoesNotHaveAnAlphaChannel `'");
             if (photometric is TiffPhotometric.MinIsBlack or TiffPhotometric.MinIsWhite or TiffPhotometric.LogL) a.Type = t.Bits == 1 ? ImageType.Bilevel : ImageType.Grayscale;
+            else if (a.StorageClass == StorageClass.Pseudo) a.Type = ImageType.Palette;
+            else if (meta > 0) a.Type = ImageType.ColorSeparation;
+            else if (t.Planes > 1) a.Type = ImageType.Grayscale;
+            else a.Type = space == Colorspace.CMYK ? ImageType.ColorSeparation : ImageType.TrueColor;
             if (meta > 0 && a.StorageClass != StorageClass.Pseudo) a.Type = ImageType.ColorSeparation;
             return image;
         }

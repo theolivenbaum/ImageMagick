@@ -369,7 +369,12 @@ internal static class Tools
         source.Attributes.ChannelMask = mask ?? ChannelMask.Default;
         if (values is not null) target.Attributes.Artifacts["compose:args"] = values;
         if (watermark is not null) Replace(TwoImageEffects.Stegano(target, source, OptionParser.Integer(watermark)));
-        else if (stereo is { } shift) Replace(TwoImageEffects.Stereo(target, source, shift.X, shift.Y));
+        else if (stereo is { } shift)
+        {
+            // Without a picture of both the background is written.
+            try { Replace(TwoImageEffects.Stereo(target, source, shift.X, shift.Y)); }
+            catch (MagickException e) { tool.Fail(e.Message); }
+        }
         else if (tile)
         {
             for (int y = 0; y < target.Height; y += source.Height)

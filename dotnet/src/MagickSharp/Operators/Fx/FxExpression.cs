@@ -33,6 +33,7 @@ public sealed class FxExpression
         Images = [.. images];
         ImageIndex = index;
         _settings = settings ?? new();
+        properties ??= (image, escape) => PropertyText.Interpret(escape, image, _settings, images);
         (Elements, SymbolCount) = FxParser.Parse(Images[index], Images.Length, text, properties);
         _statistics = Array.ConvertAll(Images, static i => new Lazy<PixelStatistics>(() => PixelStatistics.Measure(i)));
         _depths = Array.ConvertAll(Images, static i => new Lazy<int>(() => PixelStatistics.Depth(i)));

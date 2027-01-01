@@ -607,3 +607,6 @@ op | seamless-mask | photo:47x35:rgb+photo:47x35:rgb+flat:47x35:gray | -define c
 # A source without black leaves the black of the canvas alone.
 op | saliency-cmyk-rgba | photo:47x35:cmyk+flat:27x25:rgba | -define compose:args=40 -compose Saliency_Blend -geometry +9+5 -composite
 op | seamless-cmyk-rgba | photo:47x35:cmyk+flat:27x25:rgba | -define compose:args=40 -compose Seamless_Blend -geometry +9+5 -composite
+# Resizing leaves alpha a bit below 0 at some pixels, which keep their colour.
+op | over-none-resized | photo:40x26:rgba | -resize 50% ( -size 20x13 xc:none ) +swap -composite
+op | over-resized-none | photo:40x26:rgba | -resize 50% ( -size 20x13 xc:none ) -composite

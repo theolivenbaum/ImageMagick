@@ -135,6 +135,7 @@ namespace MagickSharp.Coders.Lossy
             double Primary(int i) => d.Real(TiffTag.PrimaryChromaticities, 0, i);
             if (d.Has(TiffTag.XPosition) && d.Has(TiffTag.YPosition))
             {
+                a.HasOwnOffset = true;
                 a.Page = a.Page with
                 {
                     X = Position(d.Real(TiffTag.XPosition, 0) * a.ResolutionX),

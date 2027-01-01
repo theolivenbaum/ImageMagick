@@ -343,6 +343,7 @@ public sealed partial class Image : IDisposable
     {
         Image image = new(width, height, colorspace ?? Colorspace, hasAlpha ?? HasAlpha, clear) { Attributes = Attributes.Clone() };
         image.Attributes.FileMode = 0;
+        image.Attributes.OpenSize = 0;
         if (_masks is not null && width == Width && height == Height && image.Channels == Channels && image.HasAlpha == HasAlpha)
         {
             Synchronize();
@@ -380,7 +381,7 @@ public sealed partial class Image : IDisposable
         // The original forgets the type when the layout of the pixel cache changes.
         if (result.Colorspace != Colorspace || result.HasAlpha != HasAlpha) Attributes.Type = ImageType.Undefined;
         // A new image forgets what kind of file it came from; one converted to another layout is still the same.
-        if (result.Width != Width || result.Height != Height || result.Channels == Channels) Attributes.FileMode = 0;
+        if (result.Width != Width || result.Height != Height || result.Channels == Channels) (Attributes.FileMode, Attributes.OpenSize) = (0, 0);
         if (result.Colorspace != Colorspace) Attributes.Describe(result.Colorspace);
         IsTainted = true;
         if (IsMasked && _meta is not null && result._meta is null && result.Width == Width && result.Height == Height) result.ShareMetaChannels(this);

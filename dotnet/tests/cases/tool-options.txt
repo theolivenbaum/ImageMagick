@@ -810,3 +810,5 @@ cli | montage-shadow-background | photo:20x15:rgb | montage -shadow -background 
 cli | convert-gamma-clip | flat:20x15:rgb | convert {in} -unsharp 0x3+4 -gamma 1.5 {out}/o.miff | tol=1
 cli | convert-gamma-palette | flat:20x15:rgb | convert {in} -colors 9 -gamma 1.5 -format '%r %k' info: | tol=1
 cli | convert-hald-clut-second | photo:20x15:rgb | convert {in} {in} '(' {in} -resize 8x8! ')' -hald-clut {out}/o.miff | tol=1
+cli | composite-stereo-sizes | photo:24x18:rgb | composite -stereo +2+1 rose: {in} {out}/o.miff | errors
+cli | convert-profile-broken | photo:24x18:rgb | convert {in} -profile icc:{repo}/dotnet/tests/data/text.txt {out}/o.miff | errors
