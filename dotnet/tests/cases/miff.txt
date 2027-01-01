@@ -117,7 +117,7 @@ cli | mask-again | photo:23x17:rgb | {in} -channel R -write {out}/a.miff -delete
 cli | mask-meta | photo:23x17:rgb | {in} ( +clone -colorspace gray ) -channel-fx |gray=>meta -channel RB -write {out}/a.miff -delete 0--1 {out}/a.miff -channel all {out}/b.miff
 # Alpha that is not that of the colormap
 copy | palette-alpha | photo:23x17:rgba | MIFF +dither -colors 20 -depth 8 -- MIFF | bytes
-cli | palette-alpha-type | photo:23x17:rgba | {in} +dither -colors 20 -write {out}/a.miff -delete 0 {out}/a.miff -format "%r %k %[type]" info:
+cli | palette-alpha-type | photo:23x17:rgba | {in} +dither -colors 20 -write {out}/a.miff -delete 0 {out}/a.miff -format '%r %k %[type]' info:
 # Methods of other formats are names without a meaning here
 file | method-of-jpeg | PerlMagick/t/reference/write/jpeg/read_non_interlaced.miff | MIFF:
 file | method-of-jpeg-planes | PerlMagick/t/reference/write/jpeg/write_plane_interlaced.miff | MIFF:

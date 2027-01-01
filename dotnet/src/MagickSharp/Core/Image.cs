@@ -453,7 +453,15 @@ public sealed partial class Image : IDisposable
         });
         // The original only forgets that there is one.
         bool tainted = IsTainted;
+        byte[]? indices = null;
+        if (KnowsIndexes)
+        {
+            // Entries of the colormap may differ in alpha alone: the colours do not tell any longer which one it was.
+            indices = IndexPlane.Rent(Width * Height);
+            _buffer.Indexes!.Indices.AsSpan(0, Width * Height).CopyTo(indices);
+        }
         ReplacePixels(r);
+        if (indices is not null) AttachIndexes(indices, Attributes.Colormap!);
         IsTainted = tainted;
     }
 
