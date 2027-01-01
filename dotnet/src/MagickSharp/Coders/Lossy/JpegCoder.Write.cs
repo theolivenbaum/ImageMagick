@@ -11,12 +11,13 @@ internal sealed partial class JpegCoder
 {
     public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings)
     {
-        using Image image = images[0].Clone();
+        // The pictures of a stereo pair, side by side.
+        using Image image = format == "JPS" && images.Count > 1 ? Operators.ImageJoiner.Append(images, stack: false) : images[0].Clone();
         ImageAttributes a = image.Attributes;
         bool trueColor = string.Equals(settings.Type, "TrueColor", StringComparison.OrdinalIgnoreCase);
         JpegColorSpace input = InputSpace(image, trueColor, a);
 
-        int quality = a.Quality is > 0 and <= 100 ? a.Quality : 92;
+        int quality = a.Quality switch { > 100 => 100, > 0 => a.Quality, _ => 92 };
         if (string.Equals(settings.Compression, "LosslessJPEG", StringComparison.OrdinalIgnoreCase)) quality = 100;
         if (settings.Option("jpeg:extent") is { } extent) quality = SearchQuality(image, format, settings, input, extent);
         Encode(image, output, format, settings, input, quality);
@@ -69,6 +70,7 @@ internal sealed partial class JpegCoder
 
     private static void Encode(Image image, IBufferWriter<byte> output, string format, MagickSettings settings, JpegColorSpace input, int quality)
     {
+        if (image.Width > 65500 || image.Height > 65500) throw new MagickException($"Maximum supported image dimension is 65500 pixels `{settings.OutputName}'");
         ImageAttributes a = image.Attributes;
         bool expandGray = input == JpegColorSpace.Rgb && image.IsGray;
         int step = expandGray ? 3 : input == JpegColorSpace.Grayscale ? 1 : image.Channels;
@@ -79,8 +81,11 @@ internal sealed partial class JpegCoder
             Arithmetic = IsTrue(settings.Option("jpeg:arithmetic-coding")),
             Progressive = format == "PJPEG" || settings.Interlace is not (null or Interlace.None),
         };
-        if (int.TryParse(settings.Option("jpeg:restart-interval"), out int interval) && interval is >= 0 and <= 65535)
-            encoder.RestartInterval = interval;
+        if (settings.Option("jpeg:restart-interval") is { } restart)
+        {
+            if (ToInteger(restart) is >= 0 and <= 65535 and long interval) encoder.RestartInterval = (int)interval;
+            else settings.Session.Warn($"InvalidArgument 'jpeg:restart-interval': '{restart}'");
+        }
         if (a.ResolutionX is > 0 and < 32767 && a.ResolutionY is > 0 and < 32767 && (int)a.ResolutionX > 0 && (int)a.ResolutionY > 0)
         {
             encoder.WriteJfif = true;
@@ -100,7 +105,7 @@ internal sealed partial class JpegCoder
         encoder.SetQuality(luma, chroma);
         SetSampling(encoder, a, settings, input, quality);
         if (settings.Option("jpeg:q-table") is { } tables) SetTables(encoder, tables, quality);
-        encoder.Encode(RowSource(image, input, expandGray), output, o => WriteMarkers(o, a));
+        encoder.Encode(RowSource(image, input, expandGray), output, o => WriteMarkers(o, a, settings));
     }
 
     private static void SetSampling(JpegEncoder encoder, ImageAttributes a, MagickSettings settings, JpegColorSpace input, int quality)
@@ -183,25 +188,28 @@ internal sealed partial class JpegCoder
 
     // ---- Comment and profiles ------------------------------------------------------------------------------------
 
-    private static void WriteMarkers(IBufferWriter<byte> o, ImageAttributes a)
+    private static void WriteMarkers(IBufferWriter<byte> o, ImageAttributes a, MagickSettings settings)
     {
-        if (a.Properties.TryGetValue("comment", out string? comment)) WriteChunks(o, 0xFE, Encoding.UTF8.GetBytes(comment));
+        if (a.Properties.TryGetValue("comment", out string? comment)) WriteChunks(o, 0xFE, Metadata.ProfileReader.Bytes(comment));
         bool photoshop = false;
         foreach ((string name, byte[] data) in a.Profiles.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase))
         {
             switch (name.ToLowerInvariant())
             {
                 case ['a', 'p', 'p', .. string number]:
-                    if (int.TryParse(number, out int marker) && marker is >= 0 and <= 15) WriteChunks(o, 0xE0 + marker, data);
+                    if (ToInteger(number) is >= 0 and <= 15 and long marker) WriteChunks(o, 0xE0 + (int)marker, data);
+                    else settings.Session.Warn($"InvalidAPPMarker `{settings.OutputName}'");
                     break;
                 case "exif":
                     if (data.Length <= 65533) WriteMarker(o, 0xE1, [], data);
+                    else settings.Session.Warn($"exif profile size exceeds limit and will be truncated `{settings.OutputName}'");
                     break;
                 case "icc" when data.Length <= 255 * 65519:
                     for (int i = 0, n = 1; i < data.Length; i += 65519, n++)
                         WriteMarker(o, 0xE2, [.. "ICC_PROFILE\0"u8, (byte)n, (byte)((data.Length + 65518) / 65519)],
                             data.AsSpan(i, Math.Min(data.Length - i, 65519)));
                     break;
+                case "icc": settings.Session.Warn($"ProfileSizeExceedsLimit `{settings.OutputName}'"); break;
                 case "iptc" or "8bim" when !photoshop:
                     photoshop = true;
                     for (int i = 0; i < data.Length; i += 65500)
@@ -215,9 +223,19 @@ internal sealed partial class JpegCoder
                 case "xmp":
                     ReadOnlySpan<byte> space = "http://ns.adobe.com/xap/1.0/\0"u8;
                     if (data.Length + space.Length <= 65533) WriteMarker(o, 0xE1, space, data);
+                    else settings.Session.Warn($"XmpProfileSizeExceedsLimit `{settings.OutputName}'");
                     break;
             }
         }
+    }
+
+    /// <summary>strtol(): what follows the number does not matter.</summary>
+    private static long ToInteger(string text)
+    {
+        ReadOnlySpan<char> t = text.AsSpan().TrimStart();
+        int end = t.Length > 0 && t[0] is '-' or '+' ? 1 : 0;
+        while (end < t.Length && char.IsAsciiDigit(t[end])) end++;
+        return long.TryParse(t[..end], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long value) ? value : end > 1 ? long.MaxValue : 0;
     }
 
     private static void WriteChunks(IBufferWriter<byte> o, int marker, ReadOnlySpan<byte> data)

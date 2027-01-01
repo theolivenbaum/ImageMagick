@@ -40,7 +40,8 @@ internal static class JpegIdct
             Vector256<short> r4 = Load(c, 32), r5 = Load(c, 40), r6 = Load(c, 48), r7 = Load(c, 56);
             Span<byte> d = destination[(p * 16)..];
 
-            if ((((r0 & acMask) | r1) | (r2 | r3) | (r4 | r5) | (r6 | r7)) == Vector256<short>.Zero)
+            Vector256<short> below = r1 | (r2 | r3) | (r4 | r5) | (r6 | r7);
+            if (((r0 & acMask) | below) == Vector256<short>.Zero)
             {
                 Vector128<byte> flat = Vector128.Create(
                     Vector64.Create(DcOnly((short)(r0.GetElement(0) * table[0].GetElement(0)))),
@@ -50,7 +51,11 @@ internal static class JpegIdct
             }
             r0 *= table[0]; r1 *= table[1]; r2 *= table[2]; r3 *= table[3];
             r4 *= table[4]; r5 *= table[5]; r6 *= table[6]; r7 *= table[7];
+            Vector256<short> top = r0 << Pass1Bits;
+            bool overflow = top >> Pass1Bits != r0;
             Pass(ref r0, ref r1, ref r2, ref r3, ref r4, ref r5, ref r6, ref r7, ConstBits - Pass1Bits);
+            // The SIMD version has a short cut for blocks whose only coefficients are in the first row, which wraps around.
+            if (overflow) KeepTop(top, below, ref r0, ref r1, ref r2, ref r3, ref r4, ref r5, ref r6, ref r7);
             Transpose(ref r0, ref r1, ref r2, ref r3, ref r4, ref r5, ref r6, ref r7);
             Pass(ref r0, ref r1, ref r2, ref r3, ref r4, ref r5, ref r6, ref r7, ConstBits + Pass1Bits + 3);
             Transpose(ref r0, ref r1, ref r2, ref r3, ref r4, ref r5, ref r6, ref r7);
@@ -62,6 +67,23 @@ internal static class JpegIdct
             Store(CodecSimd.PackSigned(r4, r5) + center, d, 4 * stride, stride);
             Store(CodecSimd.PackSigned(r6, r7) + center, d, 6 * stride, stride);
         }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void KeepTop(Vector256<short> top, Vector256<short> below, ref Vector256<short> r0, ref Vector256<short> r1, ref Vector256<short> r2,
+        ref Vector256<short> r3, ref Vector256<short> r4, ref Vector256<short> r5, ref Vector256<short> r6, ref Vector256<short> r7)
+    {
+        Vector128<short> first = below.GetLower() == Vector128<short>.Zero ? Vector128<short>.AllBitsSet : default,
+            second = below.GetUpper() == Vector128<short>.Zero ? Vector128<short>.AllBitsSet : default;
+        Vector256<short> keep = Vector256.Create(first, second);
+        r0 = Vector256.ConditionalSelect(keep, top, r0);
+        r1 = Vector256.ConditionalSelect(keep, top, r1);
+        r2 = Vector256.ConditionalSelect(keep, top, r2);
+        r3 = Vector256.ConditionalSelect(keep, top, r3);
+        r4 = Vector256.ConditionalSelect(keep, top, r4);
+        r5 = Vector256.ConditionalSelect(keep, top, r5);
+        r6 = Vector256.ConditionalSelect(keep, top, r6);
+        r7 = Vector256.ConditionalSelect(keep, top, r7);
     }
 
     /// <summary>One coefficient row of two consecutive blocks.</summary>

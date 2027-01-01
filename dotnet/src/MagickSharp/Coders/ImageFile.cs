@@ -429,20 +429,22 @@ public static partial class ImageFile
 
         settings = settings.Clone();
         long size = 0;
+        // Each picture of a JPS list is written together with those after it, and only the last one by its number.
+        bool stereo = format == "JPS";
         for (int i = 0; i < images.Count; i++)
         {
             string name = path;
             if (!stored && path is not ("" or "-") && (!adjoin || path.Contains('%')))
             {
                 name = PropertyText.FileName(path, scenes[i], images[i], settings);
-                if (name == path && images.Count > 1)
+                if (name == path && images.Count > 1 && !(stereo && i < images.Count - 1))
                 {
                     PathParts parts = new(path);
                     name = $"{parts.Root}-{scenes[i]}" + (parts.Extension.Length > 0 ? "." + parts.Extension : "");
                 }
             }
             settings.OutputName = name;
-            size = WriteOne(images, adjoin ? 0 : i, adjoin ? images.Count : 1, scenes, name, spec, format, settings, files);
+            size = WriteOne(images, adjoin ? 0 : i, adjoin ? images.Count : stereo ? images.Count - i : 1, scenes, name, spec, format, settings, files);
             if (settings.IsVerbose && format != "INFO") 
             {
                 // The original describes PNG files by the name before numbering, and does not know the size

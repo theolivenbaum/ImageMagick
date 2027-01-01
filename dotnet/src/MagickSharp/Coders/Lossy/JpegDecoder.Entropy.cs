@@ -51,6 +51,7 @@ internal sealed partial class JpegDecoder
             if (DctMethod == JpegDctMethod.Float) c.FloatDequant = JpegAanIdct.BuildFloatTable(q);
         }
         if (_progressive) StartProgressiveScan();
+        else if (_ss != 0 || _se != 63 || _ah != 0 || _al != 0) Warn("Invalid SOS parameters for sequential JPEG");
         if (_arithmetic) StartArithmetic();
         bool needDc = !_arithmetic && (!_progressive || _ss == 0 && _ah == 0), needAc = !_arithmetic && (!_progressive || _ss != 0);
         int n = 0;
@@ -80,11 +81,11 @@ internal sealed partial class JpegDecoder
         foreach (JpegComponent component in _scan)
         {
             int c = component.Index;
-            if (_ss != 0 && _coefficientBits![c, 0] < 0) Warn("inconsistent progression sequence");
+            if (_ss != 0 && _coefficientBits![c, 0] < 0) Warn($"Inconsistent progression sequence for component {c} coefficient 0");
             for (int k = Math.Min(_ss, 1); k <= Math.Max(_se, 9); k++) _previousBits![c, k] = _scanNumber > 1 ? _coefficientBits![c, k] : 0;
             for (int k = _ss; k <= _se; k++)
             {
-                if (_ah != Math.Max(_coefficientBits![c, k], 0)) Warn("inconsistent progression sequence");
+                if (_ah != Math.Max(_coefficientBits![c, k], 0)) Warn($"Inconsistent progression sequence for component {c} coefficient {k}");
                 _coefficientBits[c, k] = _al;
             }
         }
@@ -172,13 +173,24 @@ internal sealed partial class JpegDecoder
         {
             int c = 0;
             if (_marker != 0) _fakeBits += 8;
-            else if (position >= data.Length) { _marker = 0xD9; _afterMarker = position; _fakeBits += 8; }
+            else if (position >= data.Length)
+            {
+                if ((position - data.Length & 1) != 0) { c = 0xD9; position++; }
+                else
+                {
+                    Warn("Premature end of JPEG file");
+                    _marker = 0xD9;
+                    _afterMarker = position;
+                    _fakeBits += 8;
+                }
+            }
             else if ((c = data[position++]) == 0xFF)
             {
                 int next = 0xFF;
                 while (position < data.Length && (next = data[position++]) == 0xFF) { }
                 if (next != 0)
                 {
+                    if (next == 0xFF) Warn("Premature end of JPEG file");
                     _marker = next == 0xFF ? 0xD9 : next;
                     _afterMarker = position;
                     position = data.Length;
@@ -195,6 +207,8 @@ internal sealed partial class JpegDecoder
     /// <summary>process_restart() with libjpeg's resynchronisation strategy.</summary>
     private void Restart()
     {
+        // Whole bytes in the buffer count as discarded.
+        _discarded += Math.Max(_bitCount - _fakeBits, 0) / 8;
         _bitCount = _fakeBits = _eobRun = 0;
         _bitBuffer = 0;
         if (_marker == 0) NextMarker();
@@ -202,7 +216,7 @@ internal sealed partial class JpegDecoder
         if (_marker == 0xD0 + desired) _marker = 0;
         else
         {
-            Warn("corrupt JPEG data: restart marker out of sequence");
+            Warn($"Corrupt JPEG data: found marker 0x{_marker:x2} instead of RST{desired}");
             while (true)
             {
                 int d = (_marker - 0xD0 - desired) & 7;
@@ -213,17 +227,28 @@ internal sealed partial class JpegDecoder
             }
         }
         _nextRestart = (desired + 1) & 7;
+        // A marker that stays pending was found here, not where the last one in the data was.
+        _afterMarker = _position;
         if (_arithmetic) StartArithmetic();
         else foreach (JpegComponent c in _scan) c.LastDc = 0;
         _restartsToGo = _restartInterval;
         if (_marker == 0) _insufficient = false;
     }
 
+    /// <summary>A code that is longer than the lookup. An invalid one counts as symbol 0.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private int LongCode(JpegHuffmanTable table, int next16)
+    {
+        int e = table.LongCode(next16);
+        if (e == 17) Warn("Corrupt JPEG data: bad Huffman code");
+        return e;
+    }
+
     /// <summary>Called at MCU ends: true when bits beyond the segment were used.</summary>
     private void CheckExhausted(int count)
     {
         if (_fakeBits == 0 || count >= _fakeBits) return;
-        Warn("corrupt JPEG data: premature end of data segment");
+        Warn("Corrupt JPEG data: premature end of data segment");
         _insufficient = true;
     }
 
@@ -247,7 +272,7 @@ internal sealed partial class JpegDecoder
                 if (count < 32) Refill(data, ref buffer, ref count, ref position);
                 int[] table = p.Dc;
                 int e = table[(int)(buffer >> (64 - JpegHuffmanTable.LookBits))];
-                if (e == 0) e = p.DcTable!.LongCode((int)(buffer >> 48));
+                if (e == 0) e = LongCode(p.DcTable!, (int)(buffer >> 48));
                 int n = e & 0xFF, s = e >> 8;
                 buffer <<= n;
                 count -= n;
@@ -277,7 +302,7 @@ internal sealed partial class JpegDecoder
                         k++;
                         continue;
                     }
-                    if (e == 0) e = p.AcTable!.LongCode((int)(buffer >> 48));
+                    if (e == 0) e = LongCode(p.AcTable!, (int)(buffer >> 48));
                     n = e & 0xFF;
                     buffer <<= n;
                     count -= n;
@@ -331,7 +356,7 @@ internal sealed partial class JpegDecoder
                     continue;
                 }
                 int e = p.Dc[(int)(buffer >> (64 - JpegHuffmanTable.LookBits))];
-                if (e == 0) e = p.DcTable!.LongCode((int)(buffer >> 48));
+                if (e == 0) e = LongCode(p.DcTable!, (int)(buffer >> 48));
                 int n = e & 0xFF, s = e >> 8;
                 buffer <<= n;
                 count -= n;
@@ -382,7 +407,7 @@ internal sealed partial class JpegDecoder
                     block[natural[k]] = (short)(value << al);
                     continue;
                 }
-                if (e == 0) { e = _plan[0].AcTable!.LongCode((int)(buffer >> 48)); n = e & 0xFF; }
+                if (e == 0) { e = LongCode(_plan[0].AcTable!, (int)(buffer >> 48)); n = e & 0xFF; }
                 buffer <<= n;
                 count -= n;
                 int s = (e >> 8) & 15, r = e >> 12;
@@ -444,7 +469,7 @@ internal sealed partial class JpegDecoder
                     }
                     else
                     {
-                        if (e == 0) { e = _plan[0].AcTable!.LongCode((int)(buffer >> 48)); n = e & 0xFF; }
+                        if (e == 0) { e = LongCode(_plan[0].AcTable!, (int)(buffer >> 48)); n = e & 0xFF; }
                         s = (e >> 8) & 15;
                         r = e >> 12;
                     }
@@ -452,7 +477,7 @@ internal sealed partial class JpegDecoder
                     count -= n;
                     if (s != 0)
                     {
-                        if (s != 1) Warn("corrupt JPEG data: bad Huffman code");
+                        if (s != 1) Warn("Corrupt JPEG data: bad Huffman code");
                         s = (long)buffer < 0 ? plus : minus;
                         buffer <<= 1;
                         count--;

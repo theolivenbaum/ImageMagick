@@ -1,5 +1,6 @@
 using System.Runtime.Intrinsics;
 using System.Buffers;
+using System.Text;
 using MagickSharp.Coders.Lossy;
 using MagickSharp.Coders.Metadata;
 
@@ -34,13 +35,39 @@ namespace MagickSharp.Coders.Lossy
         internal static Image ReadOne(ReadOnlyMemory<byte> data, MagickSettings settings, out int header)
         {
             using JpegDecoder decoder = new(data);
-            // libjpeg's messages are followed by the name of the file.
+            bool skipApp = IsSkipped(settings, "APP");
+            // Comments and ICC profiles, APP1 (which may say that there is a gain map), then the others unless skipped; never APP0 and APP14.
+            decoder.StrictSegments = 1 << 16 | 1 << 2 | 1 << 1 | (skipApp ? 0 : 0x9FF8) | (IsSkipped(settings, "IPTC") ? 0 : 1 << 13);
+            int reported = 0;
+            // The messages of libjpeg, too, are followed by the name of the file.
             try { decoder.ReadHeader(); }
-            catch (MagickException e) when (char.IsUpper(e.Message[0])) { throw new MagickException(e.Message + " `'"); }
+            catch (MagickException e)
+            {
+                Report();
+                if (!decoder.Suspended) throw new MagickException(e.Message + Session.NoName);
+                settings.Session.Error(e.Message + Session.NoName);
+                throw new MagickException("improper image header" + Session.NoName);
+            }
             header = Math.Min(decoder.Position, data.Length);
-            Image image = Decode(decoder, data.Span, settings);
+            // Later scans may bring other tables.
+            int quality = EstimateQuality(decoder.QuantTable(0), decoder.QuantTable(1), decoder.QuantTable(2), decoder.QuantTable(3));
+            Image image;
+            try { image = Decode(decoder, data.Span, settings); }
+            catch (MagickException e)
+            {
+                Report();
+                throw char.IsUpper(e.Message[0]) ? new MagickException(e.Message + Session.NoName) : e;
+            }
             try
             {
+                Report();
+                // What was decoded before an error remains.
+                if (decoder.Failure is { } failure)
+                {
+                    settings.Session.Error(failure + Session.NoName);
+                    if (decoder.IsMultiScan) settings.Session.Error("Improper call to JPEG library in state 203" + Session.NoName);
+                }
+                image.Attributes.Quality = quality;
                 SetAttributes(decoder, data.Span, image.Attributes, settings);
                 return image;
             }
@@ -48,6 +75,11 @@ namespace MagickSharp.Coders.Lossy
             {
                 image.Dispose();
                 throw;
+            }
+
+            void Report()
+            {
+                for (; reported < decoder.Warnings.Count; reported++) settings.Session.Warn(decoder.Warnings[reported] + Session.NoName);
             }
         }
 
@@ -72,7 +104,7 @@ namespace MagickSharp.Coders.Lossy
             }, clear: false);
             try
             {
-                decoder.Decode((d, from, to) =>
+                decoder.DecodeOrFail((d, from, to) =>
                 {
                     int n = image.Stride;
                     byte[] rented = ArrayPool<byte>.Shared.Rent(n);
@@ -94,6 +126,7 @@ namespace MagickSharp.Coders.Lossy
                         ArrayPool<byte>.Shared.Return(rented);
                     }
                 });
+                if (decoder.Failure is not null && decoder.IsMultiScan) image.MutablePixels.Clear();
                 if (settings.Option("jpeg:colors") is { } colors) ReduceColors(image, colors);
                 return image;
             }
@@ -109,12 +142,12 @@ namespace MagickSharp.Coders.Lossy
         {
             if (IsSkipped(settings, "IPTC")) return false;
             foreach ((int marker, int offset, int length) in d.Segments)
-                if (marker == 0xED && length > 25 && data.Slice(offset, length) is var s && s.StartsWith("Photoshop "u8)) return s[14..].StartsWith("G3FAX"u8);
+                if (marker == 0xED && length > 25 && data.Slice(offset, length) is var s && JpegDecoder.IsPhotoshop(s)) return s[14..].StartsWith("G3FAX"u8);
             return false;
         }
 
         private static bool IsSkipped(MagickSettings settings, string profile)
-            => settings.Option("profile:skip") is { } list && list.Split(',').Contains(profile, StringComparer.OrdinalIgnoreCase);
+            => settings.Option("profile:skip") is { } list && Glob.IsMember(profile, list);
 
         private static void ReduceColors(Image image, string option)
         {
@@ -171,6 +204,13 @@ namespace MagickSharp.Coders.Lossy
         {
             a.Depth = 8;
             a.Compression = "JPEG";
+            if (a.Colormap is null && d.OutputSpace == JpegColorSpace.Grayscale)
+            {
+                // The original keeps gray files as indices into a ramp.
+                a.StorageClass = StorageClass.Pseudo;
+                a.Colormap = new PixelColor[256];
+                for (int i = 0; i < 256; i++) a.Colormap[i] = new(Quantum.FromByte((byte)i), Quantum.FromByte((byte)i), Quantum.FromByte((byte)i), Colorspace: Colorspace.Gray);
+            }
             a.Interlace = d.Progressive ? Interlace.JPEG : Interlace.None;
             if (d.SawJfif)
             {
@@ -187,7 +227,6 @@ namespace MagickSharp.Coders.Lossy
                     if (d.DensityY != 0) a.ResolutionY = d.DensityY;
                 }
             }
-            a.Quality = EstimateQuality(d.QuantTable(0), d.QuantTable(1), d.QuantTable(2), d.QuantTable(3));
             a.Properties["jpeg:sampling-factor"] = string.Join(',', d.Components.Select(c => $"{c.H}x{c.V}"));
             a.Properties["jpeg:colorspace"] = ((int)d.OutputSpace).ToString();
             if (d.Arithmetic) a.Properties["jpeg:arithmetic-coding"] = "true";
@@ -197,31 +236,35 @@ namespace MagickSharp.Coders.Lossy
         private static void ReadProfiles(JpegDecoder d, ReadOnlySpan<byte> data, ImageAttributes a, MagickSettings settings)
         {
             bool skipApp = IsSkipped(settings, "APP"), skipIcc = IsSkipped(settings, "ICC"), skipIptc = IsSkipped(settings, "IPTC");
+            ReadOnlySpan<byte> space = "http://ns.adobe.com/xap/1.0/"u8;
             using MemoryStream comment = new(), icc = new(), photoshop = new();
-            foreach ((int marker, int offset, int length) in d.Segments)
+            for (int i = 0; i < d.Segments.Count; i++)
             {
+                // Comments and profiles behind the first scan replace those before it.
+                if (i == d.HeaderSegments) Attach();
+                (int marker, int offset, int length) = d.Segments[i];
                 ReadOnlySpan<byte> s = data.Slice(offset, length);
                 switch (marker)
                 {
                     case 0xFE: comment.Write(s); break;
                     case 0xE1 when !skipApp:
-                        if (s.StartsWith("http://ns.adobe.com/xap/1.0/"u8))
+                        if (length > space.Length && Ascii.EqualsIgnoreCase(s[..space.Length], space))
                         {
                             int nul = s.IndexOf((byte)0);
-                            if (nul >= 0) ProfileReader.Set(a, "xmp", s[(nul + 1)..].ToArray());
+                            if (nul >= 0 && nul + 1 < length) ProfileReader.Set(a, "xmp", s[(nul + 1)..].ToArray());
                         }
                         else ProfileReader.Set(a, "app1", s.ToArray());
                         break;
                     case 0xE2:
                         if (length <= 14 || skipIcc) break;
-                        if (s.StartsWith("ICC_PROFILE\0"u8)) icc.Write(s[14..]);
+                        if (Ascii.EqualsIgnoreCase(Head(s[..12]), "ICC_PROFILE"u8)) icc.Write(s[14..]);
                         // The start of the index of a multi-picture file is cut off here, too.
-                        else if (s.StartsWith("MPF\0"u8)) a.Profiles["mpf"] = s[12..].ToArray();
+                        else if (Ascii.EqualsIgnoreCase(Head(s[..12]), "MPF"u8)) a.Profiles["mpf"] = s[12..].ToArray();
                         break;
                     case 0xED:
-                        if (length > 25 && s.StartsWith("Photoshop "u8) && !skipIptc) photoshop.Write(s[14..]);
+                        if (length > 25 && JpegDecoder.IsPhotoshop(s) && !skipIptc) photoshop.Write(s[14..]);
                         break;
-                    case >= 0xE3 and <= 0xEF when !skipApp:
+                    case >= 0xE3 and <= 0xEF when !skipApp && i < d.HeaderSegments:
                     {
                         string name = $"APP{marker - 0xE0}";
                         byte[] before = a.Profiles.GetValueOrDefault(name, []);
@@ -230,9 +273,19 @@ namespace MagickSharp.Coders.Lossy
                     }
                 }
             }
-            if (comment.Length > 0) a.Properties["comment"] = ProfileReader.Text(comment.ToArray());
-            if (icc.Length > 0) ProfileReader.Set(a, "icc", icc.ToArray());
-            if (photoshop.Length > 0) ProfileReader.Set(a, "8bim", photoshop.ToArray());
+            Attach();
+
+            void Attach()
+            {
+                if (comment.Length > 0) a.Properties["comment"] = ProfileReader.Text(comment.ToArray());
+                if (icc.Length > 0) ProfileReader.Set(a, "icc", icc.ToArray());
+                if (photoshop.Length > 0) ProfileReader.Set(a, "8bim", photoshop.ToArray());
+                comment.SetLength(0);
+                icc.SetLength(0);
+                photoshop.SetLength(0);
+            }
+
+            static ReadOnlySpan<byte> Head(ReadOnlySpan<byte> s) => s.IndexOf((byte)0) is >= 0 and int nul ? s[..nul] : s;
         }
 
         private static int EstimateQuality(ReadOnlySpan<ushort> t0, ReadOnlySpan<ushort> t1, ReadOnlySpan<ushort> t2, ReadOnlySpan<ushort> t3)

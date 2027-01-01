@@ -140,12 +140,20 @@ internal sealed class JpegScaledIdct
         if (_size == 1 || (low & Ac | high) == Vector512<short>.Zero)
         {
             int dc = c[0] * q[0].ToScalar();
-            Vector128<byte> flat = Vector128.Create((byte)Math.Clamp((dc + 4 >> 3) + 128, 0, 255));
+            Vector128<byte> flat = Vector128.Create(_size is 2 or 4 && dc is < -8192 or >= 8192 ? FlatOfSimd(dc) : Limit(dc + 4 >> 3));
             for (int y = 0; y < _size; y++) flat.CopyTo(d[(y * stride)..]);
             return;
         }
         Vector256<int> r0 = Widen(c, 0) * q[0], r1 = Widen(c, 8) * q[1], r2 = Widen(c, 16) * q[2], r3 = Widen(c, 24) * q[3];
         Vector256<int> r4 = Widen(c, 32) * q[4], r5 = Widen(c, 40) * q[5], r6 = Widen(c, 48) * q[6], r7 = Widen(c, 56) * q[7];
+        // Only damaged files go beyond. 1024 is a power of two above what gives more than 16 bits at 4x4.
+        Vector256<int> limit = Vector256.Create(_size is 2 or 4 ? 1024 : 16384);
+        Vector256<int> beyond = r0 + limit | r1 + limit | (r2 + limit | r3 + limit) | (r4 + limit | r5 + limit | (r6 + limit | r7 + limit));
+        if ((beyond & Vector256.Create(_size is 2 or 4 ? -2048 : -32768)) != Vector256<int>.Zero)
+        {
+            InverseFar(c, d, stride);
+            return;
+        }
         Vector256<int> round = Vector256.Create(1 << _shift - 1);
         Span<int> work = stackalloc int[128];
         int n = _size;
@@ -158,15 +166,60 @@ internal sealed class JpegScaledIdct
         }
         ReadOnlySpan<Vector512<int>> k = _columns.AsSpan(0, 8);
         int shift = _shift + 7;
-        Vector512<int> center = Vector512.Create((1 << shift - 1) + (128 << shift));
+        Vector512<int> center = Vector512.Create(1 << shift - 1);
         for (int y = 0; y < n; y++)
         {
             ReadOnlySpan<int> w = work.Slice(y * 8, 8);
             Vector512<int> sum = center + k[0] * w[0] + k[1] * w[1] + (k[2] * w[2] + k[3] * w[3]) + (k[4] * w[4] + k[5] * w[5]) + (k[6] * w[6] + k[7] * w[7]);
-            sum = Vector512.Clamp(sum >> shift, Vector512<int>.Zero, Vector512.Create(255));
+            // The original looks up 10 bits.
+            sum = Vector512.Clamp((sum << 22 - shift >> 22) + Vector512.Create(128), Vector512<int>.Zero, Vector512.Create(255));
             Vector256<short> s = Vector256.Narrow(sum.GetLower(), sum.GetUpper());
             Vector128.Narrow(s.GetLower(), s.GetUpper()).AsByte().CopyTo(d[(y * stride)..]);
         }
+    }
+
+    /// <summary>The range limit table of jdmaster.c, which is as long as 10 bits.</summary>
+    private static byte Limit(int v) => (byte)Math.Clamp((v << 22 >> 22) + 128, 0, 255);
+
+    private byte FlatOfSimd(int dc)
+    {
+        int work = _size == 4 ? (short)((short)dc << 2) : (short)dc << 2;
+        return (byte)Math.Clamp((work + 16 >> 5) + 128, 0, 255);
+    }
+
+    /// <summary>
+    /// Coefficients that leave the usual range. The sizes 2 and 4 follow the SIMD versions of libjpeg-turbo, with their 16-bit
+    /// intermediates; the others the C code, whose products have 64 bits.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void InverseFar(ReadOnlySpan<short> c, Span<byte> d, int stride)
+    {
+        int n = _size, second = _shift + 7;
+        bool simd = n is 2 or 4;
+        Span<int> work = stackalloc int[128];
+        bool top = n == 4 && !c[8..32].ContainsAnyExcept((short)0) && !c[40..].ContainsAnyExcept((short)0);
+        for (int x = 0; x < 8; x++)
+            for (int y = 0; y < n; y++)
+            {
+                long sum = 1 << _shift - 1;
+                for (int k = 0; k < 8; k++)
+                {
+                    int v = c[k * 8 + x] * _quant[k][x];
+                    sum += (long)(simd ? (short)v : v) * _columns[k][y];
+                }
+                int w = (int)((simd ? (int)sum : sum) >> _shift);
+                // At 2x2 the first column keeps its 32 bits.
+                if (simd && (n == 4 || x > 0)) w = Math.Clamp(w, short.MinValue, short.MaxValue);
+                if (top) w = (short)((short)(c[x] * _quant[0][x]) << 2);
+                work[y * 8 + x] = w;
+            }
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                long sum = 1 << second - 1;
+                for (int k = 0; k < 8; k++) sum += (long)work[y * 8 + k] * _columns[k][x];
+                d[y * stride + x] = simd ? (byte)Math.Clamp(((int)sum >> second) + 128, 0, 255) : Limit((int)(sum >> second));
+            }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

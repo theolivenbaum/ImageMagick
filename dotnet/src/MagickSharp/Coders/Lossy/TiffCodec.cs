@@ -327,7 +327,7 @@ internal sealed class TiffCodec : IDisposable
 
     private void Accumulate(Span<byte> data)
     {
-        int row = (int)_layout.RowBytes, stride = _layout.SamplesPerPlane, bytes = _layout.Bits / 8;
+        int row = (int)(_layout.Subsampled && !_layout.Tiled ? _layout.ChunkBytes(_layout.SubsamplingV) / _layout.SubsamplingV : _layout.RowBytes), stride = _layout.SamplesPerPlane, bytes = _layout.Bits / 8;
         bool big = _layout.Directory.BigEndian;
         byte[]? scratch = _layout.Predictor == 3 ? ArrayPool<byte>.Shared.Rent(row) : null;
         for (; data.Length >= row; data = data[row..])

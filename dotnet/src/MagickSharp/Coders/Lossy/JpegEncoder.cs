@@ -103,7 +103,7 @@ internal sealed class JpegEncoder(int width, int height, JpegColorSpace input, i
     /// <param name="writeMarkers">Adds comment and application markers after the file header.</param>
     internal void Encode(RowSource source, IBufferWriter<byte> output, Action<IBufferWriter<byte>>? writeMarkers = null)
     {
-        if (width > 65535 || height > 65535) throw new MagickException("maximum supported image dimension is 65535 pixels");
+        if (width > 65500 || height > 65500) throw new MagickException("Maximum supported image dimension is 65500 pixels");
         Layout();
         output.Write<byte>([0xFF, 0xD8]);
         if (WriteJfif)
