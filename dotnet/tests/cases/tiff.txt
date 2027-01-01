@@ -635,3 +635,42 @@ cli | tiff-page-9 | - | {repo}/dotnet/tests/data/tiff-tags/next-at-end.tif[2] -f
 cli | tiff-page-10 | - | {repo}/dotnet/tests/data/tiff-tags/unknown.tif[1] -format '%s %n %#\n' -write info:{out}/a.txt null: | errors bytes
 cli | tiff-page-layer | - | {repo}/dotnet/tests/data/tiff/layers-cmyk-lsb-none-8.tif[1-2] -format '%s %[fx:mean.r]\n' -write info:{out}/a.txt null: | bytes
 cli | tiff-page-layer-scene | - | identify -format '%s\n' {repo}/dotnet/tests/data/tiff/layers-cmyk-lsb-none-8.tif[1] | errors
+# JBIG in TIFF
+cli | tiff-jbig-bad-head | - | {repo}/dotnet/tests/data/tiff-tags/jbig-bad-head.tif {out}/a.png | errors
+cli | tiff-jbig-bad-strip | - | {repo}/dotnet/tests/data/tiff-tags/jbig-bad-strip.tif {out}/a.png | errors
+cli | tiff-jbig-cut-head | - | {repo}/dotnet/tests/data/tiff-tags/jbig-cut-head.tif {out}/a.png | errors
+cli | tiff-jbig-cut | - | {repo}/dotnet/tests/data/tiff-tags/jbig-cut.tif {out}/a.png | errors
+cli | tiff-jbig-gray2 | - | {repo}/dotnet/tests/data/tiff-tags/jbig-gray2.tif {out}/a.png | errors
+file | tiff-samples-jbig-gray2 | dotnet/tests/data/tiff-tags/jbig-gray2.tif |  | tol=0
+cli | tiff-jbig-high | - | {repo}/dotnet/tests/data/tiff-tags/jbig-high.tif {out}/a.png | errors
+cli | tiff-jbig-layers | - | {repo}/dotnet/tests/data/tiff-tags/jbig-layers.tif {out}/a.png | errors
+file | tiff-samples-jbig-layers | dotnet/tests/data/tiff-tags/jbig-layers.tif |  | tol=0
+cli | tiff-jbig-low | - | {repo}/dotnet/tests/data/tiff-tags/jbig-low.tif {out}/a.png | errors
+file | tiff-samples-jbig-low | dotnet/tests/data/tiff-tags/jbig-low.tif |  | tol=0
+cli | tiff-jbig-lsb | - | {repo}/dotnet/tests/data/tiff-tags/jbig-lsb.tif {out}/a.png | errors
+file | tiff-samples-jbig-lsb | dotnet/tests/data/tiff-tags/jbig-lsb.tif |  | tol=0
+cli | tiff-jbig-more | - | {repo}/dotnet/tests/data/tiff-tags/jbig-more.tif {out}/a.png | errors
+cli | tiff-jbig-msb | - | {repo}/dotnet/tests/data/tiff-tags/jbig-msb.tif {out}/a.png | errors
+file | tiff-samples-jbig-msb | dotnet/tests/data/tiff-tags/jbig-msb.tif |  | tol=0
+cli | tiff-jbig-narrow-bits | - | {repo}/dotnet/tests/data/tiff-tags/jbig-narrow-bits.tif {out}/a.png | errors
+cli | tiff-jbig-narrow | - | {repo}/dotnet/tests/data/tiff-tags/jbig-narrow.tif {out}/a.png | errors
+file | tiff-samples-jbig-narrow | dotnet/tests/data/tiff-tags/jbig-narrow.tif |  | tol=0
+cli | tiff-jbig-planes | - | {repo}/dotnet/tests/data/tiff-tags/jbig-planes.tif {out}/a.png | errors
+file | tiff-samples-jbig-planes | dotnet/tests/data/tiff-tags/jbig-planes.tif |  | tol=0
+cli | tiff-jbig-samples | - | {repo}/dotnet/tests/data/tiff-tags/jbig-samples.tif {out}/a.png | errors
+file | tiff-samples-jbig-samples | dotnet/tests/data/tiff-tags/jbig-samples.tif |  | tol=0
+cli | tiff-jbig-strips-high | - | {repo}/dotnet/tests/data/tiff-tags/jbig-strips-high.tif {out}/a.png | errors
+cli | tiff-jbig-strips | - | {repo}/dotnet/tests/data/tiff-tags/jbig-strips.tif {out}/a.png | errors
+cli | tiff-jbig-tiles | - | {repo}/dotnet/tests/data/tiff-tags/jbig-tiles.tif {out}/a.png | errors
+cli | tiff-jbig-white | - | {repo}/dotnet/tests/data/tiff-tags/jbig-white.tif {out}/a.png | errors
+file | tiff-samples-jbig-white | dotnet/tests/data/tiff-tags/jbig-white.tif |  | tol=0
+cli | tiff-jbig-wide | - | {repo}/dotnet/tests/data/tiff-tags/jbig-wide.tif {out}/a.png | errors
+# What the original refuses to write
+cli | tiff-refused-kodak | photo:43x31:rgb | {in} -define kodak-33423=abc {out}/a.tif | errors
+cli | tiff-refused-jpeg-coarse | photo:43x31:rgb | {in} -compress JPEG -quality 10 {out}/a.tif | errors
+# File size and type, which only some of the pages know
+cli | tiff-identify-pages | - | {repo}/dotnet/tests/data/tiff-tags/pages.tif -identify null: | errors
+cli | tiff-identify-rgb | - | {repo}/dotnet/tests/data/tiff-tags/jbig-samples.tif -identify null: | errors
+cli | tiff-identify-gray | - | {repo}/dotnet/tests/data/tiff-tags/jbig-msb.tif -identify null: | errors
+cli | tiff-identify-layers | - | {repo}/dotnet/tests/data/tiff/layers-cmyk-lsb-none-8.tif -identify null: | errors
+cli | tiff-identify-ping | - | identify {repo}/dotnet/tests/data/tiff-tags/pages.tif | errors

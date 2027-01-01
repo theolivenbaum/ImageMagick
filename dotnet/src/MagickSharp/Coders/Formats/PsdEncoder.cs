@@ -280,7 +280,7 @@ internal sealed class PsdEncoder(MagickSettings settings, bool large, bool bigEn
             bool single = ImageTypes.IsGray(a.Type) || ImageTypes.IsIndexed(layer);
             int colors = single ? 1 : layer.Colorspace == Colorspace.CMYK ? 4 : 3, count = colors + (layer.HasAlpha ? 1 + layer.MetaChannels : 0);
             // Layers in TIFF files have the depth of their images.
-            if (_tiff) _bits = bilevel ? 1 : a.Depth > 8 ? 16 : 8;
+            if (_tiff) _bits = bilevel && a.Depth == 1 ? 1 : a.Depth > 8 ? 16 : 8;
             List<Plane> planes = EncodeChannels(layer, bilevel, CompressionOf(layer));
             U16(records, count);
             for (int c = 0; c < count; c++)
@@ -294,9 +294,10 @@ internal sealed class PsdEncoder(MagickSettings settings, bool large, bool bigEn
                 WriteSize(records, data.WrittenCount - start);
             }
             Key(records, "8BIM"u8);
-            // The byte order of this key is that of the file the layer came from; other readers know the usual one.
+            // The byte order of this key is that of the file the layer came from; other readers know the usual one. A single
+            // image gets that of the new file.
             byte[] key = Encoding.ASCII.GetBytes(PsdCoder.KeyOf(a.Compose));
-            if (_tiff && a.Properties.GetValueOrDefault("tiff:endian") == "lsb") key.AsSpan().Reverse();
+            if (_tiff && (list.Count == 1 ? !bigEndian : a.Properties.GetValueOrDefault("tiff:endian") == "lsb")) key.AsSpan().Reverse();
             records.Write(key);
             records.WriteByte(opacity);
             records.WriteByte(0);

@@ -72,7 +72,7 @@ public static partial class ImageFile
             if (a.Format.Length == 0) a.Format = format;
             MetadataSync.AfterRead(images[i], settings);
             // The original opens a multi-picture file once for every picture.
-            Finish(images[i], settings, "", coder is MpoCoder || i == (coder is Lossy.WebPCoder ? 0 : images.Count - 1) ? data.Length : 0);
+            Finish(images[i], settings, "", coder is MpoCoder || i == (coder is Lossy.WebPCoder or Lossy.TiffCoder ? 0 : images.Count - 1) ? data.Length : 0);
         }
         return images;
     }

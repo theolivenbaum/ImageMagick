@@ -598,9 +598,8 @@ internal static class TiffFax
         changes.Slice(n, 4).Fill(width);
     }
 
-    /// <summary>Encodes packed rows (1 is black). Group 3 writes one-dimensional rows with byte-aligned EOLs.</summary>
-    /// <param name="last">Group 3: the last strip ends with the return-to-control sequence.</param>
-    internal static int Encode(ReadOnlySpan<byte> source, int width, int rowBytes, int rows, bool group4, bool last, Span<byte> target)
+    /// <summary>Encodes packed rows (1 is black). Group 3 writes one-dimensional rows with byte-aligned EOLs, and nothing at the end.</summary>
+    internal static int Encode(ReadOnlySpan<byte> source, int width, int rowBytes, int rows, bool group4, Span<byte> target)
     {
         Writer w = new(target);
         int[] a = ArrayPool<int>.Shared.Rent(width + 5), b = ArrayPool<int>.Shared.Rent(width + 5);
@@ -631,7 +630,6 @@ internal static class TiffFax
                 }
             }
             if (group4) { w.Put(0x800, 12); w.Put(0x800, 12); }
-            else if (last) for (int i = 0; i < 6; i++) w.Put(0x800, 12);
             w.Flush();
             return w.Position;
         }

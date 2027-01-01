@@ -32,8 +32,12 @@ internal sealed class TiffCodec : IDisposable
                 // libtiff asks for 8 bits or for unsigned samples, and not for both.
                 if (layout.Bits != 8 && layout.Format != 1 || layout.Bits > 8 || layout.SamplesPerPlane is not (3 or 4)) throw new MagickException("WebP in TIFF needs 3 or 4 samples of 8 bits");
                 break;
-            case TiffCompression.Rle or TiffCompression.RleWord or TiffCompression.Group3 or TiffCompression.Group4 or TiffCompression.Jbig:
+            case TiffCompression.Rle or TiffCompression.RleWord or TiffCompression.Group3 or TiffCompression.Group4:
                 if (layout.Bits != 1) throw new MagickException("bits per sample must be 1 for bilevel compression");
+                break;
+            case TiffCompression.Jbig:
+                if (layout.Tiled) throw new MagickException($"ISO JBIG tile decoding is not implemented. `{layout.Directory.Name}'");
+                if (layout.ChunksPerPlane * layout.Planes != 1) throw new MagickException("Multistrip images not supported in decoder. `JBIG'");
                 break;
             case TiffCompression.Jpeg:
                 if (layout.Bits != 8) throw new MagickException("JPEG in TIFF needs 8 bits per sample");
@@ -205,18 +209,26 @@ internal sealed class TiffCodec : IDisposable
         return samples <= (long)stride * _layout.Width * rowsPerStrip + stride && TiffPixarLog.Decode(source, target, _layout.Width, stride, _layout.Bits, _layout.Directory.BigEndian);
     }
 
-    private bool DecodeJbig(ReadOnlySpan<byte> source, Span<byte> target)
+    /// <summary>Like libtiff, copies the rows of the JBIG image as they are, whatever their size is.</summary>
+    private void DecodeJbig(int index, ReadOnlySpan<byte> source, Span<byte> target)
     {
-        using JbigBitmap bitmap = JbigCodec.Decode(source);
-        int rowBytes = (bitmap.Width + 7) / 8;
-        if ((long)rowBytes * bitmap.Height > target.Length || rowBytes != _layout.RowBytes) return false;
-        for (int y = 0; y < bitmap.Height; y++)
+        JbigBitmap bitmap;
+        try { bitmap = JbigCodec.Decode(source); }
+        catch (JbigException e) { throw new MagickException(e.Describe(), e); }
+        using (bitmap)
         {
-            ReadOnlySpan<byte> s = bitmap.Row(y);
-            Span<byte> t = target.Slice(y * rowBytes, rowBytes);
-            for (int x = 0; x < s.Length; x++) t[x >> 3] |= (byte)(s[x] << (7 - (x & 7)));
+            int rowBytes = (bitmap.Width + 7) / 8;
+            long size = (long)rowBytes * bitmap.Height;
+            if (size > target.Length) throw new MagickException($"Decoded {size} bytes, whereas {target.Length} were requested. `JBIG'");
+            if (size < target.Length) Warn(index, $"Only decoded {size} bytes, whereas {target.Length} requested", "JBIG");
+            target.Clear();
+            for (int y = 0; y < bitmap.Height; y++)
+            {
+                ReadOnlySpan<byte> s = bitmap.Row(y);
+                Span<byte> t = target.Slice(y * rowBytes, rowBytes);
+                for (int x = 0; x < s.Length; x++) t[x >> 3] |= (byte)(s[x] << (7 - (x & 7)));
+            }
         }
-        return true;
     }
 
     /// <summary>The stored bytes when they need no decoding.</summary>
@@ -283,7 +295,7 @@ internal sealed class TiffCodec : IDisposable
                     break;
                 case TiffCompression.PackBits: good = UnpackBits(source, target, text => Warn(index, text, "PackBitsDecode")); break;
                 case TiffCompression.Lzw: good = TiffLzw.Decode(source, target); break;
-                case TiffCompression.Jbig: good = DecodeJbig(source, target); break;
+                case TiffCompression.Jbig: DecodeJbig(index, source, target); good = true; break;
                 case TiffCompression.Lzma: good = LzmaDecoder.Decode(source, target); break;
                 case TiffCompression.WebP: good = DecodeWebP(reversed is null ? encoded : reversed.AsMemory(0, source.Length), rows, target); break;
                 case TiffCompression.Lerc: DecodeLerc(source, rows, target); good = true; break;

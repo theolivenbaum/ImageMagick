@@ -81,8 +81,16 @@ internal sealed class TiffDecoder
             decoder.Run(photometric);
             // The original goes on without the plane that it takes for alpha.
             if (decoder._missesAlpha) settings.Session.Error("ImageDoesNotHaveAnAlphaChannel `'");
+            // SetQuantumImageType(), which comes too late for "identify". Separate planes of any kind count as gray in the original,
+            // so that it would write the image as gray; they get no type here.
+            if (!settings.IsPing)
+            {
+                if (meta > 0 && a.StorageClass != StorageClass.Pseudo) a.Type = ImageType.ColorSeparation;
+                else if (!t.Separate)
+                    a.Type = a.StorageClass == StorageClass.Pseudo ? t.Samples > 2 ? ImageType.TrueColor : ImageType.Palette : image.Colorspace == Colorspace.CMYK ? ImageType.ColorSeparation
+                        : t.Samples > 2 ? ImageType.TrueColor : a.Depth == 1 ? ImageType.Bilevel : ImageType.Grayscale;
+            }
             if (photometric is TiffPhotometric.MinIsBlack or TiffPhotometric.MinIsWhite or TiffPhotometric.LogL) a.Type = t.Bits == 1 ? ImageType.Bilevel : ImageType.Grayscale;
-            if (meta > 0 && a.StorageClass != StorageClass.Pseudo) a.Type = ImageType.ColorSeparation;
             return image;
         }
         catch { image.Dispose(); throw; }
