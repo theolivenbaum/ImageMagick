@@ -189,6 +189,8 @@ public static partial class ImageFile
             ReadOnlyMemory<byte> data = loaded is not null && partitions is null && loaded.Path == path ? loaded.Data
                 : partitions is not null ? RawPartitions.Read(partitions, (format ?? Extension(path))!.ToUpperInvariant(), settings, out reader)
                 : (coder ?? (Extension(path) is { } x ? Find(x) : null)) is { CopiesData: true } && TryRent(path, out rented, out int length) ? rented.AsMemory(0, length)
+                // Without a name the original makes an empty file for itself.
+                : path.Length == 0 ? default
                 : path == "-" ? ReadStandardInput() : ReadBytes(path, format ?? Extension(path) ?? "", settings.Session);
             size = data.Length;
             if (format is null && Extension(path) is { } e && Find(e) is { } named && Sniff(data.Span) is var sniffed

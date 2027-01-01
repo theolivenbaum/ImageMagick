@@ -90,7 +90,7 @@ internal static class LayerBounds
         if (bounds.X < 0 || bounds.Y < 0 || bounds.X >= image.Width || bounds.Y >= image.Height) return;
         int right = Math.Min(bounds.X + bounds.Width, image.Width), bottom = Math.Min(bounds.Y + bounds.Height, image.Height);
         if (bounds.Width <= 0 || bounds.Height <= 0) return;
-        image.AddAlpha();
+        AlphaChannel.Require(image);
         for (int y = bounds.Y; y < bottom; y++)
         {
             Span<float> row = image.MutableRow(y);

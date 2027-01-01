@@ -83,7 +83,7 @@ public static partial class Compositor
     private static void CompositeMasked(Image image, Image source, ComposeOperator compose, bool clipToSelf, int x, int y, bool inside,
         ChannelMask missing = ChannelMask.None)
     {
-        if (compose is ComposeOperator.CopyAlpha or ComposeOperator.ChangeMask) image.AddAlpha();
+        if (compose is ComposeOperator.CopyAlpha or ComposeOperator.ChangeMask) AlphaChannel.Require(image);
         image.Synchronize();
         using Image work = image.Clone();
         work.DropMasks();

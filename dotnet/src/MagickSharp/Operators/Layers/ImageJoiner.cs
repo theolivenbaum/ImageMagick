@@ -14,6 +14,7 @@ public static class ImageJoiner
         PixelColor back = first.Attributes.Background;
         Colorspace space = mixed || (first.IsGray && !back.IsGray) ? Colorspace.sRGB : first.Colorspace;
         Image result = first.CloneEmpty(width, height, space, alpha || back.HasAlpha);
+        if (space != first.Colorspace) result.Attributes.Describe(space);
         result.SetMetaChannels(first.MetaChannels); // which stay empty
         result.Attributes.Depth = images.Max(i => i.Attributes.Depth);
         result.Attributes.StorageClass = StorageClass.Direct;

@@ -59,6 +59,11 @@ public static class ColorOperations
     {
         Image gray = image.CloneEmpty(image.Width, image.Height, Colorspace.Gray, hasAlpha: false, clear: channel < 0);
         gray.Attributes.ChannelMask = ChannelMask.Default;
+        if (image.Colorspace != Colorspace.Gray)
+        {
+            gray.Attributes.Describe(Colorspace.Gray);
+            gray.Attributes.Gamma = image.Attributes.Gamma;
+        }
         gray.Attributes.Type = ImageType.Grayscale;
         if (channel < 0) return gray;
         int n = image.Channels;

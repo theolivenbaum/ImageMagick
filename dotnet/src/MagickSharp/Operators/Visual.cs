@@ -429,6 +429,7 @@ public static partial class Visual
         mask.Attributes.VirtualPixel = VirtualPixelMethod.Edge;
         int ch = image.Channels, a = image.AlphaIndex;
         Image shadow = image.CloneEmpty(width, height, colorspace, hasAlpha: true);
+        shadow.Attributes.AlphaTrait = AlphaTrait.Blend;
         Span<bool> update = stackalloc bool[5];
         shadow.GetUpdateFlags(update);
         // Without the alpha channel nothing of the image gets onto the transparent border.

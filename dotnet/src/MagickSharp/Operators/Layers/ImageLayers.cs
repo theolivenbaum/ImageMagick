@@ -41,7 +41,7 @@ public static partial class ImageLayers
             {
                 compose = blend.Equals("AtopBackgroundAlphaBlend", StringComparison.OrdinalIgnoreCase)
                     ? ComposeOperator.Over : ComposeOperator.Copy;
-                if (compose == ComposeOperator.Copy && next.HasAlpha) current.AddAlpha();
+                if (compose == ComposeOperator.Copy && next.Blends) AlphaChannel.Require(current);
             }
             Compositor.Composite(current, next, compose, true, next.Attributes.Page.X, next.Attributes.Page.Y);
             CopyMetadata(next, current);
@@ -282,7 +282,7 @@ public static partial class ImageLayers
     {
         PixelColor background = image.Attributes.Background with { Alpha = 0, HasAlpha = true };
         Image canvas = image.Clone();
-        canvas.AddAlpha();
+        AlphaChannel.Require(canvas);
         if (canvas.IsGray && !background.IsGray) ColorspaceTransform.Convert(canvas, Colorspace.sRGB);
         canvas.Attributes.Background = background;
         canvas.Attributes.Page = image.Attributes.Page with { X = 0, Y = 0 };

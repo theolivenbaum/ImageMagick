@@ -1361,3 +1361,14 @@ op | preview-gamma-alpha | photo:73x51:rgba | -preview Gamma
 op | preview-wave-alpha | photo:73x51:rgba | -preview Wave
 op | preview-raise-alpha | photo:73x51:rgba | -preview Raise
 op | raise-beyond-range | photo:73x51:rgba | -resize 150% -raise 8x8 -channel R +raise 5x6
+# After these, alpha does not blend; operators that write alpha start with an opaque one.
+op | alpha-copy-transparent | photo:61x37:rgb | -alpha copy -transparent red -blur 2 -format %A
+op | alpha-copy-opaque | photo:61x37:rgb | -alpha copy -channel RGBA -fill blue -opaque red -blur 2
+op | alpha-copy-flatten | photo:61x37:rgb | -alpha copy -flatten -resize 50%
+op | alpha-copy-shadow | photo:61x37:rgba | -alpha copy -shadow 50x2 -blur 2
+op | alpha-copy-vignette | photo:61x37:rgba | -alpha copy -vignette 0x3 -resize 50%
+cli | separate-metadata | photo:61x37:rgb | {in} -separate -format '%[rendering-intent] %[gamma] %[chromaticity:red-primary]\n' info: | errors
+cli | trait-after-copy | photo:61x37:rgb | {in} -alpha copy -flatten -format '%A %[channels]' info: | errors
+cli | append-metadata | photo:61x37:rgb | {in} -colorspace rgb rose: -append -format '%[gamma] %[rendering-intent]' info: | errors
+cli | identify-channel | photo:61x37:rgb | identify -verbose -channel G {in} | errors
+cli | identify-crop-depth | photo:61x37:rgb | identify -crop 30x30 -depth 4 -format '%wx%h %z %[mean]\n' {in} | errors

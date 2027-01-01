@@ -833,3 +833,4 @@ cli | montage-crop-trim | photo:61x37:rgb | montage -crop 9x9 -trim rose: {in} {
 cli | type-gray-colorize | photo:61x37:rgb | convert {in} -type grayscale -fill red -colorize 20 {out}/o.miff | errors
 cli | type-append-depth | photo:61x37:rgb | convert {in} -depth 2 -type grayscale -blur 1 -append {out}/o.miff | errors
 cli | fill-of-other-images | photo:61x37:rgb | convert {in} -fill red xc:blue -tint 50 {out}/o.miff | errors
+cli | fill-is-first-background | photo:61x37:rgb | convert {in} rose: -background blue -tint 30 -colorize 20 {out}/o.miff | errors

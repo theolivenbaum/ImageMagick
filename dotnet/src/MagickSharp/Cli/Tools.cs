@@ -45,7 +45,7 @@ internal sealed class ToolLine(CommandLine line)
                 line.Run([token]);
                 _depth++;
             }
-            else if (line.Name == "convert" && token[1..].Equals("clone", StringComparison.OrdinalIgnoreCase) && token[0] is '-' or '+')
+            else if (line.Name == "convert" && token.Length > 1 && token[1..].Equals("clone", StringComparison.OrdinalIgnoreCase) && token[0] is '-' or '+')
             {
                 // The copies are of the images as they are before the waiting options.
                 List<Image> from = [.. line.CloneSources.Select(static image => image.Clone())];

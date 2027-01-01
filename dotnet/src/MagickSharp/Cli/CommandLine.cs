@@ -394,6 +394,8 @@ public sealed partial class CommandLine
                     Answer(t, i < arguments.Length ? arguments[i] : null);
                 if (t is "-ping") ping = true;
                 else if (Operates(t) || t[1..].ToLowerInvariant() is "verbose" or "ping" or "format" or "channel" or "depth" or "moments" or "unique" or "features") ping = false;
+                // For the last of several images that an operator makes of one.
+                if (t is "-verbose" or "-channel" or "+channel") operators.AddRange(t is "-channel" && i < arguments.Length ? [t, arguments[i]] : [t]);
                 // Here these belong to the images, which keep whatever follows as the value.
                 if (t[0] == '-' && t[1..].ToLowerInvariant() is "moments" or "unique" or "features")
                 {
@@ -404,7 +406,7 @@ public sealed partial class CommandLine
                     if (name == "features") i++;
                     continue;
                 }
-                if (t is "-verbose" or "+verbose") own["verbose"] = t[0] == '-' ? "true" : "false";
+                if (t is "+verbose") own["verbose"] = "false";
                 int count = ToolOptions.Check("identify", t, arguments[i..], _context.Settings);
                 ReadOnlySpan<string> values = arguments.Slice(i, count);
                 i += count;
@@ -452,7 +454,7 @@ public sealed partial class CommandLine
                 foreach ((string key, string value) in own) image.Attributes.SetArtifact(key, value);
             // The operators are those of the older programs; what they complain about does not keep the description back.
             _older = true;
-            try { Run([.. operators]); }
+            try { RunEach(operators.ToArray()); }
             finally { _older = false; }
             images = _context.Images;
             int number = 0;
@@ -658,6 +660,9 @@ public sealed partial class CommandLine
     /// <summary>Whether -fill was given since the older programs began with the operators at hand, which know no earlier one.</summary>
     private bool _hasFill;
 
+    /// <summary>The background of the image as it was before these operators and their settings, which then takes the place of -fill.</summary>
+    private PixelColor? _backdrop;
+
     /// <summary>The operators on lists among those that wait (MogrifyImageList()).</summary>
     internal void RunLists(ReadOnlySpan<string> tokens)
     {
@@ -673,7 +678,7 @@ public sealed partial class CommandLine
     internal void RunEach(ReadOnlySpan<string> tokens)
     {
         _hasFill = false;
-        if (FindSplit(tokens) is var first && (first == 0 || first == tokens.Length))
+        if (FindSplit(tokens) is var first && (first == 0 || first == tokens.Length) && !PaintsWithFill(tokens))
         {
             Run(tokens);
             return;
@@ -688,6 +693,7 @@ public sealed partial class CommandLine
                 _context.Settings = settings.Clone();
                 _context.Images = [images[next++]];
                 _hasFill = false;
+                _backdrop = _context.Images[0].Attributes.Background;
                 ReadOnlySpan<string> rest = tokens;
                 for (int end; rest.Length > 0 && _context.Images.Count > 0; rest = rest[end..])
                 {
@@ -705,7 +711,16 @@ public sealed partial class CommandLine
             done.AddRange(_context.Images);
             done.AddRange(images[next..]);
             _context.Images = done;
+            _backdrop = null;
         }
+    }
+
+    private static bool UsesFill(string option) => option is "-tint" or "-colorize" or "-opaque" or "+opaque";
+
+    private static bool PaintsWithFill(ReadOnlySpan<string> tokens)
+    {
+        foreach (string token in tokens) if (UsesFill(token)) return true;
+        return false;
     }
 
     /// <summary>The end of the first operator that makes several images of one, or 0 without any.</summary>
@@ -825,9 +840,9 @@ public sealed partial class CommandLine
     private MagickSettings OlderFill(string option)
     {
         MagickSettings settings = _context.Settings;
-        if (_hasFill && settings.Fill is not null || option is not ("-tint" or "-colorize" or "-opaque" or "+opaque")) return settings;
+        if (_hasFill && settings.Fill is not null || !UsesFill(option)) return settings;
         settings = settings.Clone();
-        if (_context.Images.Count > 0) settings.Fill = _context.Images[0].Attributes.Background;
+        if (_backdrop is not null || _context.Images.Count > 0) settings.Fill = _backdrop ?? _context.Images[0].Attributes.Background;
         return settings;
     }
 
