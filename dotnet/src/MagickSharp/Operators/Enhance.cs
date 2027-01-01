@@ -34,19 +34,20 @@ internal static partial class BuiltinOperators
         table.Each("-sigmoidal-contrast", 1, SigmoidalContrast);
         table.Each("+sigmoidal-contrast", 1, SigmoidalContrast);
         table.Each("-white-balance", 0, static (image, _) => Enhancement.WhiteBalance(image));
+        // Of more than two images only the result is left.
         table.List("-clut", 0, static (context, _) =>
         {
             List<Image> images = context.Images;
             if (images.Count < 2) throw new MagickException("image sequence is required `-clut'");
             LookupTables.Clut(images[0], images[1], images[0].Attributes.Interpolate);
-            context.ReplaceImages([images[0], .. images.Skip(2)]);
+            context.ReplaceImages([images[0]]);
         });
         table.List("-hald-clut", 0, static (context, _) =>
         {
             List<Image> images = context.Images;
             if (images.Count < 2) throw new MagickException("image sequence is required `-hald-clut'");
-            LookupTables.HaldClut(images[0], images[^1]);
-            context.ReplaceImages(images.Take(images.Count - 1).ToList());
+            LookupTables.HaldClut(images[0], images[context.Settings.Session.IsOlder ? 1 : ^1]);
+            context.ReplaceImages([images[0]]);
         });
         table.Each("-evaluate", 2, static (image, args) => Evaluation.Evaluate(image, OptionParser.Enum<EvaluateOperator>(args[0]),
             OptionParser.NumberOrPercent(args[1], Quantum.Range + 1.0), args.Settings));
@@ -311,6 +312,37 @@ public static class Enhancement
     {
         Evaluation.Evaluate(image, EvaluateOperator.Pow, inverse ? gamma : Quantum.SafeReciprocal(gamma));
         image.Attributes.Gamma *= gamma;
+    }
+
+    /// <summary>GammaImage(), which goes over a table of 65536 levels: what the older programs and MSL use.</summary>
+    public static void GammaMap(Image image, double gamma)
+    {
+        if (gamma == 1.0) return;
+        float[] map = new float[65536];
+        double power = Quantum.SafeReciprocal(gamma);
+        if (gamma != 0.0)
+            RowParallel.ForRange(map.Length, 40, (from, to) =>
+            {
+                for (int i = from; i < to; i++)
+                {
+                    double v = 65535.0 * Math.Pow(i / 65535.0, power);
+                    map[i] = double.IsNaN(v) || v <= 0.0 ? 0f : v >= 65535.0 ? 65535f : (float)v;
+                }
+            });
+        PointMap.Apply(image, new LevelMap(map), 2);
+        if (image.Attributes.Gamma != 0.0) image.Attributes.Gamma *= gamma;
+    }
+
+    /// <summary>map[ScaleQuantumToMap(ClampToQuantum(v))]</summary>
+    private readonly struct LevelMap(float[] map) : IPointOperation
+    {
+        public Vector512<float> Invoke(Vector512<float> sample)
+        {
+            Span<float> lanes = stackalloc float[Vector512<float>.Count];
+            sample.CopyTo(lanes);
+            foreach (ref float v in lanes) v = map[v >= 65535f ? 65535 : v > 0f ? (int)(v + 0.5f) : 0];
+            return Vector512.Create<float>(lanes);
+        }
     }
 
     /// <summary>BrightnessContrastImage(), both in percent.</summary>

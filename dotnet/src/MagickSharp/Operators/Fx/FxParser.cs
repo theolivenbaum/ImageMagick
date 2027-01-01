@@ -29,7 +29,8 @@ internal sealed class FxParser
     {
         FxParser parser = new(image, imageCount, text, properties);
         char limit = '\0';
-        if (!parser.StatementList(";", ref limit)) throw parser.Error("incomplete expression");
+        // Text without a statement, or one that ends with an empty one, says nothing.
+        if (!parser.StatementList(";", ref limit)) return ([], 0);
         if (parser._depth != 0) throw parser.Error("unbalanced expression");
         if (limit is not ('\0' or ';')) throw parser.Error("expression ends early");
         return ([.. parser._elements], parser._symbols.Count);

@@ -38,6 +38,12 @@ public sealed class ImageAttributes
     internal Rect TileGeometry { get; set; }
     /// <summary>Whether the coder built the image from several others, so that it knows nothing of the file.</summary>
     internal bool IsDetached { get; set; }
+    /// <summary>Whether the file states where the image is on its canvas, so that -page does not.</summary>
+    internal bool HasOwnOffset { get; set; }
+    /// <summary>
+    /// Size of the file, which %[size] is about: until the image is replaced by another.
+    /// </summary>
+    internal long OpenSize { get; set; }
     /// <summary>Whether the image came from a name like "xc:red" instead of a file.</summary>
     internal bool IsGenerated { get; set; }
     /// <summary>Permission bits of the file, or 0.</summary>
@@ -96,7 +102,7 @@ public sealed class ImageAttributes
     /// <summary>Bytes of the file the image was read from.</summary>
     public long FileSize { get; set; }
     /// <summary>Compression by its -compress name, of the file read or for the file to write. Null is undefined.</summary>
-    public string? Compression { get; set; }
+    public string? Compression { get; set => field = value is null ? null : PropertyText.CompressionName(value); }
     public RenderingIntent RenderingIntent { get; set; } = RenderingIntent.Perceptual;
     public Chromaticity Chromaticity { get; set; } = Chromaticity.Srgb;
 

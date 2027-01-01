@@ -7,13 +7,13 @@ public static class Decorator
 {
     /// <summary>BorderImage(): surrounds the image with its border colour.</summary>
     public static void Border(Image image, int width, int height, ComposeOperator compose)
-        => Surround(image, new(width, height, image.Width + 2 * width, image.Height + 2 * height), 0, 0, image.Attributes.BorderColor, compose);
+        => Surround(image, new(width, height, checked(image.Width + 2 * width), checked(image.Height + 2 * height)), 0, 0, image.Attributes.BorderColor, compose);
 
     /// <summary>
     /// FrameImage(): surrounds the image with a frame of its matte colour, with lit bevels at the outer and inner edge.
     /// </summary>
     public static void Frame(Image image, int width, int height, int outerBevel, int innerBevel, ComposeOperator compose)
-        => Surround(image, new(width, height, image.Width + 2 * width, image.Height + 2 * height), outerBevel, innerBevel,
+        => Surround(image, new(width, height, checked(image.Width + 2 * width), checked(image.Height + 2 * height)), outerBevel, innerBevel,
             image.Attributes.MatteColor, compose);
 
     /// <summary>
@@ -31,7 +31,7 @@ public static class Decorator
         int bevel = outer + inner;
         int margin = frame.Height - frame.Y - image.Height;
         if (outer < 0 || inner < 0 || frame.X < bevel || frame.Y < bevel || margin < bevel || frame.Width - frame.X - image.Width < bevel)
-            throw new MagickException("frame is less than image size");
+            throw new MagickException($"frame is less than image size `{image.Attributes.FileName}'");
         PixelColor back = image.Attributes.BorderColor;
         Colorspace space = image.IsGray && !back.IsGray ? Colorspace.sRGB : image.Colorspace;
         Image result = image.CloneEmpty(frame.Width, frame.Height, space, image.HasAlpha || matte.HasAlpha);
@@ -203,16 +203,12 @@ public static class Decorator
             double k = Quantum.Scale * factor, add = Quantum.Scale * target * (Quantum.Range - factor);
             if (!all)
             {
-                for (int i = 0; i < d.Length; i++) if (update[i % ch]) d[i] = Quantum.ClampPixel(k * d[i] + add);
+                for (int i = 0; i < d.Length; i++) if (update[i % ch]) d[i] = Quantum.FromDouble(k * d[i] + add);
                 return;
             }
             Vector512<float> scale = Vector512.Create((float)k), offset = Vector512.Create((float)add);
-            for (; d.Length >= 16; d = d[16..])
-            {
-                Vector512<float> v = Vector512.MultiplyAddEstimate(Vector512.Create<float>(d), scale, offset);
-                Vector512.MinNative(Vector512.MaxNative(v, Vector512<float>.Zero), Vector512.Create(Quantum.Range)).CopyTo(d);
-            }
-            for (int i = 0; i < d.Length; i++) d[i] = Quantum.ClampPixel(k * d[i] + add);
+            for (; d.Length >= 16; d = d[16..]) Vector512.MultiplyAddEstimate(Vector512.Create<float>(d), scale, offset).CopyTo(d);
+            for (int i = 0; i < d.Length; i++) d[i] = Quantum.FromDouble(k * d[i] + add);
         }
     }
 }

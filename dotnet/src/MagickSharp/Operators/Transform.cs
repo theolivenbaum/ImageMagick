@@ -33,7 +33,7 @@ internal static partial class BuiltinOperators
         table.Each("-shave", 1, static (image, args) =>
         {
             ImageGeometry.ParsePage(image, args[0], out Rect r);
-            Transform.Shave(image, r.Width, r.Height);
+            if (!Transform.Shave(image, r.Width, r.Height)) Session.Notify($"geometry does not contain image `{image.Attributes.FileName}'");
         });
         table.Each("-splice", 1, static (image, args) =>
         {

@@ -37,6 +37,11 @@ public sealed class MontageCommand
             if (images.Count == 0) throw new MagickException($"missing an image filename `{target}'");
             MagickSettings settings = command._line.Context.Settings;
             foreach (Image image in images) settings.ApplyTo(image);
+            if (command._swallowed.Count > 0)
+            {
+                settings = settings.Clone();
+                foreach ((string option, string[] values) in command._swallowed) SettingParser.Apply(settings, option, values);
+            }
             command._settings.Drawing = settings;
             command._settings.Older = program is not null;
             return Montage.Create(images, command._settings);
@@ -51,6 +56,8 @@ public sealed class MontageCommand
         for (int i = 0; i < arguments.Length;)
         {
             string option = arguments[i++];
+            bool swallow = _swallow;
+            _swallow = false;
             if (option == "(")
             {
                 if (_pending) Fire(finish: true);
@@ -78,7 +85,7 @@ public sealed class MontageCommand
                     throw new MagickException(count == left + 1 ? $"missing an image filename `{_target}'" : $"missing required argument `{option}'");
                 }
                 count = Math.Min(count, left);
-                Take(option, arguments.Slice(i, count));
+                Take(option, arguments.Slice(i, count), swallow);
                 i += count;
             }
             else
@@ -100,14 +107,21 @@ public sealed class MontageCommand
     private void Fire(bool finish)
     {
         bool any = Images.Count > 0;
-        if (any) _line.Run([.. _waiting]);
+        if (any) _line.RunEach(_waiting.ToArray());
         else _line.ApplySettings(_waiting);
         // The settings remain set; operators without an image wait for one.
         if (finish && any) _waiting.Clear();
         if (any) _pending = false;
     }
 
-    private void Take(string option, ReadOnlySpan<string> values)
+    /// <summary>
+    /// After -shadow, which the original renames to an option with an argument, so that it takes the next one for it.
+    /// </summary>
+    private bool _swallow;
+    /// <summary>Swallowed options that still count for the page itself.</summary>
+    private readonly List<(string Option, string[] Values)> _swallowed = [];
+
+    private void Take(string option, ReadOnlySpan<string> values, bool swallowed)
     {
         string? value = values.Length > 0 ? values[0] : null;
         string name = option[1..].ToLowerInvariant();
@@ -122,7 +136,10 @@ public sealed class MontageCommand
             case "border" when top: _settings.BorderWidth = Width(value); return;
             case "frame" when top: _settings.Frame = value; return;
             case "tile" when top: _settings.Tile = value; return;
-            case "shadow" when top: _settings.Shadow = option[0] == '-'; return;
+            case "shadow" when top: 
+                _settings.Shadow = option[0] == '-';
+                _swallow = !swallowed;
+                return;
             case "mode": SetMode(value); return;
             case "geometry":
                 _settings.Geometry = value;
@@ -131,14 +148,20 @@ public sealed class MontageCommand
                 option = "-resize";
                 break;
             case "clone":
+                // The copies are of the images as they are before the waiting options.
+                List<Image> from = [.. (_outer.TryPeek(out List<Image>? outer) ? outer : Images).Select(static image => image.Clone())];
                 Fire(finish: true);
-                List<Image> from = _outer.TryPeek(out List<Image>? outer) ? outer : Images;
                 if (value is not null && Geometry.Parse(value, out _) == GeometryFlags.None || value?.IndexOfAnyInRange('0', '9') < 0) throw new MagickException($"invalid argument for option '-clone': {value}");
-                Images.AddRange(ImageLists.Clone(from, value ?? "-1", _line.Context.Settings.Session));
+                _line.Append(ImageLists.Clone(from, value ?? "-1", _line.Context.Settings.Session));
+                foreach (Image image in from) image.Dispose();
                 return;
         }
-        _waiting.Add(option);
-        _waiting.AddRange(values);
+        if (!swallowed)
+        {
+            _waiting.Add(option);
+            _waiting.AddRange(values);
+        }
+        else if (name is "background" or "bordercolor" or "fill" or "font" or "mattecolor" or "pointsize" or "stroke") _swallowed.Add((option, values.ToArray()));
         _pending = Images.Count > 0;
         if (IsListOperator(name)) Fire(finish: true);
 

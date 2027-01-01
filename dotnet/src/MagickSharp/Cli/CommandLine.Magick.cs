@@ -162,12 +162,13 @@ public sealed partial class CommandLine
         }
     }
 
-    /// <summary>Keeps the text of a colour that does not exist, with a warning, and leaves the colour as it is.</summary>
+    /// <summary>Keeps the text of a colour that does not exist, with a warning, and takes black instead.</summary>
     private bool IsWrongColor(string option, ReadOnlySpan<string> args)
     {
         string name = option[1..].ToLowerInvariant();
         if (option[0] == '+' || args.Length == 0 || !(_older && name is "highlight-color" or "lowlight-color") && name is not ("background" or "bordercolor" or "mattecolor" or "transparent-color" or "undercolor" or "box")
             || ColorParser.TryParse(args[0], out _)) return false;
+        if (name is "background" or "bordercolor" or "mattecolor") SettingParser.Apply(_context.Settings, option, ["black"]);
         _context.Settings.Options[name] = args[0];
         _context.Settings.Session.Warn($"unrecognized color `{args[0]}'");
         return true;
@@ -189,6 +190,7 @@ public sealed partial class CommandLine
         catch (Exception e) when (e is MagickException or IOException or UnauthorizedAccessException)
         {
             settings.Session.Error(e.Message);
+            if (option.Equals("-fill", StringComparison.OrdinalIgnoreCase)) settings.Fill = PixelColor.FromBytes(0, 0, 0);
             return true;
         }
     }
@@ -223,12 +225,12 @@ public sealed partial class CommandLine
                 session.Warn(Error($"option has been replaced '{option}', use \"-verbose -define identify:{name}=\"").Message);
                 return;
             case "define" when plus:
-                if (args[0].StartsWith("registry:", StringComparison.OrdinalIgnoreCase)) session.Values.Remove(args[0][9..]);
+                if (args[0].StartsWith("registry:", StringComparison.OrdinalIgnoreCase)) session.SetValue(args[0][9..], null);
                 else if (!settings.Options.Remove(args[0])) throw Error($"no such option '{option}' '{args[0]}'");
                 return;
             case "define" when args[0].StartsWith("registry:", StringComparison.OrdinalIgnoreCase):
                 int equal = args[0].IndexOf('=');
-                session.Values[equal < 0 ? args[0][9..] : args[0][9..equal]] = equal < 0 ? "" : args[0][(equal + 1)..];
+                session.SetValue(equal < 0 ? args[0][9..] : args[0][9..equal], equal < 0 ? "" : args[0][(equal + 1)..]);
                 return;
             case "tile" when !plus:
                 // The picture is read here and now.
@@ -261,7 +263,7 @@ public sealed partial class CommandLine
                 images.AddRange(copies);
                 if (copies.Count == 0) throw Error($"no such image `{option}'");
                 break;
-            case "delete" when !plus && args[0].StartsWith("registry:", StringComparison.OrdinalIgnoreCase): session.Values.Remove(args[0][9..]); break;
+            case "delete" when !plus && args[0].StartsWith("registry:", StringComparison.OrdinalIgnoreCase): session.SetValue(args[0][9..], null); break;
             case "delete":
                 HashSet<int> drop = ImageLists.Select(images.Count, plus ? "-1" : args[0]);
                 _context.ReplaceImages(images.Where((_, k) => !drop.Contains(k)).ToList());

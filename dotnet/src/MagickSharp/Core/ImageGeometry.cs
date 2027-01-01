@@ -8,7 +8,8 @@ public static class ImageGeometry
     {
         region = new(0, 0, image.Width, image.Height);
         GeometryFlags flags = Geometry.ParseMeta(text, ref region);
-        return flags != GeometryFlags.None ? flags : throw Invalid(text);
+        if (flags == GeometryFlags.None) Invalid(text);
+        return flags;
     }
 
     /// <summary>ParsePageGeometry(): like <see cref="ParseRegion"/>, relative to the virtual canvas.</summary>
@@ -17,7 +18,11 @@ public static class ImageGeometry
         Rect page = image.Attributes.Page;
         region = new(0, 0, page.Width != 0 ? page.Width : image.Width, page.Height != 0 ? page.Height : image.Height);
         GeometryFlags flags = Geometry.ParseRect(text, ref region);
-        if (flags == GeometryFlags.None) throw Invalid(text);
+        if (flags == GeometryFlags.None)
+        {
+            Invalid(text);
+            return flags;
+        }
         if ((flags & GeometryFlags.Percent) != 0) (region.Width, region.Height) = (image.Width, image.Height);
         flags = Geometry.ParseMeta(text, ref region);
         if ((flags & (GeometryFlags.Width | GeometryFlags.Height)) != 0
@@ -37,7 +42,11 @@ public static class ImageGeometry
         Gravity gravity = image.Attributes.Gravity;
         region = new(0, 0, page.Width != 0 ? page.Width : columns, page.Height != 0 ? page.Height : rows);
         GeometryFlags flags = Geometry.ParseRect(text, ref region);
-        if (flags == GeometryFlags.None) throw Invalid(text);
+        if (flags == GeometryFlags.None)
+        {
+            Invalid(text);
+            return flags;
+        }
         if ((flags & GeometryFlags.Percent) != 0)
         {
             if (gravity != Gravity.Undefined) flags |= GeometryFlags.X | GeometryFlags.Y;
@@ -89,5 +98,6 @@ public static class ImageGeometry
 
     private static int ToSize(double v) => v > 0 ? (int)Math.Min(v, int.MaxValue) : 0;
 
-    private static MagickException Invalid(string text) => new($"invalid geometry '{text}'");
+    /// <summary>The command-line programs report this and go on with the size of the image.</summary>
+    private static void Invalid(string text) => Session.Fail($"invalid geometry `{text}'");
 }

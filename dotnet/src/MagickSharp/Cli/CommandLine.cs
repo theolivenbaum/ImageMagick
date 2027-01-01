@@ -94,13 +94,16 @@ public sealed partial class CommandLine
         CommandLine c = new(errors) { _name = name };
         c._context.Settings = settings;
         ColorText.TrackNames();
-        settings.Session.Enter();
+        using IDisposable session = settings.Session.Enter();
         try
         {
             if (arguments.Length > 0 && Programs.TryGetValue(arguments[0], out Tool? tool))
             {
                 c._name = arguments[0].ToLowerInvariant();
-                return c.Greet(arguments[1..]) ?? tool(c, arguments[1..]);
+                if (c.Greet(arguments[1..]) is { } answer) return answer;
+                int exit = tool(c, arguments[1..]);
+                // -quiet does not help: what it keeps from the screen counts all the same. Only these programs look at the option.
+                return exit == 0 && c._warned && RegardsWarnings(arguments[1..^1]) ? c._failure : exit;
             }
             if (arguments.Length < 2) return c.Start(arguments);
             if (arguments.Length == 2 && arguments[0].Equals("-list", StringComparison.OrdinalIgnoreCase))
@@ -129,13 +132,19 @@ public sealed partial class CommandLine
             c.Say(e.Message);
             return 16;
         }
-        catch (Exception e) when (e is MagickException or IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is MagickException or IOException or UnauthorizedAccessException or OutOfMemoryException or OverflowException)
         {
             c.Report(stop: false, last: true);
-            c.Say(e.Message);
+            c.Say(e is OutOfMemoryException or OverflowException ? "memory allocation failed" : e.Message);
             return e is UsageException && !c._older ? 11 : c._failure;
         }
         finally { foreach (Image i in c._context.Images) i.Dispose(); }
+    }
+
+    private static bool RegardsWarnings(ReadOnlySpan<string> arguments)
+    {
+        foreach (string argument in arguments) if (argument.Equals("-regard-warnings", StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
     }
 
     /// <summary>-list NAME</summary>
@@ -237,6 +246,8 @@ public sealed partial class CommandLine
     internal static CommandLine Older(string name) => new() { _older = true, _name = name };
     /// <summary>The exit code after an error.</summary>
     private int _failure = 1;
+    /// <summary>Whether there was any message.</summary>
+    private bool _warned;
 
     internal void WriteMessage(string text) => _errors?.Write(text);
 
@@ -353,7 +364,11 @@ public sealed partial class CommandLine
         if (_errors is null || _older && !last) return;
         Session session = _context.Settings.Session;
         bool quiet = _context.Settings.Option("quiet") == "true", failed = session.HasError;
-        foreach ((bool error, string message) in session.Drain()) if (error || !quiet) Say(message);
+        foreach ((bool error, string message) in session.Drain())
+        {
+            _warned = true;
+            if (error || !quiet) Say(message);
+        }
         if (failed && stop) throw new StopException();
     }
 
@@ -379,6 +394,8 @@ public sealed partial class CommandLine
                     Answer(t, i < arguments.Length ? arguments[i] : null);
                 if (t is "-ping") ping = true;
                 else if (Operates(t) || t[1..].ToLowerInvariant() is "verbose" or "ping" or "format" or "channel" or "depth" or "moments" or "unique" or "features") ping = false;
+                // For the last of several images that an operator makes of one.
+                if (t is "-verbose" or "-channel" or "+channel") operators.AddRange(t is "-channel" && i < arguments.Length ? [t, arguments[i]] : [t]);
                 // Here these belong to the images, which keep whatever follows as the value.
                 if (t[0] == '-' && t[1..].ToLowerInvariant() is "moments" or "unique" or "features")
                 {
@@ -389,7 +406,7 @@ public sealed partial class CommandLine
                     if (name == "features") i++;
                     continue;
                 }
-                if (t is "-verbose" or "+verbose") own["verbose"] = t[0] == '-' ? "true" : "false";
+                if (t is "+verbose") own["verbose"] = "false";
                 int count = ToolOptions.Check("identify", t, arguments[i..], _context.Settings);
                 ReadOnlySpan<string> values = arguments.Slice(i, count);
                 i += count;
@@ -437,7 +454,7 @@ public sealed partial class CommandLine
                 foreach ((string key, string value) in own) image.Attributes.SetArtifact(key, value);
             // The operators are those of the older programs; what they complain about does not keep the description back.
             _older = true;
-            try { Run([.. operators]); }
+            try { RunEach(operators.ToArray()); }
             finally { _older = false; }
             images = _context.Images;
             int number = 0;
@@ -485,6 +502,40 @@ public sealed partial class CommandLine
     {
         foreach (Image image in _context.Images) _context.Settings.ApplyTo(image);
         if (_context.Images.Count > 0) _context.Settings.PendingPage = null;
+    }
+
+    /// <summary>
+    /// The older programs apply the settings to the images present only before an operator, and at the end: these operators do
+    /// without, and these settings do it as well.
+    /// </summary>
+    private static readonly HashSet<string> Unsynchronized = new(StringComparer.OrdinalIgnoreCase)
+        { "delete", "features", "gaussian", "gaussian-blur", "insert", "level-colors", "matte", "moments", "raise", "repage", "reverse", "set", "swap", "unique" };
+    private static readonly HashSet<string> SynchronizedSettings = new(StringComparer.OrdinalIgnoreCase)
+        { "channel", "compose", "depth", "geometry", "preview", "render", "type" };
+
+    private string? _usedPage;
+
+    /// <summary>
+    /// MogrifyImage() and MogrifyImageList() on their own copy of the settings: -page holds for every operator on single images,
+    /// but for the first one on the list only. What comes after them starts with it again.
+    /// </summary>
+    private void SynchronizeOlder(string option)
+    {
+        MagickSettings settings = _context.Settings;
+        if (_context.Images.Count == 0 || (SettingParser.IsKnown(option) ? SynchronizedSettings : Unsynchronized).Contains(option[1..]) != SettingParser.IsKnown(option)) return;
+        foreach (Image image in _context.Images) settings.ApplyTo(image);
+        if (!ToolLine.ListOperators.Contains(option[1..])) return;
+        _usedPage = settings.PendingPage ?? _usedPage;
+        settings.PendingPage = null;
+    }
+
+    /// <summary>AppendImageStack(): adds images that were read or copied, with the settings in force.</summary>
+    internal void Append(List<Image> images)
+    {
+        _context.Images.AddRange(images);
+        if (!_older || images.Count == 0) return;
+        foreach (Image image in images) _context.Settings.ApplyTo(image);
+        _context.Settings.PendingPage = null;
     }
 
     /// <summary>Older options that still work, and what the original suggests instead.</summary>
@@ -544,6 +595,27 @@ public sealed partial class CommandLine
         return count >= 0 ? count : _older ? Math.Max(MagickOptions.CountArguments(option), 0) : throw new UsageException(Error($"unrecognized option `{option}'").Message);
     }
 
+    /// <summary>Colours of an operator of the older programs: one that does not exist is black, with a warning.</summary>
+    private string WithoutWrongColors(string colors, bool several)
+    {
+        System.Text.StringBuilder result = new();
+        for (int i = 0, depth = 0, start = 0; i <= colors.Length; i++)
+        {
+            char c = i < colors.Length ? colors[i] : ',';
+            if (c == '(') depth++;
+            else if (c == ')') depth--;
+            if ((!several || c is not (',' or ' ' or '-') || depth > 0) && i < colors.Length) continue;
+            string color = colors[start..i];
+            // In a list, what does not look like a colour stands for the default.
+            bool wrong = color.Length > 0 && (!several || char.IsAsciiLetter(color[0]) || color[0] == '#') && !ColorParser.TryParse(color, out _, out _);
+            if (wrong) _context.Settings.Session.Warn($"unrecognized color `{color}'");
+            result.Append(wrong ? "black" : color);
+            if (i < colors.Length) result.Append(c);
+            start = i + 1;
+        }
+        return result.ToString();
+    }
+
     /// <summary>
     /// SetPixelChannelMask() for the images present. The mask belongs to them: those read later have none, and an operator that
     /// makes an image of another kind, such as -separate, resets it.
@@ -573,7 +645,95 @@ public sealed partial class CommandLine
         _context.Settings = settings;
     }
 
+    /// <summary>Goes on with a copy, so that the settings of the caller are in force again, and his own, at the end.</summary>
+    private void PushSettings()
+    {
+        _settings.Push(_context.Settings);
+        _context.Settings = _context.Settings.Clone();
+    }
+
     private UsageException Missing(string option) => new(Error($"MissingArgument `{option}'").Message);
+
+    /// <summary>Set while the operators on lists of images run apart: the others have had their turn and now only count as settings.</summary>
+    private bool _listsOnly;
+
+    /// <summary>Whether -fill was given since the older programs began with the operators at hand, which know no earlier one.</summary>
+    private bool _hasFill;
+
+    /// <summary>The background of the image as it was before these operators and their settings, which then takes the place of -fill.</summary>
+    private PixelColor? _backdrop;
+
+    /// <summary>The operators on lists among those that wait (MogrifyImageList()).</summary>
+    internal void RunLists(ReadOnlySpan<string> tokens)
+    {
+        _listsOnly = true;
+        try { Run(tokens); }
+        finally { _listsOnly = false; }
+    }
+
+    /// <summary>
+    /// The operators on single images among those that wait (MogrifyImages()). All of them work on one image before the next
+    /// has its turn. Where an operator makes several images of one, those after it see only the last of these.
+    /// </summary>
+    internal void RunEach(ReadOnlySpan<string> tokens)
+    {
+        _hasFill = false;
+        if (FindSplit(tokens) is var first && (first == 0 || first == tokens.Length) && !PaintsWithFill(tokens))
+        {
+            Run(tokens);
+            return;
+        }
+        MagickSettings settings = _context.Settings;
+        List<Image> images = _context.Images, done = [];
+        int next = 0;
+        try
+        {
+            while (next < images.Count)
+            {
+                _context.Settings = settings.Clone();
+                _context.Images = [images[next++]];
+                _hasFill = false;
+                _backdrop = _context.Images[0].Attributes.Background;
+                ReadOnlySpan<string> rest = tokens;
+                for (int end; rest.Length > 0 && _context.Images.Count > 0; rest = rest[end..])
+                {
+                    end = FindSplit(rest) is > 0 and var split ? split : rest.Length;
+                    done.AddRange(_context.Images[..^1]);
+                    _context.Images = [_context.Images[^1]];
+                    Run(rest[..end]);
+                }
+                done.AddRange(_context.Images);
+                _context.Images = [];
+            }
+        }
+        finally
+        {
+            done.AddRange(_context.Images);
+            done.AddRange(images[next..]);
+            _context.Images = done;
+            _backdrop = null;
+        }
+    }
+
+    private static bool UsesFill(string option) => option is "-tint" or "-colorize" or "-opaque" or "+opaque";
+
+    private static bool PaintsWithFill(ReadOnlySpan<string> tokens)
+    {
+        foreach (string token in tokens) if (UsesFill(token)) return true;
+        return false;
+    }
+
+    /// <summary>The end of the first operator that makes several images of one, or 0 without any.</summary>
+    private static int FindSplit(ReadOnlySpan<string> tokens)
+    {
+        for (int i = 0; i < tokens.Length;)
+        {
+            string option = tokens[i++];
+            if (IsOption(option)) i += Math.Max(CountArguments(option), 0);
+            if (option.Equals("-crop", StringComparison.OrdinalIgnoreCase) || option.Equals("-separate", StringComparison.OrdinalIgnoreCase)) return Math.Min(i, tokens.Length);
+        }
+        return 0;
+    }
 
     public void Run(ReadOnlySpan<string> tokens)
     {
@@ -583,14 +743,15 @@ public sealed partial class CommandLine
             Cancellation.Check();
             string t = tokens[i++];
             _position = i;
-            Synchronize();
+            if (!_older) Synchronize();
+            else if (IsOption(t)) SynchronizeOlder(t);
             switch (t)
             {
                 case "(":
                     if (_stack.Count >= 512) throw Error("parenthesis nested too deeply `('");
                     _stack.Push(_context.Images);
                     _context.Images = [];
-                    if (BracketsSettings) _settings.Push(_context.Settings.Clone());
+                    if (BracketsSettings) PushSettings();
                     continue;
                 case ")":
                     if (_stack.Count == 0) throw Error("unbalanced parenthesis `)'");
@@ -601,7 +762,7 @@ public sealed partial class CommandLine
                     continue;
                 case "{":
                     if (_settings.Count >= 512) throw Error("CurlyBracesNestedTooDeeply `{'");
-                    _settings.Push(_context.Settings.Clone());
+                    PushSettings();
                     continue;
                 case "}":
                     if (_settings.Count == 0) throw Error("UnbalancedCurlyBraces `}'");
@@ -617,7 +778,7 @@ public sealed partial class CommandLine
             }
             if (!IsOption(t))
             {
-                _context.Images.AddRange(ImageFile.ReadFile(t, _context.Settings));
+                Append(ImageFile.ReadFile(t, _context.Settings));
                 continue;
             }
             if (_older && t.Equals("-verbose", StringComparison.OrdinalIgnoreCase))
@@ -627,7 +788,7 @@ public sealed partial class CommandLine
             if (_older && Removed.Contains(t)) { i += Math.Max(CountArguments(t), 0); continue; }
             if (!_older && i < tokens.Length && OptionNames.CheckNumber(t, tokens[i]) is { } problem) throw new MagickException(problem);
             if (Aliases.TryGetValue(t, out string[]? alias)) (t, given) = (alias[0], alias.Length > 1 ? alias[1..] : null);
-            if (OperatorTable.Default.TryGet(t, out OperatorTable.Entry entry))
+            if (OperatorTable.Default.TryGet(t, out OperatorTable.Entry entry) && !(_listsOnly && SettingParser.IsKnown(t)))
             {
                 string[] args = given ?? Take(tokens, ref i, entry.ArgumentCount, t);
                 Remember(t, args);
@@ -635,12 +796,17 @@ public sealed partial class CommandLine
                 // The older programs forget the type that an image was read with.
                 if (_older && t == "-type") foreach (Image image in _context.Images) image.Attributes.Type = ImageType.Undefined;
                 if (t is "-distort" or "+distort" or "-function" or "-sparse-color" && args.Any(static a => a.Contains('%')) || t is "-region" && args[0].Contains("%[")) RunInterpreted(entry, t, args);
+                else if (_older && t == "-gamma") OperatorTable.RunAs("-gamma-map", _context, image => Enhancement.GammaMap(image, OptionParser.Number(args[0])));
                 else if (!_older) entry.Run(_context, new OperatorArguments(t, args, _context.Settings));
                 else
                 {
                     // These go on with the image as it was.
-                    try { entry.Run(_context, new OperatorArguments(t, FillIn(t, args), OlderFill(t))); }
-                    catch (MagickException e) when (TakesColors.Contains(t[1..]) && e.Message.StartsWith("unrecognized color", StringComparison.Ordinal)) { _context.Settings.Session.Warn(e.Message); }
+                    try
+                    {
+                        string[] filled = FillIn(t, args);
+                        if (TakesColors.Contains(t[1..])) filled = Array.ConvertAll(filled, c => WithoutWrongColors(c, several: t[1..] is "level-colors" or "color-threshold"));
+                        entry.Run(_context, new OperatorArguments(t, filled, OlderFill(t)));
+                    }
                     catch (MagickException e) { _context.Settings.Session.Error(e.Message); }
                     catch (IOException e) when (t is "-profile") { _context.Settings.Session.Error($"unable to read blob '{args[0]}': {ImageFile.Reason(args[0], e)}"); }
                 }
@@ -652,9 +818,12 @@ public sealed partial class CommandLine
                 continue;
             }
             if (ListOperators(t, tokens, ref i)) continue;
+            if (_older && t[1..].Equals("fill", StringComparison.OrdinalIgnoreCase)) _hasFill = true;
             try { i += Set(t, tokens[i..]); }
             catch (MagickException e) when (!_older && e.Message.EndsWith('\'') && e.Message.Contains($"'{t}'")) { throw Error(e.Message); }
         }
+        _context.Settings.PendingPage ??= _usedPage;
+        _usedPage = null;
         if (_stack.Count != open && tokens.Length > 0 && _errors is null) throw new MagickException("unbalanced parenthesis");
     }
 
@@ -667,13 +836,13 @@ public sealed partial class CommandLine
         return [end < 0 ? $"{args[0]}x{second}" : $"{args[0][..end]}x{second}{args[0][end..]}"];
     }
 
-    /// <summary>The older programs paint with the background colour of the image as long as there is no -fill.</summary>
+    /// <summary>The older programs paint with the background colour of the image as long as there is no -fill among the options at hand.</summary>
     private MagickSettings OlderFill(string option)
     {
         MagickSettings settings = _context.Settings;
-        if (settings.Fill is not null || option is not ("-tint" or "-colorize" or "-opaque" or "+opaque")) return settings;
+        if (_hasFill && settings.Fill is not null || !UsesFill(option)) return settings;
         settings = settings.Clone();
-        if (_context.Images.Count > 0) settings.Fill = _context.Images[0].Attributes.Background;
+        if (_backdrop is not null || _context.Images.Count > 0) settings.Fill = _backdrop ?? _context.Images[0].Attributes.Background;
         return settings;
     }
 
@@ -718,8 +887,7 @@ public sealed partial class CommandLine
         key = PropertyText.Interpret(key, images.FirstOrDefault(), settings, images);
         if (Is("registry:", out string name))
         {
-            settings.Session.Values.Remove(name);
-            if (value is not null) settings.Session.Values[name] = PropertyText.Interpret(value, images.FirstOrDefault(), settings, images);
+            settings.Session.SetValue(name, value is null ? null : PropertyText.Interpret(value, images.FirstOrDefault(), settings, images));
             return;
         }
         if (Is("option:", out name))
@@ -771,6 +939,18 @@ public sealed partial class CommandLine
         return args;
     }
 
+    /// <summary>What -clone copies from: inside parentheses, the images outside.</summary>
+    internal List<Image> CloneSources => _stack.Count > 0 ? _stack.Peek() : _context.Images;
+
+    internal void Clone(string option, string scenes, List<Image> from)
+    {
+        if (!PathParts.IsSceneList(scenes)) throw new MagickException($"invalid argument for option '{option}': {scenes}");
+        if (from.Count == 0) throw new MagickException($"image sequence is required `{option}'");
+        List<Image> copies = ImageLists.Clone(from, scenes, _context.Settings.Session);
+        if (copies.Count == 0 && _older) throw new MagickException($"no such image `{option}'");
+        Append(copies);
+    }
+
     private bool ListOperators(string t, ReadOnlySpan<string> tokens, ref int i)
     {
         List<Image> l = _context.Images;
@@ -789,16 +969,8 @@ public sealed partial class CommandLine
                 return true;
             case "-identify": foreach (Image x in l) Print(Describe(x, l)); return true;
             case "+clone": case "-clone":
-            {
-                string scenes = t[0] == '+' ? "-1" : Take(tokens, ref i, 1, t)[0];
-                if (!PathParts.IsSceneList(scenes)) throw new MagickException($"invalid argument for option '{t}': {scenes}");
-                List<Image> from = _stack.Count > 0 ? _stack.Peek() : l;
-                if (from.Count == 0) throw new MagickException($"image sequence is required `{t}'");
-                List<Image> copies = ImageLists.Clone(from, scenes, _context.Settings.Session);
-                if (copies.Count == 0 && _older) throw new MagickException($"no such image `{t}'");
-                l.AddRange(copies);
+                Clone(t, t[0] == '+' ? "-1" : Take(tokens, ref i, 1, t)[0], CloneSources);
                 return true;
-            }
             case "+delete": case "-delete":
             {
                 HashSet<int> drop = ImageLists.Select(l.Count, t[0] == '+' ? "-1" : Take(tokens, ref i, 1, t)[0]);

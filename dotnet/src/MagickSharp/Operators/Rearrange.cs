@@ -24,7 +24,7 @@ internal static partial class BuiltinOperators
 
             static Rect Region(Image image, string text)
             {
-                if (ImageGeometry.ParsePage(image, text, out Rect r) == GeometryFlags.None) throw new MagickException($"invalid geometry `{text}'");
+                ImageGeometry.ParsePage(image, text, out Rect r);
                 return r;
             }
         });

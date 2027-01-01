@@ -238,6 +238,7 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
                 case 0x6f464673: // oFFs
                     if (length != 9 || body[8] != 0) break;
                     _offsets = (BinaryPrimitives.ReadInt32BigEndian(body), BinaryPrimitives.ReadInt32BigEndian(body[4..]));
+                    _attributes.HasOwnOffset = true;
                     _attributes.Page = _attributes.Page with { X = _offsets.Value.X, Y = _offsets.Value.Y };
                     break;
                 case 0x76704167: // vpAg

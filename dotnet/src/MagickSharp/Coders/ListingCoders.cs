@@ -201,7 +201,7 @@ internal sealed class ImageListing(bool json, int precision)
         Color("transparentColor", VerboseDescription.Plain(a.TransparentColor));
         Text(4, "interlace", a.Interlace.ToString());
         Text(4, "intensity", a.Intensity.ToString());
-        Text(4, "compose", a.Compose ?? "Over");
+        Text(4, "compose", PropertyText.ComposeName(a.Compose));
         if (a.Page != default) Area("pageGeometry", a.Page.Width, a.Page.Height, a.Page.X, a.Page.Y);
         if (a.Page.X != 0 || a.Page.Y != 0) Quoted(4, "originGeometry", CFormat.Signed(a.Page.X) + CFormat.Signed(a.Page.Y));
         Text(4, "dispose", a.DisposeName);

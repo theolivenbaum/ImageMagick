@@ -21,10 +21,17 @@ public sealed partial class Image : IDisposable
         HasAlpha = hasAlpha;
         ColorChannels = ColorChannelCount(colorspace);
         Channels = ColorChannels + (hasAlpha ? 1 : 0);
-        Stride = checked(width * Channels);
-        _buffer = new PixelBuffer(checked(Stride * height), clear);
+        CheckSize(width, height, Channels);
+        Stride = width * Channels;
+        _buffer = new PixelBuffer(Stride * height, clear);
         if (ColorChannels == 1 && !hasAlpha) Attributes.Type = ImageType.Grayscale;
         if (colorspace != Colorspace.sRGB) Attributes.Describe(colorspace);
+    }
+
+    /// <summary>Reports an image that no array can hold, as the original does when it cannot extend its pixel cache.</summary>
+    internal static void CheckSize(double width, double height, int channels)
+    {
+        if (!(width * height * channels <= Array.MaxLength)) throw new MagickException($"image is too large {width:F0}x{height:F0}");
     }
 
     public int Width { get; private set; }
@@ -344,6 +351,7 @@ public sealed partial class Image : IDisposable
     {
         Image image = new(width, height, colorspace ?? Colorspace, hasAlpha ?? HasAlpha, clear) { Attributes = Attributes.Clone() };
         image.Attributes.FileMode = 0;
+        image.Attributes.OpenSize = 0;
         if (_masks is not null && width == Width && height == Height && image.Channels == Channels && image.HasAlpha == HasAlpha)
         {
             Synchronize();
@@ -381,7 +389,7 @@ public sealed partial class Image : IDisposable
         // The original forgets the type when the layout of the pixel cache changes.
         if (result.Colorspace != Colorspace || result.HasAlpha != HasAlpha) Attributes.Type = ImageType.Undefined;
         // A new image forgets what kind of file it came from; one converted to another layout is still the same.
-        if (result.Width != Width || result.Height != Height || result.Channels == Channels) Attributes.FileMode = 0;
+        if (result.Width != Width || result.Height != Height || result.Channels == Channels) (Attributes.FileMode, Attributes.OpenSize) = (0, 0);
         if (result.Colorspace != Colorspace) Attributes.Describe(result.Colorspace);
         IsTainted = true;
         if (IsMasked && _meta is not null && result._meta is null && result.Width == Width && result.Height == Height) result.ShareMetaChannels(this);
@@ -522,8 +530,7 @@ public sealed partial class Image : IDisposable
     {
         Interlocked.Exchange(ref _before, null)?.Release();
         TakeIndexed();
-        PixelBuffer? b = Interlocked.Exchange(ref _buffer!, null);
-        b?.Release();
+        Interlocked.Exchange(ref _buffer, PixelBuffer.Gone).Release();
         SetMetaChannels(0);
         ReleaseHeldMeta();
     }

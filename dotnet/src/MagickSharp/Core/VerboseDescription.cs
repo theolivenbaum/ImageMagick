@@ -134,7 +134,7 @@ internal static class VerboseDescription
         Line($"Transparent color: {ColorName(Plain(a.TransparentColor))}");
         Line($"Interlace: {a.Interlace}");
         Line($"Intensity: {a.Intensity}");
-        Line($"Compose: {a.Compose ?? "Over"}");
+        Line($"Compose: {PropertyText.ComposeName(a.Compose)}");
         if (a.Page != default) Line($"Page geometry: {a.Page.Width}x{a.Page.Height}{CFormat.Signed(a.Page.X)}{CFormat.Signed(a.Page.Y)}");
         if (a.Page.X != 0 || a.Page.Y != 0) Line($"Origin geometry: {CFormat.Signed(a.Page.X)}{CFormat.Signed(a.Page.Y)}");
         Line($"Dispose: {a.DisposeName}");

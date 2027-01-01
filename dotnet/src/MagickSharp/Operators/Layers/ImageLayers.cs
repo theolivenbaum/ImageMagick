@@ -21,6 +21,7 @@ public static partial class ImageLayers
         current.Attributes.Dispose = DisposeMethod.None;
         Image kept = current.Clone();
         Compositor.Composite(current, first, ComposeOperator.Copy, true, first.Attributes.Page.X, first.Attributes.Page.Y);
+        current.Attributes.Type = ImageType.Undefined;
         List<Image> result = [current];
         for (int i = 1; i < images.Count; i++)
         {
@@ -33,13 +34,14 @@ public static partial class ImageLayers
             }
             if (before.Attributes.Dispose == DisposeMethod.Background) LayerBounds.Clear(kept, bounds);
             current = kept.Clone();
+            current.Attributes.Type = ImageType.Undefined;
             result.Add(current);
             ComposeOperator compose = next.HasAlpha ? ComposeOperator.Over : ComposeOperator.Copy;
             if (next.Attributes.Properties.TryGetValue("webp:mux-blend", out string? blend))
             {
                 compose = blend.Equals("AtopBackgroundAlphaBlend", StringComparison.OrdinalIgnoreCase)
                     ? ComposeOperator.Over : ComposeOperator.Copy;
-                if (compose == ComposeOperator.Copy && next.HasAlpha) current.AddAlpha();
+                if (compose == ComposeOperator.Copy && next.Blends) AlphaChannel.Require(current);
             }
             Compositor.Composite(current, next, compose, true, next.Attributes.Page.X, next.Attributes.Page.Y);
             CopyMetadata(next, current);
@@ -280,7 +282,7 @@ public static partial class ImageLayers
     {
         PixelColor background = image.Attributes.Background with { Alpha = 0, HasAlpha = true };
         Image canvas = image.Clone();
-        canvas.AddAlpha();
+        AlphaChannel.Require(canvas);
         if (canvas.IsGray && !background.IsGray) ColorspaceTransform.Convert(canvas, Colorspace.sRGB);
         canvas.Attributes.Background = background;
         canvas.Attributes.Page = image.Attributes.Page with { X = 0, Y = 0 };

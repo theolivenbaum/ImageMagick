@@ -148,3 +148,11 @@ op | crop-grid-over-three | photo:41x33:rgb | -crop 3x4@+50+60
 op | crop-grid-over-one | photo:41x33:rgb | -crop 1x3@+50+60
 # Tiles that end before they start are left out.
 op | crop-grid-extend-tiny | photo:1x2:cmyk | -background none -gravity East -crop 3x4@!
+# The canvas keeps its colour in the channels that -channel leaves out.
+op | extent-channel-r | photo:30x20:rgb | -channel R -extent 40x30-3-3
+op | extent-channel-rgb | photo:30x20:rgba | -channel RGB -background none -extent 40x30-3-3
+op | extent-channel-a | photo:30x20:graya | -channel A -background '#8888' -extent 40x30-3-3
+op | extent-channel-gray | photo:30x20:gray | -channel R -background yellow -extent 40x30-3-3
+# Overlaps beyond a tile.
+op | crop-grid-negative | photo:40x40:rgb | -crop 3x13+0-3@
+op | crop-grid-overlap-outside | photo:40x40:rgb | -crop 13x13-7-7!@

@@ -45,10 +45,16 @@ internal sealed class ToolLine(CommandLine line)
                 line.Run([token]);
                 _depth++;
             }
-            else if (line.Name == "convert" && token[1..].Equals("clone", StringComparison.OrdinalIgnoreCase) && token[0] is '-' or '+')
+            else if (line.Name == "convert" && token.Length > 1 && token[1..].Equals("clone", StringComparison.OrdinalIgnoreCase) && token[0] is '-' or '+')
             {
-                Fire(advance: true);
-                line.Run(token[0] == '+' ? [token] : [token, i < arguments.Length ? arguments[i++] : throw new MagickException($"missing required argument `{token}'")]);
+                // The copies are of the images as they are before the waiting options.
+                List<Image> from = [.. line.CloneSources.Select(static image => image.Clone())];
+                try
+                {
+                    Fire(advance: true);
+                    line.Clone(token, token[0] == '+' ? "-1" : i < arguments.Length ? arguments[i++] : throw new MagickException($"missing required argument `{token}'"), from);
+                }
+                finally { foreach (Image image in from) image.Dispose(); }
             }
             else if (token == ")")
             {
@@ -62,7 +68,7 @@ internal sealed class ToolLine(CommandLine line)
                 Fire(Advances, _pending, lastFirst: !Advances);
                 if (_waiting.Count > 0) _waiting.Add(token);
                 if (File is not null) File(token);
-                else if (Read(token) is { } images) Images.AddRange(images);
+                else if (Read(token) is { } images) line.Append(images);
             }
             else
             {
@@ -117,14 +123,14 @@ internal sealed class ToolLine(CommandLine line)
         }
         // MogrifyImages(): the operators on lists of images come after all others, or before them.
         MagickSettings? before = lastFirst ? null : line.Context.Settings.Clone();
-        line.Run(Select(lastFirst));
+        if (lastFirst) line.RunLists(Select(true)); else line.RunEach(Select(false));
         // Settings take effect from their place in the line on, for the operators of either kind.
         if (before is not null && Select(true) is { Length: > 0 } lists)
         {
             line.Context.Settings = before;
-            line.Run(lists);
+            line.RunLists(lists);
         }
-        else if (before is null) line.Run(Select(false));
+        else if (before is null) line.RunEach(Select(false));
         _pending = false;
         if (advance) _waiting.Clear();
     }
@@ -140,8 +146,9 @@ internal sealed class ToolLine(CommandLine line)
             int count = (known < 0 ? Math.Max(MagickOptions.CountArguments(option), 0) : known) + 1;
             if (i + count > _waiting.Count) break;
             bool either = option[0] == '+' && CommandLine.IsOption(option) && CommandLine.SignMeansNothing(option);
+            // -geometry resizes, too, which must not happen in both passes.
             if (CommandLine.IsOption(option) && (known >= 0 || either) && !CommandLine.Skip.Contains(option)
-                && (ListOperators.Contains(option[1..]) == lists || SettingParser.IsKnown(option)))
+                && (ListOperators.Contains(option[1..]) == lists || SettingParser.IsKnown(option) && !option[1..].Equals("geometry", StringComparison.OrdinalIgnoreCase)))
             {
                 if (either) AddMinus(option, i + 1);
                 else result.AddRange(_waiting.GetRange(i, count));
@@ -167,7 +174,7 @@ internal sealed class ToolLine(CommandLine line)
     }
 
     /// <summary>What MogrifyImageList() handles.</summary>
-    private static readonly HashSet<string> ListOperators = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly HashSet<string> ListOperators = new(StringComparer.OrdinalIgnoreCase)
     {
         "affinity", "append", "average", "channel-fx", "clut", "coalesce", "combine", "compare", "complex", "composite",
         "copy", "deconstruct", "delete", "dither", "duplicate", "evaluate-sequence", "fft", "flatten", "fx", "hald-clut",
@@ -255,7 +262,8 @@ internal static class Tools
                 if (format is not null) target = WithFormat(target, format);
                 DateTime written = System.IO.File.Exists(file) ? System.IO.File.GetLastWriteTimeUtc(file) : default;
                 foreach (Image image in images) image.Attributes.FileName = target;
-                line.Context.Images = images;
+                line.Context.Images = [];
+                line.Append(images);
                 tool.Finish(advance: false);
                 images = line.Context.Images;
                 if (images.Count == 0) return;
@@ -361,9 +369,15 @@ internal static class Tools
         source.Attributes.ChannelMask = mask ?? ChannelMask.Default;
         if (values is not null) target.Attributes.Artifacts["compose:args"] = values;
         if (watermark is not null) Replace(TwoImageEffects.Stegano(target, source, OptionParser.Integer(watermark)));
-        else if (stereo is { } shift) Replace(TwoImageEffects.Stereo(target, source, shift.X, shift.Y));
+        else if (stereo is { } shift)
+        {
+            // Without a picture of both the background is written.
+            try { Replace(TwoImageEffects.Stereo(target, source, shift.X, shift.Y)); }
+            catch (MagickException e) { tool.Fail(e.Message); }
+        }
         else if (tile)
         {
+            target.Attributes.StorageClass = StorageClass.Direct;
             for (int y = 0; y < target.Height; y += source.Height)
                 for (int x = 0; x < target.Width; x += source.Width) Compositor.Composite(target, source, compose, true, x, y);
         }
@@ -374,6 +388,7 @@ internal static class Tools
             (place.Width, place.Height) = (source.Width, source.Height);
             Geometry.AdjustForGravity(target.Width, target.Height, gravity, ref place);
             target.Attributes.Gravity = gravity;
+            target.Attributes.StorageClass = StorageClass.Direct;
             if (third is null) Compositor.Composite(target, source, compose, clip, place.X, place.Y);
             else
             {

@@ -101,3 +101,14 @@ op | hald-identity | photo:41x23:rgb | hald:3 -hald-clut
 cli | hald-info | - | 'hald:+4x3' 'hald:[2]' 'hald:5[3-4]' hald:-3 hald:300 -size 9x9 hald:2 -format '%wx%h %r %k %z %[type] %s %n %m %f %#\n' -write info: null:
 cli | hald-crop | - | 'hald:3[8x8+2+2]' {out}/a.miff
 cli | hald-scene | - | -scene 3 hald: -format '%wx%h %r %k %z %s %n\n' -write info: {out}/a.miff
+cli | gradient-gray-blue | photo:9x7:rgb | -size 5x9 gradient:gray50-blue {out}/o.miff | tol=1
+cli | gradient-gray-cmyk | photo:9x7:rgb | -size 5x9 'gradient:gray50-cmyk(10,20,30,40)' {out}/o.miff | tol=1
+cli | gradient-cmyk-blue | photo:9x7:rgb | -size 5x9 'gradient:cmyk(10,20,30,40)-blue' {out}/o.miff | tol=1
+cli | gradient-cmyka-blue | photo:9x7:rgb | -size 5x9 'gradient:cmyka(10,20,30,40,0.5)-blue' {out}/o.miff | tol=1
+cli | tile-compose-xor | photo:9x7:rgba | -size 30x20 -compose xor tile:{in} {out}/o.miff | tol=1
+cli | tile-compose-multiply | photo:9x7:rgb | -size 30x20 -compose multiply -tile-offset +2+3 tile:{in} {out}/o.miff | tol=1
+cli | tile-offset | photo:9x7:rgb | -size 30x20 -tile-offset +2-31 tile:{in} {out}/o.miff | tol=1
+cli | tile-offset-alpha | photo:9x7:rgba | -size 30x20 -compose copy -tile-offset +2+3 tile:{in} {out}/o.miff | tol=1
+cli | pattern-compose | photo:9x7:rgb | -size 40x40 -compose dstover pattern:checkerboard {out}/o.miff | tol=1
+cli | pattern-offset | photo:9x7:rgb | -size 40x40 -tile-offset +3+5 -background '#8844' pattern:checkerboard {out}/o.miff | tol=1
+cli | pattern-offset-copy | photo:9x7:rgb | -size 40x40 -tile-offset +3+5 -compose copy pattern:hexagons {out}/o.miff | tol=1

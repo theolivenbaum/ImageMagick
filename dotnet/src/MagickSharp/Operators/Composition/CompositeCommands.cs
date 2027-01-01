@@ -13,8 +13,7 @@ internal static partial class BuiltinOperators
         {
             foreach (Image image in context.Images)
             {
-                Rect region = default;
-                if ((Geometry.ParseRect(args[0], ref region) & (GeometryFlags.X | GeometryFlags.Y)) != 0)
+                if ((ImageGeometry.ParseRegion(image, args[0], out _) & (GeometryFlags.X | GeometryFlags.Y)) != 0)
                     image.Attributes.Artifacts[GeometryKey] = args[0];
                 else ResizeSource(image, args[0], args.Settings);
             }

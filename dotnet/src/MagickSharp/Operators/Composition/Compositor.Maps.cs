@@ -46,7 +46,7 @@ public static partial class Compositor
         GeometryFlags f = Geometry.Parse(args, out GeometryInfo g);
         if ((f & GeometryFlags.Width) == 0)
         {
-            Session.Notify($"invalid setting 'compose:args' '{args}'");
+            Session.Refuse($"invalid setting 'compose:args' '{args}'");
             return null;
         }
         double width = 2.0 * g.Rho, height = (f & GeometryFlags.Height) != 0 ? 2.0 * g.Sigma : width;

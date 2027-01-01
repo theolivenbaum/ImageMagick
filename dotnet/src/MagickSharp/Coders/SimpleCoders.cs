@@ -175,6 +175,7 @@ internal sealed class FarbfeldCoder : IImageCoder
     public IReadOnlyList<string> Formats { get; } = ["FARBFELD", "FF"];
     public bool CanWrite => true;
     public bool Matches(ReadOnlySpan<byte> header) => header.StartsWith("farbfeld"u8);
+    public bool TrustsExtension(string format) => true;
 
     public List<Image> Read(ReadOnlyMemory<byte> data, string format, MagickSettings settings)
     {
@@ -345,7 +346,7 @@ internal sealed class PcxCoder : IImageCoder
         {
             image.Attributes = new()
             {
-                Depth = bits, Page = new(left, top, 0, 0), Units = ResolutionUnits.PixelsPerInch, ResolutionX = resolutionX, ResolutionY = resolutionY,
+                Depth = bits, Page = new(left, top, 0, 0), HasOwnOffset = true, Units = ResolutionUnits.PixelsPerInch, ResolutionX = resolutionX, ResolutionY = resolutionY,
                 Colors = colors,
             };
             Span<byte> t = raw.AsSpan(0, total);
@@ -772,7 +773,7 @@ internal sealed class TgaCoder : IImageCoder
         if (type is < 1 or > 3 || bits is < 1 or (>= 17 and not 24 and not 32) || width == 0 || height == 0 || type == ColorMapped && mapLength == 0)
             throw CoderSupport.Corrupt("improper image header");
         bool alpha = type != Monochrome && ((flags & 15) > 0 || bits == 32 || mapSize == 32);
-        ImageAttributes a = new() { Page = new(x, y, 0, 0), Orientation = Orientation.TopLeft, Compression = runs ? "RLE" : "None" };
+        ImageAttributes a = new() { Page = new(x, y, 0, 0), HasOwnOffset = true, Orientation = Orientation.TopLeft, Compression = runs ? "RLE" : "None" };
         int depthSource = type == ColorMapped ? mapSize : bits;
         a.Depth = depthSource <= 8 ? 8 : depthSource <= 16 ? 5 : 8;
         if (idLength > 0)

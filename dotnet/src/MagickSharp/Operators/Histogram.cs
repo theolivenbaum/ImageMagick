@@ -104,7 +104,8 @@ public static class HistogramOperations
     /// </summary>
     public static void ContrastStretch(Image image, double blackPoint, double whitePoint)
     {
-        if (ImageTypes.IdentifyGray(image) != ImageType.Undefined)
+        // IdentifyImageType() calls no CMYK image gray, whatever -type said.
+        if (image.Colorspace != Colorspace.CMYK && ImageTypes.IdentifyGray(image) != ImageType.Undefined)
             ColorspaceTransform.Assign(image, Colorspace.Gray);
         int n = image.Channels, bits = PointMap.UpdateBits(image);
         bool shared = image.Attributes.ChannelMask == ChannelMask.Default;

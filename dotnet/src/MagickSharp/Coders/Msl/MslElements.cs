@@ -112,13 +112,13 @@ internal sealed partial class MslInterpreter
 
     private void ReadGuarded(string file)
     {
-        if (!_session.Scripts.Add(file))
+        if (!Session.EnterScript(file))
         {
             Error("vector graphics nested too deeply", file);
             return;
         }
         try { Read(file); }
-        finally { _session.Scripts.Remove(file); }
+        finally { Session.LeaveScript(file); }
     }
 
     private void Edit(string tag, string element, List<(string Name, string Value)> attributes)
@@ -217,7 +217,7 @@ internal sealed partial class MslInterpreter
                     }
                 // Only the first of three numbers is ever used.
                 double exponent = gamma.Length > 0 ? Number(gamma) : Number(MvgReader.FormatG(parts[0]));
-                Change("-gamma", i => Enhancement.Gamma(i, exponent, inverse: false));
+                Change("-gamma-map", i => Enhancement.GammaMap(i, exponent));
                 break;
             }
             case "get":
@@ -375,6 +375,7 @@ internal sealed partial class MslInterpreter
             _ => ("threshold", (string?)null, false),
         };
         ChannelMask channel = ChannelMask.Default;
+        if (tag == "threshold" && attributes.Count == 0) return;
         foreach ((string key, string value, string name) in Values(attributes))
         {
             if (key == one) first = Number(value);
@@ -407,9 +408,16 @@ internal sealed partial class MslInterpreter
         if (!allowed.Contains($"{key} ")) return false;
         switch (key)
         {
-            case "geometry" when allowed.StartsWith("gravity", StringComparison.Ordinal): ImageGeometry.ParseGravity(Image, value, out r); break;
-            case "geometry" when allowed.StartsWith("region", StringComparison.Ordinal): ImageGeometry.ParseRegion(Image, value, out r); break;
-            case "geometry": ImageGeometry.ParsePage(Image, value, out r); break;
+            case "geometry":
+                GeometryFlags flags = GeometryFlags.None;
+                Rect given = r;
+                // A wrong one is not reported. What is there without a geometry is used then.
+                Ignore(() => flags = allowed.StartsWith("gravity", StringComparison.Ordinal) ? ImageGeometry.ParseGravity(Image, value, out given)
+                    : allowed.StartsWith("region", StringComparison.Ordinal) ? ImageGeometry.ParseRegion(Image, value, out given)
+                    : ImageGeometry.ParsePage(Image, value, out given));
+                r = given;
+                if (allowed.StartsWith("geometry", StringComparison.Ordinal) && (flags & GeometryFlags.Height) == 0) r.Height = r.Width;
+                break;
             case "width": r.Width = Whole(value); break;
             case "height": r.Height = Whole(value); break;
             case "x": r.X = Whole(value); break;
@@ -585,8 +593,13 @@ internal sealed partial class MslInterpreter
                 case "fill": Ignore(() => info.Fill = ColorParser.Parse(value)); break;
                 case "family": info.Family = value; break;
                 case "font": info.Font = value; break;
-                case "geometry" when tag == "annotate": ImageGeometry.ParseGravity(Image, value, out place); break;
-                case "geometry": ImageGeometry.ParsePage(Image, value, out place); break;
+                case "geometry":
+                    Ignore(() =>
+                    {
+                        if (tag == "annotate") ImageGeometry.ParseGravity(Image, value, out place);
+                        else ImageGeometry.ParsePage(Image, value, out place);
+                    });
+                    break;
                 case "gravity":
                     if (Parse(value, out Gravity gravity, "unrecognized gravity type")) info.Gravity = gravity;
                     break;

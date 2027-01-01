@@ -42,6 +42,7 @@ public static class AlphaChannel
                 break;
             case AlphaChannelOption.Copy:
                 CopyIntensity(image);
+                a.Type = ImageType.Undefined;
                 break;
             case AlphaChannelOption.Deactivate:
                 if (!blends) Set(image, Quantum.Opaque);
@@ -109,8 +110,17 @@ public static class AlphaChannel
     {
         PixelColor c = ColorspaceTransform.Conform(source, image.Colorspace, image);
         if (image.IsGray && !image.Attributes.Background.IsGray) ColorspaceTransform.Convert(image, Colorspace.sRGB);
-        if (c.HasAlpha && !(image.HasAlpha && image.Attributes.AlphaTrait == AlphaTrait.Blend)) Set(image, Quantum.Opaque);
+        if (c.HasAlpha) Require(image);
         return c;
+    }
+
+    /// <summary>
+    /// What the original does before it writes alpha: an image whose alpha does not blend, as after "-alpha copy", starts
+    /// again with an opaque one.
+    /// </summary>
+    internal static void Require(Image image)
+    {
+        if (!image.Blends) Set(image, Quantum.Opaque);
     }
 
     /// <summary>IssRGBCompatibleColorspace().</summary>

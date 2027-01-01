@@ -161,3 +161,8 @@ cli | subimage-phase-place | photo:31x23:rgb+flat:14x12:rgb | {in} -metric phase
 op | compare-write-mask | photo:31x9:rgb+flat:31x9:rgb | -write-mask pattern:gray60 -compare
 op | compare-write-mask-gray | photo:31x9:gray+flat:31x9:rgb | -write-mask pattern:gray60 -compare
 op | compare-region | photo:31x9:rgb+flat:31x9:rgb | -region 9x4+2+2 -compare
+# Extracted images know where they were, and the search starts from the corner of their canvas.
+cli | search-extract-dssim | flat:33x27:rgb | compare -metric DSSIM -extract 9x9+1+1 -subimage-search {in} {in} {out}/o.miff | errors
+cli | search-extract-ncc | photo:33x27:rgba | compare -metric NCC -extract 9x8+5+2 -subimage-search {in} {in} {out}/o.miff | errors
+cli | search-extract-rmse | photo:33x27:gray | compare -metric RMSE -subimage-search {in}[11x9+3+4] {in}[5x4+6+5] {out}/o.miff | errors
+cli | search-extract-mae | photo:33x27:rgb | compare -metric MAE -subimage-search {in}[11x9+3+4] {in}[5x4+6+5] {out}/o.miff | errors

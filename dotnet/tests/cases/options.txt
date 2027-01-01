@@ -1329,3 +1329,57 @@ cli | fill-empty | photo:24x18:rgb | {in} -fill '' -colorize 50 {out}/o.miff
 cli | function-empty | photo:24x18:rgb | {in} -function Sinusoid '' {out}/o.miff | errors
 cli | distort-empty | photo:24x18:rgb | {in} -distort Affine '' {out}/o.miff | errors
 cli | poly-empty | photo:24x18:rgb | {in} -poly '' {out}/o.miff | errors
+# Names of options that are synonyms.
+cli | gravity-none | photo:40x31:rgb | {in} -gravity none -crop 9x9+1+1 info:
+cli | gravity-forget | photo:40x31:rgb | {in} -gravity forget -crop 9x9+1+1 info:
+cli | intensity-mean | photo:40x31:rgb | {in} -intensity Mean -colorspace gray {out}/o.miff | tol=1
+# -label and its like are interpreted while the file is open: settings have arrived, and what the file says counts more.
+cli | label-settings | photo:24x18:rgb | -units PixelsPerCentimeter -density 30 -quality 33 -compress zip -interlace plane -orient topright -scene 7 -compose multiply -label '%U %C %Q %[interlace] %x %[orientation] %s %[compose] %[printsize.x]' {in} rose: granite: xc:red -format '%[label]\n' info:
+cli | label-size | photo:24x18:rgb | {in} {in} -write {out}/o.gif -delete 0--1 -label '%wx%h %[size] %b %p %n' {out}/o.gif rose: 'rose:[9x8+5+5]' -format '%[label] # %[size]\n' info:
+cli | label-depth | photo:24x18:rgb | -depth 5 -label %z rose: granite: xc:red pattern:bricks label:x -format '%[label] %z\n' info:
+cli | convert-size | photo:24x18:rgb | convert {in} {in} -write {out}/o.gif -delete 0--1 {out}/o.gif -format '%b %[size]\n' info:
+cli | page-made | photo:24x18:rgb | -page 30x40+1+2 xc:none label:ab caption:cd rose: gradient: pattern:bricks -format '%wx%h%O %g\n' info:
+cli | page-own-offset | photo:24x18:rgb | -size 20x10 xc:red -write {out}/a.tga -write {out}/a.pcx -delete 0 -page 30x40+1+2 xc:none {out}/a.tga {out}/a.pcx -format '%wx%h%O %g\n' info:
+cli | page-extract | photo:24x18:rgb | {in} -write {out}/a.ppm -delete 0 -page 50x60 '{out}/a.ppm[9x8+5+4]' 'rose:[9x8+5+4]' 'xc:red[9x8+5+4]' -format '%wx%h%O %g\n' -write info: {out}/o.miff
+cli | extract-built-in | photo:24x18:rgb | 'rose:[50%]' 'pattern:bricks[50%]' -format '%wx%h %g\n' -write info: +channel {out}/o.miff | tol=1
+cli | compose-names | photo:24x18:rgb | -compose src-over {in} -format '%[compose]\n' -write info: -compose CopyOpacity -write info: -compose minus -write info: -compose subtract -write info: -compose modulusadd -write info: -compose COLOR_BURN info:
+cli | compress-names | photo:24x18:rgb | {in} -format '%C %[compression]\n' -compress Lossless -write info: -compress runlength-encoded -write info: -compress zip-s -write info: -compress b_44a -write info: -compress web-p info:
+cli | compress-hyphen | photo:24x18:rgb | {in} -compress zip-s -write {out}/a.exr -compress lzw -write {out}/a.tif -delete 0 {out}/a.exr {out}/a.tif -format '%C %b\n' info:
+cli | profile-description | photo:24x18:rgb | {in} -format '%[profile:icc]|%[profile:icm]\n' -write info: -profile {repo}/config/sRGB.icm info: | errors
+cli | fx-property | photo:24x18:rgb | {in} -set foo 0.25 -fx 'u*%[foo]+%[w]/100' {out}/o.miff
+cli | fx-property-missing | photo:24x18:rgb | {in} -fx '%[nofoo]' {out}/o.miff | errors
+# What a geometry means that is none, or none that fits.
+cli | geometry-comma | photo:33x21:rgb | {in} -geometry 1,2 {out}/o.miff | errors
+cli | geometry-shave | photo:33x21:rgb | {in} -shave 20x3 -shave 200x200+5+5 -resize -3@ -sample -5@ -scale -0.5@ -liquid-rescale -5 -format '%wx%h\n' -write info: {out}/o.miff | errors
+cli | geometry-shave-wrong | photo:33x21:rgb | {in} -shave 1,2 null: | errors
+cli | geometry-raise | photo:33x21:rgb | {in} -raise -3@ null: | errors
+# Colours that do not exist are black, with a warning. With a blank before the parenthesis the numbers stay as they are.
+cli | color-wrong | photo:33x21:rgb | {in} ( -clone 0 -background nosuch -extent 40x30 ) ( -clone 0 -bordercolor nosuch -border 2 ) ( -clone 0 -mattecolor nosuch -frame 2 ) ( -clone 0 -undercolor nosuch -annotate +2+12 x ) ( -background nosuch -size 9x9 xc: ) {out}/o.miff
+cli | color-blank | photo:9x7:rgb | -size 9x7 ( 'xc:hsl (50,50%,50%)' ) ( 'xc:gray (50%)' ) ( 'xc:gray (50%,0,20%)' ) ( xc:white -fill 'gray (50%)' -colorize 50 ) ( xc:white -fill 'hsl (50,50%,50%)' -colorize 50 ) {out}/o.miff
+# Lists of channels may take some out, and end at a blank. Masks are names, too.
+cli | channel-names | photo:33x21:rgb | {in} ( -clone 0 -channel read-mask -negate ) ( -clone 0 -channel undefined -negate ) ( -clone 0 -channel 'R G,B' -negate ) ( -clone 0 -channel all,!green -negate ) ( -clone 0 -channel red|blue -negate ) ( -clone 0 -channel 1 -negate ) +channel {out}/o.miff
+cli | channel-index | photo:33x21:rgb | {in} -channel index -negate null: | errors
+cli | channel-empty | photo:33x21:rgb | {in} -channel '' -negate null: | errors
+cli | channel-fx-missing | photo:33x21:rgb | {in} -channel-fx meta=>red null: | errors
+cli | channel-fx-read-mask | photo:33x21:rgb | {in} -channel-fx read-mask null: | errors
+op | function-undefined | photo:33x21:rgba | -function Undefined 1
+# Without compose:args there is nothing to do, and a warning.
+cli | compose-blur-no-args | photo:33x21:rgb | {in} rose: -gravity center -compose blur -composite {out}/o.miff
+op | preview-rotate-alpha | photo:73x51:rgba | -preview Rotate
+op | preview-gamma-alpha | photo:73x51:rgba | -preview Gamma
+op | preview-wave-alpha | photo:73x51:rgba | -preview Wave
+op | preview-raise-alpha | photo:73x51:rgba | -preview Raise
+op | raise-beyond-range | photo:73x51:rgba | -resize 150% -raise 8x8 -channel R +raise 5x6
+# After these, alpha does not blend; operators that write alpha start with an opaque one.
+op | alpha-copy-transparent | photo:61x37:rgb | -alpha copy -transparent red -blur 2 -format %A
+op | alpha-copy-opaque | photo:61x37:rgb | -alpha copy -channel RGBA -fill blue -opaque red -blur 2
+op | alpha-copy-flatten | photo:61x37:rgb | -alpha copy -flatten -resize 50%
+op | alpha-copy-shadow | photo:61x37:rgba | -alpha copy -shadow 50x2 -blur 2
+op | alpha-copy-vignette | photo:61x37:rgba | -alpha copy -vignette 0x3 -resize 50%
+cli | separate-metadata | photo:61x37:rgb | {in} -separate -format '%[rendering-intent] %[gamma] %[chromaticity:red-primary]\n' info: | errors
+cli | trait-after-copy | photo:61x37:rgb | {in} -alpha copy -flatten -format '%A %[channels]' info: | errors
+cli | append-metadata | photo:61x37:rgb | {in} -colorspace rgb rose: -append -format '%[gamma] %[rendering-intent]' info: | errors
+cli | identify-channel | photo:61x37:rgb | identify -verbose -channel G {in} | errors
+cli | identify-crop-depth | photo:61x37:rgb | identify -crop 30x30 -depth 4 -format '%wx%h %z %[mean]\n' {in} | errors
+op | extent-stops-clamping | photo:61x37:rgb | -extent 80x80 -sharpen 0x3 -flatten -resize 90%
+cli | extent-artifact | photo:61x37:rgb | {in} -extent 80x80 -format '%[compose:clamp]' info: | errors

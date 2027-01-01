@@ -53,7 +53,7 @@ internal static class ChannelFx
             if (token.Length == 0) break;
             Image result = results[^1];
             int from = Channel(token);
-            if (!Exists(source, from)) throw new MagickException($"-channel-fx: the image has no channel '{token}'");
+            if (!Exists(source, from)) throw new MagickException($"missing image channel `{token}'");
             operation = Operation.Extract;
             token = Next(expression, ref position);
             if (token == "<")
@@ -78,12 +78,13 @@ internal static class ChannelFx
                 else
                 {
                     target = Channel(token);
+                    if (target == NoChannel) throw new MagickException($"missing image channel `{token}'");
                     if (target == FxAlpha && !result.HasAlpha) result.AddAlpha();
                     if (target == FxAlpha) result.Attributes.AlphaTrait = AlphaTrait.Blend;
                     if (target >= FirstMeta && !Exists(result, target))
                     {
                         result.SetMetaChannels(result.MetaChannels + 1);
-                        if (!Exists(result, target)) throw new MagickException($"-channel-fx: missing image channel '{token}'");
+                        if (!Exists(result, target)) throw new MagickException($"missing image channel `{token}'");
                     }
                 }
                 token = Next(expression, ref position);
@@ -144,6 +145,8 @@ internal static class ChannelFx
             case "b" or "blue" or "y" or "yellow" or "cr": return 2;
             case "k" or "bk" or "black": return 3;
             case "a" or "alpha" or "o": return FxAlpha;
+            // Known, but never there.
+            case "readmask" or "read-mask" or "writemask" or "write-mask": return NoChannel;
         }
         if (name.StartsWith("meta", StringComparison.OrdinalIgnoreCase))
         {
@@ -154,8 +157,11 @@ internal static class ChannelFx
             : throw new MagickException($"unrecognized channel type `{name}'");
     }
 
+    private const int NoChannel = -1;
+
     private static bool Exists(Image image, int channel) => channel switch
     {
+        NoChannel => false,
         FxAlpha => image.HasAlpha,
         3 => image.ColorChannels == 4,
         _ => channel < 3 || channel >= FirstMeta && channel - FirstMeta < image.MetaChannels,
