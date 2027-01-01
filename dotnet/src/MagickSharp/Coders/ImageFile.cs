@@ -217,14 +217,14 @@ public static partial class ImageFile
             foreach (Image i in all) i.Dispose();
             if (images.Count == 0) throw new MagickException($"no images found for '{spec}'");
         }
-        long whole = pseudoFile && extract is not null ? 0 : images.Max(static i => i.Attributes.FileSize);
+        long whole = pseudoFile && extract is not null ? 0 : images.Select(static i => i.Attributes.FileSize).DefaultIfEmpty().Max();
         foreach (Image image in images)
         {
             ImageAttributes a = image.Attributes;
             // Only the last image of a sequence knows the size of the file.
             Finish(image, settings, extract, spec, a.FileSize);
             if (!IsRegistry(format)) a.FileName = BuiltInCoder.NameOf(format, path);
-            if (settings.Session.IsOlder && (scenes is null || images.Count == 1)) a.OpenSize = whole;
+            if (scenes is null || images.Count == 1) a.OpenSize = whole;
             SetTexts(image, settings, images, whole, pseudoFile);
             // Text has no canvas.
             if (format?.ToUpperInvariant() == "TEXT") a.Page = default;
@@ -556,7 +556,12 @@ public static partial class ImageFile
             w = new();
             if (format == "INFO")
             {
-                foreach (Image i in images) MetadataSync.BeforeWrite(i);
+                foreach (Image i in images)
+                {
+                    MetadataSync.BeforeWrite(i);
+                    // "magick" writes copies that are not connected to the file.
+                    if (!settings.Session.IsOlder) i.Attributes.OpenSize = 0;
+                }
                 Encoding.UTF8.GetBytes(Describe(images, all.Count, name, spec, settings), w);
             }
             else

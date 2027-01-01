@@ -140,6 +140,7 @@ public static class PropertyText
     {
         int index = IndexIn(list, image);
         FxExpression fx = new(index < 0 ? [image] : list, Math.Max(index, 0), text, settings, (i, escape) => Interpret(escape, i, settings, list));
+        if (fx.IsEmpty) return "";
         if (prefix == "fx:") return CFormat.G(fx.Evaluate(FxExpression.CompositeChannel), settings.Precision);
         double Value(int channel) => Quantum.Range * fx.Evaluate(channel);
         double red = Value(0), green = Value(1), blue = Value(2), black = image.Colorspace == Colorspace.CMYK ? Value(3) : 0;
@@ -299,7 +300,6 @@ public static class PropertyText
             case "resolution.y": return CFormat.G(a.ResolutionY);
             case "scene": return Text(a.Scene);
             case "scenes": return Text(list.Count);
-            // Unlike %b, this asks for the size of the open file, and it is closed by now as a rule.
             case "size": return CFormat.Size(a.OpenSize, binary: false, settings.Precision);
             case "skewness": return Precise(Overall().Skewness);
             case "standard-deviation": return Precise(Overall().StandardDeviation);

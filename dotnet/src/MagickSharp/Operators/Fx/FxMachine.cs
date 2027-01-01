@@ -95,6 +95,7 @@ internal sealed class FxMachine(FxExpression expression, MagickSettings settings
                 case FxOp.GotoCheck:
                     i = s.Index - 1;
                     if (++jumps > MaxJumps) throw new MagickException("fx: loop does not end");
+                    if ((jumps & 0xffff) == 0) Cancellation.Check();
                     break;
                 case FxOp.IfZeroGoto:
                     if (Math.Abs(a) < Quantum.Epsilon) i = s.Index - 1;

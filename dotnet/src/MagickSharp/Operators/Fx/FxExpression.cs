@@ -43,6 +43,8 @@ public sealed class FxExpression
     internal int ImageIndex { get; }
     internal FxElement[] Elements { get; }
     internal int SymbolCount { get; }
+    /// <summary>Whether there is no expression at all: then pixels stay as they are, and %[fx:] is empty.</summary>
+    internal bool IsEmpty => Elements.Length == 0;
 
     /// <summary>Evaluates an expression once, as %[fx:...] does.</summary>
     public static double Evaluate(IReadOnlyList<Image> images, int index, string text, MagickSettings? settings = null,
@@ -65,7 +67,7 @@ public sealed class FxExpression
         source.GetUpdateFlags(update);
         bool meta = Images.Any(static i => i.MetaChannels > 0), any = update.AsSpan(0, channels).Contains(true);
         for (int m = 0; m < source.MetaChannels; m++) any |= source.UpdatesMeta(m);
-        if (!any) return source.Clone();
+        if (!any || IsEmpty) return source.Clone();
         if (meta) return ApplyWithMeta(source, update);
         Image result = source.CloneEmpty(source.Width, source.Height);
         // Each channel of each pixel draws random virtual pixels of its own.
@@ -138,13 +140,31 @@ public sealed class FxExpression
     /// </summary>
     private bool IsSequential()
     {
-        Span<bool> written = SymbolCount <= 256 ? stackalloc bool[SymbolCount] : new bool[SymbolCount];
-        written.Clear();
-        foreach (ref readonly FxElement e in Elements.AsSpan())
+        bool[] written = new bool[SymbolCount];
+        // For the targets of jumps: what is written on every way there.
+        Dictionary<int, bool[]> arriving = [];
+        bool reached = true;
+        for (int i = 0; i < Elements.Length; i++)
         {
+            if (arriving.TryGetValue(i, out bool[]? other))
+            {
+                for (int s = 0; s < written.Length; s++) written[s] = other[s] && (written[s] || !reached);
+                reached = true;
+            }
+            FxElement e = Elements[i];
             if (e.Op == FxOp.Debug || e.Op == FxOp.Rand && _settings.Option("seed") is not null) return true;
             if (e.Op == FxOp.CopyTo) written[e.Index] = true;
             else if ((e.Op == FxOp.CopyFrom || FxTables.IsInPlace(e.Op)) && !written[e.Index]) return true;
+            else if (e.Op is FxOp.Goto or FxOp.GotoCheck or FxOp.IfZeroGoto or FxOp.IfNotZeroGoto)
+            {
+                // On the way back more is written than on the way there.
+                if (e.Index > i)
+                {
+                    if (!arriving.TryGetValue(e.Index, out bool[]? ways)) arriving[e.Index] = (bool[])written.Clone();
+                    else for (int s = 0; s < ways.Length; s++) ways[s] &= written[s];
+                }
+                reached = e.Op is FxOp.IfZeroGoto or FxOp.IfNotZeroGoto;
+            }
         }
         return false;
     }
@@ -157,6 +177,7 @@ public sealed class FxExpression
         switch (attribute)
         {
             case FxOp.Depth or FxOp.BitDepth: return _depths[image].Value;
+            case FxOp.Extent: return a.OpenSize;
             case FxOp.PageX: return a.Page.X;
             case FxOp.PageY: return a.Page.Y;
             case FxOp.PageWidth: return a.Page.Width;

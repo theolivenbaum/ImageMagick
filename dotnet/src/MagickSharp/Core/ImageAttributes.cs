@@ -41,8 +41,7 @@ public sealed class ImageAttributes
     /// <summary>Whether the file states where the image is on its canvas, so that -page does not.</summary>
     internal bool HasOwnOffset { get; set; }
     /// <summary>
-    /// Size of the file while it is still open, which %[size] is about: as for -label and its like, and in the older programs
-    /// until the image is replaced by another.
+    /// Size of the file, which %[size] is about: until the image is replaced by another.
     /// </summary>
     internal long OpenSize { get; set; }
     /// <summary>Whether the image came from a name like "xc:red" instead of a file.</summary>
