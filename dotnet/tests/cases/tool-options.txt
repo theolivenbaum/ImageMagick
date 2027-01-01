@@ -793,3 +793,5 @@ cli | compare-over-range-brightness | photo:24x18:rgb | compare {in} {in} -brigh
 cli | compare-over-range-clamp | photo:24x18:rgb | compare -define compose:clamp=true {in} {in} -rotate 2 {out}/o.miff | errors
 cli | composite-unsharp-args | photo:24x18:rgb | composite -unsharp 0x2 -size 24x18 gradient: {in} {out}/o.miff | errors tol=1
 cli | composite-unsharp-amount | photo:24x18:rgb | composite -unsharp 2 -size 24x18 gradient: {in} {out}/o.miff | errors tol=1
+cli | identify-odd-depth | photo:31x22:rgb | {in} -depth 12 -verbose -moments info:
+cli | identify-odd-depth-json | photo:31x22:rgb | {in} -depth 12 json:

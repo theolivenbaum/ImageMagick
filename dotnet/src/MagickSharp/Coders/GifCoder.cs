@@ -70,7 +70,7 @@ internal sealed class GifCoder : IImageCoder
                     if (opacity >= 0) a.TransparentColor = colormap[opacity] with { Depth = 8 };
                 }
                 foreach ((string key, string value) in properties) a.Properties[key] = value;
-                foreach ((string key, byte[] value) in profiles) a.Profiles[key] = value;
+                foreach ((string key, byte[] value) in profiles) Metadata.ProfileReader.Set(a, key, value);
                 properties.Clear();
                 profiles.Clear();
                 Colorspace space = gamma != 1.0 ? Colorspace.sRGB : Array.TrueForAll(colormap, k => k.Red == k.Green && k.Green == k.Blue) ? Colorspace.Gray : Colorspace.RGB;
@@ -95,7 +95,7 @@ internal sealed class GifCoder : IImageCoder
                     for (ReadOnlySpan<byte> b = Block(ref r); !b.IsEmpty; b = Block(ref r))
                     {
                         if (b.Length < 4) continue;
-                        dispose = (DisposeMethod)Math.Min(b[0] >> 2 & 7, 3);
+                        dispose = (DisposeMethod)(b[0] >> 2 & 7);
                         delay = BinaryPrimitives.ReadUInt16LittleEndian(b[1..]);
                         if ((b[0] & 1) != 0) opacity = b[3];
                     }

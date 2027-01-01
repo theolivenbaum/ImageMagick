@@ -334,13 +334,13 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
         if (Zlib.TryInflate(s[(zero + 2)..], MaxText * 4) is not { Length: >= 132 } profile) return;
         if (BinaryPrimitives.ReadUInt32BigEndian(profile) != profile.Length) return;
         _iccp = true;
-        if (settings.Option("png:preserve-iCCP") is not null || !IsStandardRgbProfile(profile)) _attributes.Profiles["icc"] = profile;
+        if (settings.Option("png:preserve-iCCP") is not null || !IsStandardRgbProfile(profile)) Metadata.ProfileReader.Set(_attributes, "icc", profile);
     }
 
     private void SetExif(ReadOnlySpan<byte> s)
     {
         if (s.Length < 6) return;
-        _attributes.Profiles["exif"] = s.StartsWith("Exif\0\0"u8) ? s.ToArray() : [.. "Exif\0\0"u8, .. s];
+        Metadata.ProfileReader.Set(_attributes, "exif", s.StartsWith("Exif\0\0"u8) ? s.ToArray() : [.. "Exif\0\0"u8, .. s]);
     }
 
     private void ReadText(ReadOnlySpan<byte> s, bool compressed)
@@ -386,7 +386,7 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
             if (Zlib.TryInflate(rest, MaxText) is not { } inflated) return;
             rest = inflated;
         }
-        if (key == "XML:com.adobe.xmp") { if (rest.Length > 0) _attributes.Profiles["xmp"] = rest.ToArray(); }
+        if (key == "XML:com.adobe.xmp") { if (rest.Length > 0) Metadata.ProfileReader.Set(_attributes, "xmp", rest.ToArray()); }
         else _attributes.Properties[key] = Encoding.UTF8.GetString(rest).TrimEnd('\0');
     }
 
@@ -412,7 +412,7 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
             profile[nibbles >> 1] = (byte)(profile[nibbles >> 1] << 4 | v);
             if (++nibbles == 2 * length) break;
         }
-        _attributes.Profiles[name.ToLowerInvariant() is "icm" ? "icc" : name.ToLowerInvariant()] = profile;
+        Metadata.ProfileReader.Set(_attributes, name.ToLowerInvariant() is "icm" ? "icc" : name.ToLowerInvariant(), profile);
     }
 
     private void DecodeRows(RowConverter converter, int bits)

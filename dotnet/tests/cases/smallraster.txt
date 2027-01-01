@@ -81,3 +81,6 @@ cli | partition-cmyka | photo:71x47:cmyk | {in} ( +clone -flip ) -depth 16 -inte
 cli | partition-ycbcr | photo:71x47:rgb | {in} ( +clone -flip ) -depth 8 -interlace partition -write {out}/a.ycbcr -delete 0--1 -size 71x47+3 {out}/a.ycbcr -format %n:%m:%#\n info: | tol=0 bytes
 cli | partition-short | photo:71x47:rgb | {in} -depth 8 -interlace partition -write {out}/a.rgb -delete 0 -size 71x60 {out}/a.rgb info: | bytes errors
 cli | partition-missing | - | -size 71x48 -depth 8 -interlace partition {out}/a.rgb info: | errors
+cli | sixel-list | photo:9x7:rgb+flat:9x7:rgb | {in} -write {out}/y.six {out}/z.sixel
+cli | xpm-near-name | - | xc:'#0f0f0f0f0f0f' xc:'#0f0e0f0f0f0f' xc:gray6 xc:'srgb(255,0,0.001)' +append {out}/o.xpm | bytes
+cli | picon-near-name | photo:31x22:rgb | {in} -resize 90% {out}/o.picon | bytes

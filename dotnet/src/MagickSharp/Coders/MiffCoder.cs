@@ -210,7 +210,7 @@ internal sealed class MiffCoder : IImageCoder
         {
             uint length = r.U32BE();
             if (length > r.Remaining) throw CoderSupport.Truncated();
-            if (length > 0) a.Profiles[name] = r.Take((int)length).ToArray();
+            if (length > 0) Metadata.ProfileReader.Set(a, name, r.Take((int)length).ToArray());
         }
         int depth = a.Depth <= 8 ? 8 : a.Depth <= 16 ? 16 : a.Depth <= 32 ? 32 : 64, bytes = depth / 8;
         bool floating = h.Floating && depth > 8;
@@ -704,7 +704,7 @@ internal sealed class MiffCoder : IImageCoder
             if (a.TicksPerSecond != 100) b.Append(c, $"ticks-per-second={a.TicksPerSecond}\n");
         }
         if (a.Gravity != Gravity.Undefined) b.Append(c, $"gravity={a.Gravity}\n");
-        if (a.Dispose != DisposeMethod.Undefined) b.Append(c, $"dispose={a.Dispose}\n");
+        if (a.Dispose != DisposeMethod.Undefined) b.Append(c, $"dispose={a.DisposeName}\n");
         if (a.RenderingIntent != RenderingIntent.Undefined) b.Append(c, $"rendering-intent={a.RenderingIntent}\n");
         if (a.Gamma != 0) b.Append(c, $"gamma={CFormat.G(a.Gamma)}\n");
         Chromaticity q = a.Chromaticity;

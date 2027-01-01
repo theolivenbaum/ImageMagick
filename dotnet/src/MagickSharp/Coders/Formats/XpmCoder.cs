@@ -144,7 +144,7 @@ internal sealed class XpmCoder : IImageCoder
         using IndexedImage indexed = IndexedImage.ForWriter(icon) ?? throw new MagickException("image type not supported");
         int count = indexed.Count + (transparent ? 1 : 0);
         output.Write($"/* XPM */\nstatic const char *{FormatSupport.BaseIdentifier(source)}[] = {{\n/* columns rows colors chars-per-pixel */\n\"{icon.Width} {icon.Height} {count} 1\",\n");
-        for (int i = 0; i < count; i++) output.Write($"\"{Symbols[i]} c {(i == indexed.Count ? "grey75" : XpmColors.NameOf(indexed.Colors[i]))}\",\n");
+        for (int i = 0; i < count; i++) output.Write($"\"{Symbols[i]} c {(i == indexed.Count ? "grey75" : XpmColors.NameOf(icon.Attributes.Colormap![i]))}\",\n");
         output.Write("/* pixels */\n");
         for (int y = 0; y < icon.Height; y++)
         {
@@ -219,7 +219,7 @@ internal sealed class XpmCoder : IImageCoder
         for (int i = 0; i < indexed.Count; i++)
         {
             for (int k = 0, v = i; k < size; k++, v /= Symbols.Length) symbols[i * size + k] = (byte)Symbols[v % Symbols.Length];
-            string color = i == opacity ? "None" : XpmColors.NameOf(indexed.Colors[i]);
+            string color = i == opacity ? "None" : XpmColors.NameOf(image.Attributes.Colormap![i]);
             string symbolic = image.Attributes.Properties.TryGetValue("xpm:symbolic." + color, out string? s) ? " s " + FormatSupport.Identifier(s) : "";
             output.Write($"\"{CoderSupport.Latin1(symbols.AsSpan(i * size, size))} c {color}{symbolic}\",\n");
         }

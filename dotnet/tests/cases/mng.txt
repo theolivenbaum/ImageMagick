@@ -81,3 +81,4 @@ write | animation | photo:123x77:rgb+photo:123x77:rgba+photo:123x77:gray | MNG |
 write | animation-delay | photo:123x77:rgb+photo:123x77:rgb | MNG -delay 7 -loop 3 | tol=0
 write | animation-jpeg | photo:123x77:rgb+photo:123x77:rgba+photo:123x77:graya | MNG -compress JPEG -delay 200 | tol=0
 write | animation-small | photo:123x77:rgb+flat:40x30:rgba+flat:20x90:rgb | MNG -delay 20 | tol=0
+cli | exif-each-frame | photo:9x7:rgb | {repo}/dotnet/tests/data/metadata-le.jpg +profile '!exif,*' {in} ( -clone 0 -negate ) -write {out}/o.mng -delete 0--1 {out}/o.mng -format '<%[profiles]>' info:

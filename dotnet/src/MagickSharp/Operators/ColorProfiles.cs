@@ -81,7 +81,7 @@ public static class ColorProfiles
             {
                 if (pattern[0] == '!' && name.Equals(pattern[1..], StringComparison.OrdinalIgnoreCase)) break;
                 if (!FileSystemName.MatchesSimpleExpression(pattern, name)) continue;
-                image.Attributes.Profiles.Remove(name);
+                Coders.Metadata.ProfileReader.Remove(image.Attributes, name);
                 break;
             }
         }

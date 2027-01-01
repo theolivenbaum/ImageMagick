@@ -8,6 +8,13 @@ internal static class ProfileReader
 {
     internal static void Set(ImageAttributes a, string name, byte[] data) => Set(a, name, data, false);
 
+    /// <summary>DeleteImageProfile(): from Photoshop's resources, too.</summary>
+    internal static void Remove(ImageAttributes a, string name)
+    {
+        PhotoshopResources.Replace(a, name, null);
+        a.Profiles.Remove(name);
+    }
+
     private static void Set(ImageAttributes a, string name, byte[] data, bool nested)
     {
         // PatchCorruptProfile(): a bare TIFF header gets the prefix that EXIF has in JPEG files.

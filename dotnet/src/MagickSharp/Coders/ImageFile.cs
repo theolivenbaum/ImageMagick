@@ -20,7 +20,7 @@ public static partial class ImageFile
             "EXR", "FARBFELD", "FF", "FL32",
             "GIF87", "GROUP4", "HRZ", "ICB", "ICODIB", "ICON", "J2C", "J2K", "JBG", "JBIG", "JNG", "JP2", "JPC", "JPE", "JPEG",
             "JPG", "JPM", "JPS", "JPT", "MAP", "MONO", "MPR", "MPRI", "NULL", "OTB", "PAL", "PCD", "PCDS", "PCT", "PCX", "PICON",
-            "PICT", "PJPEG", "PM", "PNG", "PNG00", "PNG24", "PNG32", "PNG48", "PNG64", "PNG8", "QOI", "RGF", "RLA", "RLE", "SCR", "TGA",
+            "PICT", "PJPEG", "PM", "PNG", "PNG00", "PNG24", "PNG32", "PNG48", "PNG64", "PNG8", "QOI", "RGF", "RLA", "RLE", "SCR", "SIX", "SIXEL", "TGA",
             "UYVY", "VDA", "VICAR", "VST", "WBMP", "XBM", "XPM", "XPS", "XWD", "YUV"], StringComparer.OrdinalIgnoreCase);
 
     private static List<IImageCoder> Build()

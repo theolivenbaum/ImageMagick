@@ -245,8 +245,8 @@ internal sealed class PictCoder : IImageCoder
         if (length == 0) return;
         ReadOnlySpan<byte> s = r.Take(length);
         if (s.Length != length) throw new MagickException("unable to read image data");
-        if (kind == 0xe0) a.Profiles["icc"] = s.ToArray();
-        else if (kind == 0x1f2) a.Profiles["iptc"] = s.ToArray();
+        if (kind == 0xe0) Metadata.ProfileReader.Set(a, "icc", s.ToArray());
+        else if (kind == 0x1f2) Metadata.ProfileReader.Set(a, "iptc", s.ToArray());
     }
 
     private static Box DrawPixels(ref Cursor r, int code, Canvas canvas, bool jpeg, int fileLength)

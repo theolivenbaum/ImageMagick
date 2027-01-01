@@ -19,3 +19,7 @@ write | palette1 | photo:47x31:bilevel | ICO -type Palette | tol=0 size=1
 write | palette-photo | photo:47x31:rgb | ICO -type Palette | tol=0 size=1
 write | colors-13 | photo:47x31:rgb | ICO -colors 13 | tol=0 size=1
 write | colors-13-rgba | photo:47x31:rgba | ICO -colors 13 | tol=0 size=1
+cli | ico-linear | photo:21x17:rgb | {in} -colorspace RGB {out}/o.ico
+cli | ico-linear-few | flat:21x17:rgb | {in} -colorspace RGB {out}/o.ico
+cli | ico-linear-gray | photo:21x17:gray | {in} -colorspace LinearGray {out}/o.ico
+cli | ico-display-p3 | photo:21x17:rgba | {in} -colorspace DisplayP3 {out}/o.ico

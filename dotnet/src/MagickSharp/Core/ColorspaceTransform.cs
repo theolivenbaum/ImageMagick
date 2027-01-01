@@ -18,7 +18,7 @@ public static class ColorspaceTransform
     {
         Colorspace source = image.Colorspace;
         if (source == target) return;
-        image.Attributes.Profiles.Remove("icc");
+        Coders.Metadata.ProfileReader.Remove(image.Attributes, "icc");
         image.Attributes.Profiles.Remove("icm");
         Image? indexed = target != Colorspace.Undefined && image.Attributes.StorageClass == StorageClass.Pseudo ? image.TakeIndexed() : null;
         if (target != Colorspace.Undefined) Operators.ImageTypes.SetDirect(image);

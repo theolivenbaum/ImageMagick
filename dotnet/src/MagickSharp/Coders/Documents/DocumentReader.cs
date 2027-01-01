@@ -458,7 +458,7 @@ internal static class DocumentReader
             a.Scene = i;
             (a.ResolutionX, a.ResolutionY, a.Units) = (x, y, ResolutionUnits.Undefined);
             foreach ((string key, string value) in info.Properties) a.Properties[key] = value;
-            foreach ((string key, byte[] value) in info.Profiles) a.Profiles[key] = value;
+            foreach ((string key, byte[] value) in info.Profiles) Metadata.ProfileReader.Set(a, key, value);
             if (info is PostScriptInfo ps)
             {
                 if (ps.Columns != 0) a.SourceWidth = ps.Columns;

@@ -106,3 +106,26 @@ write | depth-8-fs | photo:123x77:rgb | PNG -gamma 1.3 -dither FloydSteinberg -d
 write | depth-1 | photo:123x77:rgb | PNG -depth 1 | tol=0
 write | depth-2-gray | photo:123x77:gray | PNG -depth 2 | tol=0
 write | depth-4-blur | photo:123x77:gray | PNG -depth 4 -gamma 1.3 | tol=0
+# The requested depth rounds deeper images. With fewer than 8 bits for gray the original keeps the low bits of each level, which is noise.
+write | depth8-of-16 | noise:61x35:rgb | PNG -depth 16 -resize 90% -define png:bit-depth=8 | tol=0
+write | depth8-of-16-rgba | noise:61x35:rgba | PNG -depth 16 -resize 90% -define png:bit-depth=8 | tol=0
+write | depth8-of-16-gray | noise:61x35:gray | PNG -depth 16 -resize 90% -define png:bit-depth=8 | tol=0
+write | depth8-of-16-graya | noise:61x35:graya | PNG -depth 16 -resize 90% -define png:bit-depth=8 | tol=0
+write | depth8-of-16-type | noise:61x35:gray | PNG -depth 16 -resize 90% -define png:bit-depth=8 -define png:color-type=6 | tol=0
+write | depth8-of-16-png48 | noise:61x35:rgb | PNG48 -depth 16 -resize 90% -define png:bit-depth=8 | tol=0
+write | depth4-of-16-rgb | noise:61x35:rgb | PNG -depth 16 -resize 90% -define png:bit-depth=4 | tol=0
+cli | header-depth8 | noise:31x35:rgb | {in} -depth 16 -resize 90% -define png:bit-depth=8 -write {out}/o.png -delete 0 {out}/o.png -format '%[png:IHDR.bit_depth] %[png:IHDR.color_type] %[png:text] %z' info: | errors
+cli | header-type6 | photo:5x4:rgb | {in} -depth 16 -type TrueColorAlpha -write {out}/o.png -delete 0 {out}/o.png -format '%[png:IHDR.bit_depth] %[png:IHDR.color_type] %z' info:
+cli | header-type6-large | noise:31x35:rgb | {in} -depth 16 -type TrueColorAlpha -write {out}/o.png -delete 0 {out}/o.png -format '%[png:IHDR.bit_depth] %[png:IHDR.color_type] %z' info:
+cli | warn-gray | photo:25x24:rgb | {in} -define png:color-type=0 -write {out}/o.png -format '%w' info: | errors
+cli | warn-depth | noise:25x24:rgb | {in} -depth 16 -define png:bit-depth=2 -write {out}/o.png -format '%w' info: | errors
+cli | warn-key | noise:25x24:rgba | {in} -define png:exclude-chunk=tRNS -define png:color-type=2 -write {out}/o.png -format '%w' info: | errors
+cli | warn-none | noise:25x24:gray | {in} -define png:color-type=4 -write {out}/o.png -format '%w' info: | errors
+cli | warn-bad-depth | photo:5x4:rgb | {in} -define png:bit-depth=12 -define png:color-type=9 {out}/o.png | errors
+cli | time-type2 | photo:5x4:rgb | {in} -depth 16 -define png:color-type=2 -write {out}/o.png -delete 0 {out}/o.png -format '<%[png:tIME]>' info:
+cli | time-type6 | noise:25x24:rgb | {in} -depth 16 -define png:color-type=6 -write {out}/o.png -delete 0 {out}/o.png -format '%[png:text]' info:
+# A profile that does not fit the colour type is only kept as text.
+cli | icc-cmyk | photo:5x4:rgb | {in} -set colorspace CMYK -profile {repo}/dotnet/tests/profiles/mpe-cmyk.icc -set colorspace sRGB -write {out}/o.png -delete 0 {out}/o.png -format '%[profiles] %[icc:description] %[png:iCCP]' info: | errors
+cli | icc-gray | photo:5x4:gray | {in} -type TrueColor -profile {repo}/config/sRGB.icm -define png:preserve-iCCP=true -write {out}/o.png -delete 0 {out}/o.png -format '%[profiles] %[icc:description] %[png:text-encoded profiles]' info: | errors
+cli | icc-rgb | photo:5x4:rgb | {in} -profile {repo}/config/sRGB.icm -define png:preserve-iCCP=true -write {out}/o.png -delete 0 {out}/o.png -format '%[profiles] %[icc:description] %[png:text-encoded profiles] %[png:iCCP]' info: | errors
+cli | icc-no-text | photo:5x4:rgb | {in} -profile {repo}/config/sRGB.icm -define png:preserve-iCCP=true -define png:exclude-chunks=zTXt,tEXt -write {out}/o.png -delete 0 {out}/o.png -format '<%[profiles]>' info: | errors

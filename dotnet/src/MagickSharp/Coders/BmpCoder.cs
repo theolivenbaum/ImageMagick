@@ -361,7 +361,7 @@ internal sealed class BmpCoder : IImageCoder
         ReadOnlySpan<byte> p = file.Slice((int)offset, (int)size);
         uint actual = BinaryPrimitives.ReadUInt32BigEndian(p);
         if (actual > 0 && actual < size) p = p[..(int)actual];
-        a.Profiles["icc"] = p.ToArray();
+        Metadata.ProfileReader.Set(a, "icc", p.ToArray());
         r.Position = (int)(offset + size);
     }
 
