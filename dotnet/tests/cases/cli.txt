@@ -1256,3 +1256,5 @@ cli | write-to-directory | - | rose: miff:{out} | errors
 cli | write-to-directory-png | - | rose: png:{out} | errors
 cli | convert-no-directory-png | - | convert rose: {out}/none/x.png | errors
 cli | mogrify-no-directory-png | - | mogrify -format png -path {out}/none rose: | errors
+cli | name-coalesce | photo:20x12:rgb | '(' {in} -set comment a ')' {repo}/PerlMagick/t/MasterImage_70x46.ppm -coalesce -format '%f %t %e %b %[comment]\n' info:
+cli | name-dispose | photo:20x12:rgb | {in} {repo}/PerlMagick/t/MasterImage_70x46.ppm -layers dispose -format '%f %t %M %z\n' info:

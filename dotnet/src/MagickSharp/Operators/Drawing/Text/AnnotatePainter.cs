@@ -77,7 +77,7 @@ internal static class AnnotatePainter
                 rule.Affine.Tx = offset.X;
                 rule.Affine.Ty = offset.Y - up;
                 PixelColor color = Written(info.Stroke.Alpha != 0 ? info.Stroke : info.Fill);
-                rule.Stroke = rule.StrokeAlpha != Quantum.Range ? color with { Alpha = rule.StrokeAlpha } : color;
+                rule.Stroke = rule.StrokeAlpha != Quantum.Range && (rule.Compliance != Compliance.SVG || color.Alpha != 0) ? color with { Alpha = rule.StrokeAlpha } : color;
                 Draw(rule, $"stroke-width {MvgReader.FormatG(m.UnderlineThickness)} line 0,0 {MvgReader.FormatG(m.Width)},0");
             }
 
@@ -122,46 +122,41 @@ internal static class AnnotatePainter
     /// <summary>Position of line i for the gravity or alignment.</summary>
     private static PointD Offset((int Width, int Height) size, DrawInfo info, in TextMetrics m, double tx, double ty, int i, int lines, double height)
     {
+        // The products that are added are fused, as the original's compiler does: what ends in .5 depends on it.
         Affine a = info.Affine;
-        double w = size.Width, h = size.Height, rise = m.Ascent + m.Descent, last = (lines - 1.0) * height;
-        PointD o = new(tx + i * a.Ry * height, ty + i * a.Sy * height);
-        PointD start = new(o.X, o.Y);
+        double w = size.Width, h = size.Height, rise = m.Ascent + m.Descent, half = rise - (lines - 1.0) * height;
+        double stepX = i * a.Ry, stepY = i * a.Sy, backX = -a.Ry * (lines - 1.0), backY = -a.Sy * (lines - 1.0);
+        PointD start = new(Fma(stepX, height, tx), Fma(stepY, height, ty));
         // An area of no size turns the offset around.
         if (size.Width == 0) tx = -tx;
         if (size.Height == 0) ty = -ty;
-        double top = ty + (m.Bounds.Y2 - m.Ascent) + i * a.Sy * height + a.Sy * m.Ascent;
-        double middle = ty + h / 2.0 + i * a.Sy * height;
-        double bottom = -ty + h + i * a.Sy * height;
-        double left = tx + i * a.Ry * height, center = tx + w / 2.0 + i * a.Ry * height, right = -tx + w + i * a.Ry * height;
-        switch (info.Gravity)
+        double top = Fma(a.Sy, m.Ascent, Fma(stepY, height, ty + (m.Bounds.Y2 - m.Ascent)));
+        double middle = Fma(stepY, height, ty + h / 2.0), bottom = Fma(stepY, height, -ty + h);
+        double left = Fma(stepX, height, tx), center = Fma(stepX, height, tx + w / 2.0), right = Fma(stepX, height, -tx + w);
+        double halfWidth = a.Sx * m.Width / 2.0, halfRise = a.Rx * m.Width / 2.0;
+        PointD o = info.Gravity switch
         {
-            case Gravity.NorthWest: o = new(left + a.Ry * rise, top); break;
-            case Gravity.North: o = new(center - a.Sx * m.Width / 2.0 + a.Ry * rise, top - a.Rx * m.Width / 2.0); break;
-            case Gravity.NorthEast: o = new(right - a.Sx * m.Width + a.Ry * rise - 1.0, top - a.Rx * m.Width); break;
-            case Gravity.West: o = new(left + a.Ry * (rise - last) / 2.0, middle + a.Sy * (rise - last) / 2.0); break;
-            case Gravity.Center:
-                o = new(center - a.Sx * m.Width / 2.0 + a.Ry * (rise - last) / 2.0,
-                    middle - a.Rx * m.Width / 2.0 + a.Sy * (rise - last) / 2.0);
-                break;
-            case Gravity.East:
-                o = new(right - a.Sx * m.Width + a.Ry * (rise - last) / 2.0 - 1.0,
-                    middle - a.Rx * m.Width + a.Sy * (rise - last) / 2.0);
-                break;
-            case Gravity.SouthWest: o = new(left - a.Ry * last, bottom - a.Sy * last + m.Descent); break;
-            case Gravity.South:
-                o = new(center - a.Sx * m.Width / 2.0 - a.Ry * last / 2.0, bottom - a.Rx * m.Width / 2.0 - a.Sy * last + m.Descent);
-                break;
-            case Gravity.SouthEast:
-                o = new(right - a.Sx * m.Width - a.Ry * last - 1.0, bottom - a.Rx * m.Width - a.Sy * last + m.Descent);
-                break;
-        }
+            Gravity.NorthWest => new(Fma(a.Ry, rise, left), top),
+            Gravity.North => new(Fma(a.Ry, rise, center - halfWidth), top - halfRise),
+            Gravity.NorthEast => new(Fma(a.Ry, rise, Fma(-a.Sx, m.Width, right)) - 1.0, Fma(-a.Rx, m.Width, top)),
+            Gravity.West => new(left + a.Ry * half / 2.0, middle + a.Sy * half / 2.0),
+            Gravity.Center => new(center - halfWidth + a.Ry * half / 2.0, middle - halfRise + a.Sy * half / 2.0),
+            Gravity.East => new(Fma(-a.Sx, m.Width, right) + a.Ry * half / 2.0 - 1.0, Fma(-a.Rx, m.Width, middle) + a.Sy * half / 2.0),
+            Gravity.SouthWest => new(Fma(backX, height, left), Fma(backY, height, bottom) + m.Descent),
+            Gravity.South => new(center - halfWidth + backX * height / 2.0, Fma(backY, height, bottom - halfRise) + m.Descent),
+            Gravity.SouthEast => new(Fma(backX, height, Fma(-a.Sx, m.Width, right)) - 1.0,
+                Fma(backY, height, Fma(-a.Rx, m.Width, bottom)) + m.Descent),
+            _ => start,
+        };
         return info.Align switch
         {
             TextAlign.Left => start,
-            TextAlign.Center => new(start.X - a.Sx * m.Width / 2.0, start.Y - a.Rx * m.Width / 2.0),
-            TextAlign.Right => new(start.X - a.Sx * m.Width, start.Y - a.Rx * m.Width),
+            TextAlign.Center => new(start.X - halfWidth, start.Y - halfRise),
+            TextAlign.Right => new(Fma(-a.Sx, m.Width, start.X), Fma(-a.Rx, m.Width, start.Y)),
             _ => o,
         };
+
+        static double Fma(double x, double y, double z) => Math.FusedMultiplyAdd(x, y, z);
     }
 
     /// <summary>FT_Request_Size(): point size and resolution to 26.6 pixels.</summary>
@@ -299,22 +294,50 @@ internal static class AnnotatePainter
         int column = PrimitivePainter.Round(offset.X + left) - left, row = PrimitivePainter.Round(offset.Y - high) + high;
         GlyphRasterizer raster = s_rasterizer ??= new GlyphRasterizer();
         // Row r of the image shows grid row (row - 1 - r).
-        bool visible = raster.Render(glyph.Verbs, points, glyph.Overlap, -column, row - image.Height, image.Width - column, row);
+        int spare = column + left < 0 ? 1 : 0;
+        bool visible = raster.Render(glyph.Verbs, points, glyph.Overlap, -column - spare, row - image.Height, image.Width - column + spare, row);
         System.Buffers.ArrayPool<(int, int)>.Shared.Return(rented);
         if (!visible) return;
 
-        Rows(surface, info, raster.Width, raster.Height, column + raster.Left, y => PrimitivePainter.Round(offset.Y - high + (high - 1 - raster.Bottom - y)), y => raster.Row(y));
+        Columns(surface, info, offset.X + left, raster.Left - left, raster.Width, raster.Height,
+            y => PrimitivePainter.Round(offset.Y - high + (high - 1 - raster.Bottom - y)), y => raster.Row(y));
     }
 
     private static void Paint(DrawSurface surface, DrawInfo info, GlyphBitmap bitmap, PointD at)
     {
         double x = at.X + bitmap.Left, y = at.Y - bitmap.Top;
-        int left = PrimitivePainter.Round(x), skip = Math.Max(-left, 0), width = Math.Min(bitmap.Width, surface.Image.Width - left) - skip;
-        if (width > 0) Rows(surface, info, width, bitmap.Height, left + skip, i => PrimitivePainter.Round(y + i), i => bitmap.Coverage.AsSpan(i * bitmap.Width + skip, width));
+        Columns(surface, info, x, 0, bitmap.Width, bitmap.Height, i => PrimitivePainter.Round(y + i), i => bitmap.Coverage.AsSpan(i * bitmap.Width, bitmap.Width));
     }
 
+    /// <summary>
+    /// Paints the columns of a glyph's bitmap that are inside the image. Where the bitmap starts left of the image, the original
+    /// rounds the place of each column, which at a tie can leave one out or put two on top of each other.
+    /// </summary>
+    /// <param name="x">Where the bitmap starts.</param>
+    /// <param name="from">The column of the bitmap that the coverage starts with.</param>
+    private static void Columns(DrawSurface surface, DrawInfo info, double x, int from, int width, int height, Func<int, int> rowOf,
+        ByteRow coverageOf)
+    {
+        int corner = PrimitivePainter.Round(x);
+        for (int k = 0, n; k < width; k += n)
+        {
+            n = width - k;
+            int at = corner + from + k;
+            if (corner < 0)
+            {
+                at = PrimitivePainter.Round(x + (from + k));
+                n = 1;
+                while (k + n < width && PrimitivePainter.Round(x + (from + k + n)) == at + n) n++;
+            }
+            int start = k + Math.Max(-at, 0), count = Math.Min(k + n, k + surface.Image.Width - at) - start;
+            if (count > 0) Rows(surface, info, count, height, at + start - k, rowOf, y => coverageOf(y).Slice(start, count));
+        }
+    }
+
+    private delegate ReadOnlySpan<byte> ByteRow(int y);
+
     /// <summary>Paints rows of coverage starting at column <paramref name="first"/>. Rows outside of the image are skipped.</summary>
-    private static void Rows(DrawSurface surface, DrawInfo info, int width, int height, int first, Func<int, int> rowOf, Func<int, ReadOnlySpan<byte>> coverageOf)
+    private static void Rows(DrawSurface surface, DrawInfo info, int width, int height, int first, Func<int, int> rowOf, ByteRow coverageOf)
     {
         Image image = surface.Image;
         bool erase = info.Fill.Alpha == 0 && info.FillPattern is null && info.Stroke.Alpha == 0 && info.StrokePattern is null;

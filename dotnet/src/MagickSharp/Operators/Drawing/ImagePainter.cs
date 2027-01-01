@@ -29,16 +29,12 @@ internal static class ImagePainter
         Rect r = new(PrimitivePainter.Round(at.X), PrimitivePainter.Round(at.Y), source.Width, source.Height);
         Geometry.AdjustForGravity(image.Width, image.Height, info.Gravity, ref r);
         source.Attributes.Interpolate = image.Attributes.Interpolate;
-        if (info.Compose.ToLowerInvariant() is not ("over" or "srcover" or "src-over"))
+        ComposeOperator compose = ComposeOperators.Parse(info.Compose);
+        if (compose != ComposeOperator.Over && compose != ComposeOperator.SrcOver)
         {
-            // Other operators belong to the compositing code; -geometry stores the offset.
-            context.Images = [source];
-            Apply(context, "-geometry", $"{r.X:+0;-0;+0}{r.Y:+0;-0;+0}");
             image.Settle();
-            context.Images = [image, source];
-            context.Settings.Compose = info.Compose;
-            Apply(context, "-composite");
-            if (!ReferenceEquals(context.Images[0], image)) image.ReplacePixels(context.Images[0].Clone());
+            Compositor.Composite(image, source, compose, clipToSelf: true, r.X, r.Y);
+            source.Dispose();
             surface.Opaque = false;
             image.AddAlpha();
             return;

@@ -27,19 +27,18 @@ public static partial class Compositor
     private static void SeamlessBlend(Image image, Image source, int x, int y, string? args)
     {
         (double iterations, double threshold) = RelaxArguments(args);
-        using Image mapped = MatchColors(source, image);
         using Image crop = CropForRelax(image, source, x, y);
-        bool black = source.ColorChannels == 4;
-        Combine(crop, mapped, -1.0, black);
+        Combine(crop, source, -1.0);
         using Image mean = FillMaskedWithMean(crop, source);
         using Image relax = mean.Clone();
         MaskAlpha(mean, source);
         Relax(relax, mean, iterations, threshold, null);
-        using Image foreground = mapped.Clone();
-        Combine(foreground, relax, 1.0, black);
+        using Image sum = source.Clone();
+        Combine(sum, relax, 1.0);
+        using Image foreground = MatchColors(sum, image);
         if (foreground.Masks is { } masks) foreground.Masks = masks with { Read = null, Active = false };
         // Without black of its own the source leaves that of the canvas alone, apart from what masks do to it.
-        Overlay(image, foreground, x, y, black || image.ColorChannels != 4 ? ChannelMask.None : ChannelMask.Black);
+        Overlay(image, foreground, x, y, source.ColorChannels == 4 || image.ColorChannels != 4 ? ChannelMask.None : ChannelMask.Black);
     }
 
     private static void Overlay(Image image, Image source, int x, int y, ChannelMask missing = ChannelMask.None)
@@ -76,25 +75,41 @@ public static partial class Compositor
         return crop;
     }
 
-    /// <summary>BlendSumImage(): a += sign * b, for the channels both have; the layout of an image without black may have it.</summary>
-    private static void Combine(Image a, Image b, double sign, bool black = true)
+    /// <summary>
+    /// BlendSumImage(): a += sign * b, for the channels both have. The second image may be the smaller one: then it goes on with
+    /// virtual pixels. The one channel of a gray image is all colours to others, and red if they have more.
+    /// </summary>
+    private static void Combine(Image a, Image b, double sign)
     {
         bool[] update = new bool[5];
-        a.GetUpdateFlags(update);
+        b.GetUpdateFlags(update);
         _ = a.MutablePixels;
-        int ac = a.Channels, bc = b.Channels, colors = a.ColorChannels, width = Math.Min(a.Width, b.Width);
-        RowParallel.ForRange(Math.Min(a.Height, b.Height), a.Stride, (from, to) =>
+        int ac = a.Channels, bc = b.Channels, colors = a.ColorChannels;
+        bool same = a.Width == b.Width && a.Height == b.Height;
+        RowParallel.ForRange(a.Height, a.Stride, (from, to) =>
         {
+            float[] wide = ArrayPool<float>.Shared.Rent(same ? 0 : a.Width * bc);
             for (int y = from; y < to; y++)
             {
                 Span<float> d = a.MutableRow(y);
-                ReadOnlySpan<float> s = b.Row(y);
+                ReadOnlySpan<float> s;
+                if (same) s = b.Row(y);
+                else
+                {
+                    VirtualPixels.CopyRow(b, 0, y, a.Width, wide.AsSpan(0, a.Width * bc));
+                    s = wide;
+                }
                 for (int c = 0; c < ac; c++)
                 {
-                    if (!update[c] || (c == colors && !b.HasAlpha) || c == 3 && c < colors && !black) continue;
-                    for (int i = c, j = c == colors ? b.ColorChannels : c, n = width; n > 0; n--, i += ac, j += bc) d[i] = Quantum.FromDouble(d[i] + sign * s[j]);
+                    bool alpha = c == colors;
+                    if (alpha ? !b.HasAlpha : c == 3 && b.ColorChannels != 4) continue;
+                    int source = alpha ? b.ColorChannels : b.IsGray ? 0 : c;
+                    // -channel rules the red of a gray image only.
+                    if (!update[source] && (alpha || !b.IsGray || c == 0)) continue;
+                    for (int i = c, j = source, n = a.Width; n > 0; n--, i += ac, j += bc) d[i] = Quantum.FromDouble(d[i] + sign * s[j]);
                 }
             }
+            ArrayPool<float>.Shared.Return(wide);
         });
         a.Synchronize();
     }
