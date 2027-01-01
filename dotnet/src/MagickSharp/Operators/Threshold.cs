@@ -82,10 +82,26 @@ public static class Thresholds
     }
 
     /// <summary>PerceptibleImage(): keeps samples at least epsilon away from zero.</summary>
-    public static void Perceptible(Image image, double epsilon) => PointMap.ApplyDouble(image, new PerceptibleSample(epsilon));
+    public static void Perceptible(Image image, double epsilon)
+    {
+        if (!Colormaps.Apply(image, Run, null, syncs: true)) Run(image);
+
+        void Run(Image image) => PointMap.ApplyDouble(image, new PerceptibleSample(epsilon));
+    }
 
     /// <summary>ClampImage().</summary>
-    public static void Clamp(Image image) => PointMap.ApplyDouble(image, default(ClampSample));
+    public static void Clamp(Image image)
+    {
+        if (!Colormaps.Apply(image, static map =>
+            {
+                // All of the colormap, whatever -channel says.
+                map.Attributes.ChannelMask = ChannelMask.All;
+                map.Attributes.AlphaTrait = AlphaTrait.Blend;
+                Run(map);
+            }, null, syncs: true)) Run(image);
+
+        static void Run(Image image) => PointMap.ApplyDouble(image, default(ClampSample));
+    }
 
     /// <summary>
     /// Red, green, blue, black, alpha thresholds. Later numbers override the first; without its own number alpha stays at
@@ -314,6 +330,7 @@ public static class Thresholds
     public static void Auto(Image image, AutoThresholdMethod method)
     {
         uint[] counts = HistogramOperations.IntensityHistogram256(image);
+        ImageTypes.SetDirect(image);
         double total = 0.0;
         foreach (uint c in counts) total += c;
         double gamma = Quantum.SafeReciprocal(total);
@@ -437,6 +454,7 @@ public static class Thresholds
             if (Math.Abs(channelLevels[c]) < Quantum.Epsilon) bits &= ~(1 << c);
         }
         if (bits != 0) OrderedDither(image, map, channelLevels, bits);
+        else image.Rewrite();
         if (image.MetaChannels > 0)
             MetaPlanes.Update(image, plane =>
             {
@@ -554,6 +572,8 @@ public static class Thresholds
             ColorspaceTransform.Assign(image, Colorspace.sRGB);
         }
         image.ReplacePixels(result);
+        image.Attributes.Colormap = [PixelColor.FromBytes(0, 0, 0), PixelColor.FromBytes(255, 255, 255)];
+        image.Attributes.StorageClass = StorageClass.Pseudo;
     }
 
     private readonly struct ColorRangeKernel(PixelColor start, PixelColor stop, LaneMask mask) : IPixelKernel

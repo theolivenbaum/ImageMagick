@@ -120,12 +120,19 @@ internal sealed class FontSize
             if (!both.IsEmpty) Measure(both);
             return both;
         }
-        GlyphBuilder builder = new();
+        GlyphBuilder builder = new(), wide = new();
         if (Hinted && GlyphHinter.Supports(_font.Face))
         {
             if (!_hinter.TryGetOutline(_font.Face, id, HeightPerEm / 64f, out HintedOutline? outline)) return new Glyph { Verbs = [], Points = [], Advance = advance };
             if (Mono && outline.Advance != 0) advance = FixedPoint.Round(outline.Advance);
             outline.Emit(ref builder);
+            if (Mono && Width != HeightPerEm && _hinter.TryGetOutline(_font.Face, id, Width / 64f, out HintedOutline? other))
+            {
+                // The hinter knows one scale only, so X and the advance come from a second run with that of X.
+                if (other.Advance != 0) advance = FixedPoint.Round(other.Advance);
+                wide = new();
+                other.Emit(ref wide);
+            }
         }
         else
         {
@@ -144,9 +151,11 @@ internal sealed class FontSize
         }
         Glyph glyph = builder.Finish(advance, overlap);
         if (glyph.IsEmpty) return glyph;
+        if (wide.Finish(0, false) is { } second && second.Points.Length == glyph.Points.Length)
+            for (int i = 0; i < second.Points.Length; i++) glyph.Points[i].X = second.Points[i].X;
         FindMiddles(glyph, flags);
         if (builder.Fixed) Scale(glyph, glyph, scaleY: true);
-        else if (Width != HeightPerEm && !Mono)
+        else if (Width != HeightPerEm)
         {
             // The hinter knows one scale only. Light hinting leaves X alone, so it can come from the font's own outline.
             GlyphBuilder original = new() { Fixed = true };

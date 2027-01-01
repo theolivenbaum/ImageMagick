@@ -285,6 +285,7 @@ public static partial class ImageLayers
         canvas.Attributes.Background = background;
         canvas.Attributes.Page = image.Attributes.Page with { X = 0, Y = 0 };
         canvas.Attributes.Dispose = DisposeMethod.None;
+        canvas.Attributes.StorageClass = StorageClass.Direct;
         Canvas.Fill(canvas, background);
         canvas.LoseMaskSamples();
         return canvas;
@@ -300,8 +301,9 @@ public static partial class ImageLayers
     private static void CopyMetadata(Image from, Image to)
     {
         ImageAttributes f = from.Attributes, t = to.Attributes;
-        (t.FileName, t.Quality, t.Depth, t.Gamma, t.Units, t.ResolutionX, t.ResolutionY) =
-            (f.FileName, f.Quality, f.Depth, f.Gamma, f.Units, f.ResolutionX, f.ResolutionY);
+        (t.FileName, t.SourceName, t.Endian) = (f.FileName, f.SourceName, f.Endian);
+        (t.Quality, t.Depth, t.Gamma, t.Units, t.ResolutionX, t.ResolutionY) =
+            (f.Quality, f.Depth, f.Gamma, f.Units, f.ResolutionX, f.ResolutionY);
         (t.Compression, t.Chromaticity, t.RenderingIntent) = (f.Compression, f.Chromaticity, f.RenderingIntent);
         (t.Background, t.BorderColor, t.MatteColor, t.TransparentColor) = (f.Background, f.BorderColor, f.MatteColor, f.TransparentColor);
         (t.Filter, t.Fuzz, t.Intensity, t.Interlace, t.Interpolate, t.Gravity, t.Compose, t.Orientation) =
@@ -311,6 +313,7 @@ public static partial class ImageLayers
         foreach ((string k, byte[] v) in f.Profiles) t.Profiles[k] = v;
         t.Properties.Clear();
         foreach ((string k, string v) in f.Properties) t.Properties[k] = v;
+        if (f.Artifacts.Count > 0) t.Artifacts.Clear();
         foreach ((string k, string v) in f.Artifacts) t.Artifacts[k] = v;
     }
 

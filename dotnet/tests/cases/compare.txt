@@ -158,3 +158,6 @@ cli | subimage-dpc-place | photo:61x43:gray+noise:17x11:gray | {in} -metric dpc 
 cli | subimage-psnr-place | photo:61x43:rgba+flat:17x11:rgba | {in} -metric psnr -subimage -format '%[subimage:similarity] %[subimage:offset]' info:
 cli | subimage-ssim-place | photo:61x43:rgb+flat:17x11:rgb | {in} -metric ssim -subimage -format '%[subimage:similarity] %[subimage:offset]' info:
 cli | subimage-phase-place | photo:31x23:rgb+flat:14x12:rgb | {in} -metric phase -subimage -format '%[subimage:similarity] %[subimage:offset]' info:
+op | compare-write-mask | photo:31x9:rgb+flat:31x9:rgb | -write-mask pattern:gray60 -compare
+op | compare-write-mask-gray | photo:31x9:gray+flat:31x9:rgb | -write-mask pattern:gray60 -compare
+op | compare-region | photo:31x9:rgb+flat:31x9:rgb | -region 9x4+2+2 -compare

@@ -198,7 +198,7 @@ internal sealed class FxColumns : IDisposable
 
     private static void Intensity(Image image, ReadOnlySpan<float> pixels, Span<double> d)
     {
-        FilterIntensity.Row(pixels, image.Channels, image.ColorChannels, image.Colorspace, image.Attributes.Intensity, d);
+        FilterIntensity.Row(pixels, image.Channels, image.ColorChannels, image.Colorspace, image.Attributes.Intensity, d, image.HasHiddenChannels);
         TensorPrimitives.Multiply(d, Quantum.Scale, d);
     }
 

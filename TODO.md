@@ -70,7 +70,7 @@ Means are of the full runs; HEIC and AVIF writing and PostScript reading were ma
 - [x] TIFF: strips, tiles, BigTIFF, 1-32 bit, all compressions that the original reads, LERC, LogLuv, PixarLog, NeXT and
   ThunderScan included, old-style JPEG in tiles and planes, PTIF, EXIF directories, Photoshop layers: validated
 - [x] WebP: lossy, lossless, alpha and animation, with the frames that libwebp chooses: validated
-- [x] Pseudo formats: xc, canvas, gradients, pattern, tile, plasma, label, caption, text, inline, `null:`, `mpr:`, `info:`
+- [x] Pseudo formats: xc, canvas, gradients, pattern, tile, plasma, hald, label, caption, text, inline, `null:`, `mpr:`, `info:`
   and built-in images validated
 - [x] SVG (the original's internal renderer) and MVG: validated; external references are never allowed
 - [x] PSD, HDR, DPX, CIN, DDS, SUN, XBM, XPM, WBMP, PICT, VIFF, VICAR, FITS, PCD, PALM, SIXEL, XCF, MAT, IPL, JNX, JBIG, TXT,

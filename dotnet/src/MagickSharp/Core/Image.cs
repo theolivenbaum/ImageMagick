@@ -71,7 +71,12 @@ public sealed partial class Image : IDisposable
     internal bool IsShared => _buffer.HasOtherOwners;
 
     /// <summary>Says which entry of the colormap each pixel was made from. Holds until the pixels are written again.</summary>
-    internal void AttachIndexes(byte[] indices, PixelColor[] map) => _buffer.Attach(new(indices, map));
+    internal void AttachIndexes(byte[] indices, PixelColor[] map)
+    {
+        // Indices into another colormap may still be in use by other owners of the pixels.
+        if (_buffer.Indexes is not null) Detach();
+        _buffer.Attach(new(indices, map));
+    }
 
     /// <summary>Whether the pixels are known to be entries of the present colormap.</summary>
     internal bool KnowsIndexes => _buffer.Indexes is { } plane && ReferenceEquals(plane.Map, Attributes.Colormap);
@@ -138,8 +143,11 @@ public sealed partial class Image : IDisposable
         if (_before is not null) SynchronizeMasked(area);
     }
 
-    /// <summary>Number of samples per pixel as the original counts them, with masks and meta channels (Image.number_channels).</summary>
-    internal int ChannelsWithMasks => Channels + (_masks?.Count ?? 0) + MetaChannels;
+    /// <summary>
+    /// Number of samples per pixel as the original counts them, with the index into the colormap, masks and meta channels
+    /// (Image.number_channels).
+    /// </summary>
+    internal int ChannelsWithMasks => Channels + (Attributes.StorageClass == StorageClass.Pseudo ? 1 : 0) + (_masks?.Count ?? 0) + MetaChannels;
 
     /// <summary>
     /// Whether the original counts more channels than <see cref="Channels"/>; it takes the sample of a single channel for the
@@ -399,6 +407,20 @@ public sealed partial class Image : IDisposable
         else Settle();
     }
 
+    /// <summary><see cref="ReplacePixels"/> for the same pixels with other channels: each keeps its entry of the colormap.</summary>
+    internal void ReplaceLayout(Image result)
+    {
+        byte[]? indices = null;
+        if (Attributes.StorageClass == StorageClass.Pseudo && FindIndexes(out PixelBuffer? owner) is { } known)
+        {
+            indices = IndexPlane.Rent(Width * Height);
+            known.AsSpan(0, Width * Height).CopyTo(indices);
+            owner!.Release();
+        }
+        ReplacePixels(result);
+        if (indices is not null) AttachIndexes(indices, Attributes.Colormap!);
+    }
+
     /// <summary>Adds an alpha channel filled with <paramref name="alpha"/>; no-op when one exists.</summary>
     public void AddAlpha(float alpha = Quantum.Opaque)
     {
@@ -416,7 +438,7 @@ public sealed partial class Image : IDisposable
                 d[o + cc] = alpha;
             }
         });
-        ReplacePixels(r);
+        ReplaceLayout(r);
         // Only then are masks in the way: the original lays the pixels out anew with a clear channel and fills that.
         if (_masks?.Write is not null && alpha != 0f)
         {
@@ -451,9 +473,9 @@ public sealed partial class Image : IDisposable
             Span<float> d = r.MutableRow(y);
             for (int i = 0, o = 0; o + cc <= d.Length; i += cc + 1, o += cc) s.Slice(i, cc).CopyTo(d[o..]);
         });
-        // The original only forgets that there is one.
+        // The original only forgets that there is one. Each pixel keeps its entry of the colormap.
         bool tainted = IsTainted;
-        ReplacePixels(r);
+        ReplaceLayout(r);
         IsTainted = tainted;
     }
 

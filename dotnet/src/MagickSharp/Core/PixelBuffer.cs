@@ -97,6 +97,9 @@ internal sealed class IndexPlane(byte[] indices, PixelColor[] map) : IDisposable
 
     public static byte[] Rent(int count) => Coders.Zlib.Pool.Rent(count);
 
+    /// <summary>Gives back what was rented and not handed over to a plane.</summary>
+    public static void Return(byte[] indices) => Coders.Zlib.Pool.Return(indices);
+
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _indices, null) is { } bytes) Coders.Zlib.Pool.Return(bytes);

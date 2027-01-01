@@ -1,0 +1,83 @@
+# kind | name | input | arguments | flags
+# Operators on images with a colormap: the original changes the colormap, and some write it over the pixels (SyncImage()).
+# There -channel counts only for the operators that ask for it, alpha is that of the colormap, and gray takes its blue.
+op | solarize-channel | photo:31x17:rgb | -colors 9 -channel B -solarize 40%
+op | solarize-alpha | photo:23x17:rgba | -colors 9 -solarize 52%
+op | solarize-region | photo:23x17:rgba | -colors 9 -region 9x9+2+2 -contrast +region -solarize 50%
+op | cdl-gray | photo:31x17:gray | -colors 9 -cdl {repo}/dotnet/tests/data/cdl/warm.cdl
+op | cdl-graya-channel | photo:31x17:graya | -colors 9 -channel R -cdl {repo}/dotnet/tests/data/cdl/warm.cdl
+op | cdl-region | photo:31x17:rgb | -colors 9 -region 9x9+2+2 -cdl {repo}/dotnet/tests/data/cdl/warm.cdl
+op | negate-level | photo:31x17:rgba | -colors 9 -negate -level 5%,80%
+op | negate-level-graya | photo:31x17:graya | -colors 9 -negate -level 5%,80%
+op | negate-level-crop | photo:31x17:rgba | -colors 9 -negate -crop 9x9+2+2 -level 5%,80%
+op | negate-level-large | photo:31x17:rgba | -colors 300 -negate -crop 9x9+2+2 -level 5%,80%
+op | negate-level-region | photo:31x17:rgba | -colors 300 -region 9x9+2+2 -negate +region -level 5%,80%
+op | negate-auto-level | photo:31x17:rgba | -colors 9 -negate -auto-level
+op | negate-auto-gamma | photo:31x17:rgba | -colors 9 -negate -auto-gamma
+op | negate-linear-stretch | photo:31x17:rgba | -colors 9 -negate -linear-stretch 5%
+op | negate-solarize | photo:31x17:rgba | -colors 9 -negate -solarize 30%
+op | negate-grayscale | photo:31x17:rgba | -colors 9 -negate -grayscale Average
+op | negate-lab | photo:31x17:rgba | -colors 9 -negate -colorspace Lab
+op | negate-gray | photo:31x17:rgba | -colors 9 -negate -colorspace Gray
+op | negate-ycc | photo:31x17:rgba | -colors 9 -negate -colorspace YCC
+op | negate-clamp | photo:31x17:graya | -colors 9 -negate -clamp
+op | negate-perceptible | photo:31x17:rgba | -colors 9 -negate -perceptible 1000
+op | negate-levelize | photo:31x17:rgba | -colors 9 -negate +level 10%,80% -clamp
+op | negate-cycle | flat:64x5:rgba | -colors 9 -channel RGB -negate +channel -cycle 1 -channel RA -clahe 0x0
+op | level-region | photo:31x17:rgba | -colors 9 -region 9x9+2+2 -level 5%,80%
+op | level-colors-region | photo:31x17:rgba | -colors 9 -region 9x9+2+2 -level-colors red,blue
+op | auto-level-region | photo:31x17:rgba | -colors 9 -region 9x9+2+2 -auto-level
+op | auto-gamma-region | photo:31x17:rgba | -colors 9 -region 9x9+2+2 -auto-gamma
+op | grayscale-region | photo:31x17:rgba | -colors 9 -region 9x9+2+2 -grayscale Average
+op | lab-region | photo:31x17:rgba | -colors 9 -region 9x9+2+2 -colorspace Lab
+op | equalize-region | photo:29x3:gray | -colors 9 -region 9x9 -equalize -clamp
+op | level-channel-alpha | photo:31x17:graya | -colors 9 -channel A -level 5%,80%
+op | auto-level-channel-alpha | photo:31x17:graya | -colors 9 -channel A -auto-level
+op | auto-gamma-channel-alpha | photo:31x17:graya | -colors 9 -channel A -auto-gamma
+op | level-gray-green | photo:31x17:gray | -colors 9 -channel G -level 5%,80%
+op | levelize-gray-blue | photo:31x17:gray | -colors 9 -channel B +level 5%,80% -clamp
+op | equalize-gray-blue | photo:31x17:gray | -colors 9 -channel B -equalize -clamp
+op | stretch-gray-green | photo:31x17:gray | -colors 9 -channel G -contrast-stretch 5%x10% -clamp
+op | sigmoidal-gray-blue | photo:31x17:gray | -colors 9 -channel B -sigmoidal-contrast 5 -clamp
+op | perceptible-gray-green | photo:31x17:gray | -colors 9 -channel G -perceptible 10000
+# Three times, once for each channel of the colormap.
+op | level-colors-gray | photo:31x17:gray | -colors 9 -level-colors gray20,gray80
+op | levelize-colors-gray | photo:31x17:gray | -colors 9 +level-colors gray20,gray80 -clamp
+op | level-cmyk-black | photo:31x17:cmyk | -posterize 3 -level 100%,0
+op | clamp-cmyk-as-gray | photo:64x5:cmyk | -posterize 3 -set colorspace Gray -clamp
+# Conversions by table keep the colormap.
+op | ohta-level | photo:31x17:rgba | -colors 9 -colorspace OHTA -negate -level 10%,80%
+op | ohta-solarize | photo:31x17:rgb | -colors 9 -colorspace OHTA -channel B -solarize 30%
+op | ohta-cycle | photo:31x17:rgb | -colors 9 -colorspace OHTA -cycle 2
+op | ohta-srgb-solarize | photo:31x17:rgb | -colors 9 -colorspace OHTA -colorspace sRGB -channel B -solarize 30%
+# Entries that are equal stay apart.
+op | cycle-duplicates | photo:23x17:graya | -cycle -3
+op | cycle-region | photo:23x17:gray | -colors 9 -cycle 3 -region 7x7+2+2 -cycle 4 +region -level 10%,90%
+op | color-threshold-cycle | photo:1x19:gray | -colors 9 -color-threshold red-white -cycle 1
+# The index counts as a channel.
+op | combine-gray | photo:12x9:gray+noise:12x9:gray | -colors 9 -combine
+op | combine-graya | photo:12x9:graya+noise:12x9:graya | -colors 9 -combine
+op | sequence-gray-rgb | photo:12x9:gray+noise:12x9:rgb | -colors 9 -evaluate-sequence Mean
+op | sequence-rgb-gray | photo:12x9:rgb+noise:12x9:gray | -colors 9 -evaluate-sequence Mean
+op | sequence-gray-graya | photo:12x9:gray+noise:12x9:graya | -colors 9 -evaluate-sequence Mean
+op | sequence-noise | photo:12x9:gray+noise:12x9:rgb | -colors 9 -seed 3 -evaluate-sequence GaussianNoise
+op | intensity-threshold | noise:64x5:gray | -posterize 3 -intensity MS -auto-threshold OTSU
+op | intensity-stretch | noise:64x5:gray | -posterize 5 -intensity MS -contrast-stretch 10%
+op | intensity-shade | noise:16x15:gray | -posterize 5 -intensity MS -shade 30x30
+op | intensity-fx | noise:16x15:gray | -posterize 5 -intensity MS -fx intensity
+op | intensity-selective-blur | noise:16x15:gray | -posterize 5 -intensity MS -selective-blur 0x1+10%
+op | intensity-bilateral-blur | noise:16x15:gray | -posterize 5 -intensity MS -bilateral-blur 3x3
+op | intensity-sepia-tone | noise:16x15:gray | -posterize 5 -intensity MS -sepia-tone 50%
+op | clut-stretch | flat:23x17:graya | -colors 9 gradient:navy-gold -clut -contrast-stretch 62%
+# What is left of the colormap and the type afterwards: it decides about the filter of a later -resize or -morph, and about files.
+op | compare-any-morph | flat:12x16:gray+photo:5x5:gray | -set dispose None -colors 9 -layers compareany -morph 2
+op | trim-bounds-resize | photo:23x17:rgb | -colors 9 -layers trimbounds -resize 150%
+op | composite-resize | photo:23x17:rgb+flat:11x9:rgb | -colors 9 -composite -resize 150%
+op | combine-resize | photo:23x17:rgb | -colors 9 -separate -colors 9 -combine -resize 150%
+op | rescale-resize | photo:23x17:rgb | -colors 9 -liquid-rescale 60% -resize 150%
+cli | class-layers | photo:12x9:rgb+flat:12x9:gray | {in} -colors 9 ( -clone 0,1 -layers removedups ) ( -clone 0,1 -layers coalesce ) ( -clone 0,1 -layers merge ) -format '%r %[type]\n' info:
+cli | class-operators | photo:12x9:rgb+flat:12x9:gray | {in} -colors 9 ( -clone 0,1 -polaroid 0 ) ( -clone 0,1 -fft ) ( -clone 0,1 -combine ) ( -clone 0,1 -morph 1 ) ( -clone 1 -level-colors red,blue ) -format '%r %[type]\n' info:
+cli | type-kept | photo:12x9:rgb+flat:12x9:gray | {in} -colors 9 ( -clone 1 -lat 3x3 ) ( -clone 1 -unsharp 0x1 ) ( -clone 1 -despeckle ) ( -clone 1 -resize 50% ) ( -clone 0 -grayscale average ) -threshold 50% -format '%r %[type]\n' info:
+op | rescale-rgb | photo:23x17:rgb | -colors 9 -liquid-rescale 130%x80%
+op | rescale-graya | photo:23x17:graya | -colors 9 -liquid-rescale 130%x80%
+op | rescale-write-mask | photo:33x27:rgb | -colors 200 -write-mask gradient: -liquid-rescale 80%x100%

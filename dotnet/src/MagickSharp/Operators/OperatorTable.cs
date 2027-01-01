@@ -35,27 +35,28 @@ public sealed class OperatorTable
     /// <summary>Operators that first store an image with a colormap directly (SetImageStorageClass()).</summary>
     private static readonly FrozenSet<string> MakesDirect = FrozenSet.ToFrozenSet(
     [
-        "adaptive-blur", "adaptive-sharpen", "append", "auto-threshold", "bilateral-blur", "black-threshold", "blue-shift",
-        "blur", "border", "brightness-contrast", "channel-fx", "charcoal", "coalesce", "color-matrix", "recolor",
-        "colorize", "convolve", "despeckle", "draw", "annotate", "edge", "emboss", "enhance", "evaluate", "evaluate-sequence",
-        "extent", "flatten", "floodfill", "frame", "function", "fx", "gamma", "gaussian-blur", "grayscale", "guided-filter",
-        "implode", "kuwahara", "lat", "layers", "local-contrast", "median", "mode", "morphology", "mosaic", "motion-blur",
-        "noise", "opaque", "ordered-dither", "paint", "raise", "random-threshold", "range-threshold", "rotational-blur",
-        "radial-blur", "selective-blur", "separate", "sepia-tone", "shade", "shadow", "sharpen", "smush", "splice",
-        "spread", "statistic", "swirl", "threshold", "tint", "transparent", "unsharp", "vignette", "wave",
-        "wavelet-denoise", "white-threshold",
+        "adaptive-blur", "adaptive-sharpen", "append", "black-threshold", "blue-shift", "blur", "border",
+        "brightness-contrast", "channel-fx", "charcoal", "clut", "coalesce", "color-matrix", "recolor", "colorize",
+        "complex", "convolve", "decipher", "encipher", "despeckle", "draw", "annotate", "edge", "emboss", "enhance",
+        "evaluate", "extent", "flatten", "floodfill", "frame", "function", "gamma", "gaussian-blur", "guided-filter",
+        "hald-clut", "implode", "integral", "kuwahara", "lat", "local-contrast", "mean-shift", "median",
+        "mode", "morphology", "mosaic", "motion-blur", "noise", "opaque", "ordered-dither", "paint", "raise",
+        "random-threshold", "range-threshold", "rotational-blur", "radial-blur", "separate", "shadow", "sharpen",
+        "smush", "splice", "spread", "statistic", "swirl", "threshold", "tint", "transparent", "unique-colors",
+        "unsharp", "vignette", "wave", "wavelet-denoise", "white-balance", "white-threshold",
     ], StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The same for operators that take intensities of the image before: a gray image with indexes has more than one channel.</summary>
+    private static readonly FrozenSet<string> EndsDirect = FrozenSet.ToFrozenSet(
+        ["bilateral-blur", "fft", "fx", "polaroid", "selective-blur", "sepia-tone", "shade", "subimage"], StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Operators that hand on the type of the image before, which is otherwise forgotten with the colormap.</summary>
+    private static readonly FrozenSet<string> KeepsType = FrozenSet.ToFrozenSet(
+        ["adaptive-blur", "adaptive-sharpen", "bilateral-blur", "despeckle", "lat", "unsharp"], StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Operators whose result is a new image of no known type.</summary>
     private static readonly FrozenSet<string> MakesNew = FrozenSet.ToFrozenSet(
         ["append", "smush", "flatten", "mosaic", "evaluate-sequence", "combine"], StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>Operators that change the entries of a colormap in the same way as the pixels.</summary>
-    private static readonly FrozenSet<string> ChangesColormap = FrozenSet.ToFrozenSet(
-    [
-        "contrast", "contrast-stretch", "normalize", "auto-gamma", "auto-level", "linear-stretch", "equalize", "level",
-        "level-colors", "modulate", "negate", "sigmoidal-contrast", "clamp", "perceptible", "solarize",
-    ], StringComparer.OrdinalIgnoreCase);
 
     private readonly Dictionary<string, Entry> _entries = new(StringComparer.OrdinalIgnoreCase);
 
@@ -117,18 +118,23 @@ public sealed class OperatorTable
                 inner(context, args);
             };
         }
-        else if (ChangesColormap.Contains(signedName[1..]))
+        else if (EndsDirect.Contains(signedName[1..]))
         {
             Action<PipelineContext, OperatorArguments> inner = run;
             run = (context, args) =>
             {
-                foreach (Image image in context.Images)
-                    if (image.Attributes.StorageClass == StorageClass.Pseudo)
-                    {
-                        Quantization.WithColormap(context, args, inner);
-                        return;
-                    }
                 inner(context, args);
+                foreach (Image image in context.Images) image.Attributes.StorageClass = StorageClass.Direct;
+            };
+        }
+        if (KeepsType.Contains(signedName[1..]))
+        {
+            Action<PipelineContext, OperatorArguments> inner = run;
+            run = (context, args) =>
+            {
+                ImageType[] types = [.. context.Images.Select(static i => i.Attributes.Type)];
+                inner(context, args);
+                for (int i = 0; i < types.Length; i++) if (types[i] != ImageType.Undefined) context.Images[i].Attributes.Type = types[i];
             };
         }
         return (context, args) =>

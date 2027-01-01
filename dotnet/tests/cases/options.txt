@@ -1323,3 +1323,9 @@ op | auto-gamma-black-gray | flat:24x18:gray | -evaluate set 0 -auto-gamma
 # -bias is the older name of convolve:bias.
 op | bias | photo:31x23:rgb | -bias 30% -blur 0x1
 op | bias-off | photo:31x23:rgba | -define convolve:bias=30% +bias -convolve '1,2,1,2,4,2,1,2,1'
+cli | compose-blur-no-arguments | photo:24x18:rgb | {in} {in} -compose Blur -composite -write {out}/o.miff -format '%wx%h\n' info: | errors tol=1
+cli | sparse-color-zzz | photo:24x18:rgb | {in} -sparse-color Voronoi '1,1 zzz' -write {out}/o.miff -format '%wx%h\n' info: | errors tol=1
+cli | fill-empty | photo:24x18:rgb | {in} -fill '' -colorize 50 {out}/o.miff
+cli | function-empty | photo:24x18:rgb | {in} -function Sinusoid '' {out}/o.miff | errors
+cli | distort-empty | photo:24x18:rgb | {in} -distort Affine '' {out}/o.miff | errors
+cli | poly-empty | photo:24x18:rgb | {in} -poly '' {out}/o.miff | errors

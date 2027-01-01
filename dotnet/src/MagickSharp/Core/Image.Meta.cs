@@ -236,6 +236,7 @@ public sealed partial class Image
             (plane.Width, plane.Height, plane.Stride) = (Width, Height, Width);
         }
         plane.Attributes = Attributes.Clone();
+        plane.Attributes.StorageClass = StorageClass.Direct;
         return plane;
     }
 

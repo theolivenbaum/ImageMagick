@@ -92,3 +92,12 @@ cli | canvas-g-gray | - | -size 5x3 'xc:gray' {out}/a.miff
 cli | canvas-g-graya-20 | - | -size 5x3 'xc:graya(20%)' {out}/a.miff
 op | caption-bench | photo:1x1:rgb | -delete 0 -font {repo}/PerlMagick/t/Generic.ttf -size 900x500 'caption:The quick brown fox jumps over the lazy dog and runs away from it' | tol=0 bench=1x1
 op | label-bench | photo:1x1:rgb | -delete 0 -font {repo}/PerlMagick/t/Generic.ttf -pointsize 72 'label:The quick brown fox' | tol=0 bench=1x1
+# Lookup tables: the level is a number from 2 to 256, or that of -scene or [n]. Small ones have a colormap.
+op | hald-2 | photo:1x1:rgb | -delete 0 hald:2 | tol=0.01
+op | hald-3 | photo:1x1:rgb | -delete 0 hald:3 | tol=0.01
+op | hald-7 | photo:1x1:rgb | -delete 0 hald:7 | tol=0.01
+op | hald-no-level | photo:1x1:rgb | -delete 0 hald: | tol=0.01
+op | hald-identity | photo:41x23:rgb | hald:3 -hald-clut
+cli | hald-info | - | 'hald:+4x3' 'hald:[2]' 'hald:5[3-4]' hald:-3 hald:300 -size 9x9 hald:2 -format '%wx%h %r %k %z %[type] %s %n %m %f %#\n' -write info: null:
+cli | hald-crop | - | 'hald:3[8x8+2+2]' {out}/a.miff
+cli | hald-scene | - | -scene 3 hald: -format '%wx%h %r %k %z %s %n\n' -write info: {out}/a.miff

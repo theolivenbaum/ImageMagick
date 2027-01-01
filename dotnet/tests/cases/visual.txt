@@ -247,3 +247,5 @@ op | polaroid-caption-lines | photo:161x97:rgba | -font {repo}/PerlMagick/t/Gene
 op | polaroid-caption-gravity | photo:161x97:rgb | -font {repo}/PerlMagick/t/Generic.ttf -gravity center -set caption 'Summer\nof %wx%h days and quite a few nights' -polaroid 3 -clamp
 op | polaroid-caption-gray | photo:161x97:gray | -font {repo}/PerlMagick/t/Generic.ttf -stroke red -set caption 'One  two   three four five six seven' -polaroid 3 -clamp
 op | polaroid-interpolate-background | photo:33x27:rgb | -background none -interpolate Background -polaroid 3
+op | charcoal-intensity | noise:16x15:gray | -intensity MS -charcoal 1
+op | vignette-intensity | noise:16x15:gray | -intensity RMS -vignette 0x2

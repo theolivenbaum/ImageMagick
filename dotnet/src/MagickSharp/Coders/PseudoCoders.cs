@@ -10,6 +10,7 @@ internal static partial class BuiltinCoders
         GradientCoder gradient = new();
         coders.Add(gradient);
         coders.Add(new PlasmaCoder(gradient));
+        coders.Add(new HaldCoder());
         coders.Add(new PatternCoder());
         coders.Add(new TileCoder());
         coders.Add(new BuiltInCoder());

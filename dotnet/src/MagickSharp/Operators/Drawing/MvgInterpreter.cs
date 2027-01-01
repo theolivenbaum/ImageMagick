@@ -261,6 +261,7 @@ internal sealed class MvgInterpreter
             {
                 string t = r.Next();
                 if (!_macros.TryGetValue(t, out string? path)) break;
+                c.CompositeMask = null;
                 c.CompositeMask = RenderMask(t, path, clip: false);
                 if (c.Compliance != Compliance.SVG) _surface.SetCompositeMask(c.CompositeMask);
                 break;

@@ -19,7 +19,7 @@ public sealed partial class CommandLine
     };
 
     /// <summary>Operators that say when a colour is unknown, and then do nothing.</summary>
-    private static readonly HashSet<string> TakesColors = new(StringComparer.OrdinalIgnoreCase) { "opaque", "transparent", "floodfill", "level-colors", "color-threshold" };
+    private static readonly HashSet<string> TakesColors = new(StringComparer.OrdinalIgnoreCase) { "opaque", "transparent", "floodfill", "level-colors", "color-threshold", "sparse-color" };
 
     /// <summary>Operators whose argument is a kernel or matrix.</summary>
     private static readonly HashSet<string> TakesKernel = new(StringComparer.OrdinalIgnoreCase) { "-convolve", "-color-matrix", "-recolor" };
@@ -114,7 +114,8 @@ public sealed partial class CommandLine
         int repeat = MagickOptions.IsListOperator(option) ? 1 : images.Count;
         if (MagickOptions.Check(option, Inner.GetValueOrDefault(option, option), args) is { } wrong)
         {
-            string? before = replaced ? notice : name.Equals("border", StringComparison.OrdinalIgnoreCase) ? $"invalid geometry `{args[0]}'" : null;
+            string? before = replaced ? notice : name.Equals("border", StringComparison.OrdinalIgnoreCase) ? $"invalid geometry `{args[0]}'"
+                : args[^1].Length == 0 && wrong.StartsWith("invalid list of numbers", StringComparison.Ordinal) ? "memory allocation failed `'" : null;
             wrong = Error(wrong).Message;
             Repeat(before, wrong, before is null ? 1 : repeat);
             throw Stop();

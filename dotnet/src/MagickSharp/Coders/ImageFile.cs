@@ -151,6 +151,7 @@ public static partial class ImageFile
             // "xc:red[8x8+2+2]" is not a crop: the image is made in that size.
             if (extract is not null && (Geometry.ParseRect(extract, ref area) & (GeometryFlags.X | GeometryFlags.Y)) != 0)
                 (sized = settings.Clone()).Size = $"{area.Width}x{area.Height}";
+            if (scenes is not null && PathParts.SceneRange(scenes) is { } wanted) (sized = sized.Clone()).FirstScene = wanted.First;
             images = pseudo.Read(path, format!, sized);
             foreach (Image i in images) i.Attributes.IsGenerated = i.Attributes.FileSize == 0;
             if (settings.Depth is { } depth) foreach (Image i in images) i.Attributes.Depth = depth;

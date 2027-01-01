@@ -113,7 +113,10 @@ public static partial class Resize
 
     private static void MakeDirect(Image image)
     {
+        // The type survives this, unlike elsewhere.
+        ImageType type = image.Attributes.Type;
         image.Attributes.StorageClass = StorageClass.Direct;
+        image.Attributes.Type = type;
         image.Attributes.Colormap = null;
     }
 

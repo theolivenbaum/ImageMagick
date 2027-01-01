@@ -271,3 +271,21 @@ op | floodfill-channel-alpha | flat:41x37:rgba | -channel RA -fill 'rgba(10,200,
 op | floodfill-channel-cmyk | flat:41x37:cmyk | -channel GK -fill red -fuzz 10% -draw 'color 10,10 floodfill'
 op | filltoborder-channel | photo:41x37:rgb | -channel G -fill red -bordercolor gray50 -fuzz 20% -draw 'color 10,10 filltoborder'
 op | alpha-floodfill-channel | flat:41x37:rgba | -channel R -fill 'rgba(10,200,30,0.4)' -fuzz 10% -draw 'alpha 10,10 floodfill'
+# The image primitive clips to the source with every operator and applies gravity once; masks; patterns on gray.
+op | image-dst-in | photo:70x46:rgb | -draw 'image DstIn 5,5 30,20 "{repo}/PerlMagick/t/MasterImage_70x46.ppm"' | tol=0
+op | image-clear | photo:70x46:rgb | -draw 'image Clear 5,5 30,20 "{repo}/PerlMagick/t/MasterImage_70x46.ppm"' | tol=0
+op | image-src-in | photo:70x46:rgb | -draw 'image SrcIn 5,5 30,20 "{repo}/PerlMagick/t/MasterImage_70x46.ppm"'
+op | image-src-out | photo:70x46:rgba | -draw 'image SrcOut 5,5 30,20 "{repo}/PerlMagick/t/MasterImage_70x46.ppm"'
+op | image-multiply-gravity | photo:70x46:rgb | -gravity SouthEast -draw 'image Multiply 5,5 30,20 "{repo}/PerlMagick/t/MasterImage_70x46.ppm"'
+op | image-dst-atop-gray | photo:70x46:gray | -draw 'image DstAtop -5,5 30,20 "{repo}/PerlMagick/t/MasterImage_70x46.ppm"' | tol=0
+op | image-src-gray | photo:70x46:gray | -draw 'image Src 5,5 30,20 "{repo}/PerlMagick/t/MasterImage_70x46.ppm"'
+op | image-screen-channel | photo:70x46:rgb | -channel G -draw 'image Screen 5,5 30,20 "{repo}/PerlMagick/t/MasterImage_70x46.ppm"'
+op | image-screen-region | photo:70x46:rgb | -region 20x20+10+10 -draw 'image Screen 5,5 30,20 "{repo}/PerlMagick/t/MasterImage_70x46.ppm"'
+op | color-point-region | photo:61x47:rgba | -region 30x20+5+5 -draw 'color 44,31 point' | tol=0
+op | color-point-write-mask | photo:61x47:rgba | -write-mask pattern:gray60 -draw 'color 44,31 point alpha 7,7 point color 3,4 point' | tol=0
+op | decorate-svg-opacity | flat:77x45:rgb | -draw 'compliance SVG fill none opacity 0.8 decorate underline text 5,25 "ab"' | tol=0
+op | color-reset-pattern-gray | photo:31x17:gray | -draw 'push pattern "p" 0,0 6,6 fill yellow rectangle 0,0 3,5 pop pattern fill url(#p) color 4,4 reset' | tol=0
+op | color-replace-pattern-gray | photo:31x17:gray | -draw 'push pattern "p" 0,0 6,6 fill yellow rectangle 0,0 3,5 pop pattern fill url(#p) color 4,4 replace' | tol=0
+op | color-point-pattern-gray | photo:31x17:gray | -draw 'push pattern "p" 0,0 6,6 fill yellow rectangle 0,0 5,5 pop pattern fill url(#p) color 2,2 point' | tol=0
+op | mask-in-mask | photo:60x50:rgb | -draw 'compliance SVG push mask "m" fill white rectangle 10,10 40,40 pop mask push graphic-context mask url(#m) push graphic-context mask url(#m) fill red rectangle 0,0 50,45 pop graphic-context pop graphic-context' | tol=0
+op | fill-at-end | noise:19x19:rgb | -draw 'rectangle 1,1 5,5 fill' | tol=0

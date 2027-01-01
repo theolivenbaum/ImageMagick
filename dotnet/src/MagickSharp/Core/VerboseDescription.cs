@@ -44,7 +44,7 @@ internal static class VerboseDescription
         Line($"Endianness: {a.Endian}");
         int depth = ImageTypes.IdentifyDepth(image);
         Line(depth == a.Depth ? $"Depth: {depth}-bit" : $"Depth: {a.Depth}/{depth}-bit");
-        Line($"Channels: {image.ChannelsWithMasks + (a.StorageClass == StorageClass.Pseudo ? 1 : 0)}.{image.MetaChannels}");
+        Line($"Channels: {image.ChannelsWithMasks}.{image.MetaChannels}");
 
         (string Name, int Channel)[] channels = Channels(image);
         PixelStatistics statistics = PixelStatistics.Measure(image);
@@ -307,7 +307,7 @@ internal static class VerboseDescription
         for (int i = 0; i < names.Length; i++) if (update[i]) result.Add((names[i], i == image.AlphaIndex ? 4 : i));
         if (names[0] == "Channel 0")
         {
-            int first = image.ChannelsWithMasks - image.MetaChannels + (image.Attributes.StorageClass == StorageClass.Pseudo ? 1 : 0);
+            int first = image.ChannelsWithMasks - image.MetaChannels;
             for (int i = 0; i < image.MetaChannels; i++) if (image.UpdatesMeta(i)) result.Add(($"Channel {first + i}", PixelStatistics.FirstMeta + i));
         }
         if (image.HasAlpha) result.Add(("Alpha", 4));

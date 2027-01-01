@@ -32,7 +32,8 @@ public static class ColorParser
     {
         rejected = text;
         color = default;
-        ReadOnlySpan<char> s = text.AsSpan().Trim();
+        // No name at all stands for BackgroundColor.
+        ReadOnlySpan<char> s = text.Length == 0 ? "#ffffff" : text.AsSpan().Trim();
         if (s.IsEmpty) return false;
         if (s[0] == '#')
         {
