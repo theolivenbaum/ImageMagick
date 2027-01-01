@@ -66,11 +66,13 @@ public static class Distort
                 (int)(scaling * canvas.Width + 0.5), (int)(scaling * canvas.Height + 0.5));
             scaling = 1 / scaling;
         }
-        if (canvas.Width <= 0 || canvas.Height <= 0) throw new MagickException($"negative or zero image size `{image.Attributes.FileName}'");
+        // CloneImage() takes a missing side as "the same size".
+        if (canvas.Width <= 0 || canvas.Height <= 0) canvas = canvas with { Width = image.Width, Height = image.Height };
 
         PixelColor background = image.Attributes.Background;
         Colorspace space = image.IsGray && !background.IsGray ? Colorspace.sRGB : image.Colorspace;
-        Image result = Transform.NewCanvas(image, canvas.Width, canvas.Height, space, image.HasAlpha || background.HasAlpha);
+        bool hasAlpha = image.HasAlpha || background.HasAlpha || image.Attributes.MatteColor.HasAlpha;
+        Image result = Transform.NewCanvas(image, canvas.Width, canvas.Height, space, hasAlpha);
         // Resampling yields colours; the original leaves the meta channels of the new image empty.
         result.SetMetaChannels(image.MetaChannels);
         PixelColor invalid = ColorspaceTransform.Conform(image.Attributes.MatteColor, space, image);
@@ -176,9 +178,18 @@ public static class Distort
         double[] corners = [0, 0, 0, 0, image.Width, 0, width, 0, 0, image.Height, 0, height];
         ImageAttributes saved = image.Attributes;
         VirtualPixelMethod outside = saved.VirtualPixel;
-        bool hadAlpha = image.HasAlpha;
         Image? alpha = null;
-        if (hadAlpha)
+        // Otherwise the detour over gray of the original's alpha is visible.
+        bool plain = (saved.ChannelMask & ChannelMask.RGBA) == ChannelMask.RGBA && saved.Intensity == PixelIntensity.Undefined;
+        if (image.HasAlpha && !plain)
+        {
+            alpha = image.Clone();
+            AlphaChannel.Apply(alpha, AlphaChannelOption.Extract);
+            AlphaChannel.Apply(alpha, AlphaChannelOption.Opaque);
+            Stretch(alpha);
+            alpha.RemoveAlphaChannel();
+        }
+        else if (image.HasAlpha)
         {
             alpha = image.CloneEmpty(image.Width, image.Height, Colorspace.Gray, hasAlpha: true);
             Span<float> d = alpha.MutablePixels;
@@ -190,6 +201,12 @@ public static class Distort
         else image.AddAlpha();
         Stretch(image);
         if (alpha is null) image.RemoveAlphaChannel();
+        else if (!plain)
+        {
+            image.RemoveAlphaChannel();
+            Compositor.Composite(image, alpha, ComposeOperator.CopyAlpha, clipToSelf: true, 0, 0);
+            alpha.Dispose();
+        }
         else
         {
             Span<float> d = image.MutablePixels;
@@ -218,24 +235,27 @@ public static class Distort
         public void Row(int row, ResampleFilter filter)
         {
             Span<float> output = result.MutableRow(row);
+            int channels = result.Channels, colors = result.ColorChannels;
             Span<double> pixel = stackalloc double[5], bad = stackalloc double[4];
             (bad[0], bad[1], bad[2], bad[3]) = (invalid.Red, invalid.Green, invalid.Blue, invalid.Black);
-            pixel = pixel[..image.Channels];
-            int channels = result.Channels;
+            // The original writes red, green and blue in turn, all into the gray channel.
+            if (result.IsGray) bad[0] = invalid.Blue;
             if (method == DistortMethod.Affine) Area(filter, c[0], c[1], c[3], c[4]);
+            filter.Blends = result.HasAlpha;
             for (int i = 0; i < result.Width; i++)
             {
-                double validity = Map(i, row, filter, out double x, out double y);
+                double validity = Map(i, row, filter, out double x, out double y), alpha = invalid.Alpha;
                 Span<float> q = output.Slice(i * channels, channels);
-                if (validity <= 0.0)
+                ReadOnlySpan<double> color = bad;
+                if (validity > 0.0)
                 {
-                    result.SetPixel(q, invalid);
-                    continue;
+                    alpha = filter.SampleColor(x - (offsetX + 0.5), y - (offsetY + 0.5), pixel, colors);
+                    if (validity < 1.0) alpha = BlendInvalid(pixel[..colors], alpha, bad, validity);
+                    if (!filter.Blends) alpha = Quantum.Opaque;
+                    color = pixel;
                 }
-                filter.Sample(x - (offsetX + 0.5), y - (offsetY + 0.5), pixel);
-                double alpha = image.HasAlpha ? pixel[image.AlphaIndex] : Quantum.Opaque;
-                if (validity < 1.0) alpha = BlendInvalid(pixel, alpha, bad, validity);
-                Store(pixel, alpha, q);
+                for (int k = 0; k < colors; k++) q[k] = Quantum.FromDouble(color[k]);
+                if (result.HasAlpha) q[colors] = Quantum.FromDouble(alpha);
             }
         }
 
@@ -247,16 +267,8 @@ public static class Distort
         {
             double sa = Quantum.Scale * (validity * alpha), da = Quantum.Scale * ((1.0 - validity) * invalid.Alpha);
             double gamma = Math.Clamp(sa + da, 0.0, 1.0), scale = Quantum.SafeReciprocal(gamma);
-            for (int k = 0; k < image.ColorChannels; k++) pixel[k] = scale * (sa * pixel[k] + da * bad[k]);
+            for (int k = 0; k < pixel.Length; k++) pixel[k] = scale * (sa * pixel[k] + da * bad[k]);
             return Quantum.Range * gamma;
-        }
-
-        private void Store(ReadOnlySpan<double> pixel, double alpha, Span<float> q)
-        {
-            int colors = result.ColorChannels;
-            if (image.ColorChannels == colors) for (int k = 0; k < colors; k++) q[k] = Quantum.FromDouble(pixel[k]);
-            else q[..colors].Fill(Quantum.FromDouble(pixel[0]));
-            if (result.HasAlpha) q[colors] = Quantum.FromDouble(alpha);
         }
 
         /// <summary>Returns how valid the output pixel is, from 0 (no source) to 1.</summary>

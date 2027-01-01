@@ -19,7 +19,8 @@ public sealed class ResampleFilter : IDisposable
 
     private sealed class Average
     {
-        public double[]? Pixel;
+        /// <summary>Red, green, blue and black, then alpha; a gray image has its sample in all three colours.</summary>
+        public double[]? Color;
     }
 
     private readonly Image _image;
@@ -29,6 +30,9 @@ public sealed class ResampleFilter : IDisposable
     private readonly double _support;
     private readonly Average _average;
     private float[] _scratch = [];
+    private double[] _constant = [];
+    private double[]? _background;
+    private bool _blends;
     private double _a, _b, _c, _verticalLimit, _horizontalLimit, _halfWidth, _slope;
     private bool _limitReached;
 
@@ -41,6 +45,7 @@ public sealed class ResampleFilter : IDisposable
         _virtualPixel = image.Attributes.VirtualPixel;
         _interpolate = image.Attributes.Interpolate;
         _average = new();
+        _blends = image.HasAlpha;
         if (filter == FilterType.Undefined) filter = FilterType.Robidoux;
         if (filter == FilterType.Point) return; // no area sampling, only interpolation
         ResizeFilter weights = new(image.Attributes, filter, cylindrical: true);
@@ -59,6 +64,7 @@ public sealed class ResampleFilter : IDisposable
         _weights = other._weights;
         _support = other._support;
         _average = other._average;
+        _blends = other._blends;
         (_a, _b, _c, _limitReached) = (other._a, other._b, other._c, other._limitReached);
         (_verticalLimit, _horizontalLimit) = (other._verticalLimit, other._horizontalLimit);
         (_halfWidth, _slope) = (other._halfWidth, other._slope);
@@ -123,15 +129,66 @@ public sealed class ResampleFilter : IDisposable
     /// </summary>
     public void Sample(double u, double v, Span<double> pixel)
     {
-        if (_weights is null)
-        {
-            Interpolation.Sample(_image, _interpolate, u, v, pixel);
-            return;
-        }
-        if (OutsideIsPlain(u, v)) Interpolation.Sample(_image, InterpolateMethod.Integer, u, v, pixel);
-        else if (_limitReached) SampleLimit(u, v, pixel);
-        else if (!SampleEllipse(u, v, pixel)) Interpolation.Sample(_image, _interpolate, u, v, pixel);
+        if (!Resample(u, v, pixel)) return;
+        CopyConstant(pixel, _image.ColorChannels);
+        if (_image.HasAlpha) pixel[_image.AlphaIndex] = _constant[4];
     }
+
+    /// <summary>
+    /// Whether the colour sampled last has an alpha trait. Adding up an area leaves that as it was, everything else sets it, as
+    /// the original keeps one colour for a whole row. Without the trait colours are not weighted by alpha and come out opaque.
+    /// </summary>
+    internal bool Blends { get => _blends; set => _blends = value; }
+
+    /// <summary>
+    /// Like <see cref="Sample"/>, for an image with <paramref name="colors"/> colour channels, which are three for a gray
+    /// image that meets coloured backgrounds. Returns the alpha.
+    /// </summary>
+    internal double SampleColor(double u, double v, Span<double> pixel, int colors)
+    {
+        if (Resample(u, v, pixel[.._image.Channels]))
+        {
+            CopyConstant(pixel, colors);
+            return _constant[4];
+        }
+        double alpha = _image.HasAlpha ? pixel[_image.AlphaIndex] : Quantum.Opaque;
+        if (colors > _image.ColorChannels) pixel[1] = pixel[2] = pixel[0];
+        return alpha;
+    }
+
+    private void CopyConstant(Span<double> pixel, int colors)
+    {
+        _constant.AsSpan(0, colors).CopyTo(pixel);
+        // The original writes red, green and blue in turn, all into the gray channel.
+        if (colors == 1) pixel[0] = _constant[2];
+    }
+
+    /// <summary>True when the result is not in <paramref name="pixel"/> but in <see cref="_constant"/>.</summary>
+    private bool Resample(double u, double v, Span<double> pixel)
+    {
+        if (_weights is not null)
+        {
+            if (OutsideIsPlain(u, v))
+            {
+                Interpolation.Sample(_image, InterpolateMethod.Integer, u, v, pixel);
+                _blends = _image.HasAlpha;
+                return false;
+            }
+            if (_limitReached) return SampleLimit(u, v, pixel);
+            if (SampleEllipse(u, v, pixel)) return false;
+        }
+        if (_interpolate == InterpolateMethod.Background)
+        {
+            _constant = _background ??= ToArray(_image.Attributes.Background);
+            _blends = _image.Attributes.Background.HasAlpha;
+            return true;
+        }
+        Interpolation.Sample(_image, _interpolate, u, v, pixel);
+        _blends = _image.HasAlpha;
+        return false;
+    }
+
+    private static double[] ToArray(in PixelColor c) => [c.Red, c.Green, c.Blue, c.Black, c.HasAlpha ? c.Alpha : Quantum.Opaque];
 
     /// <summary>True when the whole area lies outside the image where the virtual pixels are all alike.</summary>
     private bool OutsideIsPlain(double u, double v)
@@ -154,21 +211,21 @@ public sealed class ResampleFilter : IDisposable
     }
 
     /// <summary>The area is too large to add up: settle for something like its average.</summary>
-    private void SampleLimit(double u, double v, Span<double> pixel)
+    private bool SampleLimit(double u, double v, Span<double> pixel)
     {
+        _blends = _image.HasAlpha;
         switch (_virtualPixel)
         {
             case VirtualPixelMethod.Undefined or VirtualPixelMethod.Edge or VirtualPixelMethod.Dither
                 or VirtualPixelMethod.HorizontalTileEdge or VirtualPixelMethod.VerticalTileEdge:
                 Interpolation.Sample(_image, InterpolateMethod.Average, u, v, pixel);
-                break;
+                return false;
             case VirtualPixelMethod.HorizontalTile or VirtualPixelMethod.VerticalTile:
                 Interpolation.Sample(_image, InterpolateMethod.Integer, -1.0, -1.0, pixel);
-                break;
+                return false;
             default:
-                lock (_average) _average.Pixel ??= AverageOfImage();
-                _average.Pixel.AsSpan(0, pixel.Length).CopyTo(pixel);
-                break;
+                lock (_average) _constant = _average.Color ??= AverageOfImage();
+                return true;
         }
     }
 
@@ -176,18 +233,13 @@ public sealed class ResampleFilter : IDisposable
     {
         using Image one = _image.Clone();
         Operators.Resize.Apply(one, 1, 1, FilterType.Box);
-        double[] p = new double[5];
-        for (int c = 0; c < one.Channels; c++) p[c] = one.Pixels[c];
+        double[] p = ToArray(one.GetPixel(0, 0));
         if (_virtualPixel != VirtualPixelMethod.CheckerTile) return p;
         // Half of the plane is the background colour.
-        int colors = Math.Min(_image.ColorChannels, 3);
-        PixelColor background = _image.Attributes.Background;
-        ReadOnlySpan<double> other = [background.Red, background.Green, background.Blue];
-        double opaque = background.HasAlpha ? background.Alpha : Quantum.Opaque;
-        double alpha = _image.HasAlpha ? p[_image.AlphaIndex] : Quantum.Opaque;
-        double wa = Quantum.Scale * alpha, wb = Quantum.Scale * opaque;
-        for (int c = 0; c < colors; c++) p[c] = (p[c] * wa + wb * other[c]) / (wa + wb);
-        if (_image.HasAlpha) p[_image.AlphaIndex] = (alpha + opaque) / 2;
+        double[] other = ToArray(_image.Attributes.Background);
+        double wa = Quantum.Scale * p[4], wb = Quantum.Scale * other[4];
+        for (int c = 0; c < 3; c++) p[c] = (p[c] * wa + wb * other[c]) / (wa + wb);
+        p[4] = (p[4] + other[4]) / 2;
         return p;
     }
 
@@ -199,7 +251,7 @@ public sealed class ResampleFilter : IDisposable
         ReadOnlySpan<double> table = _weights;
         table = table[..TableSize];
         double a = _a, b = _b, c = _c, ddq = 2 * a, plain = 0, weighted = 0, black = 0, alphaSum = 0;
-        bool hasAlpha = _image.HasAlpha;
+        bool hasAlpha = _image.HasAlpha && _blends;
         Vector256<double> sum = Vector256<double>.Zero;
         for (int v = top; v <= bottom; v++)
         {
@@ -289,6 +341,7 @@ public sealed class ResampleFilter : IDisposable
         if (n == 4) r[3] = 1.0 / weighted * black;
         r[..n].CopyTo(pixel);
         if (hasAlpha) pixel[n] = 1.0 / plain * alphaSum;
+        else if (ch > n) pixel[n] = Quantum.Opaque;
         return true;
     }
 
