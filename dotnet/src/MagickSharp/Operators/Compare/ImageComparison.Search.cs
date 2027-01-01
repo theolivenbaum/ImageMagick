@@ -79,7 +79,7 @@ public static partial class ImageComparison
         private readonly double[][] _planes = [], _templates = [];
         private readonly double[] _templateMeans = [];
         private readonly double _limit, _minimumOverlap;
-        private readonly bool _edgesNeedCrops, _approximate;
+        private readonly bool _edgesNeedCrops, _approximate, _hasOffset;
 
         public static bool HigherIsBetter(Metric metric)
             => metric is Metric.DPC or Metric.NCC or Metric.PSNR or Metric.PHASE or Metric.SSIM;
@@ -98,6 +98,8 @@ public static partial class ImageComparison
                 is not (VirtualPixelMethod.Undefined or VirtualPixelMethod.Edge or VirtualPixelMethod.Background
                 or VirtualPixelMethod.Black or VirtualPixelMethod.White or VirtualPixelMethod.Gray
                 or VirtualPixelMethod.Transparent or VirtualPixelMethod.Mask);
+            // The original counts the places from the corner of the canvas then, where parts of the template find no pixels.
+            _hasOffset = image.Attributes.Page is not { X: 0, Y: 0 };
             using ChannelPairs pairs = new(image, template);
             _channels = pairs.Channels;
             double fuzz = FuzzyColor.Distance(image, template);
@@ -106,7 +108,7 @@ public static partial class ImageComparison
             _paddedHeight = _height + _th - 1;
             if (metric is Metric.SSIM or Metric.DSSIM or Metric.PHASE or Metric.PHASH) return;
             // What a read mask hides differs from place to place.
-            if (pairs.IsMasked || _channels.Any(static c => c.Meta >= 0)) return;
+            if (_hasOffset || pairs.IsMasked || _channels.Any(static c => c.Meta >= 0)) return;
             if ((long)_paddedWidth * _paddedHeight > int.MaxValue / 2) throw new MagickException("image too large to search");
             _planes = Prepare(image, _paddedWidth, _paddedHeight, false);
             _templates = Prepare(template, _tw, _th, true);
@@ -233,8 +235,8 @@ public static partial class ImageComparison
         private double MeasureCrop(int x, int y)
         {
             using Image crop = _image.Clone(), other = _template.Clone();
-            crop.Attributes.Page = other.Attributes.Page = default;
-            Transform.Crop(crop, new(x, y, _tw, _th));
+            if (!_hasOffset) crop.Attributes.Page = default;
+            Transform.Crop(crop, new(x, y, _tw, _th), quiet: true);
             if (crop.Width < _tw || crop.Height < _th)
             {
                 if (_metric == Metric.PHASH) Transform.Crop(other, new(0, 0, crop.Width, crop.Height));

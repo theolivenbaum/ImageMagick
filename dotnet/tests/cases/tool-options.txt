@@ -834,3 +834,4 @@ cli | type-gray-colorize | photo:61x37:rgb | convert {in} -type grayscale -fill 
 cli | type-append-depth | photo:61x37:rgb | convert {in} -depth 2 -type grayscale -blur 1 -append {out}/o.miff | errors
 cli | fill-of-other-images | photo:61x37:rgb | convert {in} -fill red xc:blue -tint 50 {out}/o.miff | errors
 cli | fill-is-first-background | photo:61x37:rgb | convert {in} rose: -background blue -tint 30 -colorize 20 {out}/o.miff | errors
+cli | composite-stegano-depth | photo:61x37:rgb | composite -stegano 3 {in} rose: {out}/o.miff | errors tol=0

@@ -76,6 +76,9 @@ public static class TwoImageEffects
         const int depth = 16;
         if (offset < 0) throw new MagickException($"invalid steganography offset {offset}");
         Image result = image.Clone();
+        ImageTypes.SetDirect(result);
+        // Less would lose the watermark when the image is written.
+        result.Attributes.Depth = depth;
         Span<float> pixels = result.MutablePixels;
         int ch = image.Channels, wch = watermark.Channels;
         int green = watermark.IsGray ? 0 : 1, blue = watermark.IsGray ? 0 : 2;

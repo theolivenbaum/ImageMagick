@@ -10,7 +10,7 @@ public static partial class Transform
     /// </summary>
     public static bool Crop(Image image, Rect geometry) => Crop(image, geometry, quiet: false);
 
-    private static bool Crop(Image image, Rect geometry, bool quiet)
+    internal static bool Crop(Image image, Rect geometry, bool quiet)
     {
         Rect canvas = image.Attributes.Page;
         if (canvas.Width == 0 || canvas.Height == 0) (canvas.Width, canvas.Height) = (image.Width, image.Height);

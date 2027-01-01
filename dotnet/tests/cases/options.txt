@@ -1372,3 +1372,5 @@ cli | trait-after-copy | photo:61x37:rgb | {in} -alpha copy -flatten -format '%A
 cli | append-metadata | photo:61x37:rgb | {in} -colorspace rgb rose: -append -format '%[gamma] %[rendering-intent]' info: | errors
 cli | identify-channel | photo:61x37:rgb | identify -verbose -channel G {in} | errors
 cli | identify-crop-depth | photo:61x37:rgb | identify -crop 30x30 -depth 4 -format '%wx%h %z %[mean]\n' {in} | errors
+op | extent-stops-clamping | photo:61x37:rgb | -extent 80x80 -sharpen 0x3 -flatten -resize 90%
+cli | extent-artifact | photo:61x37:rgb | {in} -extent 80x80 -format '%[compose:clamp]' info: | errors

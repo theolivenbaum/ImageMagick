@@ -34,7 +34,13 @@ public static partial class Transform
     /// <summary>ExtentImage(): sets the canvas size, compositing the image over the background colour.</summary>
     public static void Extent(Image image, Rect r)
     {
-        if (MetaPlanes.Split(image, plane => Extent(plane, r))) return;
+        // DisableCompositeClampUnlessSpecified(): the image keeps this, so later operators do not clamp either.
+        if (!image.Attributes.Artifacts.ContainsKey("compose:clamp")) image.Attributes.SetArtifact("compose:clamp", "off");
+        if (!MetaPlanes.Split(image, plane => ExtendCanvas(plane, r))) ExtendCanvas(image, r);
+    }
+
+    private static void ExtendCanvas(Image image, Rect r)
+    {
         ComposeOperator compose = ComposeOperators.Parse(image.Attributes.Compose);
         PixelColor background = image.Attributes.Background;
         Image canvas = NewBackground(image, r.Width, r.Height, ref background);
@@ -43,10 +49,7 @@ public static partial class Transform
         canvas.GetUpdateFlags(update);
         if (compose is not (ComposeOperator.Over or ComposeOperator.SrcOver) || update[..canvas.Channels].Contains(false))
         {
-            // DisableCompositeClampUnlessSpecified()
-            bool clampByDefault = canvas.Attributes.Artifacts.TryAdd("compose:clamp", "off");
             Compositor.Composite(canvas, image, compose, true, -Math.Max(r.X, -int.MaxValue), -Math.Max(r.Y, -int.MaxValue));
-            if (clampByDefault) canvas.Attributes.Artifacts.Remove("compose:clamp");
             Adopt(image, canvas);
             Coders.Metadata.PhotoshopResources.MoveClipPaths(image, columns, rows, r);
             return;
