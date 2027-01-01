@@ -57,6 +57,10 @@ internal static class Listings
     public static bool Knows(string list, string value) => Section("lists.txt", list).Split('\n')
         .Any(l => l.Length > 0 && l.Replace("-", "").Equals(value.Replace("-", "").Replace("_", ""), StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>The name of a list that is the same without case and hyphens.</summary>
+    public static string? Spelling(string list, string value) => Section("lists.txt", list).Split('\n')
+        .FirstOrDefault(l => l.Length > 0 && l.Replace("-", "").Equals(value, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>A part of a resource: what follows a line "== name" up to the next of these.</summary>
     private static string Resource(string name)
     {

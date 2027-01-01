@@ -39,6 +39,23 @@ internal sealed class IccProfile
 
     public static bool Matches(ReadOnlySpan<byte> data) => data.Length >= 132 && BinaryPrimitives.ReadUInt32BigEndian(data[36..]) == Magic;
 
+    /// <summary>Why Little CMS would not open a profile, in its words; null if it would.</summary>
+    public static string? WhyInvalid(byte[] data)
+    {
+        if (data.Length < 128) return $"Read from memory error. Got {Math.Max(data.Length, 1)} bytes, block should be of 128 bytes (#5)";
+        if (BinaryPrimitives.ReadUInt32BigEndian(data.AsSpan(36)) != Magic) return "not an ICC profile, invalid signature (#11)";
+        // The table of tags, whose entries have three numbers.
+        uint count = data.Length < 132 ? 1 : BinaryPrimitives.ReadUInt32BigEndian(data.AsSpan(128));
+        if (count <= MaxTags && data.Length < 132 + 12 * (int)count)
+            return $"Read from memory error. Got {data.Length % 4} bytes, block should be of 4 bytes (#5)";
+        try
+        {
+            _ = new IccProfile(data);
+            return null;
+        }
+        catch (MagickException e) { return e.Message; }
+    }
+
     public IccProfile(byte[] data)
     {
         if (!Matches(data)) throw Invalid("not an ICC profile");

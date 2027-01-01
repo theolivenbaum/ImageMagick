@@ -178,7 +178,7 @@ public static class PropertyText
         PathParts Source() => new(a.SourceName);
         switch (letter)
         {
-            case 'b': return CFormat.Size(a.FileSize, binary: false, settings.Precision);
+            case 'b': return CFormat.Size(a.OpenSize != 0 ? a.OpenSize : a.FileSize, binary: false, settings.Precision);
             case 'c': return ImageProperties.Get(image, "comment") ?? "";
             case 'd': return Source().Folder;
             case 'e': return Source().Extension;
@@ -199,7 +199,7 @@ public static class PropertyText
             case 'y': return G17(Resolution(a.ResolutionY));
             case 'z': return Text(a.Depth);
             case 'A': return image.HasAlpha ? a.AlphaTrait.ToString() : "Undefined";
-            case 'B': return a.FileSize.ToString(CultureInfo.InvariantCulture);
+            case 'B': return (a.OpenSize != 0 ? a.OpenSize : a.FileSize).ToString(CultureInfo.InvariantCulture);
             case 'C': return CompressionName(a.Compression);
             case 'D': return a.Dispose.ToString();
             case 'G': return $"{a.SourceWidth}x{a.SourceHeight}";
@@ -263,14 +263,14 @@ public static class PropertyText
                 return $"{ColorspaceTransform.Name(image.Colorspace)}{(image.HasAlpha ? "a" : " ")} {channels}.{image.MetaChannels}".ToLowerInvariant();
             case "colors": return Text(CountColors(image));
             case "colorspace": return ColorspaceTransform.Name(image.Colorspace);
-            case "compose": return a.Compose ?? "Over";
+            case "compose": return ComposeName(a.Compose);
             case "compression": return CompressionName(a.Compression);
             // As in the original these stay behind as properties of the image.
             case "convex-hull": return a.Properties["convex-hull"] = ImageOutline.Describe(ImageOutline.ConvexHull(image));
             case "convex-hull:extreme-points":
                 return ImageOutline.ExtremePoints(image) is { } extremes ? a.Properties[key] = extremes : null;
             case "profile:icc" or "profile:icm":
-                throw new MagickException($"`%[{name}]' is not supported yet");
+                return a.Profiles.TryGetValue(key[8..], out byte[]? profile) ? Coders.Metadata.IccDescription.Of(profile) ?? "" : null;
             case "copyright": return "Port of ImageMagick, copyright ImageMagick Studio LLC";
             case "depth": return Text(a.Depth);
             case "directory": return new PathParts(a.SourceName).Folder;
@@ -299,8 +299,8 @@ public static class PropertyText
             case "resolution.y": return CFormat.G(a.ResolutionY);
             case "scene": return Text(a.Scene);
             case "scenes": return Text(list.Count);
-            // Unlike %b, this asks for the size of the open file, and it is closed by now.
-            case "size": return "0B";
+            // Unlike %b, this asks for the size of the open file, and it is closed by now as a rule.
+            case "size": return CFormat.Size(a.OpenSize, binary: false, settings.Precision);
             case "skewness": return Precise(Overall().Skewness);
             case "standard-deviation": return Precise(Overall().StandardDeviation);
             case "type": return ImageTypes.Name(ImageTypes.Identify(image));
@@ -320,10 +320,26 @@ public static class PropertyText
     internal static string CompressionName(string? name)
     {
         if (name is null) return "Undefined";
-        if (name.Equals("Lossless", StringComparison.OrdinalIgnoreCase)) name = "LosslessJPEG";
-        if (name.Equals("RunlengthEncoded", StringComparison.OrdinalIgnoreCase)) name = "RLE";
-        return Array.Find(Compressions, c => c.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? name;
+        foreach (string known in Compressions) if (known.Equals(name, StringComparison.OrdinalIgnoreCase)) return known;
+        string plain = name.Replace("-", "").Replace("_", "");
+        if (plain.Equals("Lossless", StringComparison.OrdinalIgnoreCase)) return "LosslessJPEG";
+        if (plain.Equals("RunlengthEncoded", StringComparison.OrdinalIgnoreCase)) return "RLE";
+        return Array.Find(Compressions, c => c.Equals(plain, StringComparison.OrdinalIgnoreCase)) ?? name;
     }
+
+    /// <summary>The name of a compose operator in the spelling of option.c, which prefers the first of several names.</summary>
+    internal static string ComposeName(string? name) => name?.Replace("-", "").Replace("_", "").ToLowerInvariant() switch
+    {
+        null => "Over",
+        "copyopacity" => "CopyAlpha",
+        "minus" => "MinusDst",
+        "subtract" => "ModulusSubtract",
+        "add" or "modulusadd" => "Add",
+        "divide" => "Divide",
+        "threshold" => "Threshold",
+        "undefined" => "Undefined",
+        string plain => Listings.Spelling("Compose", plain) ?? name,
+    };
 
     /// <summary>
     /// InterpretImageFilename(): %d, %03d, %o and %x become the scene number, %[name] a property, artifact or option. What

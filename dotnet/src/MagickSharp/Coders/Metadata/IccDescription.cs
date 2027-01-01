@@ -5,6 +5,14 @@ namespace MagickSharp.Coders.Metadata;
 /// <summary>GetICCProperty(): the texts of an ICC profile, chosen as Little CMS does for American English.</summary>
 internal static class IccDescription
 {
+    /// <summary>The description that %[profile:icc] gives.</summary>
+    internal static string? Of(ReadOnlySpan<byte> d)
+    {
+        if (d.Length < 132 || !d[36..].StartsWith("acsp"u8)) return null;
+        uint size = Math.Min(BinaryPrimitives.ReadUInt32BigEndian(d), (uint)d.Length), tags = BinaryPrimitives.ReadUInt32BigEndian(d[128..]);
+        return size < 132 || tags > 100 ? null : Tag(d[..(int)size], tags, "desc"u8);
+    }
+
     internal static void Load(ImageAttributes a)
     {
         if (!a.Profiles.TryGetValue("icc", out byte[]? profile) && !a.Profiles.TryGetValue("icm", out profile) || profile.Length < 132) return;

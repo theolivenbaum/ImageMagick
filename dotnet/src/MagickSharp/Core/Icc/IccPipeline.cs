@@ -41,13 +41,13 @@ internal sealed class IccPipeline
                 throw new MagickException("color spaces of ICC profiles do not match");
             Matrix3 m = Matrix3.Identity;
             Xyz offset = default;
-            if (i > 0 && steps[i - 1].Profile is { } previous && (profile.IsLink ? profile.Class == IccClass.Abstract : !toConnection))
+            if (i > 0 && (profile.IsLink ? profile.Class == IccClass.Abstract : !toConnection))
             {
                 // Version 4 perceptual intents always map black to black, and the absolute one never does.
                 bool compensate = intent != IccIntent.Absolute
                     && (blackPointCompensation || intent is IccIntent.Perceptual or IccIntent.Saturation && profile.IsVersion4);
-                if (intent == IccIntent.Absolute) m = Absolute(previous, profile);
-                else if (compensate) (m, offset) = Compensate(BlackPoint.OfSource(previous, intent), BlackPoint.OfDestination(profile, intent));
+                if (intent == IccIntent.Absolute) m = steps[i - 1].Profile is { } white ? Absolute(white, profile) : m;
+                else if (compensate) (m, offset) = Compensate(steps[i - 1].Profile is { } previous ? BlackPoint.OfSource(previous, intent) : default, BlackPoint.OfDestination(profile, intent));
             }
             if (profile.IsLink || !toConnection) Connect(stages, current, from, m, offset);
             stages.AddRange(profile.IsLink ? ReadLink(profile, intent) : toConnection ? ReadInput(profile, intent) : ReadOutput(profile, intent));

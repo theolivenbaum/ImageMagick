@@ -195,3 +195,9 @@ cli | to-five-inks | photo:61x47:rgb | {in} -profile {repo}/config/sRGB.icm -pro
 cli | from-five-inks | photo:61x47:rgb | {in} -profile {repo}/dotnet/tests/profiles/five-inks.icc -profile {repo}/config/sRGB.icm {out}/a.miff | errors
 cli | to-named | photo:61x47:rgb | {in} -print start -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/named.icc {out}/a.miff
 cli | from-named | photo:61x47:rgb | {in} -print start -profile {repo}/dotnet/tests/profiles/named.icc -profile {repo}/config/sRGB.icm {out}/a.miff
+# An output profile of version 4 (tests/data/make-cmyk-v4.py); with black point compensation its own black comes from a round trip.
+op | to-cmyk-v4-relative | photo:61x47:rgb | -intent relative -black-point-compensation -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/cmyk-v4.icc
+op | from-cmyk-v4-relative | photo:61x47:cmyk | -intent relative -black-point-compensation -profile {repo}/dotnet/tests/profiles/cmyk-v4.icc -profile {repo}/config/sRGB.icm
+op | to-cmyk-v4 | photo:61x47:rgb | -profile {repo}/config/sRGB.icm -profile {repo}/dotnet/tests/profiles/cmyk-v4.icc
+op | from-cmyk-v4 | photo:61x47:cmyk | -intent saturation -profile {repo}/dotnet/tests/profiles/cmyk-v4.icc -profile {repo}/config/sRGB.icm
+cli | broken-profile | photo:24x18:rgb | {in} -profile icc:{repo}/dotnet/tests/data/text.txt -write {out}/o.miff -profile icc:{repo}/dotnet/tests/data/xwd/cut-header.xwd {out}/p.miff | errors

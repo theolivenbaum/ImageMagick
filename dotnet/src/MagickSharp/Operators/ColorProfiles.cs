@@ -20,6 +20,18 @@ internal static partial class BuiltinOperators
                     bool dropped = Compositor.IsTrue(context.Settings.Option("xmp:validate"));
                     if (Coders.Metadata.XmpProfile.Load(probe) is { } problem && !dropped) context.Settings.Session.Warn(problem);
                 }
+                Session session = context.Settings.Session;
+                if (session.CollectsErrors && name.ToUpperInvariant() is ("ICC" or "ICM") && IccProfile.WhyInvalid(data) is { } reason)
+                {
+                    // The images stay as they are; only the older programs count that as an error.
+                    foreach (Image image in context.Images)
+                    {
+                        session.Warn($"unable to transform colorspace `{image.Attributes.FileName}', {reason}");
+                        if (session.IsOlder) session.Error($"ColorspaceColorProfileMismatch `{name.ToLowerInvariant()}'");
+                        else session.Warn($"ColorspaceColorProfileMismatch `{name.ToLowerInvariant()}'");
+                    }
+                    continue;
+                }
                 foreach (Image image in context.Images)
                 {
                     ColorProfiles.Apply(image, name, data);
