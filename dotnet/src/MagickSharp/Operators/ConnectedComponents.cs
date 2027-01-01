@@ -321,7 +321,12 @@ public static class ConnectedComponents
     {
         foreach (string name in list.Split(';'))
         {
-            PixelColor color = ColorParser.TryParse(name, out PixelColor c) ? c : throw new MagickException($"unrecognized color '{name}'");
+            if (!ColorParser.TryParse(name, out PixelColor color))
+            {
+                // The original goes on with the colour it started from.
+                Session.Notify($"unrecognized color `{name}'");
+                color = new(0, 0, 0);
+            }
             double fuzz = image.Attributes.Fuzz * image.Attributes.Fuzz;
             foreach (ref Item item in items) if (FuzzyColor.Matches(Mean(image, item), color, fuzz)) item.Merge = merge;
         }

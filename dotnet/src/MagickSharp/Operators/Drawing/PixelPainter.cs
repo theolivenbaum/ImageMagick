@@ -30,7 +30,8 @@ internal static class PixelPainter
                 PixelColor target = Sample(image, x, y);
                 if (toBorder)
                     target = target with { Red = (float)info.BorderColor.Red, Green = (float)info.BorderColor.Green, Blue = (float)info.BorderColor.Blue };
-                Paint(surface, info, alphaOnly, Flood(image, target, x, y, toBorder), 0, image.Height);
+                // FloodfillPaintImage() honours -channel, unlike the code for the other methods.
+                Paint(surface, info, alphaOnly, Flood(image, target, x, y, toBorder), 0, image.Height, image.Attributes.ChannelMask);
                 break;
             }
             default:
@@ -55,11 +56,14 @@ internal static class PixelPainter
             : new(p[0], p[1], p[2], p[image.AlphaIndex], image.ColorChannels == 4 ? p[3] : 0, image.Colorspace, true);
     }
 
-    private static void Paint(DrawSurface surface, DrawInfo info, bool alphaOnly, bool[]? where, int from, int to)
+    private static void Paint(DrawSurface surface, DrawInfo info, bool alphaOnly, bool[]? where, int from, int to,
+        ChannelMask mask = ChannelMask.All)
     {
         Image image = surface.Image;
         int channels = image.Channels, a = image.AlphaIndex;
         PixelColor fill = info.Fill;
+        bool red = (mask & ChannelMask.Red) != 0, green = (mask & ChannelMask.Green) != 0, blue = (mask & ChannelMask.Blue) != 0;
+        bool black = (mask & ChannelMask.Black) != 0, alpha = alphaOnly || (mask & ChannelMask.Alpha) != 0;
         if (info.FillPattern is not null || Alpha(fill) != Quantum.Range) surface.Opaque = false;
         RowParallel.For(to - from, image.Stride, r =>
         {
@@ -73,15 +77,15 @@ internal static class PixelPainter
                     ? PolygonRasterizer.Pattern(pattern, info.FillAlpha, x, y) : fill;
                 if (!alphaOnly)
                 {
-                    row[i] = Quantum.FromDouble(c.Red);
+                    if (red) row[i] = Quantum.FromDouble(c.Red);
                     if (a > 1)
                     {
-                        row[i + 1] = Quantum.FromDouble(c.Green);
-                        row[i + 2] = Quantum.FromDouble(c.Blue);
-                        if (a > 3) row[i + 3] = Quantum.FromDouble(c.Black);
+                        if (green) row[i + 1] = Quantum.FromDouble(c.Green);
+                        if (blue) row[i + 2] = Quantum.FromDouble(c.Blue);
+                        if (a > 3 && black) row[i + 3] = Quantum.FromDouble(c.Black);
                     }
                 }
-                row[i + a] = Quantum.FromDouble(alphaOnly ? c.Alpha : Alpha(c));
+                if (alpha) row[i + a] = Quantum.FromDouble(alphaOnly ? c.Alpha : Alpha(c));
             }
             if (old is not null) surface.ApplyMasks(old, row, 0, y);
         });

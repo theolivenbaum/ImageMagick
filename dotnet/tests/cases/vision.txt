@@ -65,3 +65,6 @@ op | segment-noise     | noise:131x77:rgb  | -segment 1x1
 op | segment-flat      | flat:31x27:rgb    | -segment 1x1
 op | segment-bilevel   | photo:61x47:bilevel | -segment 1x1
 op | segment-lab       | photo:131x77:rgb  | -colorspace Lab -segment 1x1.5
+# An unknown name only warns, and is black.
+op | cc-keep-unknown | photo:61x47:rgb | -posterize 2 -define connected-components:keep-colors='foo;red' -connected-components 4
+op | cc-remove-unknown | photo:61x47:gray | -posterize 2 -define connected-components:remove-colors=foo -connected-components 4

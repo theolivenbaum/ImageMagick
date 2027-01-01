@@ -195,3 +195,10 @@ op | compose-None-rgba | photo:61x47:rgba | -define morphology:compose=None -mor
 op | compose-None-gray | photo:61x47:gray | -define morphology:compose=None -morphology Convolve 'Gaussian:0x1;Gaussian:0x2'
 op | compose-None-cmyk | photo:61x47:cmyk | -define morphology:compose=None -morphology Convolve 'Gaussian:0x1;Gaussian:0x2'
 op | compose-hmt | photo:61x47:bilevel | -define morphology:compose=Screen -morphology HitAndMiss Corners
+op | peaks-negative | photo:31x23:rgb | -morphology Dilate Peaks:-1,-1
+op | ring-negative | photo:31x23:rgb | -morphology Dilate Ring:-1,-1
+# Alpha is there afterwards, but switched off.
+op | voronoi-blur-rgba | photo:31x23:rgba | -morphology Voronoi Square -blur 0x1
+op | voronoi-blur | photo:31x23:rgb | -morphology Voronoi Square -blur 0x1
+op | voronoi-blur-gray | photo:31x23:gray | -morphology Voronoi Euclidean -blur 0x1
+op | voronoi-channel | photo:31x23:rgba | -channel RG -morphology Voronoi Square +channel -blur 0x1
