@@ -222,7 +222,7 @@ internal sealed class XwdCoder : IImageCoder
                 row = row[3..];
             }
         });
-        if (failed != 0) ReportIndex(settings);
+        if (failed != 0) PaletteReader.ReportIndex(settings);
 
         int Constrain(uint index)
         {
@@ -255,12 +255,7 @@ internal sealed class XwdCoder : IImageCoder
             }
         });
         if (indices is not null) PaletteReader.AttachIndices(image, indices);
-        if (failed != 0) ReportIndex(settings);
-    }
-
-    private static void ReportIndex(MagickSettings settings)
-    {
-        if (settings.Session.CollectsErrors) settings.Session.Error("invalid colormap index `'");
+        if (failed != 0) PaletteReader.ReportIndex(settings);
     }
 
     public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings)

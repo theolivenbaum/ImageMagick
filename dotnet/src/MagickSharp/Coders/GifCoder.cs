@@ -74,7 +74,7 @@ internal sealed class GifCoder : IImageCoder
                 properties.Clear();
                 profiles.Clear();
                 Colorspace space = gamma != 1.0 ? Colorspace.sRGB : Array.TrueForAll(colormap, k => k.Red == k.Green && k.Green == k.Blue) ? Colorspace.Gray : Colorspace.RGB;
-                images.Add(ReadFrame(data, ref r, width, height, a, space, opacity >= 0, (local & 0x40) != 0));
+                images.Add(ReadFrame(data, settings, ref r, width, height, a, space, opacity >= 0, (local & 0x40) != 0));
                 opacity = -1;
             }
             if (images.Count == 0) throw CoderSupport.Corrupt("negative or zero image size");
@@ -145,7 +145,7 @@ internal sealed class GifCoder : IImageCoder
         return r.Take(n);
     }
 
-    private static Image ReadFrame(ReadOnlyMemory<byte> data, ref ByteReader r, int width, int height, ImageAttributes attributes, Colorspace space, bool alpha, bool interlaced)
+    private static Image ReadFrame(ReadOnlyMemory<byte> data, MagickSettings settings, ref ByteReader r, int width, int height, ImageAttributes attributes, Colorspace space, bool alpha, bool interlaced)
     {
         int bits = r.Byte();
         if (bits > 11) throw CoderSupport.Corrupt("bad LZW code size");
@@ -179,7 +179,7 @@ internal sealed class GifCoder : IImageCoder
                     Span<byte> s = indices.AsSpan(i * width, width);
                     int y = interlaced ? InterlacedRow(i, height) : i;
                     Span<float> row = image.MutableRow(y);
-                    PaletteReader.Constrain(s, image.Attributes.Colormap!.Length);
+                    palette.Constrain(s);
                     if (inOrder is not null) s.CopyTo(inOrder.AsSpan(y * width));
                     if (wide is null) { palette.Expand(s, row, alpha); continue; }
                     palette.Expand(s, wide.AsSpan(0, width * 4), alpha: true);
@@ -188,6 +188,7 @@ internal sealed class GifCoder : IImageCoder
                 if (wide is not null) ArrayPool<float>.Shared.Return(wide);
             });
             PaletteReader.AttachIndices(image, inOrder ?? indices);
+            palette.Report(settings);
             if (inOrder is null) indices = null;
             return image;
         }

@@ -52,7 +52,7 @@ internal sealed class RleCoder : IImageCoder
                 Image image = frames.Add(CoderSupport.NewImage(width, height, Colorspace.sRGB, alpha, data.Length, 255));
                 image.Attributes.Page = page;
                 if (comment is not null) image.Attributes.Properties["comment"] = comment;
-                Store(image, pixels, planes, maps == 0 ? 256 : mapLength);
+                Store(image, pixels, planes, maps == 0 ? 256 : mapLength, settings);
             }
             finally { Zlib.Pool.Return(pixels); }
             if (r.Remaining < 3) break;
@@ -89,14 +89,15 @@ internal sealed class RleCoder : IImageCoder
                     value = r.Byte();
                     r.Skip(1);
                 }
-                // The original also counts the planes after the last sample, and so rejects files with four planes that fill
-                // the first row to its end.
                 long offset = ((height - y - 1) * width + x) * planes + plane;
                 int count = Math.Max(operand, 0), visible = y < height ? (int)Math.Clamp(width - x, 0, count) : 0;
-                if (offset < 0 || offset > pixels.Length || visible > 0 && offset + (visible - 1L) * planes >= pixels.Length) throw CoderSupport.Corrupt("unable to read image data");
+                // Runs may go on into the padding of the buffer of the original. It also counts the planes after the last sample, and
+                // so rejects all files with four planes that fill the first row: these are read.
+                long limit = (long)width * height * Math.Max(planes + (planes & 1), 4), slack = limit == pixels.Length ? Math.Min(plane, planes - 1) : 0;
+                if (offset < 0 || offset + (long)operand * planes > limit + slack) throw CoderSupport.Corrupt("unable to read image data");
                 ReadOnlySpan<byte> source = kind == 5 ? r.Take(count) : default;
-                Span<byte> t = pixels[(int)offset..];
-                for (int i = 0, o = 0; i < visible; i++, o += planes) t[o] = kind == 5 ? source[i] : value;
+                Span<byte> t = pixels[(int)Math.Min(offset, pixels.Length)..];
+                for (int i = 0, o = 0; i < visible && o < t.Length; i++, o += planes) t[o] = kind == 5 ? source[i] : value;
                 if (kind == 5 && (operand & 1) != 0) r.Skip(1);
                 x += operand;
             }
@@ -118,7 +119,7 @@ internal sealed class RleCoder : IImageCoder
     }
 
     /// <summary>Pixels are taken one after the other: like the original, without skipping planes that the image has no channel for.</summary>
-    private static void Store(Image image, byte[] pixels, int planes, int colors)
+    private static void Store(Image image, byte[] pixels, int planes, int colors, MagickSettings settings)
     {
         PaletteReader? palette = null;
         int samples = image.Stride;
@@ -138,6 +139,7 @@ internal sealed class RleCoder : IImageCoder
                 else palette.Expand(s, image.MutableRow(y), false);
             }
         });
+        palette?.Report(settings, isWarning: true);
     }
 
     public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings) => throw new NotSupportedException();

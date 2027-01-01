@@ -11,6 +11,7 @@ internal sealed class SunCoder : IImageCoder
     private const int Standard = 1, Encoded = 2, RgbOrder = 3;
 
     public IReadOnlyList<string> Formats { get; } = ["SUN", "RAS", "IM1", "IM8", "IM24"];
+    public bool TrustsExtension(string format, ReadOnlySpan<byte> header) => format == "RAS";
     public bool CanWrite => true;
     public bool Matches(ReadOnlySpan<byte> header) => header.StartsWith((ReadOnlySpan<byte>)[0x59, 0xa6, 0x6a, 0x95]);
 
@@ -28,6 +29,8 @@ internal sealed class SunCoder : IImageCoder
             ReadOnlySpan<byte> map = h.Slice(32, (int)mapLength);
             data = data[(32 + (int)mapLength)..];
             if (type != Encoded && (length > data.Length || (ulong)width * height * depth > 8UL * length)) throw CoderSupport.Truncated();
+            // More than the rows with a byte of padding each is an error, too.
+            if (type != Encoded && length > (((ulong)width * depth + (depth == 1 ? 15u : 7)) / 8 + 1) * height) throw CoderSupport.Corrupt("improper image header");
             ReadOnlyMemory<byte> source = data[..(int)Math.Min(length, (uint)data.Length)];
             data = data[source.Length..];
             Image image = frames.Add(CoderSupport.NewImage(width, height, Colorspace.sRGB, depth == 32, source.Length, 1024, clear: true));
@@ -57,6 +60,7 @@ internal sealed class SunCoder : IImageCoder
                 palette?.KeepIndices(image);
                 Store(image, pixels, row, (int)depth, type == RgbOrder, palette);
                 palette?.AttachIndices(image);
+                palette?.Report(settings);
             }
             finally { Zlib.Pool.Return(pixels); }
         } while (data.Length >= 4 && U32(data.Span, 0) == Magic);

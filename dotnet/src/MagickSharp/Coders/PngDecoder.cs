@@ -138,9 +138,18 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
             if (_interlaced) DecodeInterlaced(converter, bits);
             else DecodeRows(converter, bits);
             converter.Finish();
+            converter.Colors?.Report(settings);
             return image;
         }
         catch { image.Dispose(); throw; }
+    }
+
+    /// <summary>png_format_buffer(): what is not a letter is shown as a number.</summary>
+    private static string ChunkName(uint name)
+    {
+        string s = "";
+        for (int shift = 24; shift >= 0; shift -= 8) s += (byte)(name >> shift) is var c && char.IsAsciiLetter((char)c) ? ((char)c).ToString() : $"[{c:X2}]";
+        return s;
     }
 
     private void ReadChunks()
@@ -154,6 +163,9 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
             uint length = r.U32BE();
             if (length > int.MaxValue || length + 8L > r.Remaining) throw CoderSupport.Truncated();
             uint name = r.U32BE();
+            // png_check_chunk_name(): four letters.
+            for (uint letters = name | 0x20202020; letters != 0; letters >>= 8)
+                if ((byte)letters is < (byte)'a' or > (byte)'z') throw new MagickException($"{ChunkName(name)}: invalid chunk type `'");
             ReadOnlySpan<byte> body = r.Take((int)length);
             uint crc = r.U32BE();
             bool ancillary = (name & 0x20000000) != 0;
@@ -512,6 +524,7 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
         private readonly byte[]? _indices;
         private readonly float[]? _levels;
         private readonly PaletteReader? _colors;
+        public PaletteReader? Colors => _colors;
         private readonly SampleLayout _layout;
         private readonly SampleFormat _format;
 

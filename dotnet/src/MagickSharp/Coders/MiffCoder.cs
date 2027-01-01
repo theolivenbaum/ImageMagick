@@ -63,7 +63,7 @@ internal sealed class MiffCoder : IImageCoder
         Header h = new();
         StringBuilder key = new(), value = new();
         int c = r.TryByte();
-        while (c > 32 && c != ':' && c != 127)
+        while (c is > 32 and < 127 and not ':')
         {
             if (c == '{')
             {
@@ -108,8 +108,7 @@ internal sealed class MiffCoder : IImageCoder
             else c = r.TryByte();
             while (IsSpace(c)) c = r.TryByte();
         }
-        // Old files end the header with ":\n", current ones with ":\x1a".
-        while (c >= 0 && c != ':') c = r.TryByte();
+        // Old files end the header with ":\n", current ones with ":\x1a"; what else is not a letter ends it, too.
         if (c < 0) throw CoderSupport.Truncated();
         r.Skip(1);
         return h;
@@ -150,7 +149,7 @@ internal sealed class MiffCoder : IImageCoder
             case "endian": h.LittleEndian = v.Equals("LSB", StringComparison.OrdinalIgnoreCase); break;
             case "gamma": a.Gamma = OptionParser.Number(v); break;
             case "gravity": if (OptionParser.TryEnum(v, out Gravity gravity)) a.Gravity = gravity; break;
-            case "id": h.Id = h.Id.Length == 0 ? v : throw CoderSupport.Corrupt("improper image header"); break;
+            case "id": h.Id = h.Id.Length == 0 ? v : throw new MagickException("improper image header `'"); break;
             case "iterations": a.Iterations = Integer(v); break;
             case "montage": a.Montage = v; break;
             case "number-meta-channels": h.MetaChannels = Size(v); break;
@@ -212,8 +211,8 @@ internal sealed class MiffCoder : IImageCoder
         Header h = ReadHeader(ref r);
         ImageAttributes a = h.Attributes;
         if (!h.Id.Equals("ImageMagick", StringComparison.OrdinalIgnoreCase) || a.Depth is < 1 or > 64 || h.Columns < 1 || h.Rows < 1)
-            throw CoderSupport.Corrupt("improper image header");
-        if (h.MetaChannels > Image.MaxMetaChannels) throw CoderSupport.Corrupt("improper image header");
+            throw new MagickException("improper image header `'");
+        if (h.MetaChannels > Image.MaxMetaChannels) throw new MagickException("improper image header `'");
         int meta = (int)h.MetaChannels;
         if (a.Montage is not null)
         {
@@ -234,13 +233,13 @@ internal sealed class MiffCoder : IImageCoder
         int depth = a.Depth <= 8 ? 8 : a.Depth <= 16 ? 16 : a.Depth <= 32 ? 32 : 64, bytes = depth / 8;
         // Floating-point numbers of eight bits take two bytes in the original, which the file does not have.
         bool floating = h.Floating ?? QuantumFormat.AsksForFloat(settings);
-        if (floating && depth == 8 && h.Compression != "rle") throw CoderSupport.Corrupt("improper image header");
+        if (floating && depth == 8 && h.Compression != "rle") throw new MagickException("improper image header `'");
         if (depth == 64 && !floating) throw new MagickException("64-bit MIFF samples are not supported");
         a.Depth = depth;
         float[]? map = h.Pseudo ? ReadColormap(ref r, h, bytes) : null;
         // Samples are stored plainly with the other methods, whose names come from the files that the images were read from.
         bool runs = h.Compression == "rle", deflated = h.Compression is "zip" or "lzw", sorted = h.Compression == "bzip", ranged = h.Compression == "lzma";
-        if (runs && (floating || meta > 0)) throw CoderSupport.Corrupt("improper image header");
+        if (runs && (floating || meta > 0)) throw new MagickException("improper image header `'");
         // Runs are always written with the high byte first.
         bool bigEndian = runs || !h.LittleEndian;
         int samples = (h.Pseudo ? 1 : Image.ColorChannelCount(h.Colorspace)) + (h.Alpha ? 1 : 0), pixel = samples * bytes;
@@ -286,6 +285,7 @@ internal sealed class MiffCoder : IImageCoder
             a.ColormapAlphaIsStale = map is not null && h.Alpha;
             byte[]? indices = map is { Length: <= 3 * 256 } && meta == 0 && image.ColorChannels <= 3 ? IndexPlane.Rent(width * height) : null;
             PaletteReader? palette = indices is not null && bytes == 1 && image.Channels == 3 ? new(a.Colormap) : null;
+            int failed = 0;
             QuantumFormat numbers = new(settings, depth, bigEndian, floating);
             bool isInverted = numbers.IsMinWhite && image.ColorChannels == 1 && map is null && meta == 0 && !runs;
             RowParallel.ForRange(height, image.Stride, (from, to) =>
@@ -299,16 +299,22 @@ internal sealed class MiffCoder : IImageCoder
                     {
                         Span<byte> kept = indices.AsSpan(y * width, width);
                         s.CopyTo(kept);
-                        PaletteReader.Constrain(kept, a.Colormap!.Length);
+                        palette.Constrain(kept);
                         palette.Expand(kept, t, alpha: false);
                     }
-                    else if (map is not null) Lookup(s, t, map, image.ColorChannels, h.Alpha, bytes, bigEndian, floating, indices is null ? default : indices.AsSpan(y * width, width));
+                    else if (map is not null)
+                    {
+                        Span<byte> kept = indices is null ? default : indices.AsSpan(y * width, width);
+                        if (!Lookup(s, t, map, image.ColorChannels, h.Alpha, bytes, bigEndian, floating, kept)) Volatile.Write(ref failed, 1);
+                    }
                     else if (floating || bytes == 4) numbers.Unpack(s, t);
                     else SampleConversion.UnpackRow(s, layout, format, image, y);
                     if (isInverted) QuantumFormat.Invert(t, image.Channels);
                 }
             });
             if (indices is not null) PaletteReader.AttachIndices(image, indices);
+            palette?.Report(settings);
+            if (failed != 0) PaletteReader.ReportIndex(settings);
             // SetQuantumImageType() goes by the layout of the samples, whatever the header says.
             a.Type = h.Pseudo ? ImageType.Palette : image.Colorspace == Colorspace.CMYK || meta > 0 ? ImageType.ColorSeparation
                 : image.IsGray ? a.Depth == 1 ? ImageType.Bilevel : ImageType.Grayscale : ImageType.TrueColor;
@@ -404,9 +410,11 @@ internal sealed class MiffCoder : IImageCoder
         return map;
     }
 
-    private static void Lookup(ReadOnlySpan<byte> s, Span<float> t, float[] map, int colorChannels, bool alpha, int bytes, bool bigEndian, bool floating, Span<byte> kept)
+    /// <summary>The colours of indices. False when the colormap lacks one; it becomes 0.</summary>
+    private static bool Lookup(ReadOnlySpan<byte> s, Span<float> t, float[] map, int colorChannels, bool alpha, int bytes, bool bigEndian, bool floating, Span<byte> kept)
     {
         int step = colorChannels + (alpha ? 1 : 0), used = Math.Min(colorChannels, 3);
+        bool isRight = true;
         for (; !t.IsEmpty; t = t[step..])
         {
             uint index = Sample(s, bytes, bigEndian);
@@ -414,7 +422,7 @@ internal sealed class MiffCoder : IImageCoder
                 index = Index(Quantum.Range * (double)(bytes == 2 ? (float)BitConverter.UInt16BitsToHalf((ushort)index) : BitConverter.UInt32BitsToSingle(index)));
             s = s[bytes..];
             // ConstrainColormapIndex()
-            if (index >= (uint)map.Length / 3) index = 0;
+            if (index >= (uint)map.Length / 3) (index, isRight) = (0, false);
             if (!kept.IsEmpty)
             {
                 kept[0] = (byte)index;
@@ -428,6 +436,8 @@ internal sealed class MiffCoder : IImageCoder
             if (floating) t[colorChannels] = Quantum.Range * (bytes == 2 ? (float)BitConverter.UInt16BitsToHalf((ushort)v) : BitConverter.UInt32BitsToSingle(v));
             else t[colorChannels] = bytes switch { 1 => v * 257f, 2 => v, _ => (float)(v * (Quantum.Range / 4294967295.0)) };
         }
+
+        return isRight;
 
         static uint Index(double v) => double.IsNaN(v) ? 0 : v > -0.5 && v < int.MaxValue ? (uint)(v + 0.5) : uint.MaxValue;
 

@@ -102,6 +102,7 @@ internal sealed class PictCoder : IImageCoder
     {
         private Image? _image;
         public int Width = width, Height = height;
+        public bool HasWrongIndex;
         public ImageAttributes Attributes = new() { Depth = 8, ResolutionX = 72, ResolutionY = 72 };
 
         public Image Image
@@ -156,6 +157,14 @@ internal sealed class PictCoder : IImageCoder
             throw CoderSupport.Corrupt("improper image header");
         Canvas canvas = new(frame.Width, frame.Height, Math.Max(1L << 28, 4096L * data.Length));
         bool jpeg = false;
+
+        // Every error is reported once.
+        List<Image> Done()
+        {
+            if (canvas.HasWrongIndex) PaletteReader.ReportIndex(settings);
+            return [canvas.Finish()];
+        }
+
         while (!r.AtEnd)
         {
             int code = 0;
@@ -196,7 +205,7 @@ internal sealed class PictCoder : IImageCoder
                     if (r.Take(size - 154).Length != size - 154) throw CoderSupport.Corrupt("improper image header");
                     DrawJpeg(data.Slice(start, (int)size - 154), canvas, frame, settings);
                     break;
-                case 0xff or 0xffff: return [canvas.Finish()];
+                case 0xff or 0xffff: return Done();
                 case (>= 0xd0 and <= 0xfe) or >= 0x8100: r.Skip(r.Extent()); break;
                 case >= 0x100 and <= 0x7fff:
                     length = code >> 7 & 0xff;
@@ -205,7 +214,7 @@ internal sealed class PictCoder : IImageCoder
                     break;
             }
         }
-        return [canvas.Finish()];
+        return Done();
     }
 
     private static Box SkipPattern(ref Cursor r, ImageAttributes a, Box frame)
@@ -304,7 +313,7 @@ internal sealed class PictCoder : IImageCoder
                     tile.Attributes.StorageClass = StorageClass.Pseudo;
                     tile.Attributes.Colormap = map;
                 }
-                Fill(tile, pixels, direct ? bits : 0, direct && bits != 16 ? components : bits == 16 && direct ? 2 : 1, map);
+                canvas.HasWrongIndex |= !Fill(tile, pixels, direct ? bits : 0, direct && bits != 16 ? components : bits == 16 && direct ? 2 : 1, map);
                 if (source.Width != target.Width || source.Height != target.Height)
                 {
                     canvas.Spend(target.Width, target.Height);
@@ -318,7 +327,8 @@ internal sealed class PictCoder : IImageCoder
         return frame;
     }
 
-    private static void Fill(Image tile, byte[] pixels, int bits, int rows, PixelColor[] map)
+    /// <summary>False if the colormap lacks an index.</summary>
+    private static bool Fill(Image tile, byte[] pixels, int bits, int rows, PixelColor[] map)
     {
         int width = tile.Width, n = tile.Channels;
         PaletteReader? palette = map.Length > 0 ? new(map) : null;
@@ -354,6 +364,7 @@ internal sealed class PictCoder : IImageCoder
             }
             ArrayPool<float>.Shared.Return(planes);
         });
+        return palette is not { HasWrongIndex: true };
     }
 
     /// <summary>DecodeImage(): PackBits per row, or plain rows when they are shorter than 8 bytes.</summary>

@@ -62,6 +62,7 @@ public class CoderRobustnessTests
         yield return Encode("exr-luma", "EXR", "photo:24x18:rgba", "-compress dwab -define exr:color-type=YCA");
         yield return Encode("xwd", "XWD", Rgb);
         foreach (string name in (string[])["bits-01", "planes-10", "z12", "mapped"]) yield return FromFile($"dotnet/tests/data/xwd/{name}.xwd", "XWD") with { Name = "xwd-" + name };
+        yield return FromFile("dotnet/tests/data/damaged/cut-cube.dds", "DDS") with { Name = "dds-cube" };
         yield return FromFile("dotnet/tests/data/exr/tiles-random.exr", "EXR") with { Name = "exr-tiles" };
         yield return FromFile("dotnet/tests/data/exr/odd-b44.exr", "EXR") with { Name = "exr-odd" };
         yield return Encode("ico-palette", "ICO", Flat, "-type Palette");
@@ -253,6 +254,20 @@ public class CoderRobustnessTests
     }
 
     /// <summary>Recomputes the CRC of every chunk, so that damage gets past that check.</summary>
+    /// <summary>Programs get the message of an index that the palette lacks; a caller of the library gets the image.</summary>
+    [Theory]
+    [InlineData("index.miff", "MIFF", true)]
+    [InlineData("index.png", "PNG", true)]
+    [InlineData("cut-cube.dds", "DDS", true)]
+    [InlineData("cut.cin", "CIN", false)]
+    [InlineData("long.ras", "RAS", false)]
+    public void KnownDamage(string name, string format, bool isReadable)
+    {
+        byte[] data = File.ReadAllBytes(Path.Combine(Paths.Repository, "dotnet/tests/data/damaged", name));
+        if (isReadable) foreach (Image image in ImageFile.Read(data, format)) image.Dispose();
+        else Assert.Throws<MagickException>(() => ImageFile.Read(data, format));
+    }
+
     private static void RepairChecksums(byte[] png)
     {
         for (long at = 8; at + 12 <= png.Length;)

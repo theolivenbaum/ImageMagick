@@ -66,7 +66,7 @@ internal sealed class ViffCoder : IImageCoder
                         source = values.AsMemory(0, (int)samples);
                     }
                     if (direct) ReadPlanes(image, source);
-                    else ReadIndices(image, source, FormatSupport.SetColormap(image, map!));
+                    else ReadIndices(image, source, FormatSupport.SetColormap(image, map!), settings);
                 }
                 finally { if (values is not null) Zlib.Pool.Return(values); }
             }
@@ -141,7 +141,7 @@ internal sealed class ViffCoder : IImageCoder
         }
     }
 
-    private static void ReadIndices(Image image, ReadOnlyMemory<byte> data, PaletteReader palette)
+    private static void ReadIndices(Image image, ReadOnlyMemory<byte> data, PaletteReader palette, MagickSettings settings)
     {
         palette.KeepIndices(image);
         RowParallel.ForRange(image.Height, image.Stride, (from, to) =>
@@ -149,6 +149,7 @@ internal sealed class ViffCoder : IImageCoder
             for (int y = from; y < to; y++) palette.Expand(data.Span.Slice(y * image.Width, image.Width), 8, image, y);
         });
         palette.AttachIndices(image);
+        palette.Report(settings, isWarning: true);
     }
 
     private static void ReadPlanes(Image image, ReadOnlyMemory<byte> data)

@@ -13,6 +13,7 @@ internal static partial class BuiltinCoders
 internal sealed class PnmCoder : IImageCoder
 {
     public IReadOnlyList<string> Formats { get; } = ["PNM", "PBM", "PGM", "PPM", "PAM", "PFM", "PHM"];
+    public bool TrustsExtension(string format, ReadOnlySpan<byte> header) => false;
     public bool CanWrite => true;
 
     public bool Matches(ReadOnlySpan<byte> h) => h.Length >= 2 && h[0] == 'P' && "1234567FfHh"u8.Contains(h[1]);

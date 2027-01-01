@@ -81,6 +81,12 @@ internal sealed class Session
         HasError = true;
     }
 
+    /// <summary>The error of a file that ends early; the image stays as far as it goes.</summary>
+    internal void EndOfFile() => Error(EndOfFile(FileName).Message);
+
+    /// <summary>The same where nothing is left of the image. The cause is the last error of the system, whatever it was about.</summary>
+    internal static MagickException EndOfFile(string? name, string cause = "Invalid argument") => new($"unexpected end-of-file '{name}': {cause}");
+
     /// <summary>A place in the list of messages, for <see cref="Recall"/>.</summary>
     internal (int Count, bool HasError) Mark => (_messages.Count, HasError);
 

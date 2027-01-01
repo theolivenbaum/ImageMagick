@@ -40,7 +40,7 @@ internal sealed class CutCoder : IImageCoder
             if (!ReadRow(ref r, row))
             {
                 image.Dispose();
-                throw CoderSupport.Truncated();
+                throw Session.EndOfFile(settings.Session.FileName, colors is null ? "No such file or directory" : "Invalid argument");
             }
             // Without a colour the original takes the first one.
             if (map.Length < 256 && !wrong && Highest(row, bits) >= map.Length && bits > 1)

@@ -85,6 +85,7 @@ internal sealed class CineonCoder : IImageCoder
             }
             ArrayPool<float>.Shared.Return(scratch);
         });
+        if (row * height > source.Length) settings.Session.EndOfFile();
         return [image];
     }
 

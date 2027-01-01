@@ -16,6 +16,7 @@ namespace MagickSharp.Coders.Lossy
     internal sealed partial class TiffCoder : IImageCoder
     {
         public IReadOnlyList<string> Formats { get; } = ["TIFF", "TIF", "TIFF64", "PTIF", "GROUP4"];
+        public bool TrustsExtension(string format, ReadOnlySpan<byte> header) => false;
         public bool CanWrite => true;
         public bool Matches(ReadOnlySpan<byte> header) => TiffDirectory.Matches(header);
 

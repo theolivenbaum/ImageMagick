@@ -25,7 +25,7 @@ namespace MagickSharp.Coders.Documents
         public IReadOnlyList<string> Formats { get; } = ["PDF", "AI", "EPDF", "PDFA", "POCKETMOD"];
         public bool CanWrite => true;
         public bool Matches(ReadOnlySpan<byte> h) => h.StartsWith("%PDF-"u8);
-        public bool TrustsExtension(string format) => format != "POCKETMOD";
+        public bool TrustsExtension(string format, ReadOnlySpan<byte> header) => format != "POCKETMOD";
 
         public List<Image> Read(ReadOnlyMemory<byte> data, string format, MagickSettings settings) => DocumentReader.ReadPdf(data, format, settings);
 
@@ -95,7 +95,6 @@ namespace MagickSharp.Coders.Documents
         public IReadOnlyList<string> Formats { get; } = ["PS", "EPI", "EPS", "EPSF", "EPSI"];
         public bool CanWrite => true;
         public bool Matches(ReadOnlySpan<byte> h) => h.StartsWith("%!"u8) || h.StartsWith("\u0004%!"u8);
-        public bool TrustsExtension(string format) => true;
         public List<Image> Read(ReadOnlyMemory<byte> data, string format, MagickSettings settings) => DocumentReader.ReadPostScript(data, format, settings);
         public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings) => PostScriptWriter.Write(images, output, format, settings);
     }

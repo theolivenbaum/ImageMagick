@@ -80,6 +80,7 @@ internal sealed class PalmCoder : IImageCoder
             }
             if (compressed) r.Skip(2);
             ReadRows(ref r, image, rowBytes, bits, compressed ? compression : None, palette);
+            palette?.Report(settings);
             if ((flags & HasTransparency) != 0) Painter.Transparent(image, key, 0, false);
             start += next * 4;
             if (next != 0 && start >= data.Length) throw CoderSupport.Truncated();

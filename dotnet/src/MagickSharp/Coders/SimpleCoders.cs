@@ -278,6 +278,8 @@ internal sealed class PcxCoder : IImageCoder
     private const uint DcxMagic = 0x3ADE68B1;
 
     public IReadOnlyList<string> Formats { get; } = ["PCX", "DCX"];
+    public string Name(ReadOnlySpan<byte> h) => BinaryPrimitives.ReadUInt32LittleEndian(h) == DcxMagic ? "DCX" : "PCX";
+    public bool TrustsExtension(string format, ReadOnlySpan<byte> header) => false;
     public bool CanWrite => true;
 
     public bool Matches(ReadOnlySpan<byte> h)
@@ -306,7 +308,7 @@ internal sealed class PcxCoder : IImageCoder
             foreach (int page in pages)
             {
                 if (images.Count > 0 && data.Span[page] != 10) break;
-                images.Add(ReadPage(data[page..]));
+                images.Add(ReadPage(data[page..], settings));
                 images[^1].Attributes.Scene = images.Count - 1;
             }
             return images;
@@ -318,7 +320,7 @@ internal sealed class PcxCoder : IImageCoder
         }
     }
 
-    private static Image ReadPage(ReadOnlyMemory<byte> data)
+    private static Image ReadPage(ReadOnlyMemory<byte> data, MagickSettings settings)
     {
         ByteReader r = new(data.Span);
         if (r.Byte() != 10) throw CoderSupport.Corrupt("improper image header");
@@ -386,10 +388,11 @@ internal sealed class PcxCoder : IImageCoder
                 else if (bits == 8) s[..width].CopyTo(index);
                 else PaletteReader.Unpack(s, index, bits);
                 if (bits * planes == 1) for (int x = 0; x < index.Length; x++) index[x] ^= 1;
-                PaletteReader.Constrain(index, image.Attributes.Colormap!.Length);
+                palette.Constrain(index);
                 palette.Expand(index, image.MutableRow(y), alpha: false);
             }
             palette.AttachIndices(image);
+            palette.Report(settings, isWarning: true);
             return image;
         }
         catch { image.Dispose(); throw; }
@@ -532,7 +535,7 @@ internal sealed class SgiCoder : IImageCoder
             do
             {
                 if (magic != 0x1da) throw CoderSupport.Corrupt("improper image header");
-                images.Add(ReadFrame(data, ref r));
+                images.Add(ReadFrame(data, ref r, settings));
                 images[^1].Attributes.Scene = images.Count - 1;
                 if (r.Remaining < 2) break;
                 magic = r.U16BE();
@@ -547,7 +550,7 @@ internal sealed class SgiCoder : IImageCoder
         }
     }
 
-    private static Image ReadFrame(ReadOnlyMemory<byte> data, ref ByteReader r)
+    private static Image ReadFrame(ReadOnlyMemory<byte> data, ref ByteReader r, MagickSettings settings)
     {
         int storage = r.Byte(), bytes = r.Byte(), dimension = r.U16BE(), width = r.U16BE(), height = r.U16BE(), planes = r.U16BE();
         r.Skip(12);
@@ -555,10 +558,13 @@ internal sealed class SgiCoder : IImageCoder
         if (storage > 1 || bytes is not (1 or 2) || dimension is 0 or > 3 || planes is 0 or > 4 || r.U32BE() != 0) throw CoderSupport.Corrupt("improper image header");
         r.Skip(404);
         int row = width * bytes, count = height * planes;
-        if (storage == 0 && (long)row * count > r.Remaining || (long)width * height / 255 > data.Length) throw CoderSupport.Truncated();
+        if ((long)width * height / 255 > data.Length) throw CoderSupport.Truncated();
+        if (storage == 0 && (long)row * count > r.Remaining) throw Session.EndOfFile(settings.Session.FileName);
         Image image = CoderSupport.NewImage(width, height, Colorspace.sRGB, planes == 4, data.Length, 512);
         int start = r.Position;
         int[]? offsets = null, lengths = null;
+        // The first row and plane that is not there, when the file ends early.
+        int endRow = height, endPlane = 0;
         try
         {
             image.Attributes.Depth = 8 * bytes;
@@ -572,8 +578,14 @@ internal sealed class SgiCoder : IImageCoder
                 lengths = new int[count];
                 for (int i = 0; i < count; i++) offsets[i] = (int)Math.Min(r.U32BE(), int.MaxValue);
                 for (int i = 0; i < count; i++) lengths[i] = (int)Math.Min(r.U32BE(), int.MaxValue);
-                for (int i = 0; i < count; i++)
-                    if ((long)offsets[i] + lengths[i] > data.Length || lengths[i] > 4 * width + 10) throw CoderSupport.Corrupt("improper image header");
+                if (offsets.AsSpan().Contains(int.MaxValue) || lengths.AsSpan().IndexOfAnyExceptInRange(0, 4 * width + 10) >= 0) throw CoderSupport.Corrupt("improper image header");
+                for (int i = 0; i < count && endRow == height; i++)
+                {
+                    int at = i / planes + i % planes * height;
+                    if ((long)offsets[at] + lengths[at] > data.Length) (endRow, endPlane) = (i / planes, i % planes);
+                }
+                // The original goes back after reading in this order, and sees no end of the file.
+                if (endRow < height && !IsByRow(offsets, height)) throw Session.EndOfFile(settings.Session.FileName);
             }
             // One and two planes are gray; the original ignores the second.
             int used = planes < 3 ? 1 : planes;
@@ -591,7 +603,8 @@ internal sealed class SgiCoder : IImageCoder
                         {
                             int i = y + p * height;
                             ReadOnlySpan<byte> s = storage == 0 ? data.Span.Slice(start + i * row, row) : expanded.AsSpan(0, row);
-                            if (storage == 1) Expand(data.Span.Slice(offsets![i], lengths![i]), expanded.AsSpan(0, row), bytes);
+                            if (y > endRow || y == endRow && p >= endPlane) expanded.AsSpan(0, row).Clear();
+                            else if (storage == 1) Expand(data.Span.Slice(offsets![i], lengths![i]), expanded.AsSpan(0, row), bytes);
                             if (bytes == 1) SampleConversion.FromBytes(s, plane);
                             else SampleConversion.FromUInt16(s, plane, bigEndian: true);
                             Planes.Insert(plane, t, p, image.Channels);
@@ -615,6 +628,14 @@ internal sealed class SgiCoder : IImageCoder
             return image;
         }
         catch { image.Dispose(); throw; }
+    }
+
+    /// <summary>Whether the planes of a row follow each other in the file.</summary>
+    private static bool IsByRow(int[] offsets, int height)
+    {
+        for (int i = 1, planes = offsets.Length / height; i < offsets.Length; i++)
+            if (offsets[i / planes + i % planes * height] < offsets[(i - 1) / planes + (i - 1) % planes * height]) return false;
+        return true;
     }
 
     /// <summary>SGIDecode(). A zero count ends the row early; the rest is black.</summary>
@@ -751,7 +772,7 @@ internal sealed class TgaCoder : IImageCoder
         if (type is < 1 or > 3 || bits is < 1 or (>= 17 and not 24 and not 32) || width == 0 || height == 0 || type == ColorMapped && mapLength == 0)
             throw CoderSupport.Corrupt("improper image header");
         bool alpha = type != Monochrome && ((flags & 15) > 0 || bits == 32 || mapSize == 32);
-        ImageAttributes a = new() { Page = new(x, y, 0, 0), Orientation = Orientation.TopLeft, Compression = type >= 9 ? "RLE" : "None" };
+        ImageAttributes a = new() { Page = new(x, y, 0, 0), Orientation = Orientation.TopLeft, Compression = runs ? "RLE" : "None" };
         int depthSource = type == ColorMapped ? mapSize : bits;
         a.Depth = depthSource <= 8 ? 8 : depthSource <= 16 ? 5 : 8;
         if (idLength > 0)
@@ -818,6 +839,7 @@ internal sealed class TgaCoder : IImageCoder
                 if (mirrored is not null) Zlib.Pool.Return(mirrored);
             });
             palette?.AttachIndices(image);
+            palette?.Report(settings);
             if (ReadFooter(data.Span, a) is int attribute and not 3 && image.HasAlpha) image.RemoveAlphaChannel();
             return [image];
         }

@@ -80,28 +80,28 @@ internal sealed class DdsCoder : IImageCoder
         List<Image> images = [];
         try
         {
-            for (int n = 0; n < count; n++)
+            bool isCut = false;
+            for (int n = 0; n < count && !isCut; n++)
             {
                 bool alpha = layout is Layout.Rgba or Layout.Alpha or Layout.Dxt3 or Layout.Dxt5 or Layout.Bc7;
-                int first = images.Count;
-                try
+                Add(h.Width, h.Height, alpha);
+                if (!h.HasMipmaps) continue;
+                (uint w, uint v) = (Half(h.Width), Half(h.Height));
+                for (int i = 1; i < h.Mipmaps; i++)
                 {
-                    images.Add(ReadSurface(data, ref at, h, layout, h.Width, h.Height, alpha));
-                    if (!h.HasMipmaps) continue;
-                    (uint w, uint v) = (Half(h.Width), Half(h.Height));
-                    for (int i = 1; i < h.Mipmaps; i++)
-                    {
-                        if (mipmaps) images.Add(ReadSurface(data, ref at, h, layout, w, v, images[^1].HasAlpha));
-                        else at += SurfaceSize(h, layout, w, v);
-                        if (w == 1 && v == 1) break;
-                        (w, v) = (Half(w), Half(v));
-                    }
+                    if (mipmaps) Add(w, v, images[^1].HasAlpha);
+                    else at += SurfaceSize(h, layout, w, v);
+                    if (isCut || w == 1 && v == 1) break;
+                    (w, v) = (Half(w), Half(v));
                 }
-                catch (MagickException) when (n > 0)
+
+                // Only a first surface that is cut off is an error. Of a later one the original keeps what there is.
+                void Add(uint width, uint height, bool hasAlpha)
                 {
-                    // Only a damaged first surface is an error.
-                    if (images.Count == first) break;
-                    break;
+                    long size = width <= int.MaxValue && height <= int.MaxValue ? SurfaceSize(h, layout, width, height) : long.MaxValue;
+                    isCut = at > data.Length || size > data.Length - at;
+                    if (!isCut || n == 0) images.Add(ReadSurface(data, ref at, h, layout, width, height, hasAlpha));
+                    else images.Add(ReadCut(data[(int)Math.Min(at, data.Length)..], h, layout, width, height, hasAlpha, settings.Background ?? White));
                 }
             }
             return images;
@@ -125,6 +125,32 @@ internal sealed class DdsCoder : IImageCoder
     private static long SurfaceSize(in Header h, Layout layout, uint width, uint height)
         => layout >= Layout.Dxt1 ? ((long)width + 3) / 4 * (((long)height + 3) / 4) * (layout == Layout.Dxt1 ? 8 : 16) : (long)width * height * PixelSize(h, layout);
 
+    private static PixelColor White => PixelColor.FromBytes(255, 255, 255);
+
+    /// <summary>A surface that the file ends in: whole blocks, or rows up to the one with the end, before the background.</summary>
+    private static Image ReadCut(ReadOnlyMemory<byte> data, in Header h, Layout layout, uint width, uint height, bool alpha, PixelColor background)
+    {
+        // The data of the surfaces before this one is as long as this should be, which bounds the memory.
+        byte[] whole = new byte[CoderSupport.Size(SurfaceSize(h, layout, width, height))];
+        bool isPacked = layout >= Layout.Dxt1;
+        int unit = isPacked ? layout == Layout.Dxt1 ? 8 : 16 : PixelSize(h, layout), count = data.Length;
+        // The end of the file reads as 255 byte by byte, as 0 in larger units.
+        if (isPacked || unit == 2 || h.Extended == 24 && layout == Layout.Rgba) count -= count % unit;
+        else whole.AsSpan(count).Fill(255);
+        data.Span[..count].CopyTo(whole);
+        long at = 0;
+        Image image = ReadSurface(whole, ref at, h, layout, width, height, alpha);
+        using Image rest = image.CloneEmpty(image.Width, image.Height);
+        FormatSupport.Fill(rest, background);
+        int across = isPacked ? (image.Width + 3) / 4 : image.Width, first = count / unit;
+        for (int y = 0; y < image.Height; y++)
+        {
+            int row = isPacked ? y / 4 : y, x = isPacked ? Math.Clamp(first - row * across, 0, across) * 4 : row <= data.Length / (across * unit) ? across : 0;
+            if (x < image.Width) rest.Row(y)[(x * image.Channels)..].CopyTo(image.MutableRow(y)[(x * image.Channels)..]);
+        }
+        return image;
+    }
+
     private static Image ReadSurface(ReadOnlyMemory<byte> data, ref long at, in Header h, Layout layout, uint width, uint height, bool alpha)
     {
         if (width > int.MaxValue || height > int.MaxValue) throw CoderSupport.Truncated();
@@ -143,7 +169,7 @@ internal sealed class DdsCoder : IImageCoder
         else image = ReadPlain(source, h, layout, width, height, alpha, data.Length);
         ImageAttributes a = image.Attributes;
         a.Depth = 8;
-        a.Compression = layout switch { Layout.Dxt1 => "DXT1", Layout.Dxt3 => "DXT3", Layout.Dxt5 => "DXT5", Layout.Bc5 => "BC5", Layout.Bc7 => "BC7", _ => "None" };
+        a.Compression = layout switch { Layout.Dxt1 => "DXT1", Layout.Dxt3 => "DXT3", Layout.Dxt5 => "DXT5", Layout.Bc5 => "Unrecognized", Layout.Bc7 => "BC7", _ => "None" };
         return image;
     }
 
