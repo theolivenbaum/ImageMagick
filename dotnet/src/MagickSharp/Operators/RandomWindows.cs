@@ -115,7 +115,9 @@ internal static class RandomWindows
         {
             double dx = x - centerX, dy = y - centerY, radius = FilterMath.Hypot(dx, dy);
             long i = (long)j * (radius == 0 ? 1 : Math.Clamp((int)(blurRadius / radius), 1, n - 1));
-            return i >= n ? null : ((int)(centerX + dx * cos[i] - dy * sin[i] + 0.5), (int)(centerY + dx * sin[i] + dy * cos[i] + 0.5), 1.0);
+            if (i >= n) return null;
+            (int u, int v) = RotationalBlur.Position(centerX, centerY, dx, dy, cos[i], sin[i]);
+            return (u, v, 1.0);
         }, normalized: false);
     }
 

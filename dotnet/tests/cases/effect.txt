@@ -268,3 +268,8 @@ op | channel-kuwahara | photo:41x37:rgba | -channel R -kuwahara 2
 op | channel-local-contrast-gray | photo:41x37:gray | -channel B -local-contrast 50x50
 op | kuwahara-negative | photo:41x37:rgb | -kuwahara -5
 op | kuwahara-negative-sigma | photo:41x37:rgba | -kuwahara -1x1
+# Half turns put points on the boundary between pixels.
+op | rotational-half | photo:32x23:rgb | -background red -virtual-pixel background -rotational-blur -180
+op | rotational-full-rgba | photo:40x24:rgba | -background none -virtual-pixel background -rotational-blur 360
+op | rotational-full-tile | photo:17x40:graya | -virtual-pixel tile -rotational-blur 360
+op | rotational-quarter | photo:40x40:rgb | -virtual-pixel gray -rotational-blur 90
