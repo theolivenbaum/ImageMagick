@@ -425,29 +425,35 @@ internal sealed class TiffCodec : IDisposable
             int n = (sbyte)s[0];
             s = s[1..];
             if (n == -128) continue;
+            int room = d.Length, wanted;
             if (n < 0)
             {
-                n = Room(1 - n, d.Length);
-                if (s.Length == 0) { warn?.Invoke("Terminating PackBitsDecode due to lack of data."); break; }
+                wanted = 1 - n;
+                n = Math.Min(wanted, room);
+                if (s.Length == 0) return Complain(warn, wanted - n, true);
                 d[..n].Fill(s[0]);
                 s = s[1..];
             }
             else
             {
-                n = Room(n + 1, d.Length);
-                if (s.Length < n) { warn?.Invoke("Terminating PackBitsDecode due to lack of data."); break; }
+                wanted = n + 1;
+                n = Math.Min(wanted, room);
+                if (s.Length < n) return Complain(warn, wanted - n, true);
                 s[..n].CopyTo(d);
                 s = s[n..];
             }
             d = d[n..];
+            // Only the last of all can be too long.
+            if (wanted > n) Complain(warn, wanted - n, false);
         }
         return d.Length == 0;
+    }
 
-        int Room(int n, int room)
-        {
-            if (n > room) warn?.Invoke($"Discarding {n - room} bytes to avoid buffer overrun");
-            return Math.Min(n, room);
-        }
+    private static bool Complain(Action<string>? warn, int discarded, bool ends)
+    {
+        if (discarded > 0) warn?.Invoke($"Discarding {discarded} bytes to avoid buffer overrun");
+        if (ends) warn?.Invoke("Terminating PackBitsDecode due to lack of data.");
+        return false;
     }
 
     // ---- Predictors ----------------------------------------------------------------------------------------------
