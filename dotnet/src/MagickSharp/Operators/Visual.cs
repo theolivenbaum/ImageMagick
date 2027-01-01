@@ -210,11 +210,9 @@ public static partial class Visual
         int ch = image.Channels, cc = image.ColorChannels;
         double red = g.Rho, green = (flags & GeometryFlags.Sigma) != 0 ? g.Sigma : g.Rho,
             blue = (flags & GeometryFlags.Xi) != 0 ? g.Xi : g.Rho, black = g.Rho, alpha = 0.0;
-        if (cmyk)
-        {
-            if ((flags & GeometryFlags.Psi) != 0) black = alpha = g.Psi;
-            if ((flags & GeometryFlags.Chi) != 0) alpha = g.Chi;
-        }
+        if ((flags & GeometryFlags.Psi) != 0) alpha = g.Psi;
+        if (cmyk && (flags & GeometryFlags.Psi) != 0) black = g.Psi;
+        if (cmyk && (flags & GeometryFlags.Chi) != 0) alpha = g.Chi;
         // The original looks channels up by position, so alpha is reached only behind the black channel.
         double[] percent = cc == 1 ? [red, green] : [red, green, blue, black, alpha];
         double[] target = [color.Red, color.Green, color.Blue, color.Black, color.Alpha];
@@ -233,8 +231,7 @@ public static partial class Visual
         if (cc == 1 && ch == 2)
         {
             // Likewise position 1 of a gray image with alpha is "green", an alias of its only colour channel, so the blended
-            // alpha ends up as the gray value.
-            if (!update[0]) return;
+            // alpha ends up as the gray value, whatever -channel says.
             (double keep, double add) = ((100.0 - percent[1]) / 100.0, target[1] * percent[1] / 100.0);
             RowParallel.For(image.Height, image.Stride, y =>
             {
@@ -264,7 +261,7 @@ public static partial class Visual
         for (int i = 0; i < offsets.Length; i++)
         {
             offsets[i] = i switch { 4 => image.AlphaIndex, 3 => cc == 4 ? 3 : -1, _ => cc == 1 ? 0 : i };
-            if (offsets[i] >= 0 && !update[offsets[i]]) offsets[i] = -1;
+            if (offsets[i] >= 0 && !update[offsets[i]] && !(cc == 1 && i is 1 or 2)) offsets[i] = -1;
         }
         RowParallel.For(image.Height, image.Stride * 4L, y =>
         {

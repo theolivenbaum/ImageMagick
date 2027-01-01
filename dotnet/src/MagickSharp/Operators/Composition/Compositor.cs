@@ -50,7 +50,9 @@ public static partial class Compositor
                     image.AddAlpha();
                     break;
                 case ComposeOperator.Blur:
-                    source = mapped = BlurByMap(image, source, x, y, args);
+                    mapped = BlurByMap(image, source, x, y, args);
+                    if (mapped is null) return;
+                    source = mapped;
                     break;
                 case ComposeOperator.Displace or ComposeOperator.Distort:
                     source = mapped = DisplaceByMap(image, source, x, y, args, compose == ComposeOperator.Distort);

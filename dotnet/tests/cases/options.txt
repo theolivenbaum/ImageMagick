@@ -1320,3 +1320,9 @@ cli | mask-owner-15 | photo:24x18:rgb | {in} -channel G -crop 10x10 -negate -for
 cli | mask-before-images | photo:24x18:rgb | -channel G {in} -negate {out}/o.miff | errors
 op | auto-gamma-black | flat:24x18:rgb | -evaluate set 0 -auto-gamma
 op | auto-gamma-black-gray | flat:24x18:gray | -evaluate set 0 -auto-gamma
+cli | compose-blur-no-arguments | photo:24x18:rgb | {in} {in} -compose Blur -composite -write {out}/o.miff -format '%wx%h\n' info: | errors tol=1
+cli | sparse-color-zzz | photo:24x18:rgb | {in} -sparse-color Voronoi '1,1 zzz' -write {out}/o.miff -format '%wx%h\n' info: | errors tol=1
+cli | fill-empty | photo:24x18:rgb | {in} -fill '' -colorize 50 {out}/o.miff
+cli | function-empty | photo:24x18:rgb | {in} -function Sinusoid '' {out}/o.miff | errors
+cli | distort-empty | photo:24x18:rgb | {in} -distort Affine '' {out}/o.miff | errors
+cli | poly-empty | photo:24x18:rgb | {in} -poly '' {out}/o.miff | errors

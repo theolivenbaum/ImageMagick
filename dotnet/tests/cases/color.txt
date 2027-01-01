@@ -295,3 +295,13 @@ op | color-matrix-6x3 | photo:123x77:rgba | -color-matrix '6x3: 1 0 0 0 0.2 -0.1
 op | color-matrix-6x6 | photo:123x77:rgba | -colorspace CMYK -color-matrix '6x6: 1 0 0 0.1 0.2 -0.1 0 1 0 0 0 0.3 0 0 1.5 0 0 0 0.1 0 0 0.9 0 0 0 0 0.2 0 0.7 0.05 0 0 0 0 0 1'
 op | color-matrix-gray | photo:123x77:gray | -color-matrix '1.1,-0.1,0.2 0.3,0.5,0.2 0,0.1,0.8'
 op | recolor | photo:123x77:rgb | -recolor '1.1,-0.1,0.2 0.3,0.5,0.2 0,0.1,0.9'
+# -channel does not rule the green and blue of a gray image.
+op | sparse-gray-blue | photo:33x12:gray | -channel B -sparse-color Shepards '1,1 #0f08 9,2 blue'
+op | sparse-gray-black | photo:33x12:gray | -channel K -sparse-color Voronoi '1,1 red 9,2 blue'
+op | sparse-graya-alpha | photo:33x12:graya | -channel A -sparse-color Barycentric '1,1 red 9,2 blue 20,9 lime'
+op | sparse-no-color | photo:33x12:rgb | -sparse-color Voronoi '1,1 zzz'
+op | colorize-graya-blue | photo:33x12:graya | -channel B -fill black -colorize 50
+op | colorize-gray-transparent | photo:33x12:gray | -channel GB -fill none -colorize 90
+op | colorize-alpha-masked | photo:33x12:rgba | -write-mask pattern:gray60 -channel A -fill red -colorize 10,20,30,40
+op | clut-gray-blue | photo:33x12:gray+noise:8x8:gray | -channel B -clut
+op | hald-clut-gray-red | photo:33x12:gray+noise:8x8:rgb | -channel G -hald-clut

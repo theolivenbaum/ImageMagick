@@ -68,8 +68,9 @@ public static class OptionParser
             if (p < t.Length && t[p] == ',') p++;
             while (p < t.Length && char.IsWhiteSpace(t[p])) p++;
         }
+        // An empty text is a list, but the original fails to allocate it.
         values = [.. list];
-        return true;
+        return values.Length > 0;
     }
 
     /// <summary>

@@ -614,3 +614,8 @@ op | seamless-gray-source | photo:33x27:rgb+flat:15x12:gray | -compose SeamlessB
 op | seamless-gray-source-cmyk | photo:33x27:cmyk+flat:15x12:graya | -geometry +25-2 -compose SeamlessBlend -composite
 op | seamless-gray-canvas | photo:33x27:gray+flat:15x12:rgb | -compose SeamlessBlend -composite
 op | seamless-gray-red | photo:33x27:rgb+flat:15x12:gray | -channel R -geometry +5-2 -compose SeamlessBlend -composite
+# The map operators start from the canvas when the sizes are equal, and only warn without arguments.
+op | blur-partly-outside | noise:19x19:rgba+noise:19x19:rgb | -define compose:args=3 -define compose:clip-to-self=false -geometry -9-1 -compose Blur -composite
+op | displace-partly-outside | noise:19x19:rgba+noise:19x19:rgb | -define compose:args=3 -define compose:clip-to-self=false -geometry -9-1 -compose Displace -composite
+op | distort-partly-outside | noise:19x19:rgb+noise:19x19:rgb | -define compose:args=3 -define compose:outside-overlay=true -geometry +5-1 -compose Distort -composite
+op | blur-no-arguments | noise:19x19:rgb+noise:19x19:rgb | -compose Blur -composite

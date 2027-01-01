@@ -120,3 +120,8 @@ op | remap-file-colors | photo:123x77:rgb | -remap '{repo}/PerlMagick/t/input.gi
 op | remap-file-lab | photo:123x77:rgb | -quantize Lab -remap '{repo}/PerlMagick/t/input.gif'
 op | remap-file-bench | photo:123x77:rgb | -remap '{repo}/PerlMagick/t/input.gif' | tol=0 bench
 op | remap-file-bench-none | photo:123x77:rgb | +dither -remap '{repo}/PerlMagick/t/input.gif' | tol=0 bench
+# Clusters without a seed colour are random: -seed makes them the same each time.
+op | kmeans-seed | photo:33x27:rgb | -seed 5 -define 'kmeans:seed-colors=red;blue' -kmeans 5
+op | kmeans-seed-rgba | photo:33x27:rgba | -seed 5 -define 'kmeans:seed-colors=red;#0f08' -kmeans 6
+op | kmeans-seed-cmyk | photo:33x27:cmyk | -seed 8 -define 'kmeans:seed-colors=red' -kmeans 6
+op | kmeans-seed-no-color | photo:33x27:rgb | -seed 8 -define 'kmeans:seed-colors=zzz;red;blue' -kmeans 3

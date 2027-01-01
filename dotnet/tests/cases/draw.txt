@@ -283,3 +283,4 @@ op | color-reset-pattern-gray | photo:31x17:gray | -draw 'push pattern "p" 0,0 6
 op | color-replace-pattern-gray | photo:31x17:gray | -draw 'push pattern "p" 0,0 6,6 fill yellow rectangle 0,0 3,5 pop pattern fill url(#p) color 4,4 replace' | tol=0
 op | color-point-pattern-gray | photo:31x17:gray | -draw 'push pattern "p" 0,0 6,6 fill yellow rectangle 0,0 5,5 pop pattern fill url(#p) color 2,2 point' | tol=0
 op | mask-in-mask | photo:60x50:rgb | -draw 'compliance SVG push mask "m" fill white rectangle 10,10 40,40 pop mask push graphic-context mask url(#m) push graphic-context mask url(#m) fill red rectangle 0,0 50,45 pop graphic-context pop graphic-context' | tol=0
+op | fill-at-end | noise:19x19:rgb | -draw 'rectangle 1,1 5,5 fill' | tol=0

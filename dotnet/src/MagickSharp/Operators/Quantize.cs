@@ -49,7 +49,7 @@ internal static partial class BuiltinOperators
         {
             GeometryInfo g = Parse(args[0], out GeometryFlags flags);
             Quantization.Kmeans(image, (int)g.Rho, (flags & GeometryFlags.Sigma) != 0 ? (int)g.Sigma : 300,
-                (flags & GeometryFlags.Xi) != 0 ? g.Xi : 0.0001);
+                (flags & GeometryFlags.Xi) != 0 ? g.Xi : 0.0001, args.Settings.Option("seed"));
         });
         table.Each("-unique-colors", 0, static (image, _) => Quantization.UniqueColors(image));
     }
@@ -563,13 +563,14 @@ public static class Quantization
     // ---- k-means
 
     /// <summary>KmeansImage(): starts from the quantized colours and moves them to the mean of the pixels they attract.</summary>
-    public static void Kmeans(Image image, int colors, int iterations, double tolerance)
+    /// <param name="seed">The -seed setting, for clusters that "kmeans:seed-colors" has no colour for.</param>
+    public static void Kmeans(Image image, int colors, int iterations, double tolerance, string? seed = null)
     {
         if (colors <= 0 || iterations <= 0) return;
         double[] means;
         bool[]? opaque = null;
         int count;
-        if (image.Attributes.Artifacts.TryGetValue("kmeans:seed-colors", out string? seeds)) (means, opaque, count) = SeedColors(image, seeds, colors);
+        if (image.Attributes.Artifacts.TryGetValue("kmeans:seed-colors", out string? seeds)) (means, opaque, count) = SeedColors(image, seeds, colors, seed);
         else
         {
             int depth = 1;
@@ -595,22 +596,30 @@ public static class Quantization
         clusters.Store();
     }
 
-    private static (double[] Means, bool[] Opaque, int Count) SeedColors(Image image, string seeds, int count)
+    private static (double[] Means, bool[] Opaque, int Count) SeedColors(Image image, string seeds, int count, string? seed)
     {
         if (count > ColorOctree.MaxColormap) throw new MagickException($"unable to create a colormap of {count} colors");
         bool[] opaque = new bool[count];
         int stride = KmeansClusters.PaddedLength(count);
         double[] means = new double[KmeansClusters.Components * stride];
         string[] names = seeds.Split(';');
+        FilterRandom? random = names.Length < count ? FilterRandom.FromSeed(seed) : null;
         for (int i = 0; i < count; i++)
         {
-            PixelColor c = i < names.Length ? ColorParser.Parse(names[i])
-                : new(Random.Shared.NextDouble() * Quantum.Range, Random.Shared.NextDouble() * Quantum.Range,
-                    Random.Shared.NextDouble() * Quantum.Range, image.HasAlpha ? Random.Shared.NextDouble() * Quantum.Range : Quantum.Range,
-                    image.ColorChannels == 4 ? Random.Shared.NextDouble() * Quantum.Range : 0, HasAlpha: image.HasAlpha);
-            opaque[i] = !c.HasAlpha;
+            if (i >= names.Length)
+            {
+                // They draw an alpha value, too, but as colours without alpha.
+                opaque[i] = true;
+                for (int c = 0; c < 3; c++) means[c * stride + i] = random!.Next() * Quantum.Range;
+                if (image.HasAlpha) random!.Next();
+                means[3 * stride + i] = Quantum.Range;
+                if (image.ColorChannels == 4) means[4 * stride + i] = random!.Next() * Quantum.Range;
+                continue;
+            }
+            if (!ColorParser.TryParse(names[i], out PixelColor color, out string rejected)) Session.Notify($"unrecognized color `{rejected}'");
+            opaque[i] = !color.HasAlpha;
             (means[i], means[stride + i], means[2 * stride + i], means[3 * stride + i], means[4 * stride + i])
-                = (c.Red, c.Green, c.Blue, c.HasAlpha ? c.Alpha : Quantum.Range, c.Black);
+                = (color.Red, color.Green, color.Blue, color.HasAlpha ? color.Alpha : Quantum.Range, color.Black);
         }
         return (means, opaque, count);
     }
