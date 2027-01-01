@@ -185,6 +185,7 @@ internal static class RandomWindows
         int ch = image.Channels, cc = image.ColorChannels, reach = size - 1, area = size * size;
         float[] window = new float[checked(area * ch)];
         double[] mean = new double[ch];
+        bool[]? update = Interpolation.UpdateFlags(blurred);
         Run(image, (x, y, _, d) =>
         {
             double least = double.MaxValue;
@@ -204,7 +205,7 @@ internal static class RandomWindows
                 }
                 if (variance < least) (least, left, top) = (variance, qx, qy);
             }
-            Interpolation.SampleChannels(blurred, InterpolateMethod.Undefined, left + size / 2.0, top + size / 2.0, d);
+            Interpolation.SampleChannels(blurred, InterpolateMethod.Undefined, left + size / 2.0, top + size / 2.0, d, update);
         });
 
         static double Luma(double r, double g, double b, int colors) => colors == 1 ? r : FilterIntensity.Luma(r, g, b);

@@ -43,6 +43,7 @@ public static class Warp
         double scaleY = image.Width > image.Height ? (double)image.Width / image.Height : 1.0;
         Image result = image.CloneEmpty(image.Width, image.Height);
         (double[] columns, double[] rows) = image.Masks is null ? ([], []) : (new double[image.Width * image.Height], new double[image.Width * image.Height]);
+        bool[]? update = Interpolation.UpdateFlags(image);
         RowParallel.For(image.Height, image.Stride * 16L, y =>
         {
             int ch = image.Channels;
@@ -61,7 +62,7 @@ public static class Warp
                     if (Math.Abs(u) <= 1e9 && Math.Abs(v) <= 1e9)
                     {
                         if (columns.Length > 0) (columns[y * image.Width + x], rows[y * image.Width + x]) = (u, v);
-                        Interpolation.SampleChannels(image, InterpolateMethod.Undefined, u, v, d.Slice(x * ch, ch));
+                        Interpolation.SampleChannels(image, InterpolateMethod.Undefined, u, v, d.Slice(x * ch, ch), update);
                         continue;
                     }
                 }
@@ -88,11 +89,13 @@ public static class Warp
             sines[i] = (float)(Math.Abs(amplitude) + amplitude
                 * Math.Sin(2.0 * Math.PI * i * Quantum.SafeReciprocal(waveLength)));
         }
+        bool[]? update = Interpolation.UpdateFlags(canvas);
         RowParallel.For(result.Height, result.Stride * 8L, y =>
         {
             int ch = canvas.Channels;
             Span<float> d = result.MutableRow(y);
-            for (int x = 0; x < canvas.Width; x++) Interpolation.SampleChannels(canvas, InterpolateMethod.Undefined, x, y - (double)sines[x], d.Slice(x * ch, ch));
+            for (int x = 0; x < canvas.Width; x++)
+                Interpolation.SampleChannels(canvas, InterpolateMethod.Undefined, x, y - (double)sines[x], d.Slice(x * ch, ch), update);
         });
         ArrayPool<float>.Shared.Return(sines);
         Transform.Adopt(image, result);
