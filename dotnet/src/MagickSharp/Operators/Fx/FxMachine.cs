@@ -209,16 +209,20 @@ internal sealed class FxMachine(FxExpression expression, MagickSettings settings
         if (which < FxChannel.Meta) return Sample(image, which, px, py);
         if (expression.Plane(index, which) is not { } plane) return 0.0;
         Span<double> sample = stackalloc double[5];
-        Interpolation.Sample(plane, image.Attributes.Interpolate, px, py, sample, image.HasAlpha && image.UpdatesMeta(which - FxChannel.Meta));
+        Interpolation.Sample(plane, ChannelMethod(image), px, py, sample, image.HasAlpha && image.UpdatesMeta(which - FxChannel.Meta));
         return Quantum.Scale * sample[0];
     }
+
+    /// <summary>InterpolatePixelChannel() does not know "Background".</summary>
+    internal static InterpolateMethod ChannelMethod(Image image)
+        => image.Attributes.Interpolate is var m && m == InterpolateMethod.Background ? InterpolateMethod.Bilinear : m;
 
     /// <summary>InterpolatePixelChannel(), scaled to 0..1.</summary>
     public static double Sample(Image image, int channel, double x, double y)
     {
         if (!FxExpression.HasChannel(image, channel)) return channel == FxChannel.Alpha ? 1.0 : 0.0;
         Span<double> sample = stackalloc double[5];
-        Interpolation.Sample(image, image.Attributes.Interpolate, x, y, sample, FxExpression.IsWeighted(image, channel));
+        Interpolation.Sample(image, ChannelMethod(image), x, y, sample, FxExpression.IsWeighted(image, channel));
         return Quantum.Scale * sample[FxExpression.Offset(image, channel)];
     }
 }

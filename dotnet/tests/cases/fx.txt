@@ -168,3 +168,5 @@ cli | empty | photo:33x21:rgb | {in} -fx ';' -channel R -fx ';u*0.5' -fx 'u;;' +
 op | symbol-in-branch | photo:123x177:rgb | -fx 'if(u>0.5,xa=u,xb=1); xa*0.5+xb*0.5'
 op | symbol-in-both-branches | photo:123x177:rgb | -fx 'u>0.5?(xa=u):(xa=u/2); xa*0.5'
 cli | file-size | photo:33x21:rgb | {in} {in} -write {out}/o.gif -delete 0--1 {out}/o.gif -print '%[size] %b %[fx:extent]\n' -format '%[size] %b\n' -write info: -resize 50% -print '%[size] %b %[fx:extent]\n' null:
+op | interpolate-background | photo:33x21:rgba | -interpolate background -fx 'p{i+0.3,j+.4}'
+op | interpolate-background-intensity | photo:33x21:rgb | -background red -interpolate background -fx 'p{i+0.3,j+.4}.g/2+p{i,j+.5}.intensity/2'

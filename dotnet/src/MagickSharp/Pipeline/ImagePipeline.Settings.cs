@@ -84,11 +84,13 @@ public sealed partial class ImagePipeline
 
     /// <summary>
     /// Sets a property such as "comment" or "caption", or removes it with null. The text is taken as it is, without percent
-    /// escapes.
+    /// escapes. Names of one letter and those that end with ":*" have a meaning of their own and cannot be set.
     /// </summary>
     public ImagePipeline Property(string name, string? value)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
+        if (value is not null && (name.Length == 1 || name.Length > 2 && name.EndsWith(":*", StringComparison.Ordinal)))
+            throw new ArgumentException($"a property cannot have the name '{name}'", nameof(name));
         string key = OptionText.Literal("property:" + name);
         return value is null ? Add("+set", key) : Add("-set", key, OptionText.Literal(value));
     }

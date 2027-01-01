@@ -14,7 +14,7 @@ internal sealed class PixelBuffer
     private int _references = 1;
 
     public int Length { get; }
-    public float[] Data => _data ?? throw new ObjectDisposedException(nameof(PixelBuffer));
+    public float[] Data => _data ?? throw new ObjectDisposedException(nameof(Image));
     public bool IsShared => Volatile.Read(ref _references) > 1;
 
     private FilterRandom? _random;
@@ -30,6 +30,11 @@ internal sealed class PixelBuffer
         }
     }
 
+    /// <summary>What disposed images have: any use of it throws.</summary>
+    public static readonly PixelBuffer Gone = new();
+
+    private PixelBuffer() { }
+
     public PixelBuffer(int length, bool clear)
     {
         Length = length;
@@ -40,6 +45,7 @@ internal sealed class PixelBuffer
 
     public PixelBuffer AddReference()
     {
+        ObjectDisposedException.ThrowIf(ReferenceEquals(this, Gone), typeof(Image));
         Interlocked.Increment(ref _references);
         return this;
     }
@@ -74,6 +80,7 @@ internal sealed class PixelBuffer
 
     public void Release()
     {
+        if (ReferenceEquals(this, Gone)) return;
         int left = Interlocked.Decrement(ref _references);
         if (left == 1 && Interlocked.Exchange(ref _indexes, null) is { } plane)
         {

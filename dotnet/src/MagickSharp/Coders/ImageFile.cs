@@ -412,7 +412,7 @@ public static partial class ImageFile
     /// <summary>WriteImage() with the first image of a list: formats of one image leave out the others.</summary>
     internal static void WriteList(IReadOnlyList<Image> images, string spec, MagickSettings settings)
     {
-        (string? prefix, string path) = SplitPrefix(spec);
+        (string? prefix, string path) = SplitPrefix(spec, writing: true);
         string format = prefix ?? (Extension(path) is { } e && Writes(e) ? e : images[0].Attributes.FormatName);
         bool all = !SingleImage.Contains(format) && settings.Option("adjoin") != "false";
         if (!all && images.Count > 1 && !path.Contains('%'))
@@ -427,7 +427,7 @@ public static partial class ImageFile
     /// <summary>Whether a list goes into one file of this name; <paramref name="image"/> says the format if the name does not.</summary>
     internal static bool Adjoins(Image image, string spec)
     {
-        (string? prefix, string path) = SplitPrefix(spec);
+        (string? prefix, string path) = SplitPrefix(spec, writing: true);
         return !path.Contains('%') && !SingleImage.Contains(prefix ?? (Extension(path) is { } e && Writes(e) ? e : image.Attributes.FormatName));
     }
 
@@ -451,13 +451,15 @@ public static partial class ImageFile
     private static long Write(IReadOnlyList<Image> images, string spec, MagickSettings? settings, List<EncodedFile>? files)
     {
         settings ??= new();
-        (string? prefix, string path) = SplitPrefix(spec);
+        (string? prefix, string path) = SplitPrefix(spec, writing: true);
         if (images.Count == 0) throw new MagickException($"no images for write '{spec}'");
         string format = prefix ?? (Extension(path) is { } e && Writes(e) ? e.ToUpperInvariant() : images[0].Attributes.FormatName);
         // A format that can only be read is replaced by that of the image, and the file is named as it was asked for.
         string? asked = !Writes(format) ? format : prefix is null && Extension(path) is { } ending && FormatInfo.Find(ending.ToUpperInvariant()) is not null && !Writes(ending) ? ending.ToUpperInvariant() : null;
         if (asked is not null)
         {
+            // This would be a file in another format than it says, which the original writes only where it cannot do better.
+            if (OnlyOriginalWrites.Contains(asked.ToUpperInvariant())) throw new MagickException($"no encode delegate for this image format `{asked}'");
             settings.Session.Warn($"no encode delegate for this image format `{asked}'");
             format = images[0].Attributes.FormatName;
             if (!Writes(format)) throw new MagickException($"no encode delegate for this image format `{asked}'");
@@ -639,6 +641,15 @@ public static partial class ImageFile
     private static string Line(Image image, int total, MagickSettings settings)
         => PropertyText.Identify(image, total == 1, settings.Precision) + "0.000u 0:00.000\n";
 
+    /// <summary>Formats that the original writes, and this library does not.</summary>
+    private static readonly HashSet<string> OnlyOriginalWrites =
+    [
+        "A", "APNG", "ASE", "ASEPRITE", "ASHLAR", "B", "BAYER", "BAYERA", "BRF", "C", "CAL", "CALS", "CIP", "CLIP", "FAX", "FLV", "FTXT",
+        "G", "G3", "G4", "HTM", "HTML", "ICN", "ISOBRL", "ISOBRL6", "K", "KERNEL", "M", "M2V", "M4V", "MASK", "MATTE", "MKV", "MOV", "MP4",
+        "MPC", "MPEG", "MPG", "O", "PCL", "PDB", "PGX", "R", "RGF", "SF3", "SHTML", "STRIMG", "THUMBNAIL", "UBRL", "UBRL6", "UIL", "VID",
+        "VIPS", "WEBM", "WMV", "WPG", "X", "Y",
+    ];
+
     private static bool IsRegistry(string? format) => format is "MPR" or "MPRI";
 
     /// <summary>Whether the name of a format is known.</summary>
@@ -649,11 +660,11 @@ public static partial class ImageFile
     /// <summary>The extension that may select a format; MVG and MSL need their prefix.</summary>
     private static string? Extension(string path) => new PathParts(path).Extension is { Length: > 0 } e && e.ToUpperInvariant() is not ("MVG" or "MSL") ? e : null;
 
-    private static (string? Prefix, string Path) SplitPrefix(string spec)
+    private static (string? Prefix, string Path) SplitPrefix(string spec, bool writing = false)
     {
         if (!LooksPrefixed(spec, out int colon)) return (null, spec);
         string prefix = spec[..colon].ToUpperInvariant();
-        return prefix is "INFO" or "MPR" or "MPRI" || Find(prefix) is not null ? (prefix, spec[(colon + 1)..]) : (null, spec);
+        return prefix is "INFO" or "MPR" or "MPRI" || Find(prefix) is not null || writing && FormatInfo.Find(prefix) is not null ? (prefix, spec[(colon + 1)..]) : (null, spec);
     }
 
     private static bool IsRemote(string prefix) => prefix.ToUpperInvariant() is "HTTP" or "HTTPS" or "FTP" or "FILE";

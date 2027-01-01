@@ -507,8 +507,7 @@ public sealed partial class Image : IDisposable
     {
         Interlocked.Exchange(ref _before, null)?.Release();
         TakeIndexed();
-        PixelBuffer? b = Interlocked.Exchange(ref _buffer!, null);
-        b?.Release();
+        Interlocked.Exchange(ref _buffer, PixelBuffer.Gone).Release();
         SetMetaChannels(0);
         ReleaseHeldMeta();
     }
