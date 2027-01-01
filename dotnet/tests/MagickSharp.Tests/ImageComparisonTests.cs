@@ -139,7 +139,8 @@ public partial class ImageComparisonTests
             for (int y = 0; y < map.Height; y++)
                 for (int x = 0; x < map.Width; x++)
                 {
-                    float e = expected.Row(y)[x], v = map.Row(y)[x];
+                    // Infinite scores became the largest float when the file was read, here as in the original (ScaleFloatPixel()).
+                    float e = expected.Row(y)[x], v = Math.Clamp(map.Row(y)[x], -float.MaxValue, float.MaxValue);
                     // The distances of hashes are large numbers in single precision.
                     float tolerance = metric == Metric.PHASH ? Math.Max(1f, 1e-6f * Math.Abs(e)) : 1f;
                     Assert.True(e == v || Math.Abs(e - v) <= tolerance, $"({x},{y}): expected {e}, got {v}");
