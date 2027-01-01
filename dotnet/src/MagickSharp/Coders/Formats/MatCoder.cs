@@ -38,7 +38,9 @@ internal sealed class MatCoder : IImageCoder
         if (data.Span.StartsWith("MATLAB"u8)) ReadLevel5(data, frames);
         else ReadLevel4(data, frames);
         if (frames.Count == 0) throw CoderSupport.Corrupt("improper image header");
-        return frames.Take();
+        List<Image> images = frames.Take();
+        foreach (Image image in images) QuantumFormat.PolarizeGray(image, settings);
+        return images;
     }
 
     private static uint U32(ref ByteReader r, bool big) => big ? r.U32BE() : r.U32LE();
@@ -325,8 +327,9 @@ internal sealed class MatCoder : IImageCoder
         output.Advance(128);
         foreach (Image source in images)
         {
-            using Image image = CoderSupport.ToRgbCompatible(source);
-            bool gray = CoderSupport.IdentifyGray(image) != GrayKind.Color;
+            using Image rgb = CoderSupport.ToRgbCompatible(source);
+            bool gray = CoderSupport.IdentifyGray(rgb) != GrayKind.Color;
+            using Image image = gray ? QuantumFormat.Polarize(rgb, settings) : rgb.Clone();
             int width = image.Width, height = image.Height, planes = gray ? 1 : 3, plane = CoderSupport.Size((long)width * height), size = CoderSupport.Size(3L * plane) / 3 * planes;
             int padding = (size - 1 & 7) ^ 7;
             foreach (int v in (ReadOnlySpan<int>)[(int)Cell.Matrix, size + padding + (gray ? 48 : 56), 6, 8, 6, 0, 5, gray ? 8 : 12, height, width]) output.WriteU32LE((uint)v);

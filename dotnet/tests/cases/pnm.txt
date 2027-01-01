@@ -58,3 +58,4 @@ file | p4 | PerlMagick/t/input_p4.pbm |  | tol=0
 file | p5 | PerlMagick/t/input_p5.pgm |  | tol=0
 file | p6 | PerlMagick/t/input_p6.ppm |  | tol=0
 file | master | PerlMagick/t/MasterImage_70x46.ppm |  | tol=0
+cli | type-bilevel | photo:31x17:rgb | {in} -type bilevel pnm:{out}/a.pnm | bytes

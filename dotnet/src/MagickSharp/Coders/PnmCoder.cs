@@ -144,7 +144,10 @@ internal sealed class PnmCoder : IImageCoder
                 case '1' or '2' or '3': ReadPlain(image, ref p, data.Length, format, max); body = p.Position; break;
                 case '4': body = ReadBitmap(image, memory, body); break;
                 case 'F' or 'f' or 'H' or 'h': body = ReadFloat(image, memory, body, scale, half: format is 'H' or 'h', settings); break;
-                default: body = ReadRaw(image, memory, body, depth, exact, max); break;
+                default:
+                    body = ReadRaw(image, memory, body, depth, exact, max);
+                    if (max is 255 or 65535 || format == '7' && max == uint.MaxValue) QuantumFormat.PolarizeGray(image, settings);
+                    break;
             }
             image.Attributes.Type = format switch
             {
@@ -329,7 +332,7 @@ internal sealed class PnmCoder : IImageCoder
                 'N' => CoderSupport.IdentifyGray(image) switch
                 {
                     // An image already in a gray colorspace keeps its type: only colour storage is reduced to bilevel.
-                    GrayKind.Bilevel when !image.IsGray => plain ? '1' : '4',
+                    GrayKind.Bilevel when !image.IsGray || image.Attributes.Type == ImageType.Bilevel => plain ? '1' : '4',
                     GrayKind.Color => '6',
                     _ => plain ? '2' : '5',
                 },
@@ -350,7 +353,8 @@ internal sealed class PnmCoder : IImageCoder
         {
             string type = source.ColorChannels switch { 1 => depth == 1 ? "BLACKANDWHITE" : "GRAYSCALE", 4 => "CMYK", _ => "RGB" };
             output.Write($"WIDTH {source.Width}\nHEIGHT {source.Height}\nDEPTH {source.Channels}\nMAXVAL {max}\nTUPLTYPE {type}{(source.HasAlpha ? "_ALPHA" : "")}\nENDHDR\n");
-            WriteRaw(source, output, SampleConversion.LayoutOf(source), depth, max);
+            using Image samples = source.ColorChannels == 1 && depth is 8 or 16 ? QuantumFormat.Polarize(source, settings) : source.Clone();
+            WriteRaw(samples, output, SampleConversion.LayoutOf(source), depth, max);
             return;
         }
         output.Write($"{source.Width} {source.Height}\n");
@@ -373,7 +377,8 @@ internal sealed class PnmCoder : IImageCoder
             }
             case '5' or '6':
                 output.Write($"{max}\n");
-                WriteRaw(image, output, kind == '5' ? SampleLayout.Gray : SampleLayout.Rgb, depth, max);
+                using (Image samples = kind == '5' && depth is 8 or 16 ? QuantumFormat.Polarize(image, settings) : image.Clone())
+                    WriteRaw(samples, output, kind == '5' ? SampleLayout.Gray : SampleLayout.Rgb, depth, max);
                 break;
             default: WriteFloat(image, output, kind is 'f' or 'h', half: kind is 'h' or 'H', settings); break;
         }

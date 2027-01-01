@@ -139,6 +139,8 @@ internal sealed class PngDecoder(ReadOnlyMemory<byte> file, MagickSettings setti
             else DecodeRows(converter, bits);
             converter.Finish();
             converter.Colors?.Report(settings);
+            // Only these samples go through the quantum import of the original.
+            if (_depth == 16 || _type == GrayAlpha) QuantumFormat.PolarizeGray(image, settings);
             return image;
         }
         catch { image.Dispose(); throw; }

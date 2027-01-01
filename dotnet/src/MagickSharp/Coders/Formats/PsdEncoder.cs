@@ -407,6 +407,7 @@ internal sealed class PsdEncoder(MagickSettings settings, bool large, bool bigEn
             bool gray = ImageTypes.IsGray(a.Type);
             if (gray && source.ColorChannels != 1) ColorspaceTransform.Convert(source, Colorspace.Gray);
             if (!gray) indexes = IndexedImage.ForWriter(source);
+            else if (QuantumFormat.AsksForMinWhite(settings)) (Image former, source) = (source, QuantumFormat.Polarize(source, settings));
             if (source.Colorspace == Colorspace.CMYK) PsdCoder.Negate(source);
             int colors = gray || indexes is not null ? 1 : source.Colorspace == Colorspace.CMYK ? 4 : 3;
             for (int c = 0; c < colors; c++)

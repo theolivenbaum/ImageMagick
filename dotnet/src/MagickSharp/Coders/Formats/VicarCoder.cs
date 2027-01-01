@@ -95,7 +95,7 @@ internal sealed class VicarCoder : IImageCoder
     /// <remarks>The original swaps NL and NS, so that only its square images can be read back; ours are right.</remarks>
     public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings)
     {
-        using Image image = CoderSupport.ToRgbCompatible(images[0]);
+        using Image rgb = CoderSupport.ToRgbCompatible(images[0]), image = QuantumFormat.Polarize(rgb, settings);
         output.Write(string.Create(CultureInfo.InvariantCulture, $"LBLSIZE={LabelSize} FORMAT='BYTE' TYPE='IMAGE' BUFSIZE=20000 DIM=2 EOL=0 "
             + $"RECSIZE={image.Width} ORG='BSQ' NL={image.Height} NS={image.Width} NB=1 N1=0 N2=0 N3=0 N4=0 NBB=0 NLB=0 TASK='ImageMagick'").PadRight(LabelSize));
         CoderSupport.PackRows(image, output, image.Width, SampleLayout.Gray, SampleFormat.UInt8);

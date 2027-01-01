@@ -432,7 +432,7 @@ internal static class PngEncoder
     {
         (int level, ZLibCompressionStrategy strategy, int filter) = Compression(settings, define, plan.Type, plan.Depth);
         int channels = plan.Type switch { Gray or Palette => 1, GrayAlpha => 2, Rgb => 3, _ => 4 };
-        RowPacker packer = new(packed, layout, size, plan, census, width) { IsDifference = difference };
+        RowPacker packer = new(packed, layout, size, plan, census, width) { IsDifference = difference, IsMinWhite = QuantumFormat.AsksForMinWhite(settings) };
         int bits = channels * plan.Depth;
         List<(int X, int Y, int Dx, int Dy, int Width, int Height)> passes = [];
         if (!interlaced) passes.Add((0, 0, 1, 1, width, height));
@@ -515,6 +515,7 @@ internal static class PngEncoder
         private readonly bool _widen;
         private readonly ColorTable? _palette;
         public bool IsDifference { get; init; }
+        public bool IsMinWhite { get; init; }
 
         public RowPacker(ReadOnlyMemory<byte> packed, SampleLayout from, int size, Plan plan, Census census, int width)
         {
@@ -532,9 +533,17 @@ internal static class PngEncoder
         public void Pack(int y, int x0, int dx, int width, Span<byte> target, Span<byte> wide)
         {
             PackPlain(y, x0, dx, width, target, wide);
+            if (IsMinWhite && _palette is null && _to is SampleLayout.Gray or SampleLayout.GrayAlpha) Invert(target, width);
             if (!IsDifference) return;
             int bpp = SampleConversion.ChannelCount(_to) * _depth / 8;
             PngFilters.SubtractGreen(target[..(width * bpp)], bpp, _depth);
+        }
+
+        private void Invert(Span<byte> t, int width)
+        {
+            int size = Math.Max(_depth / 8, 1), step = _to == SampleLayout.GrayAlpha ? 2 * size : size;
+            t = t[..(_depth < 8 ? (width * _depth + 7) / 8 : width * step)];
+            for (; t.Length > 0; t = t[step..]) for (int i = 0; i < size; i++) t[i] ^= 255;
         }
 
         private void PackPlain(int y, int x0, int dx, int width, Span<byte> target, Span<byte> wide)

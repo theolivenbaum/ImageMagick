@@ -28,7 +28,7 @@ internal readonly struct QuantumFormat
         _scale = scale ?? Number("quantum:scale", _scale);
         _inverse = Math.Abs(_scale) >= 1e-12 ? 1 / _scale : 1;
         _isDefaultScale = _minimum == 0 && _scale == Quantum.Range;
-        IsMinWhite = "min-is-white".Equals(settings.Option("quantum:polarity"), StringComparison.OrdinalIgnoreCase);
+        IsMinWhite = AsksForMinWhite(settings);
 
         double Number(string key, double otherwise)
         {
@@ -46,6 +46,32 @@ internal readonly struct QuantumFormat
 
     /// <summary>Gray samples are inverted.</summary>
     public bool IsMinWhite { get; }
+
+    public static bool AsksForMinWhite(MagickSettings settings) => "min-is-white".Equals(settings.Option("quantum:polarity"), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The image that a writer of gray samples of 1, 8 or 16 bits takes: inverted, if "quantum:polarity" says so.</summary>
+    public static Image Polarize(Image image, MagickSettings settings)
+    {
+        if (!AsksForMinWhite(settings)) return image.Clone();
+        Image result = image.CloneEmpty(image.Width, image.Height);
+        RowParallel.ForRange(image.Height, image.Stride, (from, to) =>
+        {
+            for (int y = from; y < to; y++)
+            {
+                Span<float> t = result.MutableRow(y);
+                image.Row(y).CopyTo(t);
+                for (int c = 0; c < image.ColorChannels; c++) Invert(t[c..], image.Channels);
+            }
+        });
+        return result;
+    }
+
+    /// <summary>The same for an image that was read.</summary>
+    public static void PolarizeGray(Image image, MagickSettings settings)
+    {
+        if (!image.IsGray || !AsksForMinWhite(settings)) return;
+        for (int y = 0; y < image.Height; y++) Invert(image.MutableRow(y), image.Channels);
+    }
 
     public static bool AsksForFloat(MagickSettings settings)
         => settings.Option("quantum:format")?.Replace("-", "").Replace("_", "").Equals("FloatingPoint", StringComparison.OrdinalIgnoreCase) == true;
