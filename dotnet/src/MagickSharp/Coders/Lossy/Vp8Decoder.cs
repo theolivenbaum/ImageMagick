@@ -247,12 +247,20 @@ internal sealed partial class Vp8Decoder : IDisposable
         }
     }
 
+    /// <summary>Marks an exception: the modes stop too early, which the incremental decoder of libwebp does not wait for.</summary>
+    internal const string ModesEnded = "ModesEnded";
+
     private void ParseRow(int y, Row row)
     {
         ReadOnlySpan<byte> d = _data.Span;
         Vp8BoolReader modes = new(d[_firstPartition], _modes);
         ParseModes(ref modes, row.Blocks);
-        if (modes.Ended) throw CoderSupport.Truncated();
+        if (modes.Ended)
+        {
+            MagickException e = CoderSupport.Truncated();
+            e.Data[ModesEnded] = true;
+            throw e;
+        }
         _modes = modes.State;
         int partition = y & (_partitions.Length - 1);
         Vp8BoolReader r = new(d[_partitions[partition]], _tokens[partition]);

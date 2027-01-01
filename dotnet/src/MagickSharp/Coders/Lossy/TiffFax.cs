@@ -115,13 +115,13 @@ internal static class TiffFax
     /// when the data ends early; the rows decoded so far stay in place.
     /// </summary>
     /// <param name="lsbFirst">The first code bit is the lowest bit of each byte (FillOrder 2).</param>
-    internal static bool Decode(ReadOnlySpan<byte> source, Span<byte> target, int width, int rowBytes, Mode mode, bool lsbFirst)
+    internal static bool Decode(ReadOnlySpan<byte> source, Span<byte> target, int width, int rowBytes, Mode mode, bool lsbFirst, Action<string>? warn = null, string chunk = "strip 0")
     {
         int runs = (width + 1 + 31 & ~31) * (mode is Mode.Group4 or Mode.Group3TwoDimensional ? 2 : 1);
         int[] first = ArrayPool<int>.Shared.Rent(runs + 4), second = ArrayPool<int>.Shared.Rent(runs + 4);
         try
         {
-            Reader r = new(source, lsbFirst, width, first.AsSpan(0, runs), second.AsSpan(0, runs));
+            Reader r = new(source, lsbFirst, width, first.AsSpan(0, runs), second.AsSpan(0, runs), warn, chunk);
             return r.Decode(target, rowBytes, mode);
         }
         finally
@@ -142,11 +142,16 @@ internal static class TiffFax
         private int _position, _available, _count, _a0, _run, _b1, _next;
         private ulong _bits;
         private bool _eol;
+        private int _line;
+        private readonly Action<string>? _warn;
+        private readonly string _chunk;
         /// <summary>Whether more bits than needed may be read; not where libtiff aligns by the bits it has read.</summary>
         private bool _ahead = true;
 
-        internal Reader(ReadOnlySpan<byte> source, bool lsbFirst, int width, Span<int> runs, Span<int> reference)
+        internal Reader(ReadOnlySpan<byte> source, bool lsbFirst, int width, Span<int> runs, Span<int> reference, Action<string>? warn, string chunk)
         {
+            _warn = warn;
+            _chunk = chunk;
             _source = source;
             _lsbFirst = lsbFirst;
             _width = width;
@@ -162,7 +167,7 @@ internal static class TiffFax
         {
             bool any = false;
             _ahead = mode != Mode.RleWord;
-            for (; target.Length >= rowBytes && target.Length > 0; target = target[rowBytes..])
+            for (; target.Length >= rowBytes && target.Length > 0; target = target[rowBytes..], _line++)
             {
                 _a0 = _run = _count = 0;
                 Span<byte> row = target[..rowBytes];
@@ -277,6 +282,7 @@ internal static class TiffFax
         {
             if (_run != 0 && !Set(0)) return false;
             if (_a0 == _width) return true;
+            _warn?.Invoke($"{(_a0 < _width ? "Premature EOL" : "Line length mismatch")} at line {_line} of {_chunk} (got {_a0}, expected {_width})");
             while (_a0 > _width && _count > 0) _a0 -= _runs[--_count];
             if (_a0 < _width)
             {
@@ -288,7 +294,13 @@ internal static class TiffFax
         }
 
         /// <summary>What libtiff reports as an error, and not only as a warning, makes the original refuse the image.</summary>
-        private readonly MagickException Bad() => new($"bad fax code word (x {_a0})");
+        private readonly MagickException Bad() => new($"Bad code word at line {_line} of {_chunk} (x {_a0})");
+
+        private readonly Status PrematureEnd()
+        {
+            _warn?.Invoke($"Premature EOF at line {_line} of {_chunk} (x {_a0})");
+            return Status.End;
+        }
 
         private Status Finish(Status s) => CleanUp() ? s : Status.Overflow;
 
@@ -298,7 +310,7 @@ internal static class TiffFax
             overflow = false;
             while (true)
             {
-                if (!Need(bits)) return Status.End;
+                if (!Need(bits)) return PrematureEnd();
                 uint e = table[(int)(_bits & ((1u << bits) - 1))];
                 Drop((int)(e >> 8 & 0xFF));
                 int state = (int)(e & 0xFF), x = (int)(e >> 16);
@@ -408,7 +420,7 @@ internal static class TiffFax
             while (_a0 < _width)
             {
                 if (_count >= _runs.Length) return Status.Overflow;
-                if (!Need(7)) return Finish(Status.End);
+                if (!Need(7)) return Finish(PrematureEnd());
                 uint e = Main[(int)(_bits & 127)];
                 Drop((int)(e >> 8 & 0xFF));
                 int x = (int)(e >> 16);
@@ -447,7 +459,7 @@ internal static class TiffFax
                     case Extension: throw new MagickException("uncompressed fax data is not supported");
                     case Eol:
                         _runs[_count++] = _width - _a0;
-                        if (!Need(4)) return Finish(Status.End);
+                        if (!Need(4)) return Finish(PrematureEnd());
                         if ((_bits & 15) != 0) throw Bad();
                         Drop(4);
                         _eol = true;
@@ -460,7 +472,7 @@ internal static class TiffFax
                 if (_run + _a0 < _width)
                 {
                     // Expect a final V0.
-                    if (!Need(1)) return Finish(Status.End);
+                    if (!Need(1)) return Finish(PrematureEnd());
                     if ((_bits & 1) == 0) throw Bad();
                     Drop(1);
                 }
@@ -586,9 +598,8 @@ internal static class TiffFax
         changes.Slice(n, 4).Fill(width);
     }
 
-    /// <summary>Encodes packed rows (1 is black). Group 3 writes one-dimensional rows with byte-aligned EOLs.</summary>
-    /// <param name="last">Group 3: the last strip ends with the return-to-control sequence.</param>
-    internal static int Encode(ReadOnlySpan<byte> source, int width, int rowBytes, int rows, bool group4, bool last, Span<byte> target)
+    /// <summary>Encodes packed rows (1 is black). Group 3 writes one-dimensional rows with byte-aligned EOLs, and nothing at the end.</summary>
+    internal static int Encode(ReadOnlySpan<byte> source, int width, int rowBytes, int rows, bool group4, Span<byte> target)
     {
         Writer w = new(target);
         int[] a = ArrayPool<int>.Shared.Rent(width + 5), b = ArrayPool<int>.Shared.Rent(width + 5);
@@ -619,7 +630,6 @@ internal static class TiffFax
                 }
             }
             if (group4) { w.Put(0x800, 12); w.Put(0x800, 12); }
-            else if (last) for (int i = 0; i < 6; i++) w.Put(0x800, 12);
             w.Flush();
             return w.Position;
         }

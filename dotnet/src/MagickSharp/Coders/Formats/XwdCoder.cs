@@ -1,4 +1,5 @@
 // The access to pixels is derived from ImUtil.c of libX11, copyright 1986, 1998 The Open Group. See licenses/libx11.txt.
+using MagickSharp.Coders.Metadata;
 using System.Buffers;
 using System.Buffers.Binary;
 
@@ -263,7 +264,7 @@ internal sealed class XwdCoder : IImageCoder
         if (images[0].Width > 65535 || images[0].Height > 65535) throw new MagickException("width or height exceeds limit `'");
         using Image image = CoderSupport.ToRgbCompatible(images[0]);
         using IndexedImage? indexed = IndexedImage.ForWriter(image);
-        byte[]? comment = images[0].Attributes.Properties.TryGetValue("comment", out string? text) ? System.Text.Encoding.UTF8.GetBytes(text) : null;
+        byte[]? comment = images[0].Attributes.Properties.TryGetValue("comment", out string? text) ? ProfileReader.Bytes(text) : null;
         uint width = (uint)image.Width, height = (uint)image.Height, colors = (uint)(indexed?.Count ?? 0);
         bool isDirect = indexed is null;
         uint pad = isDirect ? 32u : 8, bits = isDirect ? 24u : 8, rowBytes = (width * bits + pad - 1) / pad * (pad >> 3);

@@ -83,7 +83,7 @@ public static partial class ImageFile
             MetadataSync.AfterRead(images[i], settings);
             // The original opens a multi-picture file once for every picture.
             int first = coder switch { Lossy.WebPCoder or Lossy.TiffCoder or Formats.PsdCoder => 0, Formats.MatCoder => -1, _ => images.Count - 1 };
-            Finish(images[i], settings, settings.Option("extract"), "", coder is MpoCoder || i == first ? data.Length : 0);
+            Finish(images[i], settings, settings.Option("extract"), "", coder is MpoCoder || a.Artifacts.ContainsKey("tiff:has-layers") || i == first ? data.Length : 0);
         }
         return images;
     }
@@ -213,11 +213,12 @@ public static partial class ImageFile
             // After an error it is left to the collector: something may still work on it.
             if (rented is not null && (format is null ? Sniff(rented.AsSpan(0, (int)size)) : Find(format)) is { CopiesData: true }) ArrayPool<byte>.Shared.Return(rented);
         }
+        if (images.Count == 0 && settings.Session.CollectsErrors) return images;
         if (scenes is not null && images.Count != 1)
         {
             List<Image> all = images;
             int step = settings.Option("frames:step") is { } s ? Math.Max(Math.Abs(OptionParser.Integer(s)), 1) : 1;
-            images = [.. PathParts.Scenes(scenes, all.Count, step).Select(k => all[k].Clone())];
+            images = [.. PathParts.Scenes(scenes, all.Count, step, n => throw new MagickException($"invalid image index {n} `{path}'")).Select(k => all[k].Clone())];
             foreach (Image i in all) i.Dispose();
             if (images.Count == 0) throw new MagickException($"no images found for '{spec}'");
         }
@@ -490,20 +491,22 @@ public static partial class ImageFile
 
         settings = settings.Clone();
         long size = 0;
+        // Each picture of a JPS list is written together with those after it, and only the last one by its number.
+        bool stereo = format == "JPS";
         for (int i = 0; i < images.Count; i++)
         {
             string name = path;
             if (!stored && path is not ("" or "-") && (!adjoin || path.Contains('%')))
             {
                 name = PropertyText.FileName(path, scenes[i], images[i], settings);
-                if (name == path && images.Count > 1)
+                if (name == path && images.Count > 1 && !(stereo && i < images.Count - 1))
                 {
                     PathParts parts = new(path);
                     name = $"{parts.Root}-{scenes[i]}" + (parts.Extension.Length > 0 ? "." + parts.Extension : "");
                 }
             }
             settings.OutputName = name;
-            size = WriteOne(images, adjoin ? 0 : i, adjoin ? images.Count : 1, scenes, name, spec, format, settings, files);
+            size = WriteOne(images, adjoin ? 0 : i, adjoin ? images.Count : stereo ? images.Count - i : 1, scenes, name, spec, format, settings, files);
             if (settings.IsVerbose && format != "INFO") 
             {
                 // The original describes PNG files by the name before numbering, and does not know the size

@@ -24,6 +24,8 @@ internal sealed class TiffOldJpeg : IDisposable
     internal TiffOldJpeg(TiffLayout layout, ReadOnlyMemory<byte> file)
     {
         (_layout, _file) = (layout, file);
+        layout.Directory.Warn("Deprecated and troublesome old-style JPEG compression mode, please convert to new-style JPEG compression and notify vendor of writing software",
+            "OJPEGSetupDecode");
         if (layout.Bits != 8 || layout.Samples is not (1 or 3)) throw new MagickException("old-style JPEG compression needs 1 or 3 samples of 8 bits");
         int h = layout.SubsamplingH, v = layout.SubsamplingV;
         if (layout.ChunkHeight < layout.Height)
@@ -35,23 +37,27 @@ internal sealed class TiffOldJpeg : IDisposable
         _parts.Add((start, interchange.Length));
         for (int i = 0; i < layout.ChunksPerPlane * layout.Planes; i++) _parts.Add(Part(i));
 
-        ReadHeader();
         _planes = new JpegDecoder?[layout.Planes];
         try
         {
+            ReadHeader();
             for (int p = 0; p < _planes.Length; p++)
             {
                 if (p > 0) FindScan(p);
                 if ((double)_frameWidth * _frameHeight * layout.SamplesPerPlane > MaxSamples(file.Length)) throw CoderSupport.Truncated();
-                JpegDecoder d = _planes[p] = new(Assemble(p));
+                JpegDecoder d = new(Assemble(p)) { StrictRestarts = true };
+                _planes[p] = d;
                 d.ReadHeader();
                 if (d.Width != layout.ChunkWidth) throw new MagickException($"jpeg_start_decompress() returned image_width = {d.Width}, expected {layout.ChunkWidth}");
                 int maxH = 0, maxV = 0;
                 foreach (JpegComponent c in d.Components) (maxH, maxV) = (Math.Max(maxH, c.H), Math.Max(maxV, c.V));
                 if ((maxH, maxV) != (h, v)) throw new MagickException("JPEG compressed data indicates unexpected subsampling values");
-                d.Decode(static (_, _, _) => { });
+                try { d.Decode(static (_, _, _) => { }); }
+                finally { foreach (string warning in d.Warnings) layout.Directory.Warn(warning, "LibJpeg"); }
             }
         }
+        // Data that ends in a header or a table that is not there is no error for libtiff, but there is nothing in the strips then.
+        catch (EndOfStreamException) { }
         catch
         {
             Dispose();
@@ -64,6 +70,9 @@ internal sealed class TiffOldJpeg : IDisposable
     /// least, and with 4x4 subsampling 18 blocks make 3072 samples: 683 to the byte.
     /// </summary>
     internal static double MaxSamples(int length) => 1024.0 * length + (1 << 23);
+
+    /// <summary>Whether every plane could be read.</summary>
+    internal bool Complete => Array.TrueForAll(_planes, static p => p is not null);
 
     public void Dispose()
     {
@@ -108,7 +117,7 @@ internal sealed class TiffOldJpeg : IDisposable
     {
         while (_position >= _parts[_part].Length)
         {
-            if (_part + 1 >= _parts.Count) throw CoderSupport.Truncated();
+            if (_part + 1 >= _parts.Count) throw new EndOfStreamException();
             _part++;
             _position = 0;
         }
@@ -124,16 +133,8 @@ internal sealed class TiffOldJpeg : IDisposable
 
     private int Word() => Next() << 8 | Next();
 
-    private void Skip(int n)
-    {
-        while (n > 0)
-        {
-            Peek();
-            int k = Math.Min(n, _parts[_part].Length - _position);
-            _position += k;
-            n -= k;
-        }
-    }
+    /// <summary>Like libtiff, does not skip more than there is of this part of the data.</summary>
+    private void Skip(int n) => _position = Math.Min(_position + n, _parts[_part].Length);
 
     /// <summary>A length field and what it counts.</summary>
     private byte[] Segment(string marker)
@@ -250,7 +251,8 @@ internal sealed class TiffOldJpeg : IDisposable
     private int Load(TiffTag tag, int i, byte[]?[] tables)
     {
         ulong at = _layout.Directory.Integer(tag, i) ?? 0;
-        if (i == 0 && at == 0) throw new MagickException("missing JPEG tables");
+        if (i == 0 && at == 0)
+            throw new MagickException($"Missing JPEG tables. `OJPEGReadHeaderInfoSecTables{(tag == TiffTag.JpegQTables ? "Q" : tag == TiffTag.JpegDcTables ? "Dc" : "Ac")}Table'");
         if (at == 0 || i > 0 && at == (_layout.Directory.Integer(tag, i - 1) ?? 0)) return -1;
         if (i == 2 && at == (_layout.Directory.Integer(tag, 0) ?? 0)) throw new MagickException($"corrupt {tag} tag value");
         int count = 64;
@@ -264,7 +266,7 @@ internal sealed class TiffOldJpeg : IDisposable
     }
 
     private ReadOnlySpan<byte> Slice(ulong at, int length)
-        => at <= (ulong)_file.Length && length <= _file.Length - (int)at ? _file.Span.Slice((int)at, length) : throw CoderSupport.Truncated();
+        => at <= (ulong)_file.Length && length <= _file.Length - (int)at ? _file.Span.Slice((int)at, length) : throw new EndOfStreamException();
 
     /// <summary>A JPEG file of one plane: tables, headers and all data from here on, with markers between the strips.</summary>
     private byte[] Assemble(int plane)
@@ -332,11 +334,14 @@ internal sealed class TiffOldJpeg : IDisposable
 
     /// <summary>The samples of a strip or tile: data units of luma samples followed by Cb and Cr, or rows of one plane.</summary>
     /// <remarks>Only the first column of tiles has a place in the JPEG image. libtiff goes on with what its buffers hold.</remarks>
-    internal void Read(int index, int rows, Span<byte> target)
+    /// <param name="beyond">Whether it read behind the end of the JPEG image.</param>
+    /// <returns>False when there is no such image.</returns>
+    internal bool Read(int index, int rows, Span<byte> target, out bool beyond)
     {
+        beyond = false;
         TiffLayout t = _layout;
         (int plane, index) = Math.DivRem(index, t.ChunksPerPlane);
-        JpegDecoder decoder = _planes[plane]!;
+        if (_planes[plane] is not { } decoder) return false;
         JpegComponent luma = decoder.Components[0];
         if (t.SamplesPerPlane == 1)
         {
@@ -344,15 +349,17 @@ internal sealed class TiffOldJpeg : IDisposable
             {
                 long at = (long)index * t.ChunkHeight + y, back = at - decoder.Height + 1;
                 if (back > 0) at -= (back + t.ChunkHeight - 1) / t.ChunkHeight * t.ChunkHeight;
+                beyond |= back > 0;
                 if (at >= 0) luma.Samples.AsSpan((int)at * luma.Stride, t.ChunkWidth).CopyTo(target[(y * t.ChunkWidth)..]);
             }
-            return;
+            return true;
         }
         JpegComponent cb = decoder.Components[1], cr = decoder.Components[2];
         int h = t.SubsamplingH, v = t.SubsamplingV, unit = h * v + 2, across = (t.ChunkWidth + h - 1) / h, stored = luma.BlockRows / v * 8;
         for (int y = 0; y < (rows + v - 1) / v; y++)
         {
             long at = (long)index * ((t.ChunkHeight + v - 1) / v) + y;
+            beyond |= at / 8 * 8 * v >= decoder.Height;
             int row = (int)(at < stored ? at : stored - 8 + at % 8), o = 0;
             ReadOnlySpan<byte> b = cb.Samples.AsSpan(row * cb.Stride, cb.Stride), r = cr.Samples.AsSpan(row * cr.Stride, cr.Stride);
             Span<byte> d = target.Slice(y * across * unit, across * unit);
@@ -362,5 +369,6 @@ internal sealed class TiffOldJpeg : IDisposable
                 (d[o + unit - 2], d[o + unit - 1]) = (b[x], r[x]);
             }
         }
+        return true;
     }
 }

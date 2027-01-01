@@ -88,7 +88,7 @@ internal sealed partial class JpegDecoder
 
         internal void Fail()
         {
-            _d.Warn("corrupt JPEG data: bad arithmetic code");
+            _d.Warn("Corrupt JPEG data: bad arithmetic code");
             _ct = -1;
         }
 

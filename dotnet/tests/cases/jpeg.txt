@@ -128,3 +128,41 @@ write | jpeg-write-q-table | photo:123x77:rgb | JPEG -quality 60 -define jpeg:q-
 write | jpeg-write-q-table-wide | photo:123x77:rgb | JPEG -quality 15 -define jpeg:q-table={repo}/config/quantization-table.xml | bytes
 write | jpeg-write-q-table-cmyk | photo:75x91:cmyk | JPEG -quality 80 -interlace JPEG -define jpeg:q-table={repo}/config/quantization-table.xml | bytes
 write | jpeg-write-q-table-gray | photo:75x91:gray | JPEG -define jpeg:q-table={repo}/config/quantization-table.xml | bytes
+# The original keeps gray files with a colormap: other resize filters and palette files follow from that.
+cli | jpeg-gray-class | photo:40x31:gray | {in} -write {out}/a.jpg -delete 0 {out}/a.jpg -format '%r %[colors]' -write info: -resize 50% {out}/b.png | errors
+cli | jpeg-gray-class-size | photo:40x31:gray | {in} -write {out}/a.jpg -delete 0 -define jpeg:size=20x16 {out}/a.jpg -resize 50% {out}/b.png
+cli | jpeg-gray-bmp | photo:40x31:gray | {in} -write {out}/a.jpg -delete 0 {out}/a.jpg {out}/b.bmp | bytes
+cli | jpeg-gray-pcx | photo:40x31:gray | {in} -write {out}/a.jpg -delete 0 {out}/a.jpg {out}/b.pcx | bytes
+# Damaged files: the same picture and the same warnings. Where only pixels are compared, the numbers of bytes in the messages differ.
+file | jpeg-restart-resync | dotnet/tests/data/jpeg/restart-resync.jpg |  | tol=0
+file | jpeg-restart-pixels | dotnet/tests/data/jpeg/restart-pixels.jpg |  | tol=0
+file | jpeg-dct-overflow | dotnet/tests/data/jpeg/overflow.jpg |  | tol=0
+file | jpeg-dct-overflow-4x4 | dotnet/tests/data/jpeg/overflow.jpg | -define jpeg:size=40x40 {file} | tol=0
+file | jpeg-dct-overflow-2x2 | dotnet/tests/data/jpeg/overflow.jpg | -define jpeg:size=20x20 {file} | tol=0
+file | jpeg-dct-overflow-5x5 | dotnet/tests/data/jpeg/overflow.jpg | -define jpeg:size=48x48 {file} | tol=0
+cli | jpeg-cut-scan | - | {repo}/dotnet/tests/data/jpeg/trunc900.jpg {out}/a.png | errors
+cli | jpeg-cut-progressive | - | {repo}/dotnet/tests/data/jpeg/ptrunc500.jpg {out}/a.png | errors
+cli | jpeg-cut-header | - | {repo}/dotnet/tests/data/jpeg/trunc200.jpg {out}/a.png | errors
+cli | jpeg-no-quantum-table | - | {repo}/dotnet/tests/data/jpeg/qt3.jpg {out}/a.png | errors
+cli | jpeg-no-huffman | - | {repo}/dotnet/tests/data/jpeg/no-huffman.jpg {out}/a.png | errors
+cli | jpeg-no-huffman-progressive | - | {repo}/dotnet/tests/data/jpeg/no-huffman-progressive.jpg {out}/a.png | errors
+# Comments and profiles: behind the first scan, in other letters, skipped, and not in UTF-8.
+cli | jpeg-late-comment | - | {repo}/dotnet/tests/data/jpeg/postcom2.jpg {out}/a.jpg | bytes
+cli | jpeg-late-profile | - | {repo}/dotnet/tests/data/jpeg/posticc2.jpg {out}/a.jpg | bytes
+cli | jpeg-late-app5 | - | {repo}/dotnet/tests/data/jpeg/postapp5b.jpg {out}/a.jpg | bytes
+cli | jpeg-case-8bim | - | {repo}/dotnet/tests/data/jpeg/8bimlow.jpg {out}/a.jpg | bytes
+cli | jpeg-case-icc | - | {repo}/dotnet/tests/data/jpeg/icclow.jpg {out}/a.jpg | bytes
+cli | jpeg-case-xmp | - | {repo}/dotnet/tests/data/jpeg/xmplow.jpg {out}/a.jpg | bytes
+cli | jpeg-case-exif | - | {repo}/dotnet/tests/data/jpeg/exiflow.jpg {out}/a.jpg | bytes
+cli | jpeg-latin-comment | - | {repo}/dotnet/tests/data/jpeg/comlatin.jpg {out}/a.jpg | bytes
+cli | jpeg-skip-all | - | -define profile:skip=* {repo}/dotnet/tests/data/jpeg/icc.jpg {out}/a.jpg | bytes
+cli | jpeg-skip-pattern | - | -define profile:skip=!XMP,{x,i[a-d]}? {repo}/dotnet/tests/data/jpeg/icc.jpg {out}/a.jpg | bytes
+cli | jpeg-skip-not | - | -define profile:skip=!ICC,* {repo}/dotnet/tests/data/jpeg/icc.jpg {out}/a.jpg | bytes
+# Writing.
+cli | jpeg-quality-101 | photo:40x31:rgb | {in} -quality 101 {out}/a.jpg | bytes
+cli | jpeg-restart-invalid | photo:40x31:rgb | {in} -define jpeg:restart-interval=70000 {out}/a.jpg | bytes errors
+cli | jpeg-restart-suffix | photo:40x31:rgb | {in} -define jpeg:restart-interval=3x {out}/a.jpg | bytes errors
+cli | jpeg-colors-few | photo:40x31:rgb | {in} -write {out}/a.jpg -delete 0 -define jpeg:colors=5 {out}/a.jpg {out}/b.png | errors
+cli | jps-pair | photo:40x31:rgb | {in} ( +clone -resize 20x20! ) {out}/a.jps | bytes
+cli | jps-three | photo:40x31:rgb | {in} ( +clone -resize 20x20! ) ( +clone -negate ) {out}/a.jps | bytes
+cli | jps-numbered | photo:40x31:rgb | {in} ( +clone -resize 20x20! ) {out}/a-%d.jps | bytes

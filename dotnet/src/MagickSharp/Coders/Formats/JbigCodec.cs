@@ -29,13 +29,16 @@ internal static class JbigCodec
     /// <summary>Decodes the first plane of a bi-level image entity, one byte (0 or 1) per pixel.</summary>
     internal static JbigBitmap Decode(ReadOnlySpan<byte> data)
     {
-        if (data.Length < 20) throw CoderSupport.Truncated();
+        if (data.Length < 20) throw Ended();
         int first = data[0], last = data[1], planes = data[2], order = data[18], options = data[19];
         long width = BinaryPrimitives.ReadUInt32BigEndian(data[4..]), height = BinaryPrimitives.ReadUInt32BigEndian(data[8..]), stripe = BinaryPrimitives.ReadUInt32BigEndian(data[12..]);
-        if (planes == 0 || width == 0 || height == 0 || stripe == 0 || first > last || data[3] != 0 || data[16] > 127 || (order & 0xf0) != 0 || (options & 0x80) != 0)
-            throw CoderSupport.Corrupt("improper image header");
+        int wrong = first > last ? 1 : data[3] != 0 ? 2 : (order & 0xf0) != 0 ? 3 : (options & 0x80) != 0 ? 4 : 0;
+        if (wrong != 0) throw Invalid(wrong, "improper image header");
         // An entity that starts at a higher layer adds to an earlier one, which is not there; nor does the original read high to low.
-        if (first != 0 || last > 30 || (order & LayersFirst) != 0) throw CoderSupport.Corrupt("unsupported JBIG order");
+        if (first != 0) throw new JbigException(129, "corrupt image: unsupported JBIG order");
+        wrong = planes == 0 ? 5 : width == 0 ? 6 : height == 0 ? 7 : stripe == 0 ? 8 : data[16] > 127 ? 9 : 0;
+        if (wrong != 0) throw Invalid(wrong, "improper image header");
+        if (last > 30 || (order & LayersFirst) != 0 && last > 0) throw new JbigException(last > 31 ? 114 : last == 31 ? 115 : 117, "corrupt image: unsupported JBIG order");
         // Table 11: which of stripe (0), layer (1) and plane (2) the outer, middle and inner loop run over.
         ReadOnlySpan<int> loops = (order & 7) switch
         {
@@ -45,14 +48,14 @@ internal static class JbigCodec
             Sequential => [0, 2, 1],
             Sequential | StripeMiddle => [2, 0, 1],
             Sequential | Interleave => [0, 1, 2],
-            _ => throw CoderSupport.Corrupt("unsupported JBIG order"),
+            _ => throw Invalid(10, "unsupported JBIG order"),
         };
         // The true length may only come after the stripes; the one announced is then a guess that is large enough.
         if ((options & VariableLength) != 0) height = Length(data, height, options);
         // A stripe of blank lines takes two bytes, so that a blank page can be tiny. No more than that is believed.
         long stripes = (Halve(height, last) + stripe - 1) / stripe;
         if (stripes * (last + 1) * planes * 2 > data.Length || width > 1 << 28 || height > 1 << 28
-            || (double)width * height > Math.Max(1 << 24, 65536.0 * data.Length)) throw CoderSupport.Truncated();
+            || (double)width * height > Math.Max(1 << 24, 65536.0 * data.Length)) throw Ended();
         int at = 20;
         byte[]? prediction = null;
         if ((options & Deterministic) != 0)
@@ -60,7 +63,7 @@ internal static class JbigCodec
             ReadOnlySpan<byte> table = JbigTables.Prediction;
             if ((options & (PrivateTable | LastTable)) == PrivateTable)
             {
-                if (data.Length < at + 1728) throw CoderSupport.Truncated();
+                if (data.Length < at + 1728) throw Ended();
                 table = data.Slice(at, 1728);
                 at += 1728;
             }
@@ -123,7 +126,7 @@ internal static class JbigCodec
             uint value = BinaryPrimitives.ReadUInt32BigEndian(data[((int)at - 4)..]);
             switch (data[(int)at - 5])
             {
-                case NewLength: return value > 0 && value <= announced ? value : throw CoderSupport.Corrupt("bad JBIG length");
+                case NewLength: return value > 0 && value <= announced ? value : throw Invalid(value == 0 ? 7 : 12, "bad JBIG length");
                 case Comment: at += value; break;
                 case MoveTemplate: at += 2; break;
                 default: at -= 4; break;
@@ -140,16 +143,17 @@ internal static class JbigCodec
         {
             int kind = data[at + 1];
             if (kind is not (Abort or NewLength or MoveTemplate or Comment)) break;
-            if (kind == Abort || data.Length < at + (kind == MoveTemplate ? 8 : 6)) throw CoderSupport.Corrupt("aborted JBIG data");
+            if (kind == Abort) throw new JbigException(64, "corrupt image: aborted JBIG data");
+            if (data.Length < at + (kind == MoveTemplate ? 8 : 6)) throw Ended();
             uint value = BinaryPrimitives.ReadUInt32BigEndian(data[(at + 2)..]);
             at += 6;
             if (kind == Comment) at = (int)Math.Min((long)at + value, data.Length);
             else if (kind == NewLength) continue;
             else
             {
-                if (moved == moves.Length || value > int.MaxValue) throw CoderSupport.Corrupt("bad JBIG template");
+                if (moved == moves.Length || value > int.MaxValue) throw Invalid(11, "bad JBIG template");
                 (int x, int y) = ((sbyte)data[at], data[at + 1]);
-                if (y == 0 && x < 0) throw CoderSupport.Corrupt("bad JBIG template");
+                if (y == 0 && x < 0) throw Invalid(11, "bad JBIG template");
                 moves[moved++] = ((int)value, x, y);
                 at += 2;
             }
@@ -165,7 +169,7 @@ internal static class JbigCodec
         while (true)
         {
             int n = s[used..].IndexOf(Escape);
-            if (n < 0 || used + n + 1 >= s.Length) throw CoderSupport.Truncated();
+            if (n < 0 || used + n + 1 >= s.Length) throw Ended();
             s.Slice(used, n).CopyTo(target[length..]);
             length += n;
             used += n + 2;
@@ -177,10 +181,15 @@ internal static class JbigCodec
                 case StripeEnd or StripeReset:
                     target.Slice(length, 8).Clear();
                     return length;
-                default: throw CoderSupport.Corrupt("unexpected JBIG marker");
+                case Abort: throw new JbigException(64, "corrupt image: aborted JBIG data");
+                default: throw new JbigException(80, "corrupt image: unexpected JBIG marker");
             }
         }
     }
+
+    private static JbigException Ended() => new(32, CoderSupport.Truncated().Message);
+
+    private static JbigException Invalid(int detail, string what) => new(96 + detail, CoderSupport.Corrupt(what).Message);
 
     // ---- encoding
 
@@ -724,4 +733,18 @@ internal ref struct JbigEncoder(PooledBufferWriter output) : IJbigCoder
         if (_buffer >= 0) _output.WriteByte(_buffer);
         for (; _stacked > 0; _stacked--) _output.WriteByte(0xff);
     }
+}
+
+/// <summary>A defect in JBIG data with the status that jbigkit has for it, which libtiff prints.</summary>
+internal sealed class JbigException(int status, string message) : MagickException(message)
+{
+    internal string Describe() => $"Error ({status}) decoding: {(status & 0xf0) switch
+    {
+        0x20 => "Unexpected end of input data stream",
+        0x40 => "ABORT marker segment encountered",
+        0x50 => "Unknown marker segment encountered",
+        0x60 => "Input data stream contains invalid data",
+        0x70 => "Input data stream uses unimplemented JBIG features",
+        _ => "Incremental BIE does not continue previous one",
+    }}. `JBIG'";
 }

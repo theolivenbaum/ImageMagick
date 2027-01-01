@@ -8,14 +8,14 @@ namespace MagickSharp.Coders.Lossy;
 /// <summary>Everything that determines how the pixels of a page are stored.</summary>
 internal sealed class TiffPlan
 {
-    internal int Width, Height, Bits = 8, Samples, Predictor, Level, ChunkWidth, ChunkHeight;
+    internal int Width, Height, Bits = 8, Samples, Predictor, Level, ChunkWidth, ChunkHeight, RowsPerStrip;
     /// <summary>ExtraSamples value of the alpha channel, or -1.</summary>
     internal int Extra = -1;
     /// <summary>Meta channels, all of them stored as further extra samples.</summary>
     internal int Meta;
     /// <summary>What the JPEGTables field holds instead of the strips: 1 quantisation tables, 2 Huffman tables.</summary>
     internal int JpegTablesMode = 3;
-    internal bool Real, Signed, Separate, Tiled, BigEndian, LsbFirst;
+    internal bool Real, Signed, Separate, Tiled, DropsChromaticity, BigEndian, LsbFirst;
     internal TiffCompression Compression;
     internal TiffPhotometric Photometric;
     internal ushort[]? Indexes;
@@ -57,9 +57,35 @@ internal sealed class TiffEncoder(Image image, TiffPlan plan)
         return (low, high);
     }
 
+    private static ushort[]? TryIndexGray(Image image, PixelColor[] map)
+    {
+        Dictionary<float, ushort> where = [];
+        for (int i = 0; i < map.Length; i++) where.TryAdd((float)map[i].Red, (ushort)i);
+        int width = image.Width, n = image.Channels;
+        ushort[] result = ArrayPool<ushort>.Shared.Rent(CoderSupport.Size((long)width * image.Height));
+        for (int y = 0; y < image.Height; y++)
+        {
+            Cancellation.Check();
+            ReadOnlySpan<float> row = image.Row(y);
+            Span<ushort> target = result.AsSpan(y * width, width);
+            (float last, ushort index) = (float.NaN, 0);
+            for (int x = 0, i = 0; x < width; x++, i += n)
+            {
+                if (row[i] != last && !where.TryGetValue(last = row[i], out index))
+                {
+                    ArrayPool<ushort>.Shared.Return(result);
+                    return null;
+                }
+                target[x] = index;
+            }
+        }
+        return result;
+    }
+
     /// <summary>The colormap index of every pixel, or null when the pixels do not come from the map any more.</summary>
     internal static ushort[]? TryIndex(Image image, PixelColor[] map)
     {
+        if (image.ColorChannels == 1) return TryIndexGray(image, map);
         if (image.ColorChannels != 3) return null;
         if (image.FindIndexes(out PixelBuffer? owner) is { } known)
         {
@@ -124,8 +150,19 @@ internal sealed class TiffEncoder(Image image, TiffPlan plan)
             Optimize = (plan.JpegTablesMode & 2) == 0,
         };
         if (plan.Photometric == TiffPhotometric.YCbCr) for (int i = 1; i < e.Components.Length; i++) e.Components[i].Table = i < 3 ? 1 : 0;
-        e.SetQuality(plan.Level, plan.Level);
+        // Unlike ImageMagick's own JPEG files, libtiff's need not be baseline.
+        e.SetQuality(plan.Level, plan.Level, short.MaxValue);
         return e;
+    }
+
+    internal bool HasWideTables
+    {
+        get
+        {
+            JpegEncoder e = NewJpeg(8);
+            e.Layout();
+            return e.HasWideTables;
+        }
     }
 
     internal byte[] JpegTables()
@@ -248,7 +285,7 @@ internal sealed class TiffEncoder(Image image, TiffPlan plan)
             case TiffCompression.Group3 or TiffCompression.Group4:
                 target = Rent(TiffFax.MaxBytes(plan.ChunkWidth, rows));
                 if (plan.Photometric == TiffPhotometric.MinIsWhite || plan.Photometric == TiffPhotometric.MinIsBlack)
-                    n = TiffFax.Encode(raw.Span, plan.ChunkWidth, (int)plan.RowBytes, rows, plan.Compression == TiffCompression.Group4, true, target);
+                    n = TiffFax.Encode(raw.Span, plan.ChunkWidth, (int)plan.RowBytes, rows, plan.Compression == TiffCompression.Group4, target);
                 else throw new MagickException("fax compression needs bilevel images");
                 break;
             case TiffCompression.Jpeg:

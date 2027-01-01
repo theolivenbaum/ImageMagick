@@ -55,8 +55,9 @@ internal sealed class Vp8Picture : IDisposable
             byte[] plane = Alpha = ArrayPool<byte>.Shared.Rent(width * height);
             RowParallel.For(height, width, y => ExtractAlpha(argb.AsSpan(y * width, width), plane.AsSpan(y * width, width)));
         }
-        if ((config.SharpYuv || (config.Preprocessing & 4) != 0) && width >= 4 && height >= 4) ConvertSharp(argb);
-        else if ((config.Preprocessing & 2) != 0)
+        bool sharp = config.SharpYuv || (config.Preprocessing & 4) != 0;
+        if (sharp && width >= 4 && height >= 4) ConvertSharp(argb);
+        else if (!sharp && (config.Preprocessing & 2) != 0)
         {
             float x = config.Quality / 100, x2 = x * x;
             ConvertDithered(argb, 1 + (0.5f - 1) * x2 * x2);
