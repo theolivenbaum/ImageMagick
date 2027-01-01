@@ -377,6 +377,7 @@ internal static class Tools
         }
         else if (tile)
         {
+            target.Attributes.StorageClass = StorageClass.Direct;
             for (int y = 0; y < target.Height; y += source.Height)
                 for (int x = 0; x < target.Width; x += source.Width) Compositor.Composite(target, source, compose, true, x, y);
         }
@@ -387,6 +388,7 @@ internal static class Tools
             (place.Width, place.Height) = (source.Width, source.Height);
             Geometry.AdjustForGravity(target.Width, target.Height, gravity, ref place);
             target.Attributes.Gravity = gravity;
+            target.Attributes.StorageClass = StorageClass.Direct;
             if (third is null) Compositor.Composite(target, source, compose, clip, place.X, place.Y);
             else
             {
