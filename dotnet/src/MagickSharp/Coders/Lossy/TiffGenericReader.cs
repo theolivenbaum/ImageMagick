@@ -35,6 +35,11 @@ internal sealed class TiffGenericReader(ReadOnlyMemory<byte> file, TiffLayout t,
         if (t.Tiled && t.Compression == TiffCompression.None && t.Location(0).Count is var count && count != t.ChunkBytes(t.ChunkHeight))
             throw new MagickException($"Invalid tile byte count for tile 0. Expected {t.ChunkBytes(t.ChunkHeight)}, got {count}. `{t.Directory.Name}'");
         using TiffCodec codec = new(t, file) { JpegToRgb = photometric == TiffPhotometric.YCbCr && !t.Separate };
+        if (!codec.Complete)
+        {
+            for (int y = 0; y < t.Height; y++) image.MutableRow(y).Clear();
+            return;
+        }
         int across = t.ChunksAcross, perPlane = t.ChunksPerPlane, planes = t.Planes;
         int orientation = t.Directory.Int(TiffTag.Orientation, 1);
         bool flipY = orientation is 3 or 4 or 7 or 8, flipX = orientation is 2 or 3 or 6 or 7;

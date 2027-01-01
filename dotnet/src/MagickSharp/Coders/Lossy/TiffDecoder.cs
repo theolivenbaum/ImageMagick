@@ -45,7 +45,7 @@ internal sealed class TiffDecoder
             if (!alpha && settings.Option("tiff:assume-alpha") is { } o && o.Equals("true", StringComparison.OrdinalIgnoreCase)) alpha = true;
         }
         // Damaged files must not reserve much more memory than they can fill. A strip that is missing at the end is an error in any case.
-        if (!t.Tiled) t.Encoded(file, t.ChunksPerPlane * t.Planes - 1);
+        if (!t.Tiled && t.Compression != TiffCompression.OldJpeg) t.Encoded(file, t.ChunksPerPlane * t.Planes - 1);
         int meta = Math.Max(t.Extra.Length - (alpha ? 1 : 0), 0);
         int channels = (space == Colorspace.Gray ? 1 : space == Colorspace.CMYK ? 4 : 3) + (alpha ? 1 : 0) + meta;
         // Fax takes a bit for each row at least.
@@ -75,7 +75,7 @@ internal sealed class TiffDecoder
                 _ => "RLE",
             };
             if (alpha) a.Properties["tiff:alpha"] = kind ?? "unspecified";
-            if (t.HasRowsPerStrip) a.Properties["tiff:rows-per-strip"] = ((uint)t.RowsPerStrip).ToString();
+            if (t.HasRowsPerStrip) a.Properties["tiff:rows-per-strip"] = (t.RowsPerStrip == int.MaxValue ? t.Directory.Integer(TiffTag.RowsPerStrip) ?? 0 : (ulong)t.RowsPerStrip).ToString();
             if (photometric == TiffPhotometric.Palette && t.Bits <= 16) ReadColormap(directory, t, a);
             TiffDecoder decoder = new(file, t, image, associated);
             decoder.Run(photometric);

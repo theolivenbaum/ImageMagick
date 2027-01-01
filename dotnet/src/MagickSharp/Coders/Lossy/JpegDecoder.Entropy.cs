@@ -178,7 +178,7 @@ internal sealed partial class JpegDecoder
                 if ((position - data.Length & 1) != 0) { c = 0xD9; position++; }
                 else
                 {
-                    Warn("Premature end of JPEG file");
+                    WarnEnd();
                     _marker = 0xD9;
                     _afterMarker = position;
                     _fakeBits += 8;
@@ -190,7 +190,7 @@ internal sealed partial class JpegDecoder
                 while (position < data.Length && (next = data[position++]) == 0xFF) { }
                 if (next != 0)
                 {
-                    if (next == 0xFF) Warn("Premature end of JPEG file");
+                    if (next == 0xFF) WarnEnd();
                     _marker = next == 0xFF ? 0xD9 : next;
                     _afterMarker = position;
                     position = data.Length;
@@ -216,6 +216,7 @@ internal sealed partial class JpegDecoder
         if (_marker == 0xD0 + desired) _marker = 0;
         else
         {
+            if (StrictRestarts) throw new MagickException("Unexpected error. `LibJpeg'");
             Warn($"Corrupt JPEG data: found marker 0x{_marker:x2} instead of RST{desired}");
             while (true)
             {

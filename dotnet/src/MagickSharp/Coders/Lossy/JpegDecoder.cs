@@ -90,6 +90,8 @@ internal sealed partial class JpegDecoder : IDisposable
     /// </summary>
     internal int StrictSegments { get; set; }
     internal bool Suspended { get; private set; }
+    /// <summary>Whether a wrong or missing restart marker and the end of the data are errors, as they are for old-style JPEG in TIFF.</summary>
+    internal bool StrictRestarts { get; init; }
     /// <summary>Whether a defect behind the last scan is an error, as where libtiff calls jpeg_finish_decompress().</summary>
     internal bool StrictEnd { get; init; }
     private int _warningCount, _discarded;
@@ -98,6 +100,12 @@ internal sealed partial class JpegDecoder : IDisposable
 
     /// <summary>Bytes consumed.</summary>
     internal int Position => _position;
+
+    private void WarnEnd()
+    {
+        if (StrictRestarts) throw new MagickException("Premature end of JPEG data. `LibJpeg'");
+        Warn("Premature end of JPEG file");
+    }
 
     private void Warn(string message)
     {
@@ -201,7 +209,7 @@ internal sealed partial class JpegDecoder : IDisposable
         if ((uint)_position < (uint)d.Length) return d[_position++];
         // At the end of the file libjpeg's callers insert EOI markers.
         bool first = (_position++ - d.Length & 1) == 0;
-        if (first) Warn("Premature end of JPEG file");
+        if (first) WarnEnd();
         return first ? 0xFF : 0xD9;
     }
 
@@ -279,7 +287,7 @@ internal sealed partial class JpegDecoder : IDisposable
     private void Skip(int count)
     {
         if (count <= 0) return;
-        if (count > _data.Length - _position) Warn("Premature end of JPEG file");
+        if (count > _data.Length - _position) WarnEnd();
         // Beyond the end the inserted markers are skipped, so that it matters whether the count is odd.
         _position += count;
     }
@@ -486,7 +494,7 @@ internal sealed partial class JpegDecoder : IDisposable
             });
             RowParallel.ForRange(Height, Width * 8L, (from, to) => emit(this, from, to));
         }
-        if (!multiple) FinishFile();
+        if (!multiple && !StrictRestarts) FinishFile();
     }
 
     /// <summary>Reads what follows the only scan, for profiles stored there. Defects no longer matter.</summary>

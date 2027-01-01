@@ -79,6 +79,9 @@ internal sealed class TiffCodec : IDisposable
 
     private void Warn(int index, string text, string module) { lock (_warnings) _warnings.Add((index, text, module)); }
 
+    /// <summary>Whether there are samples at all; only old-style JPEG data can lack them without an error.</summary>
+    internal bool Complete => _old is null or { Complete: true };
+
     private bool HasPredictor => _layout.Compression is TiffCompression.Lzw or TiffCompression.AdobeDeflate or TiffCompression.Deflate or TiffCompression.Zstd
         or TiffCompression.Lzma || _layout is { Compression: TiffCompression.PixarLog, Bits: 8 };
 
@@ -230,7 +233,12 @@ internal sealed class TiffCodec : IDisposable
     /// <summary>Decodes a strip or tile into <paramref name="target"/>, which must be zeroed and exactly as long as the chunk.</summary>
     internal bool Decode(int index, int rows, Span<byte> target)
     {
-        if (_old is not null) { _old.Read(index, rows, target); return true; }
+        if (_old is not null) 
+        {
+            bool good = _old.Read(index, rows, target, out bool beyond);
+            if (beyond) Warn(index, "Application transferred too many scanlines", "LibJpeg");
+            return good;
+        }
         ReadOnlyMemory<byte> encoded = _layout.Encoded(_file, index);
         if (encoded.IsEmpty) return false;
         if (_layout.Compression == TiffCompression.Jpeg)

@@ -180,3 +180,21 @@ for name, photometric in (("rgb", 2), ("ycc", 6)):
             where = {322: (4, [w]), 323: (4, [h]), 324: where[273], 325: where[279]}
         tiff("planes-%s-%s" % (name, kind), {512: (3, [1]), 513: (4, ["head"]), 514: (4, [len(head)]), 262: (3, [photometric]), 278: (4, [h]) if kind != "tiles" else None,
              284: (3, [2]), **where, **({530: (3, [1, 1])} if name == "ycc" else {})}, {"head": head, **names})
+
+
+def damage(name, source, tag, change):
+    """A file made above with the value field of a tag changed (restart-missing.tif and short-interchange.tif come from fuzzing)."""
+    with open(os.path.join(HERE, source + ".tif"), "rb") as f:
+        b = bytearray(f.read())
+    o, = struct.unpack_from("<I", b, 4)
+    for i in range(struct.unpack_from("<H", b, o)[0]):
+        t, _, _, v = struct.unpack_from("<HHII", b, o + 2 + 12 * i)
+        if t == tag:
+            change(b, v)
+    with open(os.path.join(HERE, name + ".tif"), "wb") as f:
+        f.write(b)
+
+
+damage("no-tables", "tables-420", 519, lambda b, v: struct.pack_into("<I", b, v, 0))
+damage("tables-outside", "tables-420", 520, lambda b, v: struct.pack_into("<I", b, v, 99999))
+damage("strips-short", "strips-420-2", 279, lambda b, v: struct.pack_into("<I", b, v + 4, 20))

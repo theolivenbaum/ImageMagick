@@ -60,7 +60,7 @@ internal static class TiffFields
     /// <summary>A field of a directory as it stands in the file; the offset is negative for values outside of it.</summary>
     internal readonly record struct Entry(TiffTag Tag, TiffType Type, ulong Count, int Offset, bool TooLarge);
 
-    private enum Problem { None, Count, Type, Io, Range, Differs, Size }
+    private enum Problem { None, Count, Type, Io, Range, Differs, Size, Memory }
 
     /// <summary>Warns like TIFFReadDirectory(), takes the fields that it ignores out of the directory, and throws where it gives up.</summary>
     internal static void Check(TiffDirectory d, List<Entry> entries)
@@ -85,6 +85,7 @@ internal static class TiffFields
             done.Add(e.Tag);
             Fetch(d, e, field, false, samples);
         }
+        if (!d.Has(TiffTag.ImageWidth) && !d.Has(TiffTag.ImageLength)) throw TiffLayout.Missing("ImageLength");
         foreach (Entry e in entries)
         {
             if (!done.Add(e.Tag)) continue;
@@ -100,14 +101,16 @@ internal static class TiffFields
                     if (e.Tag == TiffTag.SampleFormat && d.Int(e.Tag, 1) is < 1 or > 6) throw BadValue(d, $"{d.Int(e.Tag, 1)}", field.Name);
                     break;
                 case TiffTag.SMinSampleValue or TiffTag.SMaxSampleValue:
-                    if ((e.Count != (ulong)samples ? Problem.Count : IsNumber(e.Type) ? Located(e) : Problem.Type) is not 0 and var wrong) Report(d, e.Tag, wrong, field.Name, false, Module);
+                    if ((e.Count != (ulong)samples ? Problem.Count : IsNumber(e.Type) ? Located(d, e) : Problem.Type) is not 0 and var wrong) Report(d, e, wrong, field.Name, false, Module);
                     break;
-                case TiffTag.StripOffsets or TiffTag.StripByteCounts or TiffTag.TileOffsets or TiffTag.TileByteCounts: break;
+                case TiffTag.StripOffsets or TiffTag.StripByteCounts or TiffTag.TileOffsets or TiffTag.TileByteCounts:
+                    if (e.Type is not (TiffType.Short or TiffType.Long or TiffType.Long8)) d.Warn($"Invalid data type for tag {e.Tag}", Module);
+                    break;
                 case TiffTag.ColorMap or TiffTag.TransferFunction:
                     if (bits == 0) { Ignore(d, e.Tag, $"Ignoring {field.Name} since BitsPerSample tag not found", Module); break; }
                     if (bits > 24) { Ignore(d, e.Tag, $"Ignoring {field.Name} because BitsPerSample={bits}>24", Module); break; }
                     ulong curve = 1UL << bits, needed = e.Tag == TiffTag.TransferFunction && e.Count == curve ? curve : 3 * curve;
-                    if ((e.Count != needed ? Problem.Count : IsInteger(e.Type) ? Located(e) : Problem.Type) is not 0 and var problem) Report(d, e.Tag, problem, field.Name, true, Module);
+                    if ((e.Count != needed ? Problem.Count : IsInteger(e.Type) ? Located(d, e) : Problem.Type) is not 0 and var problem) Report(d, e, problem, field.Name, true, Module);
                     break;
                 case TiffTag.OldSubfileType: break;
                 default:
@@ -158,7 +161,7 @@ internal static class TiffFields
     internal static void CheckStrips(TiffDirectory d, TiffTag tag, int chunks)
     {
         Entry e = d.Strips(tag, chunks);
-        if ((IsInteger(e.Type) ? Located(e) : Problem.Type) is not 0 and var bad) Report(d, tag, bad, $"{tag}", false, "TIFFFetchStripThing");
+        if ((IsInteger(e.Type) ? Located(d, e) : Problem.Type) is not 0 and var bad) Report(d, e, bad, $"{tag}", false, "TIFFFetchStripThing");
     }
 
     private static void CheckOrder(TiffDirectory d, List<Entry> entries)
@@ -186,7 +189,8 @@ internal static class TiffFields
 
     private static bool IsNumber(TiffType type) => IsInteger(type) || type is TiffType.Rational or TiffType.SRational or TiffType.Float or TiffType.Double;
 
-    private static Problem Located(in Entry e) => e.TooLarge ? Problem.Size : e.Offset < 0 ? Problem.Io : Problem.None;
+    private static Problem Located(TiffDirectory d, in Entry e)
+        => e.TooLarge ? Problem.Size : e.Count * (ulong)TiffDirectory.WidthOf(e.Type) > (ulong)d.FileLength ? Problem.Memory : e.Offset < 0 ? Problem.Io : Problem.None;
 
     /// <summary>TIFFFetchNormalTag().</summary>
     private static void Fetch(TiffDirectory d, in Entry e, in Field field, bool recover, int samples)
@@ -195,7 +199,7 @@ internal static class TiffFields
         string name = field.Name;
         if (field.Type == 'A' && field.Count == 1)
         {
-            if ((IsInteger(e.Type) || e.Type is TiffType.Ascii or TiffType.Undefined ? Located(e) : Problem.Type) is not 0 and var bad) Report(d, e.Tag, bad, name, recover, Module);
+            if ((IsInteger(e.Type) || e.Type is TiffType.Ascii or TiffType.Undefined ? Located(d, e) : Problem.Type) is not 0 and var bad) Report(d, e, bad, name, recover, Module);
             else if (e.Count > 0 && e.Type is TiffType.Ascii or TiffType.Byte or TiffType.Undefined or TiffType.SByte) CheckText(d, e.Tag, name);
             return;
         }
@@ -217,14 +221,14 @@ internal static class TiffFields
             'I' => e.Type is TiffType.Long or TiffType.Ifd or TiffType.Long8 or TiffType.Ifd8,
             _ => IsInteger(e.Type),
         };
-        Problem problem = field.Count == 1 && e.Count != 1 ? Problem.Count : !fits ? Problem.Type : Located(e);
+        Problem problem = field.Count == 1 && e.Count != 1 ? Problem.Count : !fits ? Problem.Type : Located(d, e);
         if (problem == Problem.None && field.Type is 'S' or 'L' or 'Q' or 'B')
         {
             ulong high = field.Type switch { 'B' => byte.MaxValue, 'S' => ushort.MaxValue, 'L' => uint.MaxValue, _ => ulong.MaxValue };
             int checks = (int)Math.Min(e.Count, field.Type == 'B' && e.Type is TiffType.Byte or TiffType.Undefined or TiffType.Ascii ? 0UL : int.MaxValue);
             for (int i = 0; i < checks; i++) if (d.Integer(e.Tag, i) is not { } v || v > high) { problem = Problem.Range; break; }
         }
-        if (problem != Problem.None) { Report(d, e.Tag, problem, name, recover, Module); return; }
+        if (problem != Problem.None) { Report(d, e, problem, name, recover, Module); return; }
 
         // _TIFFVSetField() checks some of the values, and always calls that an error.
         switch (e.Tag)
@@ -252,7 +256,7 @@ internal static class TiffFields
         string name = $"Tag {(int)e.Tag}";
         if (!Enum.IsDefined(e.Type))
             throw new MagickException($"Defined set_field_type of custom tag {(int)e.Tag} ({name}) is TIFF_SETGET_UNDEFINED and thus tag is not read from file. `TIFFFetchNormalTag'");
-        if (Located(e) is not 0 and var bad) Report(d, e.Tag, bad, name, true, "TIFFFetchNormalTag");
+        if (Located(d, e) is not 0 and var bad) Report(d, e, bad, name, true, "TIFFFetchNormalTag");
         else if (e.Type == TiffType.Ascii && e.Count > 0) CheckText(d, e.Tag, name);
         else if (e.Type is TiffType.Long8 or TiffType.SLong8 && !d.Large)
         {
@@ -281,10 +285,10 @@ internal static class TiffFields
     /// <summary>TIFFReadDirEntryPersampleShort(): all samples must have the same value.</summary>
     private static void PerSample(TiffDirectory d, in Entry e, string name, int samples, string module)
     {
-        Problem problem = e.Count != 1 && e.Count < (ulong)samples ? Problem.Count : !IsInteger(e.Type) ? Problem.Type : Located(e);
+        Problem problem = e.Count != 1 && e.Count < (ulong)samples ? Problem.Count : !IsInteger(e.Type) ? Problem.Type : Located(d, e);
         for (int i = 0, n = e.Count == 1 ? 1 : samples; problem == Problem.None && i < n; i++)
             problem = d.Integer(e.Tag, i) is not <= ushort.MaxValue ? Problem.Range : d.Integer(e.Tag, i) != d.Integer(e.Tag) ? Problem.Differs : Problem.None;
-        if (problem != Problem.None) Report(d, e.Tag, problem, name, false, module);
+        if (problem != Problem.None) Report(d, e, problem, name, false, module);
     }
 
     private static MagickException BadValue(TiffDirectory d, string value, string name) => new($"{d.Name}: Bad value {value} for \"{name}\" tag. `_TIFFVSetField'");
@@ -296,12 +300,18 @@ internal static class TiffFields
     }
 
     /// <summary>TIFFReadDirEntryOutputErr().</summary>
-    private static void Report(TiffDirectory d, TiffTag tag, Problem problem, string name, bool recover, string module)
+    private static void Report(TiffDirectory d, in Entry e, Problem problem, string name, bool recover, string module)
     {
+        TiffTag tag = e.Tag;
+        if (problem == Problem.Memory)
+        {
+            d.Warn($"Requested memory size for tag {(int)tag} (0x{(int)tag:x}) {e.Count * (ulong)TiffDirectory.WidthOf(e.Type)} is greather than filesize {d.FileLength}. Memory not allocated, tag not read", "ReadDirEntryArray");
+        }
         string text = problem switch
         {
             Problem.Count => "Incorrect count for",
             Problem.Type => "Incompatible type for",
+            Problem.Memory => "Out of memory reading of",
             Problem.Io => "IO error during reading of",
             Problem.Range => "Incorrect value for",
             Problem.Differs => "Cannot handle different values per sample for",

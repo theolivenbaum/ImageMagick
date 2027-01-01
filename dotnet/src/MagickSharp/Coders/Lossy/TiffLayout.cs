@@ -41,10 +41,21 @@ internal sealed class TiffLayout
         Bits = d.Int(TiffTag.BitsPerSample, old ? 8 : 1);
         Photometric = d.Integer(TiffTag.Photometric) is { } p ? (TiffPhotometric)Math.Min(p, 65535) : old ? TiffPhotometric.YCbCr : throw new MagickException("improper image header");
         // libtiff finds that files of this kind that say RGB are wrong.
-        if (old && Photometric == TiffPhotometric.Rgb) Photometric = TiffPhotometric.YCbCr;
+        bool rgb = old && Photometric == TiffPhotometric.Rgb;
+        if (rgb) Photometric = TiffPhotometric.YCbCr;
         Samples = d.Int(TiffTag.SamplesPerPixel, old && Photometric == TiffPhotometric.YCbCr ? 3 : 1);
         Format = d.Int(TiffTag.SampleFormat, 1);
         Separate = d.Int(TiffTag.PlanarConfiguration, 1) == 2 && Samples > 1 && !(old && d.Count(TiffTag.StripOffsets) == 1 && d.Count(TiffTag.StripByteCounts) == 1);
+        if (old)
+        {
+            if (!Separate && Samples > 1 && d.Int(TiffTag.PlanarConfiguration, 1) == 2)
+                d.Warn("Planarconfig tag value assumed incorrect, assuming data is contig instead of chunky", Module);
+            if (!d.Has(TiffTag.Photometric)) d.Warn("Photometric tag is missing, assuming data is YCbCr", Module);
+            else if (rgb) d.Warn("Photometric tag value assumed incorrect, assuming data is YCbCr instead of RGB", Module);
+            if (!d.Has(TiffTag.BitsPerSample)) d.Warn("BitsPerSample tag is missing, assuming 8 bits per sample", Module);
+            if (!d.Has(TiffTag.SamplesPerPixel) && Photometric == TiffPhotometric.YCbCr)
+                d.Warn("SamplesPerPixel tag is missing, applying correct SamplesPerPixel value of 3", Module);
+        }
         Tiled = d.Has(TiffTag.TileWidth) || d.Has(TiffTag.TileOffsets);
         HasRowsPerStrip = d.Has(TiffTag.RowsPerStrip);
         RowsPerStrip = d.Int(TiffTag.RowsPerStrip, int.MaxValue);
@@ -102,14 +113,28 @@ internal sealed class TiffLayout
         {
             SubsamplingH = d.Int(TiffTag.YCbCrSubsampling, 2, 0);
             SubsamplingV = d.Int(TiffTag.YCbCrSubsampling, 2, 1);
-            if (Compression == TiffCompression.OldJpeg && TiffOldJpeg.FindSampling(d, file.Span) is { } found) (SubsamplingH, SubsamplingV) = found;
+            if (Compression == TiffCompression.OldJpeg && TiffOldJpeg.FindSampling(d, file.Span) is var found)
+            {
+                const string Correct = "OJPEGSubsamplingCorrect";
+                if (found is { } inside && inside != (SubsamplingH, SubsamplingV))
+                {
+                    d.Warn((d.Has(TiffTag.YCbCrSubsampling)
+                        ? $"Subsampling inside JPEG data [{inside.H},{inside.V}] does not match subsampling tag values [{SubsamplingH},{SubsamplingV}]"
+                        : $"Subsampling tag is not set, yet subsampling inside JPEG data [{inside.H},{inside.V}] does not match default values [2,2]")
+                        + "; assuming subsampling inside JPEG data is correct", Correct);
+                    (SubsamplingH, SubsamplingV) = inside;
+                }
+                if (SubsamplingH < SubsamplingV) d.Warn($"Subsampling values [{SubsamplingH},{SubsamplingV}] are not allowed in TIFF", Correct);
+            }
             if (Compression == TiffCompression.Jpeg && !Separate && Samples == 3 && !d.Has(TiffTag.YCbCrSubsampling) && JpegSampling(file) is { } own)
                 (SubsamplingH, SubsamplingV) = own;
             if (SubsamplingH is not (1 or 2 or 4) || SubsamplingV is not (1 or 2 or 4)) throw new MagickException("invalid YCbCr subsampling");
         }
 
         int stored = Math.Min(d.Count(offsets), ChunksPerPlane * Planes);
-        if (d.Has(counts) && !CountsLookBad(offsets, counts, fileLength)) { if (!CanChop(out _)) return; }
+        bool wrong = Compression == TiffCompression.None && !Separate && ChunksPerPlane > 2 && d.Has(counts)
+            && Position(counts, 0) is > 0 and var size0 && Position(counts, 1) is > 0 and var size1 && size0 != size1;
+        if (d.Has(counts) && !wrong && !CountsLookBad(offsets, counts, fileLength)) { if (!CanChop(out _)) return; }
         // Estimated byte counts, or a single strip to split.
         _offsets = new long[ChunksPerPlane * Planes];
         _counts = new long[_offsets.Length];
@@ -121,8 +146,9 @@ internal sealed class TiffLayout
                 d.Warn("TIFF directory is missing required \"StripByteCounts\" field, calculating from imagelength", Module);
             }
             else if (CountsLookBad(offsets, counts, fileLength)) d.Warn("Bogus \"StripByteCounts\" field, ignoring and calculating from imagelength", Module);
+            else if (wrong) d.Warn("Wrong \"StripByteCounts\" field, ignoring and calculating from imagelength", Module);
         }
-        bool estimate = !d.Has(counts) || CountsLookBad(offsets, counts, fileLength);
+        bool estimate = !d.Has(counts) || wrong || CountsLookBad(offsets, counts, fileLength);
         for (int i = 0; i < stored; i++)
         {
             _offsets[i] = Position(offsets, i);
@@ -193,7 +219,7 @@ internal sealed class TiffLayout
         throw new MagickException($"{text}. `{Module}'");
     }
 
-    private static MagickException Missing(string field) => new($"TIFF directory is missing required \"{field}\" field. `MissingRequired'");
+    internal static MagickException Missing(string field) => new($"TIFF directory is missing required \"{field}\" field. `MissingRequired'");
 
     /// <summary>
     /// The scalar tags whose values libtiff checks. A required one with the wrong type or count is an error; others are

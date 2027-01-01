@@ -27,16 +27,33 @@ namespace MagickSharp.Coders.Lossy
             try
             {
                 bool bigEndian = false;
+                int first = settings.FirstScene ?? 0;
+                // Pages that are not wanted are not decoded, and those behind them not even looked at.
+                bool damaged = false, skip = settings.SceneCount is not null && first < TiffDirectory.CountAll(data, settings.Session, out damaged);
+                long last = settings.SceneCount is { } count ? (long)first + count - 1 : long.MaxValue;
                 foreach (TiffDirectory d in TiffDirectory.ReadAll(data, settings.Session))
                 {
+                    if (skip && images.Count < first)
+                    {
+                        images.Add(new Image(1, 1, Colorspace.sRGB, false));
+                        images[^1].Attributes.Scene = images.Count - 1;
+                        continue;
+                    }
                     Image image = TiffDecoder.Decode(data, d, settings);
                     bigEndian = d.BigEndian;
                     images.Add(image);
                     image.Attributes.Scene = images.Count > 1 ? images[^2].Attributes.Scene + 1 : 0;
                     SetAttributes(d, image.Attributes);
                     TiffSubdirectory.ReadProperties(d, image.Attributes.Properties, settings);
+                    if (image.Attributes.Scene >= last) break;
                 }
                 MagickSharp.Coders.Formats.PsdDecoder.AppendTiffLayers(images, settings, bigEndian);
+                // The original has nothing to say about a page that is not there.
+                if (damaged || settings.SceneCount is not null && first >= images.Count)
+                {
+                    foreach (Image i in images) i.Dispose();
+                    return [];
+                }
                 return images;
             }
             catch

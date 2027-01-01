@@ -603,3 +603,35 @@ file | tiff-samples-unsorted | dotnet/tests/data/tiff-tags/unsorted.tif |  | tol
 file | tiff-samples-webp-2 | dotnet/tests/data/tiff-tags/webp-2.tif |  | tol=0
 file | tiff-samples-ycc-22-predictor | dotnet/tests/data/tiff-tags/ycc-22-predictor.tif |  | tol=0
 cli | tiff-tag-exif-values | - | {repo}/dotnet/tests/data/tiff-tags/exif-gps.tif -format '%[exif:*]' -write info:{out}/a.txt null: | bytes
+cli | tiff-tag-no-size | - | {repo}/dotnet/tests/data/tiff-tags/no-size.tif {out}/a.png | errors
+cli | tiff-tag-strips-bytes | - | {repo}/dotnet/tests/data/tiff-tags/strips-bytes.tif {out}/a.png | errors
+cli | tiff-tag-counts-differ | - | {repo}/dotnet/tests/data/tiff-tags/counts-differ.tif {out}/a.png | errors
+cli | tiff-tag-many-values | - | {repo}/dotnet/tests/data/tiff-tags/many-values.tif {out}/a.png | errors
+file | tiff-samples-counts-differ | dotnet/tests/data/tiff-tags/counts-differ.tif |  | tol=0
+# Messages for old-style JPEG, and what happens to damaged files
+cli | ojpeg-messages-jif-440 | - | {repo}/dotnet/tests/data/ojpeg/jif-440.tif {out}/a.png | errors
+cli | ojpeg-messages-jif-wrong-sampling | - | {repo}/dotnet/tests/data/ojpeg/jif-wrong-sampling.tif {out}/a.png | errors
+cli | ojpeg-messages-jif-no-sampling | - | {repo}/dotnet/tests/data/ojpeg/jif-no-sampling.tif {out}/a.png | errors
+cli | ojpeg-messages-planes-rgb-one | - | {repo}/dotnet/tests/data/ojpeg/planes-rgb-one.tif {out}/a.png | errors
+cli | ojpeg-messages-tiles-tables-444 | - | {repo}/dotnet/tests/data/ojpeg/tiles-tables-444.tif {out}/a.png | errors
+cli | ojpeg-messages-no-tables | - | {repo}/dotnet/tests/data/ojpeg/no-tables.tif {out}/a.png | errors
+cli | ojpeg-messages-tables-outside | - | {repo}/dotnet/tests/data/ojpeg/tables-outside.tif {out}/a.png | errors
+cli | ojpeg-messages-strips-short | - | {repo}/dotnet/tests/data/ojpeg/strips-short.tif {out}/a.png | errors
+cli | ojpeg-messages-restart-missing | - | {repo}/dotnet/tests/data/ojpeg/restart-missing.tif {out}/a.png | errors
+cli | ojpeg-messages-short-interchange | - | {repo}/dotnet/tests/data/ojpeg/short-interchange.tif {out}/a.png | errors
+file | ojpeg-tables-outside | dotnet/tests/data/ojpeg/tables-outside.tif | TIFF: | tol=0
+file | ojpeg-strips-short | dotnet/tests/data/ojpeg/strips-short.tif | TIFF: | tol=0
+file | ojpeg-short-interchange | dotnet/tests/data/ojpeg/short-interchange.tif | TIFF: | tol=0
+# One page of several, and pages that are not there
+cli | tiff-page-1 | - | {repo}/dotnet/tests/data/tiff-tags/pages.tif[1] -format '%s %n %#\n' -write info:{out}/a.txt null: | errors bytes
+cli | tiff-page-2 | - | {repo}/dotnet/tests/data/tiff-tags/pages.tif[0-1] -format '%s %n %#\n' -write info:{out}/a.txt null: | errors bytes
+cli | tiff-page-3 | - | {repo}/dotnet/tests/data/tiff-tags/pages.tif[2,0] -format '%s %n %#\n' -write info:{out}/a.txt null: | errors bytes
+cli | tiff-page-4 | - | {repo}/dotnet/tests/data/tiff-tags/pages.tif[3] -format '%s %n %#\n' -write info:{out}/a.txt null: | errors bytes
+cli | tiff-page-5 | - | {repo}/dotnet/tests/data/tiff-tags/pages.tif[5,0] -format '%s %n %#\n' -write info:{out}/a.txt null: | errors bytes
+cli | tiff-page-6 | - | {repo}/dotnet/tests/data/tiff-tags/pages.tif[1-7] -format '%s %n %#\n' -write info:{out}/a.txt null: | errors bytes
+cli | tiff-page-7 | - | {repo}/dotnet/tests/data/tiff-tags/loop-first.tif[1] -format '%s %n %#\n' -write info:{out}/a.txt null: | errors bytes
+cli | tiff-page-8 | - | {repo}/dotnet/tests/data/tiff-tags/next-at-end.tif[0] -format '%s %n %#\n' -write info:{out}/a.txt null: | errors bytes
+cli | tiff-page-9 | - | {repo}/dotnet/tests/data/tiff-tags/next-at-end.tif[2] -format '%s %n %#\n' -write info:{out}/a.txt null: | errors bytes
+cli | tiff-page-10 | - | {repo}/dotnet/tests/data/tiff-tags/unknown.tif[1] -format '%s %n %#\n' -write info:{out}/a.txt null: | errors bytes
+cli | tiff-page-layer | - | {repo}/dotnet/tests/data/tiff/layers-cmyk-lsb-none-8.tif[1-2] -format '%s %[fx:mean.r]\n' -write info:{out}/a.txt null: | bytes
+cli | tiff-page-layer-scene | - | identify -format '%s\n' {repo}/dotnet/tests/data/tiff/layers-cmyk-lsb-none-8.tif[1] | errors

@@ -94,7 +94,7 @@ internal sealed class TiffDirectory
             TiffDirectory d = new(file, big, session);
             if (!known.Add(offset))
             {
-                d.Warn($"TIFF directory {seen.Count - 1} has IFD looping to directory {seen.IndexOf(offset)} at offset 0x{offset:x} ({offset})", "_TIFFCheckDirNumberAndOffset");
+                d.WarnLoop(seen, offset);
                 yield break;
             }
             seen.Add(offset);
@@ -108,6 +108,47 @@ internal sealed class TiffDirectory
             offset = d.Next;
         }
     }
+
+    /// <summary>TIFFNumberOfDirectories(): how many can be reached.</summary>
+    internal static int CountAll(ReadOnlyMemory<byte> file, Session session, out bool damaged)
+    {
+        const string Module = "TIFFAdvanceDirectory";
+        ReadOnlySpan<byte> f = file.Span;
+        bool big = f[0] == (byte)'M', large = f.Length >= 16 && f[big ? 3 : 2] == 43;
+        int head = large ? 8 : 2, step = large ? 20 : 12;
+        damaged = false;
+        List<ulong> seen = [];
+        HashSet<ulong> known = [];
+        ulong offset = f.Length < 8 ? 0 : large ? U64(f[8..], big) : U32(f[4..], big);
+        while (offset != 0)
+        {
+            if (!known.Add(offset))
+            {
+                TiffDirectory d = new(file, big, session);
+                d.WarnLoop(seen, offset);
+                d.Warn($"the next directory {seen.Count} at offset 0x{offset:x} ({offset}) might be an IFD loop. Treating directory {seen.Count - 1} as last directory", Module);
+                break;
+            }
+            seen.Add(offset);
+            if (offset > (ulong)(f.Length - head)) return Fail("Error fetching directory count", ref damaged);
+            ulong n = large ? U64(f[(int)offset..], big) : U16(f[(int)offset..], big);
+            if (n > 65535) return Fail("Sanity check on directory count failed", ref damaged);
+            long next = (long)offset + head + (long)n * step;
+            if (next > f.Length - (large ? 8 : 4)) return Fail("Error fetching directory link", ref damaged);
+            offset = large ? U64(f[(int)next..], big) : U32(f[(int)next..], big);
+        }
+        return seen.Count;
+
+        int Fail(string message, ref bool damaged)
+        {
+            session.Error($"{message}. `{Module}'");
+            damaged = true;
+            return seen.Count - 1;
+        }
+    }
+
+    private void WarnLoop(List<ulong> seen, ulong offset)
+        => Warn($"TIFF directory {seen.Count - 1} has IFD looping to directory {seen.IndexOf(offset)} at offset 0x{offset:x} ({offset})", "_TIFFCheckDirNumberAndOffset");
 
     /// <summary>The directory with EXIF or GPS data that a field of this one points to; null when damaged.</summary>
     internal TiffDirectory? ReadAt(ulong offset, bool gps)
@@ -125,7 +166,9 @@ internal sealed class TiffDirectory
 
     internal IEnumerable<TiffTag> Tags => _entries.Keys;
 
-    private static int WidthOf(TiffType t) => t switch
+    internal int FileLength => _file.Length;
+
+    internal static int WidthOf(TiffType t) => t switch
     {
         TiffType.Byte or TiffType.Ascii or TiffType.SByte or TiffType.Undefined => 1,
         TiffType.Short or TiffType.SShort => 2,

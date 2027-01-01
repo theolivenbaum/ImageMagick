@@ -186,11 +186,12 @@ public static partial class ImageFile
             // After an error it is left to the collector: something may still work on it.
             if (rented is not null && (format is null ? Sniff(rented.AsSpan(0, (int)size)) : Find(format)) is { CopiesData: true }) ArrayPool<byte>.Shared.Return(rented);
         }
+        if (images.Count == 0 && settings.Session.CollectsErrors) return images;
         if (scenes is not null && images.Count != 1)
         {
             List<Image> all = images;
             int step = settings.Option("frames:step") is { } s ? Math.Max(Math.Abs(OptionParser.Integer(s)), 1) : 1;
-            images = [.. PathParts.Scenes(scenes, all.Count, step).Select(k => all[k].Clone())];
+            images = [.. PathParts.Scenes(scenes, all.Count, step, n => throw new MagickException($"invalid image index {n} `{path}'")).Select(k => all[k].Clone())];
             foreach (Image i in all) i.Dispose();
             if (images.Count == 0) throw new MagickException($"no images found for '{spec}'");
         }
