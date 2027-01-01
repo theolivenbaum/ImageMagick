@@ -64,8 +64,21 @@ internal static partial class Lerc
         }
     }
 
-    /// <summary>Number of samples per pixel in a blob, to find out whether alpha is in the mask.</summary>
-    internal static int Depth(ReadOnlySpan<byte> blob) => ReadHeader(blob).Depth;
+    internal readonly record struct Info(int Version, DataType Type, int Depth, int Columns, int Rows, int BlobSize);
+
+    /// <summary>lerc_getBlobInfo().</summary>
+    internal static bool TryReadInfo(ReadOnlySpan<byte> blob, out Info info)
+    {
+        info = default;
+        try
+        {
+            Header h = ReadHeader(blob);
+            if (h.BlobSize > blob.Length) return false;
+            info = new(h.Version, h.Type, h.Depth, h.Columns, h.Rows, h.BlobSize);
+            return true;
+        }
+        catch (MagickException) { return false; }
+    }
 
     private static void DecodeWide<T>(ReadOnlySpan<byte> s, Span<byte> target, in Header h, ReadOnlySpan<byte> mask) where T : unmanaged, INumber<T>, IMinMaxValue<T>
     {
@@ -125,7 +138,7 @@ internal static partial class Lerc
         h.Min = BinaryPrimitives.ReadDoubleLittleEndian(s[(o + 8)..]);
         h.Max = BinaryPrimitives.ReadDoubleLittleEndian(s[(o + 16)..]);
         if (h.Type is < DataType.Char or > DataType.Double || h.Rows <= 0 || h.Columns <= 0 || h.Depth <= 0 || h.Valid < 0 || h.Block <= 0
-            || h.BlobSize <= 0 || h.Valid > (long)h.Rows * h.Columns) throw Damaged();
+            || h.BlobSize <= 0 || h.Valid > (long)h.Rows * h.Columns || h.Valid > unchecked(h.Rows * h.Columns)) throw Damaged();
         return h;
 
         static int Next(ReadOnlySpan<byte> s, ref int o)

@@ -98,7 +98,7 @@ internal sealed class TiffDirectory
                 yield break;
             }
             seen.Add(offset);
-            List<TiffFields.Entry> entries = d.Read(offset, large) ?? throw new MagickException($"Failed to read directory at offset {offset}. `TIFFReadDirectory'");
+            List<TiffFields.Entry> entries = d.Read(offset, large, canBeEmpty: seen.Count > 1) ?? throw new MagickException($"Failed to read directory at offset {offset}. `TIFFReadDirectory'");
             // Directories without an image, such as C2PA manifests, are skipped.
             if (seen.Count == 1 || d.Has(TiffTag.ImageWidth) || d.Has(TiffTag.ImageLength))
             {
@@ -178,7 +178,7 @@ internal sealed class TiffDirectory
     };
 
     /// <summary>TIFFFetchDirectory(); null when it is not in the file.</summary>
-    private List<TiffFields.Entry>? Read(ulong start, bool large)
+    private List<TiffFields.Entry>? Read(ulong start, bool large, bool canBeEmpty = false)
     {
         const string Module = "TIFFFetchDirectory";
         ReadOnlySpan<byte> f = _file.Span;
@@ -194,6 +194,11 @@ internal sealed class TiffDirectory
         if (n > 4096)
         {
             _session.Error($"Sanity check on directory count failed, this is probably not a valid IFD offset. `{Module}'");
+            return null;
+        }
+        if (n == 0 && !canBeEmpty)
+        {
+            _session.Error($"Sanity check on directory count failed, zero tag directories not supported. `{Module}'");
             return null;
         }
         if ((long)n * step > f.Length)

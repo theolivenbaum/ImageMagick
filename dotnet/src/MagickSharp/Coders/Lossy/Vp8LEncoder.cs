@@ -14,7 +14,7 @@ internal static class Vp8LEncoder
     internal readonly record struct Options(int Quality, int Method, int NearLossless = 100, bool Exact = false, bool UseCache = true);
 
     [Flags]
-    private enum Tools { None, Spatial = 1, SubtractGreen = 2, Palette = 4 }
+    private enum Tools { None, Spatial = 1, SubtractGreen = 2, Palette = 4, Zeng = 8 }
 
     /// <summary>Writes the payload of a VP8L chunk.</summary>
     internal static void EncodeImage(Vp8LBitWriter writer, ReadOnlyMemory<uint> argb, int width, int height, bool hasAlpha, Options options)
@@ -48,7 +48,7 @@ internal static class Vp8LEncoder
             {
                 alsoWithoutCache = true;
                 plans.AddRange([Tools.None, Tools.Spatial, Tools.SubtractGreen, Tools.Spatial | Tools.SubtractGreen]);
-                if (palette != null) plans.AddRange([Tools.Palette, Tools.Palette | Tools.Spatial]);
+                if (palette != null) plans.AddRange([Tools.Palette, Tools.Palette | Tools.Zeng, Tools.Palette | Tools.Spatial, Tools.Palette | Tools.Spatial | Tools.Zeng]);
             }
             else
             {
@@ -76,7 +76,8 @@ internal static class Vp8LEncoder
     {
         if (smallest is { } s)
         {
-            if (s.End.Length * 8L + s.End.Used <= writer.Position.Length * 8L + writer.Position.Used) return;
+            // Whole bytes count: the first of those with as many is kept.
+            if (s.End.Length + (s.End.Used + 7 >> 3) <= writer.Position.Length + (writer.Position.Used + 7 >> 3)) return;
             ArrayPool<byte>.Shared.Return(s.Data);
         }
         smallest = writer.Capture(start);
@@ -98,7 +99,7 @@ internal static class Vp8LEncoder
         if (usePalette)
         {
             // An order with small steps makes the palette, and often the indices, cheaper.
-            uint[] ordered = lowEffort ? palette! : MinimizeSteps(palette!);
+            uint[] ordered = lowEffort ? palette! : (tools & Tools.Zeng) != 0 ? SortByNeighbours(source.Span, width, palette!) : MinimizeSteps(palette!);
             int count = ordered.Length;
             writer.Put(1 | PaletteTransform << 1, 3);
             writer.Put((uint)count - 1, 8);
@@ -122,7 +123,7 @@ internal static class Vp8LEncoder
         }
         if (spatial)
         {
-            uint[] modes = Vp8LTransforms.Predict(argb, width, height, transformBits, lowEffort, usePalette ? 100 : options.NearLossless, options.Exact, subtractGreen);
+            uint[] modes = Vp8LTransforms.Predict(argb, width, height, transformBits, lowEffort, usePalette || options.Exact ? 100 : options.NearLossless, options.Exact, subtractGreen);
             StoreTransform(PredictorTransform, modes);
             if (!lowEffort && !usePalette && !redBlueZero)
                 StoreTransform(CrossColorTransform, Vp8LTransforms.CrossColor(argb, width, height, transformBits, options.Quality));
@@ -180,7 +181,7 @@ internal static class Vp8LEncoder
     private static void EncodeSmall(Vp8LBitWriter writer, uint[] argb, int width, int quality, bool lowEffort)
     {
         uint[] matches = Vp8LReferences.FindMatches(argb, width, quality, lowEffort);
-        Vp8LTokens tokens = Vp8LReferences.Find(argb, width, quality, lowEffort, false, 0, false, matches)[0].Tokens;
+        Vp8LTokens tokens = Vp8LReferences.Find(argb, width, quality, false, false, 0, false, matches)[0].Tokens;
         ArrayPool<uint>.Shared.Return(matches);
         using Vp8LHistogram histogram = new(0);
         histogram.Add(tokens.Items);
@@ -334,6 +335,84 @@ internal static class Vp8LEncoder
         return ordered;
 
         static uint Size(uint v) => v <= 128 ? v : 256 - v;
+    }
+
+    /// <summary>PaletteSortModifiedZeng(): colours that are often next to each other get numbers that are close.</summary>
+    private static uint[] SortByNeighbours(ReadOnlySpan<uint> argb, int width, uint[] palette)
+    {
+        int count = palette.Length;
+        if (count <= 1) return palette;
+        // How often two colours touch, in both directions.
+        uint[] pairs = new uint[count * count];
+        ColorTable table = new();
+        foreach (uint c in palette) table.Add(c);
+        byte[] above = ArrayPool<byte>.Shared.Rent(width), row = ArrayPool<byte>.Shared.Rent(width);
+        uint previous = ~argb[0];
+        int index = 0;
+        for (int start = 0; start < argb.Length; start += width)
+        {
+            Cancellation.Check();
+            ReadOnlySpan<uint> line = argb.Slice(start, width);
+            for (int x = 0; x < line.Length; x++)
+            {
+                if (line[x] != previous) index = table[previous = line[x]];
+                row[x] = (byte)index;
+                if (x > 0) Touch(pairs, index, row[x - 1]);
+                if (start > 0) Touch(pairs, index, above[x]);
+            }
+            (above, row) = (row, above);
+        }
+        ArrayPool<byte>.Shared.Return(above);
+        ArrayPool<byte>.Shared.Return(row);
+
+        // The colour with the most neighbours, and its most frequent neighbour.
+        int first = 0, second = 0;
+        uint most = 0;
+        for (int i = 0; i < count; i++)
+        {
+            uint sum = 0;
+            foreach (uint n in pairs.AsSpan(i * count, count)) sum += n;
+            if (sum > most) (most, first) = (sum, i);
+        }
+        most = 0;
+        for (int i = 0; i < count; i++) if (pairs[first * count + i] > most) (most, second) = (pairs[first * count + i], i);
+
+        // A list that grows at both ends, in a ring.
+        int[] order = new int[count];
+        (order[0], order[1]) = (first, second);
+        int from = 0, to = 1, left = count - 2, best = 0;
+        (int Index, uint Sum)[] sums = new (int, uint)[Math.Max(left, 1)];
+        for (int i = 0, j = 0; i < count; i++)
+        {
+            if (i == first || i == second) continue;
+            sums[j] = (i, pairs[i * count + first] + pairs[i * count + second]);
+            if (sums[j].Sum > sums[best].Sum) best = j;
+            j++;
+        }
+        while (left > 0)
+        {
+            int next = sums[best].Index, n = count - left, delta = 0;
+            for (int j = 0; j < n; j++) delta += (n - 1 - 2 * j) * (int)pairs[next * count + order[(from + j) % count]];
+            if (delta > 0) order[from = from == 0 ? count - 1 : from - 1] = next;
+            else order[++to] = next;
+            sums[best] = sums[--left];
+            best = 0;
+            for (int i = 0; i < left; i++)
+            {
+                sums[i].Sum += pairs[next * count + sums[i].Index];
+                if (sums[i].Sum > sums[best].Sum) best = i;
+            }
+        }
+        uint[] sorted = new uint[count];
+        for (int i = 0; i < count; i++) sorted[i] = palette[order[(from + i) % count]];
+        return sorted;
+
+        void Touch(uint[] pairs, int a, int b)
+        {
+            if (a == b) return;
+            pairs[a * count + b]++;
+            pairs[b * count + a]++;
+        }
     }
 
     /// <summary>Replaces colours by palette indices, up to eight of which share a pixel.</summary>

@@ -707,3 +707,19 @@ cli | tiff-lzma-two-streams | - | {repo}/dotnet/tests/data/tiff-tags/lzma-two-st
 file | tiff-lzma-x86-part | dotnet/tests/data/tiff-tags/lzma-x86-part.tif |  | tol=0
 file | tiff-lzma-x86-start | dotnet/tests/data/tiff-tags/lzma-x86-start.tif |  | tol=0
 file | tiff-lzma-x86 | dotnet/tests/data/tiff-tags/lzma-x86.tif |  | tol=0
+# Messages of LERC and WebP in TIFF
+cli | tiff-lerc-add | - | {repo}/dotnet/tests/data/tiff-tags/lerc-add.tif {out}/a.png | errors
+cli | tiff-lerc-decode | - | {repo}/dotnet/tests/data/tiff-tags/lerc-decode.tif {out}/a.png | errors
+cli | tiff-lerc-dim | - | {repo}/dotnet/tests/data/tiff-tags/lerc-dim.tif {out}/a.png | errors
+cli | tiff-lerc-info | - | {repo}/dotnet/tests/data/tiff-tags/lerc-info.tif {out}/a.png | errors
+cli | tiff-lerc-ncols | - | {repo}/dotnet/tests/data/tiff-tags/lerc-ncols.tif {out}/a.png | errors
+cli | tiff-lerc-rows | - | {repo}/dotnet/tests/data/tiff-tags/lerc-rows.tif {out}/a.png | errors
+cli | tiff-lerc-size | - | {repo}/dotnet/tests/data/tiff-tags/lerc-size.tif {out}/a.png | errors
+cli | tiff-lerc-version | - | {repo}/dotnet/tests/data/tiff-tags/lerc-version.tif {out}/a.png | errors
+cli | tiff-webp-error | - | {repo}/dotnet/tests/data/tiff-tags/webp-error.tif {out}/a.png | errors
+cli | tiff-webp-info | - | {repo}/dotnet/tests/data/tiff-tags/webp-info.tif {out}/a.png | errors
+cli | tiff-webp-longer | - | {repo}/dotnet/tests/data/tiff-tags/webp-longer.tif {out}/a.png | errors
+cli | tiff-webp-short | - | {repo}/dotnet/tests/data/tiff-tags/webp-short.tif {out}/a.png | errors
+cli | tiff-webp-size | - | {repo}/dotnet/tests/data/tiff-tags/webp-size.tif {out}/a.png | errors
+cli | tiff-zero-tags | - | {repo}/dotnet/tests/data/tiff-tags/zero-tags.tif {out}/a.png | errors
+cli | tiff-zero-tags-second | - | {repo}/dotnet/tests/data/tiff-tags/zero-tags-second.tif {out}/a.png | errors

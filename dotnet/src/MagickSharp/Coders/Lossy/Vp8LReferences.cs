@@ -150,10 +150,23 @@ internal static class Vp8LReferences
 
         int tries = 8 + quality * quality / 128;
         int window = quality > 75 ? Window : Math.Min(Window, (int)Math.Min((long)width << (quality > 50 ? 8 : quality > 25 ? 6 : 4), Window));
-        // Matches grow to the left inside a block only, so that blocks are independent.
+        // From the end to the start. A match grows to the left, so where it stops decides where the next search starts: blocks are
+        // done on their own first, and then from the end of the one behind, until a search starts where one started before.
         const int Block = 1 << 16;
-        int blocks = (size - 2 + Block - 1) / Block;
-        RowParallel.For(blocks, Block * 20L, b => MatchBlock(image.Span, width, chain, matches, 1 + b * Block, Math.Min(size - 1, 1 + (b + 1) * Block), tries, window, lowEffort));
+        int blocks = (size - 2) / Block + 1;
+        ulong[] starts = ArrayPool<ulong>.Shared.Rent(size / 64 + 1);
+        starts.AsSpan(0, size / 64 + 1).Clear();
+        Growth[] ends = new Growth[blocks];
+        RowParallel.For(blocks, Block * 20L, b =>
+        {
+            Growth g = new() { At = Math.Min(size - 1, (b + 1) * Block) - 1 };
+            MatchBlock(image.Span, width, chain, matches, ref g, Math.Max(b * Block, 1), starts, true, tries, window, lowEffort);
+            ends[b] = g;
+        });
+        Growth state = ends[blocks - 1];
+        for (int b = blocks - 2; b >= 0; b--)
+            if (MatchBlock(image.Span, width, chain, matches, ref state, Math.Max(b * Block, 1), starts, false, tries, window, lowEffort)) state = ends[b];
+        ArrayPool<ulong>.Shared.Return(starts);
         ArrayPool<int>.Shared.Return(chain);
         return matches;
 
@@ -171,13 +184,41 @@ internal static class Vp8LReferences
     private static int MatchLength(ReadOnlySpan<uint> argb, int a, int b, int best, int max)
         => argb[a + best] != argb[b + best] ? 0 : argb.Slice(a, max).CommonPrefixLength(argb.Slice(b, max));
 
-    private static void MatchBlock(ReadOnlySpan<uint> argb, int width, int[] chain, uint[] matches, int from, int to, int tries, int window, bool lowEffort)
+    /// <summary>A match that may cover the pixel at <see cref="At"/>, too; without a distance a new search starts there.</summary>
+    private struct Growth { internal int At, Start, Best, Distance; }
+
+    /// <summary>
+    /// Fills in the matches down to <paramref name="from"/>. Either notes where searches start, or stops at the first that is
+    /// noted, and returns true.
+    /// </summary>
+    private static bool MatchBlock(ReadOnlySpan<uint> argb, int width, int[] chain, uint[] matches, ref Growth state, int from, ulong[] starts, bool note, int tries, int window, bool lowEffort)
     {
         int size = argb.Length;
-        for (int at = to - 1; at >= from;)
+        (int at, int start, int best, int distance) = (state.At, state.Start, state.Best, state.Distance);
+        while (at >= from)
         {
-            int max = Math.Min(size - 1 - at, MaxLength), left = tries, best = 0, distance = 0;
+            if (distance != 0)
+            {
+                // Does the match go on to the left?
+                bool grows = at >= distance && argb[at - distance] == argb[at];
+                // At full length a closer match may exist: look again now and then.
+                if (grows && best == MaxLength && distance != 1 && at + MaxLength < start) grows = false;
+                if (grows)
+                {
+                    if (best < MaxLength)
+                    {
+                        best++;
+                        start = at;
+                    }
+                    matches[at--] = (uint)(distance << 12 | best);
+                    continue;
+                }
+            }
+            if (note) starts[at >> 6] |= 1UL << at;
+            else if ((starts[at >> 6] >> at & 1) != 0) return true;
+            int max = Math.Min(size - 1 - at, MaxLength), left = tries;
             int min = Math.Max(at - window, 0), enough = Math.Min(max, 256), candidate = chain[at];
+            (best, distance) = (0, 0);
             if (!lowEffort)
             {
                 if (at >= width)
@@ -203,22 +244,11 @@ internal static class Vp8LReferences
                     if (best >= enough) break;
                 }
             }
-            int start = at;
-            while (true)
-            {
-                matches[at] = (uint)(distance << 12 | best);
-                at--;
-                if (distance == 0 || at < from) break;
-                if (at < distance || argb[at - distance] != argb[at]) break;
-                // At full length a closer match may exist: look again now and then.
-                if (best == MaxLength && distance != 1 && at + MaxLength < start) break;
-                if (best < MaxLength)
-                {
-                    best++;
-                    start = at;
-                }
-            }
+            start = at;
+            matches[at--] = (uint)(distance << 12 | best);
         }
+        state = new() { At = at, Start = start, Best = best, Distance = distance };
+        return false;
     }
 
     private static void AddPixel(uint argb, uint[]? cache, int bits, Vp8LTokens tokens)
@@ -388,7 +418,7 @@ internal static class Vp8LReferences
                 }
             }
             ArrayPool<uint>.Shared.Return(cache);
-            costs[bits] = h.Update();
+            costs[bits] = h.Estimate();
         });
         return Array.IndexOf(costs, costs.Min());
     }
@@ -442,7 +472,7 @@ internal static class Vp8LReferences
     {
         using Vp8LHistogram h = new(cacheBits);
         h.Add(tokens.Items);
-        return h.Update();
+        return h.Estimate();
     }
 
     /// <summary>One way to code the image; the distances of the tokens are plane codes.</summary>
@@ -467,10 +497,11 @@ internal static class Vp8LReferences
         bool[] optimise = [false, false];
         int cacheBits = 0;
         uint[] used = box ? BoxMatches(argb, width, matches) : matches;
-        for (int method = box ? 1 : 0; method < 2; method++)
+        // The first of two that are as good is kept: only matches are improved below.
+        for (int method = 0; method < (box ? 1 : 2); method++)
         {
             Vp8LTokens tokens = new(argb.Length / 4);
-            if (method == 0) RunLengths(argb, width, tokens);
+            if (method == 1) RunLengths(argb, width, tokens);
             else Lz77(argb, used, tokens);
             if (alsoWithoutCache) Offer(1, Clone(tokens), 0);
             int bits = BestCacheBits(image, quality, tokens, maxCacheBits);
@@ -483,7 +514,7 @@ internal static class Vp8LReferences
                 if (cost < costs[slot])
                 {
                     best[slot]?.Dispose();
-                    (best[slot], costs[slot], optimise[slot]) = (t, cost, method == 1);
+                    (best[slot], costs[slot], optimise[slot]) = (t, cost, method == 0);
                     if (slot == 0) cacheBits = b;
                 }
                 else t.Dispose();

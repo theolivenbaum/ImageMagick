@@ -322,7 +322,7 @@ internal static class Vp8LTransforms
         const int PerTile = Modes * 1024;
         int batch = Math.Min(8 * RowParallel.ThreadCount(modes.Length, PerTile * 8L), modes.Length);
         uint[] histograms = ArrayPool<uint>.Shared.Rent(batch * PerTile);
-        float[] fixedCosts = new float[batch * Modes];
+        float[] fixedCosts = new float[batch * Modes * 4];
         uint[] total = new uint[1024];
         for (int first = 0; first < modes.Length; first += batch)
         {
@@ -334,43 +334,40 @@ internal static class Vp8LTransforms
                 (int tileY, int tileX) = Math.DivRem(first + i, tilesX);
                 Count(argb.AsSpan(0, width * height), width, height, tileX << bits, tileY << bits, 1 << bits, h, new LossyRows(width, height, quantization, exact, subtractedGreen), direct, quantization > 1);
                 for (int mode = 0; mode < Modes; mode++)
-                {
-                    float cost = 0;
-                    for (int k = 0; k < 4; k++)
-                    {
-                        ReadOnlySpan<uint> c = h.Slice(mode * 1024 + k * 256, 256);
-                        cost += Spatial(c, 1, 0.94f) - Vp8LEntropy.SumXLog2(c);
-                    }
-                    fixedCosts[i * Modes + mode] = cost;
-                }
+                    for (int k = 0; k < 4; k++) fixedCosts[(i * 4 + k) * Modes + mode] = Spatial(h.Slice(mode * 1024 + k * 256, 256), 1, 0.94f);
             });
             for (int i = 0; i < count; i++)
             {
                 int tile = first + i, best = 0;
                 uint left = tile % tilesX > 0 ? modes[tile - 1] >> 8 & 0xFF : 0xFF, above = tile >= tilesX ? modes[tile - tilesX] >> 8 & 0xFF : 0xFF;
                 float bestCost = float.MaxValue;
-                for (int mode = 0; mode < Modes; mode++)
+                ReadOnlySpan<uint> h = histograms.AsSpan(i * PerTile, PerTile);
+                for (int four = 0; four < Modes; four += 4)
                 {
-                    float cost = fixedCosts[i * Modes + mode];
-                    ReadOnlySpan<uint> h = histograms.AsSpan(i * PerTile + mode * 1024, 1024);
-                    for (int k = 0; k < 4; k++) cost -= SumXLog2(h.Slice(k * 256, 256), total.AsSpan(k * 256, 256));
-                    // The logarithms of the sums are the same for all modes, so they can be left out.
-                    if (mode == left) cost -= 15;
-                    if (mode == above) cost -= 15;
-                    if (cost < bestCost) (bestCost, best) = (cost, mode);
+                    Vector128<float> costs = default;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        // The last four are two, twice.
+                        int a = four, b = four + 1, c = four + 2 < Modes ? four + 2 : a, d = four + 3 < Modes ? four + 3 : b;
+                        ReadOnlySpan<float> f = fixedCosts.AsSpan((i * 4 + k) * Modes, Modes);
+                        costs += Vector128.Create(f[a], f[b], f[c], f[d]);
+                        costs += Vp8LEntropy.CombinedShannon(Of(h, a, k), Of(h, b, k), Of(h, c, k), Of(h, d, k), total.AsSpan(k * 256, 256));
+                    }
+                    for (int mode = four; mode < Math.Min(four + 4, Modes); mode++)
+                    {
+                        float cost = costs[mode - four];
+                        if (mode == left) cost -= 15;
+                        if (mode == above) cost -= 15;
+                        if (cost < bestCost) (bestCost, best) = (cost, mode);
+                    }
                 }
                 System.Numerics.Tensors.TensorPrimitives.Add<uint>(total, histograms.AsSpan(i * PerTile + best * 1024, 1024), total);
                 modes[tile] = Black | (uint)best << 8;
             }
         }
         ArrayPool<uint>.Shared.Return(histograms);
-    }
 
-    private static float SumXLog2(ReadOnlySpan<uint> x, ReadOnlySpan<uint> y)
-    {
-        Span<uint> sum = stackalloc uint[256];
-        for (int i = 0; i < 256; i += 16) (Vector512.Create(x.Slice(i, 16)) + Vector512.Create(y.Slice(i, 16))).CopyTo(sum.Slice(i, 16));
-        return Vp8LEntropy.SumXLog2(sum);
+        static ReadOnlySpan<uint> Of(ReadOnlySpan<uint> h, int mode, int channel) => h.Slice(mode * 1024 + channel * 256, 256);
     }
 
     private static float Spatial(ReadOnlySpan<uint> counts, int zeroWeight, float weight)
@@ -381,7 +378,7 @@ internal static class Vp8LTransforms
             bits += weight * (counts[i] + counts[256 - i]);
             weight *= 0.6f;
         }
-        return -0.1f * bits;
+        return (float)(-0.1 * bits);
     }
 
     private static void Count(ReadOnlySpan<uint> argb, int width, int height, int left, int top, int tile, Span<uint> histograms, LossyRows rows, bool direct, bool rounded)
@@ -449,7 +446,7 @@ internal static class Vp8LTransforms
                     n++;
                 }
             int count = columns * lines;
-            int g2r = BestGreenToRed(green.AsSpan(0, count), red.AsSpan(0, count), (int)(previousX & 255), (int)(previousY & 255), quality, totalRed);
+            int g2r = BestGreenToRed(green.AsSpan(0, count), red.AsSpan(0, count), previousX, previousY, quality, totalRed);
             (int g2b, int r2b) = BestToBlue(green.AsSpan(0, count), red.AsSpan(0, count), blue.AsSpan(0, count), previousX, previousY, quality, totalBlue);
             previousX = codes[i] = Black | (uint)(byte)r2b << 16 | (uint)(byte)g2b << 8 | (byte)g2r;
             for (int y = top; y < top + lines; y++)
@@ -487,11 +484,9 @@ internal static class Vp8LTransforms
         }
     }
 
-    /// <summary>Cost of value - a*x/32 - b*y/32.</summary>
-    private static float TrialCost(ReadOnlySpan<short> value, ReadOnlySpan<short> x, int a, ReadOnlySpan<short> y, int b, ReadOnlySpan<uint> total)
+    /// <summary>Counts value - a*x/32 - b*y/32.</summary>
+    private static void CountTrial(ReadOnlySpan<short> value, ReadOnlySpan<short> x, int a, ReadOnlySpan<short> y, int b, Span<uint> h, Span<ushort> results)
     {
-        Span<ushort> results = stackalloc ushort[32];
-        Span<uint> h = stackalloc uint[256];
         h.Clear();
         Vector512<short> va = Vector512.Create((short)(sbyte)a), vb = Vector512.Create((short)(sbyte)b);
         int i = 0;
@@ -508,55 +503,81 @@ internal static class Vp8LTransforms
             if (!y.IsEmpty) v -= (sbyte)b * y[i] >> 5;
             h[v & 255]++;
         }
-        return Vp8LEntropy.CombinedShannon(h, total) + Spatial(h, 3, 2.4f);
     }
 
-    private static int BestGreenToRed(ReadOnlySpan<short> green, ReadOnlySpan<short> red, int previousX, int previousY, int quality, ReadOnlySpan<uint> total)
+    /// <summary>
+    /// Goes through offsets from the best factors so far. An offset that improves moves the start of those after it, which is
+    /// rare: so four are tried at a time, and those after an improvement again.
+    /// </summary>
+    private ref struct Trials(ReadOnlySpan<short> value, ReadOnlySpan<short> x, ReadOnlySpan<short> y, uint previousX, uint previousY, ReadOnlySpan<uint> total, Span<uint> counts, Span<ushort> results)
     {
-        int best = 0, rounds = 4 + (7 * quality >> 8);
-        float bestCost = Cost(green, red, 0, total);
-        for (int round = 0; round < rounds; round++)
+        internal const int Counts = 4 * 256, Results = 32;
+        private readonly ReadOnlySpan<short> _value = value, _x = x, _y = y;
+        private readonly ReadOnlySpan<uint> _total = total;
+        private readonly Span<uint> _counts = counts;
+        private readonly Span<ushort> _results = results;
+        /// <summary>The best factors: of x, and of y.</summary>
+        internal int A = 0, B = 0;
+        private float _cost = float.MaxValue;
+
+        /// <summary>Offsets in pairs, for A and B, to be multiplied by step.</summary>
+        internal void Try(ReadOnlySpan<sbyte> offsets, int step)
         {
-            int step = 32 >> round;
-            for (int offset = -step; offset <= step; offset += 2 * step)
+            while (!offsets.IsEmpty)
             {
-                // The second offset starts from what the first one found.
-                int candidate = best + offset;
-                float cost = Cost(green, red, candidate, total);
-                if (cost < bestCost) (bestCost, best) = (cost, candidate);
+                int n = Math.Min(offsets.Length / 2, 4);
+                for (int k = 0; k < n; k++) CountTrial(_value, _x, A + offsets[2 * k] * step, _y, B + offsets[2 * k + 1] * step, Of(k), _results);
+                Vector128<float> costs = Vp8LEntropy.CombinedShannon(Of(0), Of(n > 1 ? 1 : 0), Of(n > 2 ? 2 : 0), Of(n > 3 ? 3 : 0), _total);
+                int done = 0;
+                while (done < n)
+                {
+                    int k = done++, a = A + offsets[2 * k] * step, b = B + offsets[2 * k + 1] * step;
+                    float cost = costs[k] + Spatial(Of(k), 3, 2.4f);
+                    // One after the other, as the original rounds each difference.
+                    if ((byte)a == (byte)previousX) cost -= 3;
+                    if ((byte)a == (byte)previousY) cost -= 3;
+                    if (!_y.IsEmpty)
+                    {
+                        if ((byte)b == (byte)(previousX >> 8)) cost -= 3;
+                        if ((byte)b == (byte)(previousY >> 8)) cost -= 3;
+                    }
+                    if (a == 0) cost -= 3;
+                    if (b == 0 && !_y.IsEmpty) cost -= 3;
+                    if (cost >= _cost) continue;
+                    (_cost, A, B) = (cost, a, b);
+                    break;
+                }
+                offsets = offsets[(2 * done)..];
             }
         }
-        return best;
 
-        float Cost(ReadOnlySpan<short> green, ReadOnlySpan<short> red, int g, ReadOnlySpan<uint> total)
-            => TrialCost(red, green, g, [], 0, total) - Bonus(g, previousX, previousY);
+        private readonly Span<uint> Of(int k) => _counts.Slice(k * 256, 256);
     }
 
-    private static int Bonus(int value, int previousX, int previousY)
-        => ((byte)value == previousX ? 3 : 0) + ((byte)value == previousY ? 3 : 0) + (value == 0 ? 3 : 0);
+    private static int BestGreenToRed(ReadOnlySpan<short> green, ReadOnlySpan<short> red, uint previousX, uint previousY, int quality, ReadOnlySpan<uint> total)
+    {
+        int rounds = 4 + (7 * quality >> 8);
+        Trials t = new(red, green, [], previousX, previousY, total, stackalloc uint[Trials.Counts], stackalloc ushort[Trials.Results]);
+        t.Try([0, 0], 0);
+        for (int round = 0; round < rounds; round++) t.Try([-1, 0, 1, 0], 32 >> round);
+        return t.A;
+    }
 
     private static ReadOnlySpan<sbyte> Directions => [0, -1, 0, 1, -1, 0, 1, 0, -1, -1, -1, 1, 1, -1, 1, 1];
     private static ReadOnlySpan<byte> Steps => [16, 16, 8, 4, 2, 2, 2];
 
     private static (int GreenToBlue, int RedToBlue) BestToBlue(ReadOnlySpan<short> green, ReadOnlySpan<short> red, ReadOnlySpan<short> blue, uint previousX, uint previousY, int quality, ReadOnlySpan<uint> total)
     {
-        int bestGreen = 0, bestRed = 0, rounds = quality < 25 ? 1 : quality > 50 ? 7 : 4;
-        float bestCost = Cost(green, red, blue, 0, 0, total);
-        for (int round = 0; round < rounds; round++)
+        int rounds = quality < 25 ? 1 : quality > 50 ? 7 : 4;
+        // The codes hold the factor of red for blue above that of green.
+        Trials t = new(blue, green, red, previousX >> 8, previousY >> 8, total, stackalloc uint[Trials.Counts], stackalloc ushort[Trials.Results]);
+        t.Try([0, 0], 0);
+        foreach (byte step in Steps[..rounds])
         {
-            int step = Steps[round];
-            for (int k = 0; k < 16; k += 2)
-            {
-                int g = Directions[k] * step + bestGreen, r = Directions[k + 1] * step + bestRed;
-                float cost = Cost(green, red, blue, g, r, total);
-                if (cost < bestCost) (bestCost, bestGreen, bestRed) = (cost, g, r);
-            }
-            if (step == 2 && bestGreen == 0 && bestRed == 0) break;
+            t.Try(Directions, step);
+            if (step == 2 && t.A == 0 && t.B == 0) break;
         }
-        return (bestGreen, bestRed);
-
-        float Cost(ReadOnlySpan<short> green, ReadOnlySpan<short> red, ReadOnlySpan<short> blue, int g, int r, ReadOnlySpan<uint> total)
-            => TrialCost(blue, green, g, red, r, total) - Bonus(g, (byte)(previousX >> 8), (byte)(previousY >> 8)) - Bonus(r, (byte)(previousX >> 16), (byte)(previousY >> 16));
+        return (t.A, t.B);
     }
 
     // ---- Near-lossless without prediction ----

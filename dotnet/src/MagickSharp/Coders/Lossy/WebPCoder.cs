@@ -53,6 +53,13 @@ namespace MagickSharp.Coders.Lossy
                     foreach (WebPContainer.Frame f in frames) images.Add(ReadFrame(f, width, height, images.Count == 0, data.Length));
                     if (chunks.TryGetValue(WebPContainer.Tag("ANIM"u8), out ReadOnlyMemory<byte> anim) && anim.Length >= 6)
                         images[0].Attributes.Iterations = BinaryPrimitives.ReadUInt16LittleEndian(anim.Span[4..]);
+                    // CloneImageProperties(): later frames begin with what the first has.
+                    ImageAttributes first = images[0].Attributes;
+                    foreach (Image image in images)
+                    {
+                        image.Attributes.Iterations = first.Iterations;
+                        if (first.Quality != 0) image.Attributes.Quality = first.Quality;
+                    }
                 }
                 else
                 {
@@ -124,12 +131,19 @@ namespace MagickSharp.Coders.Lossy
             }
         }
 
-        /// <summary>Decodes a WebP file of a known size to interleaved RGB or RGBA bytes. False when it is something else.</summary>
-        internal static bool DecodeBytes(ReadOnlyMemory<byte> data, int width, int height, int channels, Span<byte> target)
+        /// <summary>Decodes a WebP file of a known size to interleaved RGB or RGBA bytes, with the checks and messages of libtiff.</summary>
+        internal static void DecodeBytes(ReadOnlyMemory<byte> data, int width, int height, int channels, Span<byte> target)
         {
-            WebPContainer.Picture p = WebPContainer.ReadPicture(data, true);
-            if (p.Width != width || p.Height != height || p.HasAlpha && channels < 4 || target.Length < (long)width * height * channels) return false;
-            using Image image = Decode(p, channels == 4);
+            WebPContainer.Picture p;
+            try { p = WebPContainer.ReadPicture(data, true, true); }
+            catch (MagickException) { throw Bad("WebPGetInfo() failed."); }
+            if (p.Width != width || p.Height != height) throw Bad($"WebP blob dimension is {p.Width}x{p.Height}. Expected {width}x{height}.");
+            if (p.HasAlpha && channels < 4) throw Bad($"WebP blob band count is 4. Expected {channels}.");
+            if (target.Length < (long)width * height * channels) throw Bad("Fractional scanlines cannot be read.");
+            Image decoded;
+            try { decoded = Decode(p, channels == 4); }
+            catch (MagickException e) { throw Bad((p.Lossless ? p.Short : e.Message == CoderSupport.Truncated().Message && !e.Data.Contains(Vp8Decoder.ModesEnded)) ? "Unable to decode WebP data.." : "Unrecognized error.."); }
+            using Image image = decoded;
             byte[] row = ArrayPool<byte>.Shared.Rent(image.Stride);
             for (int y = 0; y < height; y++)
             {
@@ -137,7 +151,8 @@ namespace MagickSharp.Coders.Lossy
                 row.AsSpan(0, image.Stride).CopyTo(target[(y * image.Stride)..]);
             }
             ArrayPool<byte>.Shared.Return(row);
-            return true;
+
+            static MagickException Bad(string text) => new($"{text} `WebPDecode'");
         }
 
         private static void DecodeLossless(WebPContainer.Picture p, bool alpha, ref Image? result)

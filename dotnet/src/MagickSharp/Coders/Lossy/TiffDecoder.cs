@@ -44,8 +44,9 @@ internal sealed class TiffDecoder
             }
             if (!alpha && settings.Option("tiff:assume-alpha") is { } o && o.Equals("true", StringComparison.OrdinalIgnoreCase)) alpha = true;
         }
-        // Damaged files must not reserve much more memory than they can fill. A strip that is missing at the end is an error in any case.
-        if (!t.Tiled && t.Compression != TiffCompression.OldJpeg) t.Encoded(file, t.ChunksPerPlane * t.Planes - 1);
+        // Damaged files must not reserve much more memory than they can fill. A strip that is missing at the end is an error in any case,
+        // but one before it may have another message.
+        if (!t.Tiled && t.Compression != TiffCompression.OldJpeg && (long)t.Width * t.Height > 1 << 20) t.Encoded(file, t.ChunksPerPlane * t.Planes - 1);
         int meta = Math.Max(t.Extra.Length - (alpha ? 1 : 0), 0);
         int channels = (space == Colorspace.Gray ? 1 : space == Colorspace.CMYK ? 4 : 3) + (alpha ? 1 : 0) + meta;
         // Fax takes a bit for each row at least.

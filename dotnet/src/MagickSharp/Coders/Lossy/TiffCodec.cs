@@ -59,9 +59,7 @@ internal sealed class TiffCodec : IDisposable
             case TiffCompression.ThunderScan:
                 if (layout.Bits != 4 || layout.Tiled) throw new MagickException($"wrong bitspersample value ({layout.Bits}), Thunder decoder only supports 4bits per sample.");
                 break;
-            case TiffCompression.Lerc:
-                if (LercType() == Lerc.DataType.Undefined) throw new MagickException("unsupported combination of SampleFormat and td_bitspersample");
-                break;
+            case TiffCompression.Lerc: break;
             case TiffCompression.OldJpeg: _old = new(layout, file); break;
             default: throw new MagickException($"compression {layout.Compression} is not supported");
         }
@@ -138,13 +136,16 @@ internal sealed class TiffCodec : IDisposable
         catch (Exception e) when (e is IOException or InvalidDataException) { return false; }
     }
 
-    private void DecodeLerc(ReadOnlySpan<byte> source, int rows, Span<byte> target)
+    private void DecodeLerc(int index, ReadOnlySpan<byte> source, int rows, Span<byte> target)
     {
+        const string Module = "LERCPreDecode";
+        Lerc.DataType type = LercType();
+        if (type == Lerc.DataType.Undefined) throw new MagickException("Unsupported combination of SampleFormat and td_bitspersample. `GetLercDataType'");
         int size = target.Length, samples = _layout.SamplesPerPlane, width = _layout.ChunkWidth, pixels = checked(width * rows);
         byte[]? unpacked = null, bits = null;
         try
         {
-            int extra = _layout.Directory.Int(TiffTag.LercParameters, 0, 1);
+            uint extra = (uint)(_layout.Directory.Integer(TiffTag.LercParameters, 1) ?? 0);
             if (extra != 0)
             {
                 int room = CoderSupport.Size(100 + size + (long)size / 3), n;
@@ -152,23 +153,31 @@ internal sealed class TiffCodec : IDisposable
                 if (extra == 1)
                 {
                     using ZLibDecoder z = new();
-                    if (z.Decompress(source, unpacked.AsSpan(0, room), out _, out n) != OperationStatus.Done) throw new MagickException("damaged LERC data");
+                    if (z.Decompress(source, unpacked.AsSpan(0, room), out _, out n) != OperationStatus.Done) throw new MagickException($"Decoding error at scanline {FirstRow(index)}. `{Module}'");
                 }
                 else if (extra == 2)
                 {
-                    if (!Unpack(source, unpacked.AsSpan(0, room), out n)) throw new MagickException("damaged LERC data");
+                    if (!Unpack(source, unpacked.AsSpan(0, room), out n)) throw new MagickException($"Error in ZSTD_decompress(): Data corruption detected. `{Module}'");
                 }
-                else throw new MagickException("unhandled additional compression");
+                else throw new MagickException($"Unhandled additional compression. `{Module}'");
                 source = unpacked.AsSpan(0, n);
             }
-            Lerc.DataType type = LercType();
+            if (!Lerc.TryReadInfo(source, out Lerc.Info info)) throw new MagickException($"lerc_getBlobInfo() failed. `{Module}'");
             int mask = (pixels + 7) >> 3;
             bits = ArrayPool<byte>.Shared.Rent(mask);
             // Alpha that is on or off everywhere is stored as the mask of the pixels that exist.
-            bool alpha = !_layout.Separate && _layout.Extra.Length > 0 && _layout.Extra[^1] == 2 && type == Lerc.DataType.Byte && Lerc.Depth(source) == samples - 1;
+            bool alpha = !_layout.Separate && _layout.Extra.Length > 0 && _layout.Extra[^1] == 2 && type == Lerc.DataType.Byte && info.Depth == samples - 1;
             int depth = alpha ? samples - 1 : samples;
             if ((long)pixels * depth * _layout.Bits / 8 > size) throw new MagickException("LERC cannot hold subsampled YCbCr");
-            Lerc.Decode(source, target[..(int)((long)pixels * depth * _layout.Bits / 8)], type, depth, width, rows, bits.AsSpan(0, mask));
+            int version = (int)(_layout.Directory.Integer(TiffTag.LercParameters) ?? 4);
+            if (info.Version != version) Warn(index, $"Unexpected version number: {info.Version}. Expected: {version}", Module);
+            Expect("dataType", (int)info.Type, (int)type);
+            Expect("nDim", info.Depth, depth);
+            Expect("nCols", info.Columns, width, "u");
+            Expect("nRows", info.Rows, rows);
+            Expect("blobSize", info.BlobSize, source.Length);
+            try { Lerc.Decode(source, target[..(int)((long)pixels * depth * _layout.Bits / 8)], type, depth, width, rows, bits.AsSpan(0, mask)); }
+            catch (MagickException) { throw new MagickException($"lerc_decode() failed. `{Module}'"); }
             if (alpha)
             {
                 for (int i = pixels - 1; i >= 0; i--)
@@ -192,21 +201,33 @@ internal sealed class TiffCodec : IDisposable
             if (unpacked is not null) ArrayPool<byte>.Shared.Return(unpacked);
             if (bits is not null) ArrayPool<byte>.Shared.Return(bits);
         }
+
+        static void Expect(string what, int found, int expected, string after = "")
+        {
+            if (found != expected) throw new MagickException($"Unexpected {what}: {found}. Expected: {expected}{after}. `{Module}'");
+        }
     }
 
-    private bool DecodeWebP(ReadOnlyMemory<byte> source, int rows, Span<byte> target)
+    /// <summary>The row libtiff names in messages; it counts those of tiles along the image.</summary>
+    private long FirstRow(int index) => (_layout.Tiled ? index % _layout.ChunksAcross : index % _layout.ChunksPerPlane) * (long)_layout.ChunkHeight;
+
+    private void DecodeWebP(ReadOnlyMemory<byte> source, int rows, Span<byte> target)
     {
         int width = _layout.ChunkWidth, samples = _layout.SamplesPerPlane;
-        if (_layout.Bits == 8) return WebPCoder.DecodeBytes(source, width, rows, samples, target);
+        if (target.Length % Math.Max(width * (long)samples, 1) != 0) throw new MagickException("Fractional scanlines cannot be read. `WebPDecode'");
+        if (_layout.Bits == 8)
+        {
+            WebPCoder.DecodeBytes(source, width, rows, samples, target);
+            return;
+        }
         if ((long)width * samples * _layout.Bits % 8 != 0) throw new MagickException("Fractional scanlines cannot be read. `WebPDecode'");
         // With fewer bits than the picture has, the first bytes of it are the data.
         int size = CoderSupport.Size((long)width * rows * samples);
         byte[] bytes = ArrayPool<byte>.Shared.Rent(size);
         try
         {
-            bool good = WebPCoder.DecodeBytes(source, width, rows, samples, bytes.AsSpan(0, size));
-            if (good) bytes.AsSpan(0, target.Length).CopyTo(target);
-            return good;
+            WebPCoder.DecodeBytes(source, width, rows, samples, bytes.AsSpan(0, size));
+            bytes.AsSpan(0, target.Length).CopyTo(target);
         }
         finally { ArrayPool<byte>.Shared.Return(bytes); }
     }
@@ -309,8 +330,7 @@ internal sealed class TiffCodec : IDisposable
                     LzmaDecoder.Status result = LzmaDecoder.Decode(source, target, out int filled);
                     if (result != LzmaDecoder.Status.Good)
                     {
-                        // libtiff counts the rows of tiles along the image.
-                        long row = (_layout.Tiled ? index % _layout.ChunksAcross : index % _layout.ChunksPerPlane) * (long)_layout.ChunkHeight;
+                        long row = FirstRow(index);
                         if (result != LzmaDecoder.Status.Ended) Fail(index, $"Decoding error at scanline {row}, {result switch
                         {
                             LzmaDecoder.Status.Truncated => "no progress is possible (stream is truncated or corrupt)",
@@ -323,8 +343,8 @@ internal sealed class TiffCodec : IDisposable
                     }
                     good = true;
                     break;
-                case TiffCompression.WebP: good = DecodeWebP(reversed is null ? encoded : reversed.AsMemory(0, source.Length), rows, target); break;
-                case TiffCompression.Lerc: DecodeLerc(source, rows, target); good = true; break;
+                case TiffCompression.WebP: DecodeWebP(reversed is null ? encoded : reversed.AsMemory(0, source.Length), rows, target); good = true; break;
+                case TiffCompression.Lerc: DecodeLerc(index, source, rows, target); good = true; break;
                 case TiffCompression.SgiLog or TiffCompression.SgiLog24:
                 {
                     bool color = _layout.Photometric == TiffPhotometric.LogLuv;
