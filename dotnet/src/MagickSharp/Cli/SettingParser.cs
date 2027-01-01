@@ -96,9 +96,11 @@ internal static class SettingParser
         // Text escapes see every setting as an option of the same name.
         if (name is not ("define" or "page"))
         {
-            if (!plus) s.Options[name] = v;
+            // The original knows -bias by its newer name only.
+            string key = name == "bias" ? "convolve:bias" : name;
+            if (!plus) s.Options[key] = v;
             else if (PlusValues.TryGetValue(name, out string? none)) s.Options[name] = none;
-            else s.Options.Remove(name);
+            else s.Options.Remove(key);
         }
         switch (name)
         {

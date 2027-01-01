@@ -102,19 +102,22 @@ public static partial class Transform
         // The original computes these unsigned: an overlap beyond the image wraps to a size that only the first tile can use.
         if (width < 0) width += 18446744073709551616.0;
         if (height < 0) height += 18446744073709551616.0;
-        // With one or two tiles, the first is then too large for the original to create, and is left out.
+        // With one or two tiles, the first is then too large for the original to create, and is left out. So is a tile that
+        // ends before it starts.
         double tooLong = Math.ScaleB(1.0, 63);
         double dx = Math.Max(width / Math.Max(g.Width, 1), 1.0), dy = Math.Max(height / Math.Max(g.Height, 1), 1.0);
         for (double y = 0; y < height;)
         {
             bool tall = y == 0 && dy >= tooLong;
             (int top, int tileHeight) = Tile(ref y, dy, g.Y, extend, extend && g.Y == -1);
+            tall |= tileHeight < 0;
             for (double x = 0; x < width;)
             {
                 bool wide = x == 0 && dx >= tooLong;
                 (int left, int tileWidth) = Tile(ref x, dx, g.X, extend, false);
+                wide |= tileWidth < 0;
                 if ((tall || wide) && left <= image.Width && top <= image.Height) continue;
-                TryAddCrop(result, image, new(left + page.X, top + page.Y, tileWidth, tileHeight));
+                TryAddCrop(result, image, new(left + page.X, top + page.Y, Math.Max(tileWidth, 0), Math.Max(tileHeight, 0)));
             }
         }
         return result;
@@ -125,7 +128,7 @@ public static partial class Transform
         int start = Round(extend ? position - Math.Max(offset, 0) : position - Math.Min(offset, 0));
         position += step;
         int end = Round(extend ? position + (ignoreEnd ? 0 : Math.Min(offset, 0)) : position + Math.Max(offset, 0));
-        return (start, Math.Max(end - start, 0));
+        return (start, end - start);
 
         static int Round(double v)
             => (int)Math.Clamp(v - Math.Floor(v) < Math.Ceiling(v) - v ? Math.Floor(v) : Math.Ceiling(v), -(1 << 29), 1 << 29);

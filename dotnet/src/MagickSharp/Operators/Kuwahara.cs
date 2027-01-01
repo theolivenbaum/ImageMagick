@@ -11,8 +11,8 @@ internal static class Kuwahara
 {
     public static void Apply(Image original, double radius, double sigma)
     {
-        if (!(radius is >= 0 and < 16384)) throw new MagickException("invalid Kuwahara radius");
-        int size = (int)radius + 1, reach = size - 1;
+        if (!(radius < 16384)) throw new MagickException("invalid Kuwahara radius");
+        int size = (int)Math.Max(radius, 0.0) + 1, reach = size - 1;
         using Image image = original.Clone();
         // In double precision, as the last digit can decide between two squares.
         Effect.Blur(image, radius, sigma, precise: true);
@@ -29,6 +29,7 @@ internal static class Kuwahara
             Variances(image, size, from, to, columns, variance);
         });
         Image result = original.CloneEmpty(image.Width, image.Height);
+        bool[]? update = Interpolation.UpdateFlags(image);
         int meta = image.MetaChannels;
         result.SetMetaChannels(meta);
         Image[] planes = MetaPlanes.All(image);
@@ -49,7 +50,7 @@ internal static class Kuwahara
                     if (below[x] < least) (least, left, top) = (below[x], x - reach, y);
                     if (below[x + reach] < least) (left, top) = (x, y);
                     if (lefts.Length > 0) (lefts[y * image.Width + x], tops[y * image.Width + x]) = (left + size / 2.0, top + size / 2.0);
-                    Interpolation.SampleChannels(image, InterpolateMethod.Undefined, left + size / 2.0, top + size / 2.0, d.Slice(x * ch, ch));
+                    Interpolation.SampleChannels(image, InterpolateMethod.Undefined, left + size / 2.0, top + size / 2.0, d.Slice(x * ch, ch), update);
                     for (int m = 0; m < planes.Length; m++)
                     {
                         Interpolation.SampleChannels(planes[m], InterpolateMethod.Undefined, left + size / 2.0, top + size / 2.0, sample[..planes[m].Channels]);

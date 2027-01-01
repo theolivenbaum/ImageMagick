@@ -177,7 +177,7 @@ public static class Effect
             for (int u = -half; u <= half; u++) sum += k[i++] = -Gaussian(u, v, sigma);
         k[k.Length / 2] = -2.0 * sum;
         Normalize(k);
-        Morphology.Apply(image, MorphologyMethod.Convolve, 1, new Kernel(width, width, k));
+        Morphology.Apply(image, MorphologyMethod.Convolve, 1, new Kernel(width, width, k).WithoutRange());
     }
 
     public static void Edge(Image image, double radius)
@@ -187,7 +187,7 @@ public static class Effect
         double[] k = new double[checked(width * width)];
         Array.Fill(k, -1.0);
         k[k.Length / 2] = k.Length - 1.0;
-        Morphology.Apply(image, MorphologyMethod.Convolve, 1, new Kernel(width, width, k));
+        Morphology.Apply(image, MorphologyMethod.Convolve, 1, new Kernel(width, width, k).WithoutRange());
     }
 
     public static void Emboss(Image image, double radius, double sigma)
@@ -198,7 +198,7 @@ public static class Effect
             for (int u = -half; u <= half; u++, i++)
                 if (u == -v) k[i] = (u < 0 || v < 0 ? -8.0 : 8.0) * Gaussian(u, v, sigma);
         Normalize(k);
-        Morphology.Apply(image, MorphologyMethod.Convolve, 1, new Kernel(width, width, k) { Precise = true });
+        Morphology.Apply(image, MorphologyMethod.Convolve, 1, new Kernel(width, width, k) { Precise = true }.WithoutRange());
         // A sample on the edge between two histogram levels would move by a whole step of the equalized scale.
         HistogramOperations.Equalize(image);
     }
@@ -313,8 +313,10 @@ public static class Effect
                 Span<float> d = result.MutableRow(y);
                 for (int x = 0; x < width; x++)
                 {
-                    double nx = pre[x] + mid[x] + post[x] - pre[x + 2] - mid[x + 2] - post[x + 2];
-                    double ny = post[x] + post[x + 1] + post[x + 2] - pre[x] - pre[x + 1] - pre[x + 2];
+                    // The original adds the intensities up as floats: even those of a flat area need not cancel out.
+                    float a0 = (float)pre[x], a1 = (float)pre[x + 1], a2 = (float)pre[x + 2];
+                    float c0 = (float)post[x], c1 = (float)post[x + 1], c2 = (float)post[x + 2];
+                    double nx = a0 + (float)mid[x] + c0 - a2 - (float)mid[x + 2] - c2, ny = c0 + c1 + c2 - a0 - a1 - a2;
                     const double nz = 2.0 * Quantum.Range;
                     double shade = lz;
                     if (Math.Abs(nx) > Quantum.Epsilon || Math.Abs(ny) > Quantum.Epsilon)
@@ -339,6 +341,7 @@ public static class Effect
         int width = Kernel.OptimalWidth(radius, 0.5, twoDimensional: false), ch = image.Channels;
         Image result = image.CloneEmpty(image.Width, image.Height);
         Image[] planes = MetaPlanes.All(image);
+        bool[]? update = Interpolation.UpdateFlags(image);
         result.SetMetaChannels(planes.Length);
         Span<float> sample = stackalloc float[2];
         (double[] columns, double[] rows) = image.Masks is null ? ([], []) : (new double[image.Width * image.Height], new double[image.Width * image.Height]);
@@ -349,7 +352,7 @@ public static class Effect
             {
                 double px = x + width * (random.Next() - 0.5), py = y + width * (random.Next() - 0.5);
                 if (columns.Length > 0) (columns[y * image.Width + x], rows[y * image.Width + x]) = (px, py);
-                Interpolation.SampleChannels(image, InterpolateMethod.Undefined, px, py, d.Slice(x * ch, ch));
+                Interpolation.SampleChannels(image, InterpolateMethod.Undefined, px, py, d.Slice(x * ch, ch), update);
                 for (int m = 0; m < planes.Length; m++)
                 {
                     Interpolation.SampleChannels(planes[m], InterpolateMethod.Undefined, px, py, sample[..planes[m].Channels]);

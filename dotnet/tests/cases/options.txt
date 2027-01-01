@@ -1320,3 +1320,6 @@ cli | mask-owner-15 | photo:24x18:rgb | {in} -channel G -crop 10x10 -negate -for
 cli | mask-before-images | photo:24x18:rgb | -channel G {in} -negate {out}/o.miff | errors
 op | auto-gamma-black | flat:24x18:rgb | -evaluate set 0 -auto-gamma
 op | auto-gamma-black-gray | flat:24x18:gray | -evaluate set 0 -auto-gamma
+# -bias is the older name of convolve:bias.
+op | bias | photo:31x23:rgb | -bias 30% -blur 0x1
+op | bias-off | photo:31x23:rgba | -define convolve:bias=30% +bias -convolve '1,2,1,2,4,2,1,2,1'

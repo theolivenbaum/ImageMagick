@@ -65,3 +65,11 @@ op | segment-noise     | noise:131x77:rgb  | -segment 1x1
 op | segment-flat      | flat:31x27:rgb    | -segment 1x1
 op | segment-bilevel   | photo:61x47:bilevel | -segment 1x1
 op | segment-lab       | photo:131x77:rgb  | -colorspace Lab -segment 1x1.5
+# An unknown name only warns, and is black.
+op | cc-keep-unknown | photo:61x47:rgb | -posterize 2 -define connected-components:keep-colors='foo;red' -connected-components 4
+op | cc-remove-unknown | photo:61x47:gray | -posterize 2 -define connected-components:remove-colors=foo -connected-components 4
+# Labels beyond the edge are those of the virtual pixels; a constant one belongs to the first object.
+op | cc-perimeter-transparent | photo:80x60:rgb | -virtual-pixel transparent -posterize 3 -define connected-components:perimeter-threshold=20 -connected-components 4
+op | cc-perimeter-white | photo:80x60:rgba | -virtual-pixel white -posterize 3 -define connected-components:perimeter-threshold=20 -connected-components 4
+op | cc-perimeter-tile | photo:80x60:rgb | -virtual-pixel tile -posterize 3 -define connected-components:perimeter-threshold=20 -connected-components 4
+op | cc-perimeter-gray-cmyka | photo:80x60:cmyk | -alpha set -virtual-pixel gray -posterize 3 -define connected-components:perimeter-threshold=20 -connected-components 8

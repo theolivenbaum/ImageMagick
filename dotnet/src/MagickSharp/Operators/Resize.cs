@@ -205,9 +205,7 @@ public static partial class Resize
         if (width == image.Width && height == image.Height) return;
         Image result = Transform.NewCanvas(image, width, height);
         double sx = (double)image.Width / width, sy = (double)image.Height / height;
-        Span<bool> flags = stackalloc bool[image.Channels];
-        image.GetUpdateFlags(flags);
-        bool[]? update = flags.Contains(false) ? flags.ToArray() : null;
+        bool[]? update = Interpolation.UpdateFlags(image);
         if (method == InterpolateMethod.Undefined) method = image.Attributes.Interpolate;
         if (method is InterpolateMethod.Catrom or InterpolateMethod.Spline && (update is null || !image.HasAlpha)
             && image.Attributes.VirtualPixel != VirtualPixelMethod.Random) InterpolateBicubic(image, result, sx, sy, method);
@@ -216,9 +214,9 @@ public static partial class Resize
             for (int y = from; y < to; y++)
             {
                 Span<float> d = result.MutableRow(y);
-                double v = (y + 0.5) * sy - 0.5;
+                double v = Math.FusedMultiplyAdd(y + 0.5, sy, -0.5);
                 for (int x = 0; x < width; x++)
-                    Interpolation.SampleChannels(image, method, (x + 0.5) * sx - 0.5, v, d.Slice(x * image.Channels, image.Channels), update);
+                    Interpolation.SampleChannels(image, method, Math.FusedMultiplyAdd(x + 0.5, sx, -0.5), v, d.Slice(x * image.Channels, image.Channels), update);
             }
         });
         Transform.Adopt(image, result);
@@ -236,7 +234,7 @@ public static partial class Resize
         bool alpha = image.HasAlpha;
         int[] starts = ArrayPool<int>.Shared.Rent(width);
         double[] weights = ArrayPool<double>.Shared.Rent(4 * width);
-        for (int x = 0; x < width; x++) starts[x] = (Weights((x + 0.5) * sx - 0.5, weights.AsSpan(4 * x, 4)) - 1 + margin) * ch;
+        for (int x = 0; x < width; x++) starts[x] = (Weights(Math.FusedMultiplyAdd(x + 0.5, sx, -0.5), weights.AsSpan(4 * x, 4)) - 1 + margin) * ch;
         RowParallel.ForRange(result.Height, 12L * result.Stride + 4L * samples, (from, to) =>
         {
             float[] row = ArrayPool<float>.Shared.Rent(samples);
@@ -245,7 +243,7 @@ public static partial class Resize
             int held = int.MinValue;
             for (int y = from; y < to; y++)
             {
-                int top = Weights((y + 0.5) * sy - 0.5, wy) - 1;
+                int top = Weights(Math.FusedMultiplyAdd(y + 0.5, sy, -0.5), wy) - 1;
                 for (int j = held == int.MinValue ? top : Math.Max(top, held); j < top + 4; j++)
                 {
                     Span<float> source = row.AsSpan(0, samples);

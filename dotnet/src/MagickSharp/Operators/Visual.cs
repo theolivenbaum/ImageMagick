@@ -182,7 +182,7 @@ public static partial class Visual
         update = new bool[image.Channels];
         image.GetUpdateFlags(update);
         MapSamples(image, update, static v => Quantum.Range - v);
-        Grayscale(image);
+        ColorOperations.Grayscale(image, image.Attributes.Intensity);
     }
 
     private static void MapSamples(Image image, bool[] update, Func<float, float> map)
@@ -198,35 +198,6 @@ public static partial class Visual
         });
         if (image.MetaChannels > 0) MetaPlanes.UpdateRows(image, (_, _, row) => { foreach (ref float v in row) v = map(v); });
         image.Synchronize();
-    }
-
-    /// <summary>GrayscaleImage() with the image's own intensity method.</summary>
-    private static void Grayscale(Image image)
-    {
-        PixelIntensity method = image.Attributes.Intensity;
-        bool linear = method is PixelIntensity.Rec601Luminance or PixelIntensity.Rec709Luminance;
-        Image gray = image.CloneEmpty(image.Width, image.Height, linear ? Colorspace.LinearGray : Colorspace.Gray);
-        RowParallel.ForRange(image.Height, image.Stride, (from, to) =>
-        {
-            double[] line = ArrayPool<double>.Shared.Rent(image.Width);
-            int ch = image.Channels, step = gray.Channels;
-            for (int y = from; y < to; y++)
-            {
-                FilterIntensity.Row(image, y, line);
-                ReadOnlySpan<float> s = image.Row(y);
-                Span<float> d = gray.MutableRow(y);
-                // MSPixelIntensityMethod is not normalised here, unlike in GetPixelIntensity().
-                double scale = method == PixelIntensity.MS ? Quantum.Range : 1.0;
-                for (int x = 0; x < image.Width; x++)
-                {
-                    d[x * step] = Quantum.FromDouble(scale * line[x]);
-                    if (step == 2) d[x * step + 1] = s[x * ch + ch - 1];
-                }
-            }
-            ArrayPool<double>.Shared.Return(line);
-        });
-        if (image.IsMasked) ColorspaceTransform.Assign(image, gray.Colorspace);
-        image.ReplacePixels(gray);
     }
 
     /// <summary>ColorizeImage(): blends with a colour by a percentage per channel, "r[,g[,b[,a]]]".</summary>

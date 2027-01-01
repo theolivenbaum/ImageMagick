@@ -62,6 +62,14 @@ public static partial class Interpolation
         }
     }
 
+    /// <summary>What <see cref="SampleChannels"/> wants to know about -channel: null if it excludes nothing, which is faster.</summary>
+    internal static bool[]? UpdateFlags(Image image)
+    {
+        bool[] update = new bool[image.Channels];
+        image.GetUpdateFlags(update);
+        return update.AsSpan().Contains(false) ? update : null;
+    }
+
     /// <summary>
     /// InterpolatePixelChannels(): interpolates one pixel into an image of the same layout. Channels outside the channel mask
     /// are not weighted by alpha.
