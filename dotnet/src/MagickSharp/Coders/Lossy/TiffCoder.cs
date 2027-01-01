@@ -27,18 +27,15 @@ namespace MagickSharp.Coders.Lossy
             try
             {
                 bool bigEndian = false;
-                foreach (TiffDirectory d in TiffDirectory.ReadAll(data))
+                foreach (TiffDirectory d in TiffDirectory.ReadAll(data, settings.Session))
                 {
-                    // Directories without an image, such as C2PA manifests, are skipped.
-                    if (images.Count > 0 && !d.Has(TiffTag.ImageWidth) && !d.Has(TiffTag.ImageLength)) continue;
                     Image image = TiffDecoder.Decode(data, d, settings);
                     bigEndian = d.BigEndian;
                     images.Add(image);
-                    image.Attributes.Scene = images.Count - 1;
+                    image.Attributes.Scene = images.Count > 1 ? images[^2].Attributes.Scene + 1 : 0;
                     SetAttributes(d, image.Attributes);
                     TiffSubdirectory.ReadProperties(d, image.Attributes.Properties, settings);
                 }
-                if (images.Count == 0) throw new MagickException("cannot read TIFF directory");
                 MagickSharp.Coders.Formats.PsdDecoder.AppendTiffLayers(images, settings, bigEndian);
                 return images;
             }
@@ -94,7 +91,7 @@ namespace MagickSharp.Coders.Lossy
         {
             Dictionary<string, string> p = a.Properties;
             if (d.Int(TiffTag.SampleFormat, 1) == 3) p["quantum:format"] = "floating-point";
-            p["tiff:photometric"] = (TiffPhotometric)d.Int(TiffTag.Photometric, 2) switch
+            p["tiff:photometric"] = d.Photometric switch
             {
                 TiffPhotometric.MinIsBlack => "min-is-black",
                 TiffPhotometric.MinIsWhite => "min-is-white",
@@ -118,7 +115,8 @@ namespace MagickSharp.Coders.Lossy
                 case 2: p["tiff:subfiletype"] = "PAGE"; break;
                 case 4: p["tiff:subfiletype"] = "MASK"; break;
             }
-            if (d.Has(TiffTag.XResolution) && d.Has(TiffTag.YResolution))
+            // libtiff has one flag for both fields of a pair.
+            if (d.Has(TiffTag.XResolution) || d.Has(TiffTag.YResolution))
                 (a.ResolutionX, a.ResolutionY) = (d.Real(TiffTag.XResolution, 0), d.Real(TiffTag.YResolution, 0));
             a.Units = d.Int(TiffTag.ResolutionUnit, 2) switch
             {
@@ -133,7 +131,7 @@ namespace MagickSharp.Coders.Lossy
                 c = c with { RedX = Primary(0), RedY = Primary(1), GreenX = Primary(2), GreenY = Primary(3), BlueX = Primary(4), BlueY = Primary(5) };
             a.Chromaticity = c;
             double Primary(int i) => d.Real(TiffTag.PrimaryChromaticities, 0, i);
-            if (d.Has(TiffTag.XPosition) && d.Has(TiffTag.YPosition))
+            if (d.Has(TiffTag.XPosition) || d.Has(TiffTag.YPosition))
             {
                 a.Page = a.Page with
                 {

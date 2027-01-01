@@ -90,6 +90,8 @@ internal sealed partial class JpegDecoder : IDisposable
     /// </summary>
     internal int StrictSegments { get; set; }
     internal bool Suspended { get; private set; }
+    /// <summary>Whether a defect behind the last scan is an error, as where libtiff calls jpeg_finish_decompress().</summary>
+    internal bool StrictEnd { get; init; }
     private int _warningCount, _discarded;
 
     internal JpegDecoder(ReadOnlyMemory<byte> data) => _data = data;
@@ -491,7 +493,7 @@ internal sealed partial class JpegDecoder : IDisposable
     private void FinishFile()
     {
         try { while (!_eoi && ReadMarkers()) Warn("Didn't expect more than one scan"); }
-        catch (MagickException e) when (!Suspended) { Warn(e.Message); }
+        catch (MagickException e) when (!Suspended && !StrictEnd) { Warn(e.Message); }
     }
 
     private void InverseTransform(int row, int storedRow, bool smooth)

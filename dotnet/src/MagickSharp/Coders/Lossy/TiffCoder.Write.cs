@@ -263,8 +263,8 @@ internal sealed partial class TiffCoder
         {
             w.Short(TiffTag.SampleFormat, [.. Enumerable.Repeat(3, plan.Samples)]);
             (float low, float high) = TiffEncoder.Range(image);
-            w.Float(TiffTag.MinSampleValue, [.. Enumerable.Repeat(low, plan.Samples)]);
-            w.Float(TiffTag.MaxSampleValue, [.. Enumerable.Repeat(high, plan.Samples)]);
+            w.Float(TiffTag.SMinSampleValue, [.. Enumerable.Repeat(low, plan.Samples)]);
+            w.Float(TiffTag.SMaxSampleValue, [.. Enumerable.Repeat(high, plan.Samples)]);
         }
         if (a.ResolutionX > 0 && a.ResolutionY > 0)
         {

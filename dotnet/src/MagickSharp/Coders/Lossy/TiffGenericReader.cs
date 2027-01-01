@@ -32,6 +32,8 @@ internal sealed class TiffGenericReader(ReadOnlyMemory<byte> file, TiffLayout t,
             t.ConvertLogarithms();
         }
         if (!Prepare()) throw new MagickException("sorry, can not handle this kind of TIFF image");
+        if (t.Tiled && t.Compression == TiffCompression.None && t.Location(0).Count is var count && count != t.ChunkBytes(t.ChunkHeight))
+            throw new MagickException($"Invalid tile byte count for tile 0. Expected {t.ChunkBytes(t.ChunkHeight)}, got {count}. `{t.Directory.Name}'");
         using TiffCodec codec = new(t, file) { JpegToRgb = photometric == TiffPhotometric.YCbCr && !t.Separate };
         int across = t.ChunksAcross, perPlane = t.ChunksPerPlane, planes = t.Planes;
         int orientation = t.Directory.Int(TiffTag.Orientation, 1);
@@ -123,6 +125,7 @@ internal sealed class TiffGenericReader(ReadOnlyMemory<byte> file, TiffLayout t,
     private bool Prepare()
     {
         if (t.Bits is not (1 or 2 or 4 or 8)) return false;
+        if (t.Format == 3) throw new MagickException($"Sorry, can not handle images with IEEE floating-point samples. `{t.Directory.Name}'");
         if (t.Extra.Length > 0) _alpha = t.Extra[0] is 1 or 2 ? t.Extra[0] : t.Samples > 3 ? 1 : 0;
         else if (t.Samples == 4 && photometric == TiffPhotometric.Rgb) _alpha = 1;
         if (t.Bits < 8 && t.Samples != 1) return false;
@@ -130,7 +133,7 @@ internal sealed class TiffGenericReader(ReadOnlyMemory<byte> file, TiffLayout t,
         switch (photometric)
         {
             case TiffPhotometric.MinIsBlack or TiffPhotometric.MinIsWhite:
-                for (int i = 0; i <= range; i++) _map[i] = (byte)((photometric == TiffPhotometric.MinIsWhite ? range - i : i) * 255 / range);
+                for (int i = 0; i <= range; i++) _map[i] = (byte)((photometric == TiffPhotometric.MinIsWhite && !t.Separate ? range - i : i) * 255 / range);
                 return true;
             case TiffPhotometric.Palette:
             {

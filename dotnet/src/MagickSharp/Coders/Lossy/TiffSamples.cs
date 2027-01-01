@@ -19,13 +19,14 @@ internal static class TiffSamples
             case 16: SampleConversion.FromUInt16(s, d, big); return;
             case 32 when real:
                 SampleConversion.FromSingle(s, d, big);
-                // Out of range values saturate for this depth only.
+                // Out of range values saturate for this depth and for 24 bits.
                 TensorPrimitives.Clamp<float>(d, -float.MaxValue, float.MaxValue, d);
                 return;
             case 32: SampleConversion.FromUInt32(s, d, big); return;
             case 24 when real:
                 for (int i = 0; i < d.Length; i++, s = s[3..])
                     d[i] = Quantum.FromDouble(65535.0 * Single24(big ? s[0] << 16 | s[1] << 8 | s[2] : s[2] << 16 | s[1] << 8 | s[0]));
+                TensorPrimitives.Clamp<float>(d, -float.MaxValue, float.MaxValue, d);
                 return;
             case 24:
                 // ImageMagick reads the most significant byte first after libtiff has made the samples little-endian.

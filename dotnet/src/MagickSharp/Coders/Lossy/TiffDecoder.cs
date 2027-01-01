@@ -48,7 +48,6 @@ internal sealed class TiffDecoder
         if (!t.Tiled) t.Encoded(file, t.ChunksPerPlane * t.Planes - 1);
         int meta = Math.Max(t.Extra.Length - (alpha ? 1 : 0), 0);
         int channels = (space == Colorspace.Gray ? 1 : space == Colorspace.CMYK ? 4 : 3) + (alpha ? 1 : 0) + meta;
-        if (meta > 0 && t.Samples < channels - meta) throw CoderSupport.Corrupt("improper image header");
         // Fax takes a bit for each row at least.
         bool plausible = t.Compression is TiffCompression.Group3 or TiffCompression.Group4 ? t.Width <= 1 << 17 && t.Height <= 8L * file.Length
             : (double)t.Width * t.Height * channels <= (t.Compression == TiffCompression.OldJpeg ? TiffOldJpeg.MaxSamples(file.Length) : 32768.0 * file.Length + (1 << 25));
@@ -129,9 +128,7 @@ internal sealed class TiffDecoder
         }
         if (jpeg && photometric == TiffPhotometric.Separated && IsYcck()) { ReadYcck(); return; }
         int used = _image.Channels;
-        int needed = _colormap is not null || GrayInColor ? 1 + (_image.HasAlpha ? 1 : 0) : used;
-        if (!_t.Separate && _t.Samples < needed) throw new MagickException("corrupt image");
-        if (_t.Format == 3 && _t.Bits < 16) throw new MagickException("unsupported bits per pixel");
+        if (!_t.Separate) ChooseSamples();
         using TiffCodec codec = new(_t, _file);
         int total = _t.ChunksPerPlane * _t.Planes;
         _missesAlpha = _t.Separate && !_image.HasAlpha && _t.Samples >= FirstMetaPlane;
@@ -166,6 +163,57 @@ internal sealed class TiffDecoder
     /// <summary>One gray sample in an image of another colour space, which the original stores in the first channel.</summary>
     private bool GrayInColor => _colormap is null && !_t.Separate && _t.Samples <= 2 && _image.ColorChannels > 1;
 
+    /// <summary>Samples that Row() gets for each pixel, bytes that the original skips behind them, and bytes that it reads of a row.</summary>
+    private int _stored, _pad;
+    private long _rowNeeds;
+
+    /// <summary>The original's choice of a quantum type for interleaved samples. It does not look whether the row has as many.</summary>
+    private void ChooseSamples()
+    {
+        int alpha = _image.HasAlpha ? 1 : 0, samples = _t.Samples;
+        if (_image.MetaChannels > 0 && _colormap is null)
+        {
+            _stored = MultispectralSamples;
+            _rowNeeds = ((long)Math.Min(_t.ChunkWidth, _t.Width) * _stored * _t.Bits + 7) / 8;
+            return;
+        }
+        _stored = samples > 2 ? (_image.ColorChannels == 4 ? 4 : 3) + alpha : samples == 2 ? 1 + alpha : 1;
+        int pad = samples - _stored;
+        if (pad < 0) throw new MagickException("corrupt image");
+        if (pad == 0) return;
+        bool several = _stored > 2;
+        if (_t.Bits % 8 == 0 && !(several && _t.Bits == 24 && _t.Format != 3)) { _stored = samples; return; }
+        // What it skips are whole bytes, and nothing at all for colours and for single samples of 1 or 4 bits.
+        _pad = several || _t.Bits is 1 or 4 ? 0 : pad * ((_t.Bits + 7) >> 3);
+        _rowNeeds = (long)Math.Min(_t.ChunkWidth, _t.Width) * ((_stored * _t.Bits + 7) / 8 + _pad) + 8;
+    }
+
+    /// <summary>Takes the samples that count out of a row of the file, the way PushQuantumAnyPixel() finds them.</summary>
+    private void SkipPadding(ReadOnlySpan<byte> source, Span<byte> packed, int columns)
+    {
+        packed.Clear();
+        int p = 0, have = 0, o = 0, current = 0;
+        for (int x = 0; x < columns; x++, p += _pad)
+        {
+            for (int i = _stored * _t.Bits; i > 0; i--, o++)
+            {
+                if (have == 0) { current = source[p++]; have = 8; }
+                if ((current >> --have & 1) != 0) packed[o >> 3] |= (byte)(0x80 >> (o & 7));
+            }
+        }
+    }
+
+    /// <summary>GetImageChannels(): the channels that the default mask covers.</summary>
+    private int MultispectralSamples
+    {
+        get
+        {
+            int meta = 0;
+            while (meta < _image.MetaChannels && _image.UpdatesMeta(meta)) meta++;
+            return _image.Channels + meta;
+        }
+    }
+
     /// <summary>Converts every chunk; returns the first (in file order) that cannot be decoded.</summary>
     private int Convert(TiffCodec codec)
     {
@@ -176,7 +224,7 @@ internal sealed class TiffDecoder
         RowParallel.ForRange(perPlane, cost, (from, to) =>
         {
             int size = CoderSupport.Size(_t.ChunkBytes(_t.ChunkHeight));
-            byte[]? buffer = null;
+            byte[]? buffer = null, line = null;
             float[]? samples = null;
             try
             {
@@ -204,10 +252,15 @@ internal sealed class TiffDecoder
                             data = buffer.AsMemory(0, length);
                         }
                         int rowBytes = (int)_t.RowBytes;
-                        samples ??= ArrayPool<float>.Shared.Rent(width * _t.SamplesPerPlane);
+                        samples ??= ArrayPool<float>.Shared.Rent(width * Math.Max(_t.SamplesPerPlane, _stored));
                         for (int r = 0; r < rows; r++)
                         {
                             ReadOnlySpan<byte> source = data.Span.Slice(r * rowBytes, rowBytes);
+                            if (_rowNeeds > 0)
+                            {
+                                line ??= ArrayPool<byte>.Shared.Rent(CoderSupport.Size(2 * _rowNeeds + 8));
+                                source = Widen(data.Span[(r * rowBytes)..], line, columns);
+                            }
                             Span<float> target = _image.MutableRow(y + r).Slice(x * _image.Channels, columns * _image.Channels);
                             if (_t.Separate && plane >= FirstMetaPlane)
                             {
@@ -225,9 +278,27 @@ internal sealed class TiffDecoder
             {
                 if (buffer is not null) ArrayPool<byte>.Shared.Return(buffer);
                 if (samples is not null) ArrayPool<float>.Shared.Return(samples);
+                if (line is not null) ArrayPool<byte>.Shared.Return(line);
             }
         });
         return firstFailure;
+    }
+
+    /// <summary>What the original reads for a row that has fewer samples than it takes: parts of the next rows, and zeros in the end.</summary>
+    private ReadOnlySpan<byte> Widen(ReadOnlySpan<byte> rest, byte[] line, int columns)
+    {
+        bool packed = _image.MetaChannels == 0 || _colormap is not null;
+        int needs = (int)_rowNeeds, size = packed ? (int)(((long)columns * _stored * _t.Bits + 7) / 8) : 0;
+        if (rest.Length < needs)
+        {
+            rest.CopyTo(line);
+            line.AsSpan(rest.Length, needs - rest.Length).Clear();
+            rest = line.AsSpan(0, needs);
+        }
+        if (!packed) return rest[..needs];
+        Span<byte> target = line.AsSpan(needs, size);
+        SkipPadding(rest, target, columns);
+        return target;
     }
 
     /// <summary>Everything from the first damaged chunk on stays black (and opaque).</summary>
@@ -257,10 +328,20 @@ internal sealed class TiffDecoder
 
     private void Row(ReadOnlySpan<byte> source, Span<float> target, float[] scratch, int columns, bool big, Span<byte> indices)
     {
-        int stored = _t.Samples, channels = _image.Channels;
+        int stored = _stored, channels = _image.Channels;
         bool real = _t.Format == 3;
         // The original takes the first samples of an indexed image with several extra samples for colours.
-        if (_colormap is not null && stored <= 2) { Indexed(source, target, columns, big, indices); return; }
+        if (_colormap is not null && _t.Samples <= 2) { Indexed(source, target, columns, big, indices); return; }
+        if (stored == 1 && _image.HasAlpha)
+        {
+            // A single sample that the file calls alpha.
+            Span<float> samples = scratch.AsSpan(0, columns);
+            TiffSamples.ToQuanta(source, samples, _t.Bits, real, big);
+            target.Clear();
+            for (int x = 0, d = channels - 1; x < columns; x++, d += channels) target[d] = samples[x];
+            if (_associated) TiffSamples.Disassociate(target, channels);
+            return;
+        }
         if (GrayInColor)
         {
             Span<float> samples = scratch.AsSpan(0, columns * stored);
@@ -290,11 +371,9 @@ internal sealed class TiffDecoder
     /// <summary>A row with extra samples: the samples of a pixel are its channels in order, and gray is never inverted.</summary>
     private void Multispectral(ReadOnlySpan<byte> source, Span<float> target, float[] scratch, int x, int y, int columns, bool big)
     {
-        // GetImageChannels() counts channels that the default mask covers. The original does not skip the others in the file,
-        // and since it writes them in the same way, only the last channels get lost.
-        int channels = _image.Channels, meta = 0;
-        while (meta < _image.MetaChannels && _image.UpdatesMeta(meta)) meta++;
-        int stored = Math.Min(channels + meta, _t.Samples);
+        // The original does not skip the channels in the file that the mask does not cover, and since it writes them in the
+        // same way, only the last channels get lost.
+        int channels = _image.Channels, stored = _stored;
         Span<float> samples = scratch.AsSpan(0, columns * stored);
         TiffSamples.ToQuanta(source, samples, _t.Bits, _t.Format == 3, big);
         for (int s = 0, d = 0; s < samples.Length; s += stored, d += channels) samples.Slice(s, channels).CopyTo(target[d..]);
@@ -337,7 +416,7 @@ internal sealed class TiffDecoder
 
     private void Indexed(ReadOnlySpan<byte> source, Span<float> target, int columns, bool big, Span<byte> indices)
     {
-        int channels = _image.Channels, bits = _t.Bits, step = _t.Samples;
+        int channels = _image.Channels, bits = _t.Bits, step = _stored;
         PixelColor[] map = _colormap!;
         if (channels == 3 && step == 1 && bits is 1 or 2 or 4 or 8 && !indices.IsEmpty)
         {
@@ -345,6 +424,21 @@ internal sealed class TiffDecoder
             if (bits == 8) source[..columns].CopyTo(indices);
             else PaletteReader.Unpack(source, indices, bits);
             _palette!.Expand(indices, target, alpha: false);
+            return;
+        }
+        if (bits == 16 && _t.Format == 3)
+        {
+            // Half floats: RealToColormapIndex() of the value in the range of quanta.
+            for (int x = 0, s = 0, d = 0; x < columns; x++, s += 2 * step, d += channels)
+            {
+                double v = 65535.0 * (double)BitConverter.UInt16BitsToHalf(TiffDirectory.U16(source[s..], big));
+                if (v <= -0.5 || v + 0.5 >= map.Length) throw new MagickException("invalid colormap index" + Session.NoName);
+                ref readonly PixelColor c = ref map[double.IsNaN(v) ? 0 : (int)(v + 0.5)];
+                Span<float> t = target.Slice(d, channels);
+                (t[0], t[1], t[2]) = ((float)c.Red, (float)c.Green, (float)c.Blue);
+                if (_image.HasAlpha) t[channels - 1] = (float)(65535.0 * (double)BitConverter.UInt16BitsToHalf(TiffDirectory.U16(source[(s + 2)..], big)));
+            }
+            if (_associated) TiffSamples.Disassociate(target, channels);
             return;
         }
         ulong acc = 0;

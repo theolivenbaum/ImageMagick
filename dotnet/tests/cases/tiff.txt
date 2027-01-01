@@ -491,3 +491,115 @@ file | ojpeg-tables-422 | dotnet/tests/data/ojpeg/tables-422.tif | TIFF: | tol=0
 file | ojpeg-tables-440 | dotnet/tests/data/ojpeg/tables-440.tif | TIFF: | tol=0
 file | ojpeg-tables-444 | dotnet/tests/data/ojpeg/tables-444.tif | TIFF: | tol=0
 file | ojpeg-tables-gray | dotnet/tests/data/ojpeg/tables-gray.tif | TIFF: | tol=0
+
+# Odd, missing and wrong fields, mostly by tests/data/make-tiff-tags.py; the messages must be those of the original
+cli | tiff-tag-bad-orientation | - | {repo}/dotnet/tests/data/tiff-tags/bad-orientation.tif {out}/a.png | errors
+cli | tiff-tag-bits-differ | - | {repo}/dotnet/tests/data/tiff-tags/bits-differ.tif {out}/a.png | errors
+cli | tiff-tag-bits-few | - | {repo}/dotnet/tests/data/tiff-tags/bits-few.tif {out}/a.png | errors
+cli | tiff-tag-byte-count-low | - | {repo}/dotnet/tests/data/tiff-tags/byte-count-low.tif {out}/a.png | errors
+cli | tiff-tag-byte-count-zero | - | {repo}/dotnet/tests/data/tiff-tags/byte-count-zero.tif {out}/a.png | errors
+cli | tiff-tag-cmyk-4-extra | - | {repo}/dotnet/tests/data/tiff-tags/cmyk-4-extra.tif {out}/a.png | errors
+cli | tiff-tag-count-unit | - | {repo}/dotnet/tests/data/tiff-tags/count-unit.tif {out}/a.png | errors
+cli | tiff-tag-exif-gps | - | {repo}/dotnet/tests/data/tiff-tags/exif-gps.tif {out}/a.png | errors
+cli | tiff-tag-extra-corel | - | {repo}/dotnet/tests/data/tiff-tags/extra-corel.tif {out}/a.png | errors
+cli | tiff-tag-extra-unexplained | - | {repo}/dotnet/tests/data/tiff-tags/extra-unexplained.tif {out}/a.png | errors
+cli | tiff-tag-fax-float | - | {repo}/dotnet/tests/data/tiff-tags/fax-float.tif {out}/a.png | errors
+cli | tiff-tag-fax-length | - | {repo}/dotnet/tests/data/tiff-tags/fax-length.tif {out}/a.png | errors
+cli | tiff-tag-float-1 | - | {repo}/dotnet/tests/data/tiff-tags/float-1.tif {out}/a.png | errors
+cli | tiff-tag-float-12 | - | {repo}/dotnet/tests/data/tiff-tags/float-12.tif {out}/a.png | errors
+cli | tiff-tag-float-2 | - | {repo}/dotnet/tests/data/tiff-tags/float-2.tif {out}/a.png | errors
+cli | tiff-tag-float-24-large | - | {repo}/dotnet/tests/data/tiff-tags/float-24-large.tif {out}/a.png | errors
+cli | tiff-tag-float-4 | - | {repo}/dotnet/tests/data/tiff-tags/float-4.tif {out}/a.png | errors
+cli | tiff-tag-float-5 | - | {repo}/dotnet/tests/data/tiff-tags/float-5.tif {out}/a.png | errors
+cli | tiff-tag-float-8 | - | {repo}/dotnet/tests/data/tiff-tags/float-8.tif {out}/a.png | errors
+cli | tiff-tag-format-seven | - | {repo}/dotnet/tests/data/tiff-tags/format-seven.tif {out}/a.png | errors
+cli | tiff-tag-gray-5-extra | - | {repo}/dotnet/tests/data/tiff-tags/gray-5-extra.tif {out}/a.png | errors
+cli | tiff-tag-huge-count | - | {repo}/dotnet/tests/data/tiff-tags/huge-count.tif {out}/a.png | errors
+cli | tiff-tag-jpeg-411 | - | {repo}/dotnet/tests/data/tiff-tags/jpeg-411.tif {out}/a.png | errors
+cli | tiff-tag-jpeg-height | - | {repo}/dotnet/tests/data/tiff-tags/jpeg-height.tif {out}/a.png | errors
+cli | tiff-tag-jpeg-sampling | - | {repo}/dotnet/tests/data/tiff-tags/jpeg-sampling.tif {out}/a.png | errors
+cli | tiff-tag-jpeg-tile | - | {repo}/dotnet/tests/data/tiff-tags/jpeg-tile.tif {out}/a.png | errors
+cli | tiff-tag-loop-first | - | {repo}/dotnet/tests/data/tiff-tags/loop-first.tif {out}/a.png | errors
+cli | tiff-tag-loop-last | - | {repo}/dotnet/tests/data/tiff-tags/loop-last.tif {out}/a.png | errors
+cli | tiff-tag-mask-extra | - | {repo}/dotnet/tests/data/tiff-tags/mask-extra.tif {out}/a.png | errors
+cli | tiff-tag-next-at-end | - | {repo}/dotnet/tests/data/tiff-tags/next-at-end.tif {out}/a.png | errors
+cli | tiff-tag-next-in-data | - | {repo}/dotnet/tests/data/tiff-tags/next-in-data.tif {out}/a.png | errors
+cli | tiff-tag-next-outside | - | {repo}/dotnet/tests/data/tiff-tags/next-outside.tif {out}/a.png | errors
+cli | tiff-tag-no-byte-counts | - | {repo}/dotnet/tests/data/tiff-tags/no-byte-counts.tif {out}/a.png | errors
+cli | tiff-tag-no-colormap-4 | - | {repo}/dotnet/tests/data/tiff-tags/no-colormap-4.tif {out}/a.png | errors
+cli | tiff-tag-no-colormap-8 | - | {repo}/dotnet/tests/data/tiff-tags/no-colormap-8.tif {out}/a.png | errors
+cli | tiff-tag-no-offsets | - | {repo}/dotnet/tests/data/tiff-tags/no-offsets.tif {out}/a.png | errors
+cli | tiff-tag-only-x-resolution | - | {repo}/dotnet/tests/data/tiff-tags/only-x-resolution.tif {out}/a.png | errors
+cli | tiff-tag-only-y-position | - | {repo}/dotnet/tests/data/tiff-tags/only-y-position.tif {out}/a.png | errors
+cli | tiff-tag-outside | - | {repo}/dotnet/tests/data/tiff-tags/outside.tif {out}/a.png | errors
+cli | tiff-tag-packbits-long | - | {repo}/dotnet/tests/data/tiff-tags/packbits-long.tif {out}/a.png | errors
+cli | tiff-tag-packbits-short | - | {repo}/dotnet/tests/data/tiff-tags/packbits-short.tif {out}/a.png | errors
+cli | tiff-tag-pages | - | {repo}/dotnet/tests/data/tiff-tags/pages.tif {out}/a.png | errors
+cli | tiff-tag-palette-4-alpha | - | {repo}/dotnet/tests/data/tiff-tags/palette-4-alpha.tif {out}/a.png | errors
+cli | tiff-tag-palette-4-extra | - | {repo}/dotnet/tests/data/tiff-tags/palette-4-extra.tif {out}/a.png | errors
+cli | tiff-tag-palette-8-alpha | - | {repo}/dotnet/tests/data/tiff-tags/palette-8-alpha.tif {out}/a.png | errors
+cli | tiff-tag-palette-8-two | - | {repo}/dotnet/tests/data/tiff-tags/palette-8-two.tif {out}/a.png | errors
+cli | tiff-tag-rgb-10-alpha | - | {repo}/dotnet/tests/data/tiff-tags/rgb-10-alpha.tif {out}/a.png | errors
+cli | tiff-tag-rgb-12-extra | - | {repo}/dotnet/tests/data/tiff-tags/rgb-12-extra.tif {out}/a.png | errors
+cli | tiff-tag-strip-huge | - | {repo}/dotnet/tests/data/tiff-tags/strip-huge.tif {out}/a.png | errors
+cli | tiff-tag-strip-outside | - | {repo}/dotnet/tests/data/tiff-tags/strip-outside.tif {out}/a.png | errors
+cli | tiff-tag-strips-few | - | {repo}/dotnet/tests/data/tiff-tags/strips-few.tif {out}/a.png | errors
+cli | tiff-tag-strips-many | - | {repo}/dotnet/tests/data/tiff-tags/strips-many.tif {out}/a.png | errors
+cli | tiff-tag-strips-too-many | - | {repo}/dotnet/tests/data/tiff-tags/strips-too-many.tif {out}/a.png | errors
+cli | tiff-tag-text-end | - | {repo}/dotnet/tests/data/tiff-tags/text-end.tif {out}/a.png | errors
+cli | tiff-tag-tile-outside | - | {repo}/dotnet/tests/data/tiff-tags/tile-outside.tif {out}/a.png | errors
+cli | tiff-tag-tile-width | - | {repo}/dotnet/tests/data/tiff-tags/tile-width.tif {out}/a.png | errors
+cli | tiff-tag-type-orientation | - | {repo}/dotnet/tests/data/tiff-tags/type-orientation.tif {out}/a.png | errors
+cli | tiff-tag-unknown | - | {repo}/dotnet/tests/data/tiff-tags/unknown.tif {out}/a.png | errors
+cli | tiff-tag-unknown-long8 | - | {repo}/dotnet/tests/data/tiff-tags/unknown-long8.tif {out}/a.png | errors
+cli | tiff-tag-unknown-type | - | {repo}/dotnet/tests/data/tiff-tags/unknown-type.tif {out}/a.png | errors
+cli | tiff-tag-unsorted | - | {repo}/dotnet/tests/data/tiff-tags/unsorted.tif {out}/a.png | errors
+cli | tiff-tag-webp-2 | - | {repo}/dotnet/tests/data/tiff-tags/webp-2.tif {out}/a.png | errors
+cli | tiff-tag-webp-5 | - | {repo}/dotnet/tests/data/tiff-tags/webp-5.tif {out}/a.png | errors
+cli | tiff-tag-ycc-21-predictor | - | {repo}/dotnet/tests/data/tiff-tags/ycc-21-predictor.tif {out}/a.png | errors
+cli | tiff-tag-ycc-22-predictor | - | {repo}/dotnet/tests/data/tiff-tags/ycc-22-predictor.tif {out}/a.png | errors
+
+file | tiff-samples-byte-count-low | dotnet/tests/data/tiff-tags/byte-count-low.tif |  | tol=0
+file | tiff-samples-byte-count-zero | dotnet/tests/data/tiff-tags/byte-count-zero.tif |  | tol=0
+file | tiff-samples-cmyk-4-extra | dotnet/tests/data/tiff-tags/cmyk-4-extra.tif |  | tol=0
+file | tiff-samples-count-unit | dotnet/tests/data/tiff-tags/count-unit.tif |  | tol=0
+file | tiff-samples-exif-gps | dotnet/tests/data/tiff-tags/exif-gps.tif |  | tol=0
+file | tiff-samples-extra-corel | dotnet/tests/data/tiff-tags/extra-corel.tif |  | tol=0
+file | tiff-samples-extra-unexplained | dotnet/tests/data/tiff-tags/extra-unexplained.tif |  | tol=0
+file | tiff-samples-fax-length | dotnet/tests/data/tiff-tags/fax-length.tif |  | tol=0
+file | tiff-samples-float-1 | dotnet/tests/data/tiff-tags/float-1.tif |  | tol=0
+file | tiff-samples-float-12 | dotnet/tests/data/tiff-tags/float-12.tif |  | tol=0
+file | tiff-samples-float-2 | dotnet/tests/data/tiff-tags/float-2.tif |  | tol=0
+file | tiff-samples-float-24-large | dotnet/tests/data/tiff-tags/float-24-large.tif |  | tol=0
+file | tiff-samples-float-4 | dotnet/tests/data/tiff-tags/float-4.tif |  | tol=0
+file | tiff-samples-float-5 | dotnet/tests/data/tiff-tags/float-5.tif |  | tol=0
+file | tiff-samples-float-8 | dotnet/tests/data/tiff-tags/float-8.tif |  | tol=0
+file | tiff-samples-gray-5-extra | dotnet/tests/data/tiff-tags/gray-5-extra.tif |  | tol=0
+file | tiff-samples-huge-count | dotnet/tests/data/tiff-tags/huge-count.tif |  | tol=0
+file | tiff-samples-jpeg-height | dotnet/tests/data/tiff-tags/jpeg-height.tif |  | tol=0
+file | tiff-samples-loop-first | dotnet/tests/data/tiff-tags/loop-first.tif |  | tol=0
+file | tiff-samples-loop-last | dotnet/tests/data/tiff-tags/loop-last.tif |  | tol=0
+file | tiff-samples-mask-extra | dotnet/tests/data/tiff-tags/mask-extra.tif |  | tol=0
+file | tiff-samples-no-byte-counts | dotnet/tests/data/tiff-tags/no-byte-counts.tif |  | tol=0
+file | tiff-samples-no-colormap-8 | dotnet/tests/data/tiff-tags/no-colormap-8.tif |  | tol=0
+file | tiff-samples-only-x-resolution | dotnet/tests/data/tiff-tags/only-x-resolution.tif |  | tol=0
+file | tiff-samples-only-y-position | dotnet/tests/data/tiff-tags/only-y-position.tif |  | tol=0
+file | tiff-samples-outside | dotnet/tests/data/tiff-tags/outside.tif |  | tol=0
+file | tiff-samples-packbits-long | dotnet/tests/data/tiff-tags/packbits-long.tif |  | tol=0
+file | tiff-samples-pages | dotnet/tests/data/tiff-tags/pages.tif |  | tol=0
+file | tiff-samples-palette-4-alpha | dotnet/tests/data/tiff-tags/palette-4-alpha.tif |  | tol=0
+file | tiff-samples-palette-4-extra | dotnet/tests/data/tiff-tags/palette-4-extra.tif |  | tol=0
+file | tiff-samples-palette-8-alpha | dotnet/tests/data/tiff-tags/palette-8-alpha.tif |  | tol=0
+file | tiff-samples-palette-8-two | dotnet/tests/data/tiff-tags/palette-8-two.tif |  | tol=0
+file | tiff-samples-rgb-10-alpha | dotnet/tests/data/tiff-tags/rgb-10-alpha.tif |  | tol=0
+file | tiff-samples-rgb-12-extra | dotnet/tests/data/tiff-tags/rgb-12-extra.tif |  | tol=0
+file | tiff-samples-strips-many | dotnet/tests/data/tiff-tags/strips-many.tif |  | tol=0
+file | tiff-samples-text-end | dotnet/tests/data/tiff-tags/text-end.tif |  | tol=0
+file | tiff-samples-tile-outside | dotnet/tests/data/tiff-tags/tile-outside.tif |  | tol=0
+file | tiff-samples-tile-width | dotnet/tests/data/tiff-tags/tile-width.tif |  | tol=0
+file | tiff-samples-type-orientation | dotnet/tests/data/tiff-tags/type-orientation.tif |  | tol=0
+file | tiff-samples-unknown | dotnet/tests/data/tiff-tags/unknown.tif |  | tol=0
+file | tiff-samples-unsorted | dotnet/tests/data/tiff-tags/unsorted.tif |  | tol=0
+file | tiff-samples-webp-2 | dotnet/tests/data/tiff-tags/webp-2.tif |  | tol=0
+file | tiff-samples-ycc-22-predictor | dotnet/tests/data/tiff-tags/ycc-22-predictor.tif |  | tol=0
+cli | tiff-tag-exif-values | - | {repo}/dotnet/tests/data/tiff-tags/exif-gps.tif -format '%[exif:*]' -write info:{out}/a.txt null: | bytes

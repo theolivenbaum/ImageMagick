@@ -5,6 +5,7 @@ internal sealed class TiffLayout
 {
     /// <summary>libtiff splits single uncompressed strips into pieces of about this size.</summary>
     private const int ChopSize = 8192;
+    private const string Module = "TIFFReadDirectory";
 
     internal readonly TiffDirectory Directory;
     internal readonly int Width, Height, Samples, Format, FillOrder, Predictor, SubsamplingH = 1, SubsamplingV = 1;
@@ -43,39 +44,9 @@ internal sealed class TiffLayout
         if (old && Photometric == TiffPhotometric.Rgb) Photometric = TiffPhotometric.YCbCr;
         Samples = d.Int(TiffTag.SamplesPerPixel, old && Photometric == TiffPhotometric.YCbCr ? 3 : 1);
         Format = d.Int(TiffTag.SampleFormat, 1);
-        if (Bits is < 1 or > 32 && !(Bits == 64 && Format == 3)) throw new MagickException("unsupported bits per pixel");
-        if (Samples is < 1 or > 64) throw new MagickException("maximum channels exceeded");
-        if (Photometric == TiffPhotometric.Palette && !d.Has(TiffTag.ColorMap))
-        {
-            if (Bits < 8) throw new MagickException("missing required \"Colormap\" field");
-            Photometric = Samples == 3 ? TiffPhotometric.Rgb : TiffPhotometric.MinIsBlack;
-        }
-        FillOrder = d.Int(TiffTag.FillOrder, 1);
         Separate = d.Int(TiffTag.PlanarConfiguration, 1) == 2 && Samples > 1 && !(old && d.Count(TiffTag.StripOffsets) == 1 && d.Count(TiffTag.StripByteCounts) == 1);
-        Predictor = d.Int(TiffTag.Predictor, 1);
-        int colors = Photometric switch
-        {
-            TiffPhotometric.Palette or TiffPhotometric.MinIsWhite or TiffPhotometric.MinIsBlack => 1,
-            TiffPhotometric.YCbCr or TiffPhotometric.Rgb or TiffPhotometric.CieLab or TiffPhotometric.IccLab or TiffPhotometric.ItuLab or TiffPhotometric.LogLuv => 3,
-            TiffPhotometric.Separated or TiffPhotometric.Mask => 4,
-            _ => 0,
-        };
-        // Samples nobody explains are extra samples of unknown meaning.
-        int extra = Math.Min(d.Count(TiffTag.ExtraSamples), Samples);
-        if (colors != 0 && Samples - extra > colors) extra = Samples - colors;
-        Extra = new int[extra];
-        for (int i = 0; i < Extra.Length; i++) Extra[i] = d.Int(TiffTag.ExtraSamples, 0, i);
-        if (Photometric == TiffPhotometric.YCbCr)
-        {
-            SubsamplingH = d.Int(TiffTag.YCbCrSubsampling, 2, 0);
-            SubsamplingV = d.Int(TiffTag.YCbCrSubsampling, 2, 1);
-            if (Compression == TiffCompression.OldJpeg && TiffOldJpeg.FindSampling(d, file.Span) is { } found) (SubsamplingH, SubsamplingV) = found;
-            if (SubsamplingH is not (1 or 2 or 4) || SubsamplingV is not (1 or 2 or 4)) throw new MagickException("invalid YCbCr subsampling");
-        }
-
         Tiled = d.Has(TiffTag.TileWidth) || d.Has(TiffTag.TileOffsets);
         HasRowsPerStrip = d.Has(TiffTag.RowsPerStrip);
-        if (d.Has(TiffTag.BitsPerSample) && d.Integer(TiffTag.BitsPerSample) is null) throw new MagickException("incorrect value for \"BitsPerSample\"");
         RowsPerStrip = d.Int(TiffTag.RowsPerStrip, int.MaxValue);
         if (RowsPerStrip <= 0) throw new MagickException("improper image header");
         if (Tiled)
@@ -96,12 +67,61 @@ internal sealed class TiffLayout
 
         TiffTag offsets = d.Has(TiffTag.TileOffsets) ? TiffTag.TileOffsets : TiffTag.StripOffsets;
         TiffTag counts = d.Has(TiffTag.TileByteCounts) ? TiffTag.TileByteCounts : TiffTag.StripByteCounts;
-        if (!d.Has(offsets)) throw new MagickException($"missing required \"{offsets}\" field");
+        if (!d.Has(offsets)) throw Missing($"{offsets}");
+        int chunks = ChunksPerPlane * Planes;
+        CheckStrips(d, offsets, chunks, fileLength);
+        CheckStrips(d, counts, chunks, fileLength);
+
+        FillOrder = d.Int(TiffTag.FillOrder, 1);
+        Predictor = d.Int(TiffTag.Predictor, 1);
+        int colors = Photometric switch
+        {
+            TiffPhotometric.Palette or TiffPhotometric.MinIsWhite or TiffPhotometric.MinIsBlack => 1,
+            TiffPhotometric.YCbCr or TiffPhotometric.Rgb or TiffPhotometric.CieLab or TiffPhotometric.IccLab or TiffPhotometric.ItuLab or TiffPhotometric.LogLuv => 3,
+            TiffPhotometric.Separated or TiffPhotometric.Mask => 4,
+            _ => 0,
+        };
+        // Samples nobody explains are extra samples of unknown meaning.
+        int extra = Math.Min(d.Count(TiffTag.ExtraSamples), Samples);
+        if (colors != 0 && Samples - extra > colors)
+        {
+            d.Warn("Sum of Photometric type-related color channels and ExtraSamples doesn't match SamplesPerPixel. Defining non-color channels as ExtraSamples.", Module);
+            extra = Samples - colors;
+        }
+        if (Photometric == TiffPhotometric.Palette && !d.Has(TiffTag.ColorMap))
+        {
+            if (Bits < 8) throw Missing("Colormap");
+            Photometric = Samples == 3 ? TiffPhotometric.Rgb : TiffPhotometric.MinIsBlack;
+        }
+        d.Photometric = Photometric;
+        Extra = new int[extra];
+        for (int i = 0; i < Extra.Length; i++) Extra[i] = d.Int(TiffTag.ExtraSamples, 0, i) is 999 ? 2 : d.Int(TiffTag.ExtraSamples, 0, i); // 999: Corel Draw's unassociated alpha
+        if (Bits is < 1 or > 32 && !(Bits == 64 && Format == 3)) throw new MagickException("unsupported bits per pixel");
+        if (Samples is < 1 or > 64) throw new MagickException("maximum channels exceeded");
+        if (Photometric == TiffPhotometric.YCbCr)
+        {
+            SubsamplingH = d.Int(TiffTag.YCbCrSubsampling, 2, 0);
+            SubsamplingV = d.Int(TiffTag.YCbCrSubsampling, 2, 1);
+            if (Compression == TiffCompression.OldJpeg && TiffOldJpeg.FindSampling(d, file.Span) is { } found) (SubsamplingH, SubsamplingV) = found;
+            if (Compression == TiffCompression.Jpeg && !Separate && Samples == 3 && !d.Has(TiffTag.YCbCrSubsampling) && JpegSampling(file) is { } own)
+                (SubsamplingH, SubsamplingV) = own;
+            if (SubsamplingH is not (1 or 2 or 4) || SubsamplingV is not (1 or 2 or 4)) throw new MagickException("invalid YCbCr subsampling");
+        }
+
         int stored = Math.Min(d.Count(offsets), ChunksPerPlane * Planes);
         if (d.Has(counts) && !CountsLookBad(offsets, counts, fileLength)) { if (!CanChop(out _)) return; }
         // Estimated byte counts, or a single strip to split.
         _offsets = new long[ChunksPerPlane * Planes];
         _counts = new long[_offsets.Length];
+        if (Compression != TiffCompression.OldJpeg)
+        {
+            if (!d.Has(counts))
+            {
+                if (!Separate && ChunksPerPlane > 1 || Separate && ChunksPerPlane != 1) throw Missing("StripByteCounts");
+                d.Warn("TIFF directory is missing required \"StripByteCounts\" field, calculating from imagelength", Module);
+            }
+            else if (CountsLookBad(offsets, counts, fileLength)) d.Warn("Bogus \"StripByteCounts\" field, ignoring and calculating from imagelength", Module);
+        }
         bool estimate = !d.Has(counts) || CountsLookBad(offsets, counts, fileLength);
         for (int i = 0; i < stored; i++)
         {
@@ -129,6 +149,52 @@ internal sealed class TiffLayout
         }
     }
 
+    /// <summary>JPEGFixupTagsSubsampling(): what the first strip says when there is no tag.</summary>
+    private (int, int)? JpegSampling(ReadOnlyMemory<byte> file)
+    {
+        long offset = Position(Directory.Has(TiffTag.TileOffsets) ? TiffTag.TileOffsets : TiffTag.StripOffsets, 0);
+        ReadOnlySpan<byte> s = offset < file.Length ? file.Span[(int)offset..] : default;
+        const string Module = "JPEGFixupTagsSubsamplingSec";
+        for (int p = 0; p + 1 < s.Length;)
+        {
+            if (s[p] != 0xFF) { p++; continue; }
+            byte marker = s[p + 1];
+            if (marker is 0xFF) { p++; continue; }
+            p += 2;
+            if (marker is 0xD8) continue;
+            if (p + 2 > s.Length || marker is not (0xFE or >= 0xE0 and <= 0xEF or 0xDB or 0xC4 or 0xDD or 0xC0 or 0xC1 or 0xC2 or 0xC9 or 0xCA)) return null;
+            int length = s[p] << 8 | s[p + 1];
+            if (marker is not (0xC0 or 0xC1 or 0xC2 or 0xC9 or 0xCA)) { p += Math.Max(length, 2); continue; }
+            if (length != 8 + 3 * Samples || p + length > s.Length) return null;
+            int first = s[p + 9], h = first >> 4, v = first & 15;
+            for (int i = 1; i < Samples; i++) if (s[p + 9 + 3 * i] != 0x11) { Directory.Warn("Subsampling values other than those of the first component are not allowed in TIFF", Module); return null; }
+            if (h is not (1 or 2 or 4) || v is not (1 or 2 or 4)) { Directory.Warn($"Subsampling values [{h},{v}] are not allowed in TIFF", Module); return null; }
+            if ((h, v) != (2, 2))
+                Directory.Warn($"Auto-corrected former TIFF subsampling values [2,2] to match subsampling values inside JPEG compressed data [{h},{v}]", Module);
+            return (h, v);
+        }
+        return null;
+    }
+
+    /// <summary>TIFFFetchStripThing(): missing entries count as zero, unless there would be too many.</summary>
+    private static void CheckStrips(TiffDirectory d, TiffTag tag, int chunks, int fileLength)
+    {
+        const string Module = "TIFFFetchStripThing";
+        if (!d.Has(tag)) return;
+        bool missing = d.Count(tag) < chunks;
+        if (d.Count(tag) != 0) TiffFields.CheckStrips(d, tag, chunks);
+        if (!missing) return;
+        string text = $"Incorrect count for \"{tag}\"";
+        if (chunks > 1_000_000) throw new MagickException($"{text}. `{Module}'");
+        d.Warn(text + "; tag ignored", Module);
+        if (8L * chunks <= fileLength) return;
+        text = $"Requested memory size for StripArray of {8L * chunks} is greather than filesize {fileLength}. Memory not allocated";
+        d.Warn(text, Module);
+        throw new MagickException($"{text}. `{Module}'");
+    }
+
+    private static MagickException Missing(string field) => new($"TIFF directory is missing required \"{field}\" field. `MissingRequired'");
+
     /// <summary>
     /// The scalar tags whose values libtiff checks. A required one with the wrong type or count is an error; others are
     /// ignored then. A value out of range is always an error.
@@ -152,7 +218,7 @@ internal sealed class TiffLayout
         else if (v < (ulong)low || high >= 0 && v > (ulong)high) throw new MagickException($"bad value {v} for \"{tag}\" tag");
     }
 
-    private long Position(TiffTag tag, int i) => Directory.Integer(tag, i) is { } v and <= long.MaxValue / 2 ? (long)v : long.MaxValue / 2;
+    private long Position(TiffTag tag, int i) => i >= Directory.Count(tag) ? 0 : Directory.Integer(tag, i) is { } v and <= long.MaxValue / 2 ? (long)v : long.MaxValue / 2;
 
     private bool CountsLookBad(TiffTag offsets, TiffTag counts, int fileLength)
     {
@@ -170,7 +236,7 @@ internal sealed class TiffLayout
         int block = Subsampled ? SubsamplingV : 1;
         long bytes = ChunkBytes(block);
         rows = bytes > ChopSize ? block : (int)(ChopSize / Math.Max(bytes, 1)) * block;
-        return rows < RowsPerStrip && rows < Height;
+        return rows > 0 && rows < RowsPerStrip;
     }
 
     internal bool Logarithmic => Compression is TiffCompression.SgiLog or TiffCompression.SgiLog24;
@@ -201,9 +267,22 @@ internal sealed class TiffLayout
     internal ReadOnlyMemory<byte> Encoded(ReadOnlyMemory<byte> file, int index)
     {
         (long offset, long count) = Location(index);
-        if (count <= 0) throw new MagickException($"invalid byte count of strip or tile {index}");
+        if (count <= 0) throw new MagickException(Tiled ? $"{count}: Invalid tile byte count, tile {index}. `TIFFFillTile'" : $"Invalid strip byte count {count}, strip {index}. `TIFFFillStrip'");
+        if (count > 1 << 20)
+        {
+            long size = ChunkBytes(ChunkHeight);
+            if (size != 0 && (count - 4096) / 10 > size)
+            {
+                string chunk = Tiled ? "tile" : "strip", text = $"Too large {chunk} byte count {count}, {chunk} {index}. Limiting to {size = size * 10 + 4096}. `{(Tiled ? "TIFFFillTile" : "TIFFFillStrip")}'";
+                if (Tiled || offset <= file.Length - size) throw new MagickException(text);
+                Directory.Error(text);
+                throw new MagickException(NotThere(size));
+            }
+        }
         if (offset <= file.Length - count) return file.Slice((int)offset, (int)count);
         // libtiff does not call this an error for tiles.
-        return Tiled ? default : throw new MagickException($"read error on strip {index}");
+        return Tiled ? default : throw new MagickException(NotThere(count));
+
+        string NotThere(long size) => $"Read error on strip {index}; got {(ulong)(file.Length - offset)} bytes, expected {size}. `TIFFFillStrip'";
     }
 }

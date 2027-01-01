@@ -29,7 +29,8 @@ internal sealed class TiffCodec : IDisposable
             case TiffCompression.None or TiffCompression.PackBits or TiffCompression.Lzw or TiffCompression.AdobeDeflate or TiffCompression.Deflate
                 or TiffCompression.Zstd or TiffCompression.Lzma: break;
             case TiffCompression.WebP:
-                if (layout.Bits != 8 || layout.Format != 1 || layout.SamplesPerPlane is not (3 or 4)) throw new MagickException("WebP in TIFF needs 3 or 4 samples of 8 bits");
+                // libtiff asks for 8 bits or for unsigned samples, and not for both.
+                if (layout.Bits != 8 && layout.Format != 1 || layout.Bits > 8 || layout.SamplesPerPlane is not (3 or 4)) throw new MagickException("WebP in TIFF needs 3 or 4 samples of 8 bits");
                 break;
             case TiffCompression.Rle or TiffCompression.RleWord or TiffCompression.Group3 or TiffCompression.Group4 or TiffCompression.Jbig:
                 if (layout.Bits != 1) throw new MagickException("bits per sample must be 1 for bilevel compression");
@@ -67,7 +68,16 @@ internal sealed class TiffCodec : IDisposable
         }
     }
 
-    public void Dispose() => _old?.Dispose();
+    public void Dispose()
+    {
+        _old?.Dispose();
+        // Strips are decoded in parallel, and the original warns in their order.
+        foreach ((_, string text, string module) in _warnings.OrderBy(static w => w.Index)) _layout.Directory.Warn(text, module);
+    }
+
+    private readonly List<(int Index, string Text, string Module)> _warnings = [];
+
+    private void Warn(int index, string text, string module) { lock (_warnings) _warnings.Add((index, text, module)); }
 
     private bool HasPredictor => _layout.Compression is TiffCompression.Lzw or TiffCompression.AdobeDeflate or TiffCompression.Deflate or TiffCompression.Zstd
         or TiffCompression.Lzma || _layout is { Compression: TiffCompression.PixarLog, Bits: 8 };
@@ -141,6 +151,7 @@ internal sealed class TiffCodec : IDisposable
             // Alpha that is on or off everywhere is stored as the mask of the pixels that exist.
             bool alpha = !_layout.Separate && _layout.Extra.Length > 0 && _layout.Extra[^1] == 2 && type == Lerc.DataType.Byte && Lerc.Depth(source) == samples - 1;
             int depth = alpha ? samples - 1 : samples;
+            if ((long)pixels * depth * _layout.Bits / 8 > size) throw new MagickException("LERC cannot hold subsampled YCbCr");
             Lerc.Decode(source, target[..(int)((long)pixels * depth * _layout.Bits / 8)], type, depth, width, rows, bits.AsSpan(0, mask));
             if (alpha)
             {
@@ -165,6 +176,23 @@ internal sealed class TiffCodec : IDisposable
             if (unpacked is not null) ArrayPool<byte>.Shared.Return(unpacked);
             if (bits is not null) ArrayPool<byte>.Shared.Return(bits);
         }
+    }
+
+    private bool DecodeWebP(ReadOnlyMemory<byte> source, int rows, Span<byte> target)
+    {
+        int width = _layout.ChunkWidth, samples = _layout.SamplesPerPlane;
+        if (_layout.Bits == 8) return WebPCoder.DecodeBytes(source, width, rows, samples, target);
+        if ((long)width * samples * _layout.Bits % 8 != 0) throw new MagickException("Fractional scanlines cannot be read. `WebPDecode'");
+        // With fewer bits than the picture has, the first bytes of it are the data.
+        int size = CoderSupport.Size((long)width * rows * samples);
+        byte[] bytes = ArrayPool<byte>.Shared.Rent(size);
+        try
+        {
+            bool good = WebPCoder.DecodeBytes(source, width, rows, samples, bytes.AsSpan(0, size));
+            if (good) bytes.AsSpan(0, target.Length).CopyTo(target);
+            return good;
+        }
+        finally { ArrayPool<byte>.Shared.Return(bytes); }
     }
 
     private bool DecodePixarLog(ReadOnlySpan<byte> source, Span<byte> target)
@@ -194,7 +222,9 @@ internal sealed class TiffCodec : IDisposable
         raw = default;
         if (_layout.Compression != TiffCompression.None || _layout.FillOrder == 2) return false;
         raw = _layout.Encoded(_file, index);
-        return raw.Length >= length;
+        if (raw.Length < length) return false;
+        raw = raw[..length];
+        return true;
     }
 
     /// <summary>Decodes a strip or tile into <paramref name="target"/>, which must be zeroed and exactly as long as the chunk.</summary>
@@ -205,7 +235,7 @@ internal sealed class TiffCodec : IDisposable
         if (encoded.IsEmpty) return false;
         if (_layout.Compression == TiffCompression.Jpeg)
         {
-            if (!DecodeJpeg(encoded, rows, target)) throw new MagickException("improper JPEG strip or tile");
+            if (!DecodeJpeg(index, encoded, rows, target)) throw new MagickException("improper JPEG strip or tile");
             return true;
         }
         TiffFax.Mode? fax = _layout.Compression switch
@@ -217,7 +247,14 @@ internal sealed class TiffCodec : IDisposable
             _ => null,
         };
         // libtiff takes the -1 of the fax decoders for success where it reads tiles.
-        if (fax is { } mode) return TiffFax.Decode(encoded.Span, target, _layout.ChunkWidth, (int)_layout.RowBytes, mode, _layout.FillOrder == 2) || _layout.Tiled;
+        if (fax is { } mode) return TiffFax.Decode(encoded.Span, target, _layout.ChunkWidth, (int)_layout.RowBytes, mode, _layout.FillOrder == 2,
+            text => Warn(index, text, mode switch
+            {
+                TiffFax.Mode.Group3 => "Fax3Decode1D",
+                TiffFax.Mode.Group3TwoDimensional => "Fax3Decode2D",
+                TiffFax.Mode.Group4 => "Fax4Decode",
+                _ => "Fax3DecodeRLE",
+            }), $"{(_layout.Tiled ? "tile" : "strip")} {index}") || _layout.Tiled;
         byte[]? reversed = null;
         try
         {
@@ -236,11 +273,11 @@ internal sealed class TiffCodec : IDisposable
                     good = source.Length >= target.Length;
                     if (good) source[..target.Length].CopyTo(target);
                     break;
-                case TiffCompression.PackBits: good = UnpackBits(source, target); break;
+                case TiffCompression.PackBits: good = UnpackBits(source, target, text => Warn(index, text, "PackBitsDecode")); break;
                 case TiffCompression.Lzw: good = TiffLzw.Decode(source, target); break;
                 case TiffCompression.Jbig: good = DecodeJbig(source, target); break;
                 case TiffCompression.Lzma: good = LzmaDecoder.Decode(source, target); break;
-                case TiffCompression.WebP: good = WebPCoder.DecodeBytes(reversed is null ? encoded : reversed.AsMemory(0, source.Length), _layout.ChunkWidth, rows, _layout.SamplesPerPlane, target); break;
+                case TiffCompression.WebP: good = DecodeWebP(reversed is null ? encoded : reversed.AsMemory(0, source.Length), rows, target); break;
                 case TiffCompression.Lerc: DecodeLerc(source, rows, target); good = true; break;
                 case TiffCompression.SgiLog or TiffCompression.SgiLog24:
                 {
@@ -263,23 +300,37 @@ internal sealed class TiffCodec : IDisposable
                 }
             }
             if (HasPredictor && _layout.Predictor != 1) Accumulate(target);
+            if (!good && _layout.Compression == TiffCompression.PackBits)
+                throw new MagickException($"Not enough data for scanline {index % _layout.ChunksPerPlane / _layout.ChunksAcross * (long)_layout.ChunkHeight}. `PackBitsDecode'");
             if (!good) throw new MagickException($"not enough or damaged data in strip or tile {index}");
             return true;
         }
         finally { if (reversed is not null) ArrayPool<byte>.Shared.Return(reversed); }
     }
 
-    private bool DecodeJpeg(ReadOnlyMemory<byte> encoded, int rows, Span<byte> target)
+    private bool DecodeJpeg(int index, ReadOnlyMemory<byte> encoded, int rows, Span<byte> target)
     {
-        using JpegDecoder d = new(encoded);
+        using JpegDecoder d = new(encoded) { StrictEnd = true };
         d.CopyTables(_tables!);
         d.ReadHeader();
         int samples = _layout.SamplesPerPlane, width = _layout.ChunkWidth;
-        if (d.Components.Count != samples || d.Width > width || d.Height > rows && !(d.Height <= _layout.ChunkHeight || _layout.ChunksDown == 1)) return false;
+        bool luma = _layout.Photometric == TiffPhotometric.YCbCr, last = index % _layout.ChunksPerPlane / _layout.ChunksAcross == _layout.ChunksDown - 1;
+        int h = luma ? _layout.SubsamplingH : 1, v = luma ? _layout.SubsamplingV : 1;
+        int wide = width, high = rows;
+        if (index >= _layout.ChunksPerPlane) (wide, high) = ((width + h - 1) / h, (rows + v - 1) / v);
+        const string Module = "JPEGPreDecode";
+        string sizes = $"{wide}x{high}, got {d.Width}x{d.Height}";
+        if (d.Width < wide || d.Height < high) Warn(index, $"Improper JPEG strip/tile size, expected {sizes}", Module);
+        if (d.Width == wide && d.Height > high && last && !_layout.Tiled) Warn(index, $"JPEG strip size exceeds expected dimensions, expected {sizes}", Module);
+        else if (d.Width > wide || d.Height > high) throw new MagickException($"JPEG strip/tile size exceeds expected dimensions, expected {sizes}. `{Module}'");
+        if (d.Components.Count != samples) throw new MagickException($"Improper JPEG component count. `{Module}'");
+        if (_layout.Separate) (h, v) = (1, 1);
+        if ((d.Components[0].H, d.Components[0].V) != (h, v))
+            throw new MagickException(_layout.Separate ? $"Improper JPEG sampling factors. `{Module}'" : $"Improper JPEG sampling factors {d.Components[0].H},{d.Components[0].V}\nApparently should be {h},{v}.. `{Module}'");
+        for (int i = 1; i < samples; i++) if (d.Components[i].H != 1 || d.Components[i].V != 1) throw new MagickException($"Improper JPEG sampling factors. `{Module}'");
         bool convert = JpegToRgb && samples == 3;
         d.ColorSpace = convert ? JpegColorSpace.YCbCr : JpegColorSpace.Unknown;
         d.OutputSpace = convert ? JpegColorSpace.Rgb : JpegColorSpace.Unknown;
-        if (!convert) foreach (JpegComponent c in d.Components) if (c.H != 1 || c.V != 1) return false;
         byte[] buffer = ArrayPool<byte>.Shared.Rent(target.Length);
         int stride = width * samples, used = d.Width * samples, count = Math.Min(d.Height, rows);
         try
@@ -293,11 +344,15 @@ internal sealed class TiffCodec : IDisposable
             });
             buffer.AsSpan(0, target.Length).CopyTo(target);
         }
-        finally { ArrayPool<byte>.Shared.Return(buffer); }
-        return d.Height >= rows;
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+            foreach (string warning in d.Warnings) Warn(index, warning, "JPEGLib");
+        }
+        return true;
     }
 
-    internal static bool UnpackBits(ReadOnlySpan<byte> s, Span<byte> d)
+    internal static bool UnpackBits(ReadOnlySpan<byte> s, Span<byte> d, Action<string>? warn = null)
     {
         while (s.Length > 0 && d.Length > 0)
         {
@@ -306,28 +361,39 @@ internal sealed class TiffCodec : IDisposable
             if (n == -128) continue;
             if (n < 0)
             {
-                if (s.Length == 0) break;
-                n = Math.Min(1 - n, d.Length);
+                n = Room(1 - n, d.Length);
+                if (s.Length == 0) { warn?.Invoke("Terminating PackBitsDecode due to lack of data."); break; }
                 d[..n].Fill(s[0]);
                 s = s[1..];
             }
             else
             {
-                n = Math.Min(n + 1, d.Length);
-                if (s.Length < n) break;
+                n = Room(n + 1, d.Length);
+                if (s.Length < n) { warn?.Invoke("Terminating PackBitsDecode due to lack of data."); break; }
                 s[..n].CopyTo(d);
                 s = s[n..];
             }
             d = d[n..];
         }
         return d.Length == 0;
+
+        int Room(int n, int room)
+        {
+            if (n > room) warn?.Invoke($"Discarding {n - room} bytes to avoid buffer overrun");
+            return Math.Min(n, room);
+        }
     }
 
     // ---- Predictors ----------------------------------------------------------------------------------------------
 
     private void Accumulate(Span<byte> data)
     {
-        int row = (int)(_layout.Subsampled && !_layout.Tiled ? _layout.ChunkBytes(_layout.SubsamplingV) / _layout.SubsamplingV : _layout.RowBytes), stride = _layout.SamplesPerPlane, bytes = _layout.Bits / 8;
+        int stride = _layout.SamplesPerPlane, bytes = _layout.Bits / 8;
+        // libtiff takes a scan line, which in subsampled strips is not a row of blocks, and gives up where it does not fit.
+        int row = (int)(_layout.Subsampled && !_layout.Tiled ? _layout.ChunkBytes(_layout.SubsamplingV) / _layout.SubsamplingV : _layout.RowBytes);
+        if (row % (stride * bytes) != 0)
+            throw new MagickException(_layout.Predictor == 3 ? "cc%(bps*stride))!=0. `fpAcc'" : bytes == 1 ? "(cc%stride)!=0. `horAcc8'" : $"(cc%({bytes}*stride))!=0. `horAcc{8 * bytes}'");
+        if (data.Length % row != 0) throw new MagickException("occ0%rowsize != 0. `PredictorDecodeTile'");
         bool big = _layout.Directory.BigEndian;
         byte[]? scratch = _layout.Predictor == 3 ? ArrayPool<byte>.Shared.Rent(row) : null;
         for (; data.Length >= row; data = data[row..])
