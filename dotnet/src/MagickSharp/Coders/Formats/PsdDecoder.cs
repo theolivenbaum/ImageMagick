@@ -115,7 +115,7 @@ internal sealed class PsdDecoder(ReadOnlyMemory<byte> data, MagickSettings setti
         for (int k = 0; k < images.Count; k++)
         {
             images[k].Attributes.Artifacts["tiff:has-layers"] = "true";
-            if (k > 0) images[k].Attributes.Scene = 0;
+            if (k > 0) (images[k].Attributes.Scene, images[k].Attributes.Type) = (0, ImageType.Undefined);
         }
 
         bool Is(ReadOnlySpan<byte> s, string key)

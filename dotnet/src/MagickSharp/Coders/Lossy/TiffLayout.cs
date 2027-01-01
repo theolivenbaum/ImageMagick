@@ -154,7 +154,7 @@ internal sealed class TiffLayout
             _offsets[i] = Position(offsets, i);
             _counts[i] = !estimate ? Position(counts, i) : Compression == TiffCompression.None
                 ? Tiled ? ChunkBytes(ChunkHeight) : ChunkBytes(Height / ChunksDown)
-                : Math.Max(0, (fileLength - 8 - d.Size) / (Separate ? Samples : 1));
+                : (fileLength < d.Size ? fileLength : fileLength - d.Size) / (Separate ? Samples : 1);
         }
         if (estimate && Compression != TiffCompression.None && stored > 0)
             _counts[stored - 1] = Math.Clamp(fileLength - _offsets[stored - 1], 0, _counts[stored - 1]);

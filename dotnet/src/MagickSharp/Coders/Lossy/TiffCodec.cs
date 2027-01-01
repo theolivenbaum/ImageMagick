@@ -77,7 +77,16 @@ internal sealed class TiffCodec : IDisposable
         _old?.Dispose();
         // Strips are decoded in parallel, and the original warns in their order.
         foreach ((_, string text, string module) in _warnings.OrderBy(static w => w.Index)) _layout.Directory.Warn(text, module);
+        // It stops at the first strip or tile with an error.
+        if (_errors.Count == 0) return;
+        int first = _errors.Min(static e => e.Index);
+        foreach ((int index, string text) in _errors) if (index == first) _layout.Directory.Error(text);
     }
+
+    private readonly List<(int Index, string Text)> _errors = [];
+
+    /// <summary>Keeps an error of a strip or tile, which may be read at the same time as others.</summary>
+    private void Fail(int index, string text) { lock (_errors) _errors.Add((index, text)); }
 
     private readonly List<(int Index, string Text, string Module)> _warnings = [];
 
@@ -296,7 +305,24 @@ internal sealed class TiffCodec : IDisposable
                 case TiffCompression.PackBits: good = UnpackBits(source, target, text => Warn(index, text, "PackBitsDecode")); break;
                 case TiffCompression.Lzw: good = TiffLzw.Decode(source, target); break;
                 case TiffCompression.Jbig: DecodeJbig(index, source, target); good = true; break;
-                case TiffCompression.Lzma: good = LzmaDecoder.Decode(source, target); break;
+                case TiffCompression.Lzma:
+                    LzmaDecoder.Status result = LzmaDecoder.Decode(source, target, out int filled);
+                    if (result != LzmaDecoder.Status.Good)
+                    {
+                        // libtiff counts the rows of tiles along the image.
+                        long row = (_layout.Tiled ? index % _layout.ChunksAcross : index % _layout.ChunksPerPlane) * (long)_layout.ChunkHeight;
+                        if (result != LzmaDecoder.Status.Ended) Fail(index, $"Decoding error at scanline {row}, {result switch
+                        {
+                            LzmaDecoder.Status.Truncated => "no progress is possible (stream is truncated or corrupt)",
+                            LzmaDecoder.Status.Damaged => "data is corrupt",
+                            LzmaDecoder.Status.NotRecognized => "file format not recognized",
+                            _ => "invalid or unsupported options",
+                        }}. `LZMADecode'");
+                        if (filled < target.Length) Fail(index, $"Not enough data at scanline {row} (short {target.Length - filled} bytes). `LZMADecode'");
+                        return false;
+                    }
+                    good = true;
+                    break;
                 case TiffCompression.WebP: good = DecodeWebP(reversed is null ? encoded : reversed.AsMemory(0, source.Length), rows, target); break;
                 case TiffCompression.Lerc: DecodeLerc(source, rows, target); good = true; break;
                 case TiffCompression.SgiLog or TiffCompression.SgiLog24:
@@ -309,8 +335,8 @@ internal sealed class TiffCodec : IDisposable
                 case TiffCompression.Next: good = TiffRunCodes.DecodeNext(source, target, _layout.ChunkWidth, (_layout.Width * _layout.SamplesPerPlane * 2 + 7) / 8); break;
                 case TiffCompression.ThunderScan: good = TiffRunCodes.DecodeThunder(source, target, _layout.Width, (int)_layout.RowBytes); break;
                 case TiffCompression.Zstd:
-                    Unpack(source, target, out int filled);
-                    good = filled == target.Length;
+                    Unpack(source, target, out int count);
+                    good = count == target.Length;
                     break;
                 default:
                 {

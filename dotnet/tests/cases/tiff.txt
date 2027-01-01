@@ -673,4 +673,37 @@ cli | tiff-identify-pages | - | {repo}/dotnet/tests/data/tiff-tags/pages.tif -id
 cli | tiff-identify-rgb | - | {repo}/dotnet/tests/data/tiff-tags/jbig-samples.tif -identify null: | errors
 cli | tiff-identify-gray | - | {repo}/dotnet/tests/data/tiff-tags/jbig-msb.tif -identify null: | errors
 cli | tiff-identify-layers | - | {repo}/dotnet/tests/data/tiff/layers-cmyk-lsb-none-8.tif -identify null: | errors
+cli | tiff-identify-layers-gray | - | {repo}/dotnet/tests/data/tiff/layers-gray-msb-rle-8.tif -identify null: | errors
 cli | tiff-identify-ping | - | identify {repo}/dotnet/tests/data/tiff-tags/pages.tif | errors
+# LZMA: filters, check sums and blocks, made by make-tiff-lzma.py
+file | tiff-lzma-arm | dotnet/tests/data/tiff-tags/lzma-arm.tif |  | tol=0
+file | tiff-lzma-arm64 | dotnet/tests/data/tiff-tags/lzma-arm64.tif |  | tol=0
+file | tiff-lzma-armthumb | dotnet/tests/data/tiff-tags/lzma-armthumb.tif |  | tol=0
+cli | tiff-lzma-bad-data | - | {repo}/dotnet/tests/data/tiff-tags/lzma-bad-data.tif {out}/a.png | errors
+cli | tiff-lzma-bad-flags | - | {repo}/dotnet/tests/data/tiff-tags/lzma-bad-flags.tif {out}/a.png | errors
+cli | tiff-lzma-bad-footer | - | {repo}/dotnet/tests/data/tiff-tags/lzma-bad-footer.tif {out}/a.png | errors
+cli | tiff-lzma-bad-header | - | {repo}/dotnet/tests/data/tiff-tags/lzma-bad-header.tif {out}/a.png | errors
+cli | tiff-lzma-bad-index | - | {repo}/dotnet/tests/data/tiff-tags/lzma-bad-index.tif {out}/a.png | errors
+cli | tiff-lzma-bad-magic | - | {repo}/dotnet/tests/data/tiff-tags/lzma-bad-magic.tif {out}/a.png | errors
+cli | tiff-lzma-blocks-bad | - | {repo}/dotnet/tests/data/tiff-tags/lzma-blocks-bad.tif {out}/a.png | errors
+file | tiff-lzma-blocks | dotnet/tests/data/tiff-tags/lzma-blocks.tif |  | tol=0
+cli | tiff-lzma-crc32-bad | - | {repo}/dotnet/tests/data/tiff-tags/lzma-crc32-bad.tif {out}/a.png | errors
+file | tiff-lzma-crc32 | dotnet/tests/data/tiff-tags/lzma-crc32.tif |  | tol=0
+cli | tiff-lzma-crc64-bad | - | {repo}/dotnet/tests/data/tiff-tags/lzma-crc64-bad.tif {out}/a.png | errors
+file | tiff-lzma-crc64 | dotnet/tests/data/tiff-tags/lzma-crc64.tif |  | tol=0
+file | tiff-lzma-cut-check | dotnet/tests/data/tiff-tags/lzma-cut-check.tif |  | tol=0
+cli | tiff-lzma-cut | - | {repo}/dotnet/tests/data/tiff-tags/lzma-cut.tif {out}/a.png | errors
+file | tiff-lzma-ia64-start | dotnet/tests/data/tiff-tags/lzma-ia64-start.tif |  | tol=0
+file | tiff-lzma-ia64 | dotnet/tests/data/tiff-tags/lzma-ia64.tif |  | tol=0
+file | tiff-lzma-longer | dotnet/tests/data/tiff-tags/lzma-longer.tif |  | tol=0
+cli | tiff-lzma-none-bad | - | {repo}/dotnet/tests/data/tiff-tags/lzma-none-bad.tif {out}/a.png | errors
+file | tiff-lzma-none | dotnet/tests/data/tiff-tags/lzma-none.tif |  | tol=0
+file | tiff-lzma-powerpc | dotnet/tests/data/tiff-tags/lzma-powerpc.tif |  | tol=0
+cli | tiff-lzma-sha256-bad | - | {repo}/dotnet/tests/data/tiff-tags/lzma-sha256-bad.tif {out}/a.png | errors
+file | tiff-lzma-sha256 | dotnet/tests/data/tiff-tags/lzma-sha256.tif |  | tol=0
+file | tiff-lzma-sparc | dotnet/tests/data/tiff-tags/lzma-sparc.tif |  | tol=0
+file | tiff-lzma-three-filters | dotnet/tests/data/tiff-tags/lzma-three-filters.tif |  | tol=0
+cli | tiff-lzma-two-streams | - | {repo}/dotnet/tests/data/tiff-tags/lzma-two-streams.tif {out}/a.png | errors
+file | tiff-lzma-x86-part | dotnet/tests/data/tiff-tags/lzma-x86-part.tif |  | tol=0
+file | tiff-lzma-x86-start | dotnet/tests/data/tiff-tags/lzma-x86-start.tif |  | tol=0
+file | tiff-lzma-x86 | dotnet/tests/data/tiff-tags/lzma-x86.tif |  | tol=0

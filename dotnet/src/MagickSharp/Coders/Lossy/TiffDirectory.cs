@@ -206,7 +206,8 @@ internal sealed class TiffDirectory
             _session.Error($"Can not read TIFF directory. `{Module}'");
             return null;
         }
-        Size = (long)n * step + head;
+        // With the header of the file and the place of the next directory.
+        Size = (long)n * step + head + (large ? 16 + 8 : 8 + 4);
         List<TiffFields.Entry> entries = new((int)n);
         for (int i = 0; i < (int)n; i++, p += step)
         {
