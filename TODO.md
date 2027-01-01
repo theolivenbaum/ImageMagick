@@ -81,10 +81,13 @@ Means are of the full runs; HEIC and AVIF writing and PostScript reading were ma
 - [~] PDF, PS, EPS, EPT: writing ported, mostly byte-identical; reading in MagickSharp.Pdf through X-Ray. Page sizes and counts
   are exact, pixels cannot be (the original uses Ghostscript); to do: XPS, direct PDF to PS conversion, PS3 clip path
 - [~] JPEG XL (port of libjxl 0.7.0): reading exact, writing with the original's choices up to effort 7; to do: the search of
-  efforts 8 and 9, half size at quality 5 and below, patches; two files with odd upsampling differ, probably defects of libjxl
+  efforts 8 and 9, half size at quality 5 and below, patches; two files with odd upsampling differ, probably defects of libjxl.
+  Kept on purpose: linear gray files stay LinearGray with gamma 1 (the original calls them Gray, which changes the colours).
 - [~] HEIC, HEIF (own HEVC codec for still pictures, up to 12 bit, 4:0:0 to 4:4:4): validated; to do: sequences (need a
   reference with libheif 1.18), files from phones, one level of difference in 12-bit lossless writing with matrix 2.
-  HEVC is covered by patents: it is the package MagickSharp.Hevc, and off in the command line without `--enable-hevc`
+  HEVC is covered by patents: it is the package MagickSharp.Hevc, and off in the command line without `--enable-hevc`.
+  Kept on purpose: `heic:speed` is ignored for HEIC, where the original fails (its HEVC encoder has no such parameter).
+  Missing: `heic:chroma-downsampling=sharp-yuv`, which does the same as no option.
 - [~] AVIF (port of dav1d's still-picture decoder, own encoder with parts of libaom): validated; to do: predicted frames
   (layered files, which the original opens; sequences), in the encoder intra block copy and 4x4 blocks (lossless graphics are
   14-35% larger than the original's), rectangular partitions, CDEF
