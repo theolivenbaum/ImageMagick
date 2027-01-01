@@ -250,3 +250,21 @@ op | selective-graya-noise | noise:53x37:graya | -selective-blur 0x2+20%
 op | kuwahara-ties-gray | photo:53x37:gray | -kuwahara 1.5
 op | kuwahara-ties-flat | flat:153x137:rgb | -kuwahara 3
 op | canny-ties-flat | flat:153x137:rgb | -canny 0x1+10%+30%
+# Virtual pixels come from the gray copy that the differences are taken from.
+op | selective-background | photo:41x37:rgb | -background red -virtual-pixel background -selective-blur 0x2+30%
+op | selective-tile-lines | photo:41x37:rgba | -background blue -virtual-pixel horizontaltile -selective-blur 0x2+30%
+op | selective-checker | photo:41x37:rgb | -background blue -virtual-pixel checkertile -selective-blur 0x2+30%
+op | selective-intensity | photo:41x37:rgba | -intensity RMS -virtual-pixel tile -selective-blur 0x2+30%
+# These kernels have no sums to normalise by.
+op | scale-sharpen | photo:41x37:rgb | -define convolve:scale='^' -sharpen 0x1
+op | scale-edge | photo:41x37:gray | -define convolve:scale='!' -edge 1
+op | scale-emboss | photo:41x37:rgba | -define convolve:scale='^' -emboss 0x1
+# Channels outside of -channel are not weighted by alpha.
+op | channel-swirl | photo:41x37:rgba | -channel G -swirl 90
+op | channel-implode | photo:41x37:graya | -channel A -implode 0.5
+op | channel-wave | photo:41x37:rgba | -channel GA -wave 5x30
+op | channel-spread | photo:41x37:rgba | -channel R -seed 1 -spread 5
+op | channel-kuwahara | photo:41x37:rgba | -channel R -kuwahara 2
+op | channel-local-contrast-gray | photo:41x37:gray | -channel B -local-contrast 50x50
+op | kuwahara-negative | photo:41x37:rgb | -kuwahara -5
+op | kuwahara-negative-sigma | photo:41x37:rgba | -kuwahara -1x1
