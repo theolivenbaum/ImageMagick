@@ -491,3 +491,6 @@ file | ojpeg-tables-422 | dotnet/tests/data/ojpeg/tables-422.tif | TIFF: | tol=0
 file | ojpeg-tables-440 | dotnet/tests/data/ojpeg/tables-440.tif | TIFF: | tol=0
 file | ojpeg-tables-444 | dotnet/tests/data/ojpeg/tables-444.tif | TIFF: | tol=0
 file | ojpeg-tables-gray | dotnet/tests/data/ojpeg/tables-gray.tif | TIFF: | tol=0
+# Quality 0 means that none was given.
+write | tiff-write-zip-quality-0 | photo:123x77:rgb | TIFF -compress Zip -quality 0 | tol=0 size=1.05
+write | tiff-write-jpeg-quality-0 | photo:123x77:rgb | TIFF -compress JPEG -quality 0 | tol=0 size=1.05

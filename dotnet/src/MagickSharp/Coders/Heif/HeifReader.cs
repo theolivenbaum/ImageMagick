@@ -4,8 +4,21 @@ using MagickSharp.Operators;
 namespace MagickSharp.Coders.Heif;
 
 /// <summary>Turns the items of a file into images: coded items, grids, overlays, identities, their transformations and alpha.</summary>
-internal sealed class HeifReader(HeifFile file, ChromaUpsampling upsampling, bool ignoreTransformations)
+internal sealed class HeifReader
 {
+    private readonly HeifFile _file;
+    private readonly ChromaUpsampling _upsampling;
+    private readonly bool _ignoreTransformations;
+
+    public HeifReader(HeifFile file, ChromaUpsampling upsampling, bool ignoreTransformations)
+    {
+        (_file, _upsampling, _ignoreTransformations) = (file, upsampling, ignoreTransformations);
+        _alpha = new(() => Auxiliaries(AlphaUrns));
+        _depth = new(() => Auxiliaries(DepthUrns));
+        _metadata = new(() => _file.Items.Values.Where(static i => i.Type is "Exif" or "mime")
+            .SelectMany(static i => i.ReferencesTo("cdsc"u8), static (i, id) => (Item: i, Id: id)).ToLookup(static p => p.Id, static p => p.Item));
+    }
+
     private const int MaxDepth = 8;
     /// <summary>
     /// Samples that one file may make us work on, so that a small file cannot order the same tile a million times.
@@ -23,10 +36,10 @@ internal sealed class HeifReader(HeifFile file, ChromaUpsampling upsampling, boo
     /// <summary>The images a file consists of: neither hidden nor thumbnails nor auxiliary images; the primary one is first.</summary>
     public List<HeifItem> TopLevelImages()
     {
-        HeifItem? primary = file.Items.GetValueOrDefault(file.PrimaryId);
+        HeifItem? primary = _file.Items.GetValueOrDefault(_file.PrimaryId);
         if (primary is null || primary.IsHidden || !IsImage(primary)) throw new MagickException("Invalid input: Non-existing item ID referenced: 'pitm' box references a non-existing image");
         List<HeifItem> images = [primary];
-        foreach (HeifItem item in file.Items.Values)
+        foreach (HeifItem item in _file.Items.Values)
         {
             if (item == primary || item.IsHidden || !IsImage(item) || item.ReferencesTo("thmb"u8).Length > 0) continue;
             if (item.ReferencesTo("auxl"u8).Length > 0)
@@ -47,19 +60,28 @@ internal sealed class HeifReader(HeifFile file, ChromaUpsampling upsampling, boo
         return CoderSupport.Latin1(end < 0 ? s : s[..end]);
     }
 
-    private HeifItem? Auxiliary(HeifItem image, string[] types)
+    /// <summary>The first auxiliary image of one of the types for every image that has one.</summary>
+    private Dictionary<uint, HeifItem> Auxiliaries(string[] types)
     {
-        foreach (HeifItem item in file.Items.Values)
-            if (Array.IndexOf(item.ReferencesTo("auxl"u8), image.Id) >= 0 && IsImage(item) && AuxiliaryType(item) is { } t && Array.IndexOf(types, t) >= 0) return item;
-        return null;
+        Dictionary<uint, HeifItem> found = [];
+        foreach (HeifItem item in _file.Items.Values)
+        {
+            uint[] images = item.ReferencesTo("auxl"u8);
+            if (images.Length == 0 || !IsImage(item) || AuxiliaryType(item) is not { } t || Array.IndexOf(types, t) < 0) continue;
+            foreach (uint image in images) found.TryAdd(image, item);
+        }
+        return found;
     }
 
-    public HeifItem? AlphaOf(HeifItem image) => Auxiliary(image, AlphaUrns);
-    public HeifItem? DepthMapOf(HeifItem image) => Auxiliary(image, DepthUrns);
+    // Made once, because a grid asks for each of its tiles, on several threads.
+    private readonly Lazy<Dictionary<uint, HeifItem>> _alpha, _depth;
+    private readonly Lazy<ILookup<uint, HeifItem>> _metadata;
+
+    public HeifItem? AlphaOf(HeifItem image) => _alpha.Value.GetValueOrDefault(image.Id);
+    public HeifItem? DepthMapOf(HeifItem image) => _depth.Value.GetValueOrDefault(image.Id);
 
     /// <summary>The metadata items that describe an image.</summary>
-    public IEnumerable<HeifItem> MetadataOf(HeifItem image, string type)
-        => file.Items.Values.Where(i => i.Type == type && Array.IndexOf(i.ReferencesTo("cdsc"u8), image.Id) >= 0);
+    public IEnumerable<HeifItem> MetadataOf(HeifItem image, string type) => _metadata.Value[image.Id].Where(i => i.Type == type);
 
     /// <summary>The nclx colour property of an item.</summary>
     public static NclxColor? Nclx(HeifItem item)
@@ -91,7 +113,7 @@ internal sealed class HeifReader(HeifFile file, ChromaUpsampling upsampling, boo
         {
             if (HeifCodecs.ForItem(item.Type) is { } codec) return codec.Inspect(Configuration(item, codec).Span).LumaDepth;
             uint[] sources = item.ReferencesTo("dimg"u8);
-            if (sources.Length == 0 || !file.Items.TryGetValue(sources[0], out HeifItem? source)) break;
+            if (sources.Length == 0 || !_file.Items.TryGetValue(sources[0], out HeifItem? source)) break;
             item = source;
         }
         return 8;
@@ -118,7 +140,7 @@ internal sealed class HeifReader(HeifFile file, ChromaUpsampling upsampling, boo
     private Image Render(HeifItem item, AlphaChannel alpha, int depth)
     {
         if (depth > MaxDepth) throw CoderSupport.Corrupt("derived images are nested too deeply");
-        List<HeifProperty> transformations = ignoreTransformations ? [] : item.Properties.FindAll(static p =>
+        List<HeifProperty> transformations = _ignoreTransformations ? [] : item.Properties.FindAll(static p =>
             p.Type == HeifFile.Tag("clap"u8) || p.Type == HeifFile.Tag("irot"u8) || p.Type == HeifFile.Tag("imir"u8));
         HeifItem? mask = alpha == AlphaChannel.Own ? AlphaOf(item) : null;
         Image image = item.Type switch
@@ -147,7 +169,7 @@ internal sealed class HeifReader(HeifFile file, ChromaUpsampling upsampling, boo
     {
         IHeifCodec codec = HeifCodecs.ForItem(item.Type)
             ?? throw (HeifCodecs.IsHevc(item.Type) ? HeifCodecs.MissingHevc() : new MagickException($"Unsupported feature: Unsupported image type '{item.Type}'"));
-        YuvPicture picture = codec.Decode(Configuration(item, codec), file.Content(item));
+        YuvPicture picture = codec.Decode(Configuration(item, codec), _file.Content(item));
         try { Spend((long)picture.Width * picture.Height); }
         catch { picture.Dispose(); throw; }
         return picture;
@@ -164,17 +186,17 @@ internal sealed class HeifReader(HeifFile file, ChromaUpsampling upsampling, boo
             transformations.RemoveAt(0);
         }
         Image image = NewImage(area.Width, area.Height, alpha == AlphaChannel.Gray, hasAlpha);
-        try { new YuvToRgb(picture, Nclx(item) ?? picture.Color ?? NclxColor.Default, upsampling).Convert(area.X, area.Y, image, 0, 0, area.Width, area.Height); }
+        try { new YuvToRgb(picture, Nclx(item) ?? picture.Color ?? NclxColor.Default, _upsampling).Convert(area.X, area.Y, image, 0, 0, area.Width, area.Height); }
         catch { image.Dispose(); throw; }
         return image;
     }
 
     private HeifItem[] Sources(HeifItem item) => Array.ConvertAll(item.ReferencesTo("dimg"u8), id =>
-        file.Items.TryGetValue(id, out HeifItem? s) && IsImage(s) ? s : throw new MagickException("Invalid input: Non-existing item ID referenced"));
+        _file.Items.TryGetValue(id, out HeifItem? s) && IsImage(s) ? s : throw new MagickException("Invalid input: Non-existing item ID referenced"));
 
     private Image Grid(HeifItem item, AlphaChannel alpha, bool hasAlpha, int depth)
     {
-        ByteReader r = new(file.Content(item).Span);
+        ByteReader r = new(_file.Content(item).Span);
         if (r.Byte() != 0) throw new MagickException("Unsupported feature: Unsupported data version: Grid image version is not supported");
         bool wide = (r.Byte() & 1) != 0;
         int rows = r.Byte() + 1, columns = r.Byte() + 1;
@@ -194,6 +216,7 @@ internal sealed class HeifReader(HeifFile file, ChromaUpsampling upsampling, boo
                 (tileWidth, tileHeight) = (first.Width, first.Height);
                 if (width <= 0 || height <= 0 || width > (long)tileWidth * columns || height > (long)tileHeight * rows)
                     throw new MagickException("Invalid input: Invalid grid data: Grid image size exceeds the size of its tiles");
+                HeifCodecs.CheckSize(width, height, _file.Length);
                 Spend(width * height);
                 if (width * height * 4 > Array.MaxLength) throw new MagickException($"image is too large {width}x{height}");
                 canvas = NewImage((int)width, (int)height, gray, hasAlpha);
@@ -202,15 +225,16 @@ internal sealed class HeifReader(HeifFile file, ChromaUpsampling upsampling, boo
             Image target = canvas;
             void One(int i)
             {
+                Cancellation.Check();
                 int x = i % columns * tileWidth, y = i / columns * tileHeight;
                 if (x >= target.Width || y >= target.Height) return;
                 bool simple = tiles[i].Type is not ("grid" or "iovl" or "iden") && (gray || AlphaOf(tiles[i]) is null)
-                    && (ignoreTransformations || tiles[i].Property("clap"u8) is null && tiles[i].Property("irot"u8) is null && tiles[i].Property("imir"u8) is null);
+                    && (_ignoreTransformations || tiles[i].Property("clap"u8) is null && tiles[i].Property("irot"u8) is null && tiles[i].Property("imir"u8) is null);
                 if (simple)
                 {
                     using YuvPicture p = Decode(tiles[i]);
                     if (p.Width != tileWidth || p.Height != tileHeight) throw new MagickException("Invalid input: Invalid grid data: Grid tiles differ in size");
-                    new YuvToRgb(p, Nclx(tiles[i]) ?? p.Color ?? NclxColor.Default, upsampling)
+                    new YuvToRgb(p, Nclx(tiles[i]) ?? p.Color ?? NclxColor.Default, _upsampling)
                         .Convert(0, 0, target, x, y, Math.Min(tileWidth, target.Width - x), Math.Min(tileHeight, target.Height - y));
                     return;
                 }
@@ -242,7 +266,7 @@ internal sealed class HeifReader(HeifFile file, ChromaUpsampling upsampling, boo
 
     private Image Overlay(HeifItem item, AlphaChannel alpha, int depth)
     {
-        ReadOnlyMemory<byte> data = file.Content(item);
+        ReadOnlyMemory<byte> data = _file.Content(item);
         ByteReader r = new(data.Span);
         if (r.Byte() != 0) throw new MagickException("Unsupported feature: Unsupported data version: Overlay image data version is not implemented yet");
         bool wide = (r.Byte() & 1) != 0;
@@ -253,7 +277,9 @@ internal sealed class HeifReader(HeifFile file, ChromaUpsampling upsampling, boo
         float red = (float)((r.U16BE() >> 16 - bits) * unit), green = (float)((r.U16BE() >> 16 - bits) * unit), blue = (float)((r.U16BE() >> 16 - bits) * unit);
         r.Skip(2);
         long width = wide ? r.U32BE() : r.U16BE(), height = wide ? r.U32BE() : r.U16BE();
-        HeifCodecs.CheckSize(width, height, long.MaxValue);
+        HeifCodecs.CheckSize(width, height, _file.Length);
+        // Nothing says that the layers fill the canvas: a large one has to come with more data than a flat picture would need.
+        if (width * height > 1L << 26 && width * height / 4096 > _file.Length) throw CoderSupport.Truncated();
         Spend(width * height);
         bool gray = alpha == AlphaChannel.Gray;
         Image canvas = NewImage((int)width, (int)height, gray, false);

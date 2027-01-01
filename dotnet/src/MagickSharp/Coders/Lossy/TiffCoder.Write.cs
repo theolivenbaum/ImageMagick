@@ -213,10 +213,10 @@ internal sealed partial class TiffCoder
         if (settings.Option("tiff:fill-order") is { } order && order.StartsWith("lsb", StringComparison.OrdinalIgnoreCase)) plan.LsbFirst = true;
         plan.Level = plan.Compression switch
         {
-            TiffCompression.AdobeDeflate => settings.Quality is { } q ? Math.Min(q / 10, 9) : 7,
-            TiffCompression.Lzma => settings.Quality is { } l ? Math.Min(l / 10, 9) : 7,
-            TiffCompression.Zstd => settings.Quality is { } z ? Math.Clamp((int)(22 * z / 100.0), 1, 22) : 9,
-            _ => settings.Quality ?? 75,
+            TiffCompression.AdobeDeflate => settings.Quality is > 0 and { } q ? Math.Min(q / 10, 9) : 7,
+            TiffCompression.Lzma => settings.Quality is > 0 and { } l ? Math.Min(l / 10, 9) : 7,
+            TiffCompression.Zstd => settings.Quality is > 0 and { } z ? Math.Clamp((int)(22 * z / 100.0), 1, 22) : 9,
+            _ => settings.Quality is > 0 and { } j ? j : 75,
         };
     }
 

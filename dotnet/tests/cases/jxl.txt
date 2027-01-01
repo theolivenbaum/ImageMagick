@@ -120,3 +120,15 @@ write | jxl-write-lossless-metadata | file:dotnet/tests/data/metadata-le.jpg | J
 write | jxl-write-lossy-low | photo:2600x260:rgb | JXL -depth 8 -quality 30 | tol=1 size=1.03
 write | jxl-write-lossy-low-alpha | photo:283x211:rgba | JXL -quality 20 | tol=1 size=1.03
 write | jxl-write-lossy-low-gray | photo:131x97:gray | JXL -quality 25 | tol=1 size=1.03
+# The quality of the file that the image comes from does not count, unlike with JPEG and WebP. HEIC, AVIF: CoderTests.
+cli | jxl-write-from-jpeg | - | {repo}/PerlMagick/t/jpeg/input.jpg {out}/a.jxl | tol=1
+# The chroma-like samples of tiny pictures come close to the symbols that stand for copies.
+write | jxl-write-tiny-e9 | flat:8x8:rgba | JXL -depth 8 -quality 99 -define jxl:effort=9 | lossy=1.1 size=1.5
+write | jxl-write-tiny-e8 | photo:8x7:rgba | JXL -depth 8 -quality 99 -define jxl:effort=8 | lossy=1.1 size=1.5
+# Only the property of the image asks for floats, not the option.
+write | jxl-write-float-option | photo:61x47:rgb | JXL -define quantum:format=floating-point -depth 16 -quality 100 | tol=0 size=1.05
+write | jxl-write-float-property | photo:61x47:rgb | JXL -set quantum:format floating-point -depth 16 -quality 100 | tol=0 size=1.05
+raw | jxl-read-float-option | photo:61x47:rgb | JXL -depth 16 -quality 90 -- -define quantum:format=floating-point | tol=0
+cli | jxl-invalid-distance | photo:31x23:rgb | {in} -define jxl:distance=abc {out}/a.jxl | errors
+cli | jxl-invalid-quality | photo:31x23:rgb | {in} -define jxl:quality=101 {out}/a.jxl | errors
+cli | jxl-invalid-speed | photo:31x23:rgb | {in} -define jxl:decoding-speed=x {out}/a.jxl | errors

@@ -64,13 +64,26 @@ internal sealed partial class JxlCoder
         return frames;
     }
 
-    /// <summary>JXLParseOption(): a number at the start of the text, within limits; null when there is none.</summary>
+    /// <summary>JXLParseOption(): a number at the start of the text, within limits; otherwise a warning and null.</summary>
     private static double? Number(MagickSettings settings, string name, double max)
     {
         if (settings.Option("jxl:" + name) is not { } text) return null;
         int at = 0;
-        double v = Geometry.ReadDouble(text, ref at);
-        return at > 0 && v >= 0 && v <= max ? v : null;
+        double v = Geometry.ReadDouble(text.TrimStart(), ref at);
+        if (at > 0 && v >= 0 && v <= max) return v;
+        Invalid(settings, text);
+        return null;
+    }
+
+    private static void Invalid(MagickSettings settings, string text) => settings.Session.Warn($"invalid setting `{text}'");
+
+    /// <summary>A whole number, and a warning when the encoder does not know it.</summary>
+    private static int? Level(MagickSettings settings, string name, int min, int max)
+    {
+        if (Number(settings, name, 100) is not { } v) return null;
+        if ((int)v >= min && (int)v <= max) return (int)v;
+        Invalid(settings, settings.Option("jxl:" + name)!);
+        return null;
     }
 
     /// <summary>JXLGetDistance() for libjxl before version 0.9.</summary>
@@ -81,13 +94,13 @@ internal sealed partial class JxlCoder
     {
         double? distance = settings.Option("jxl:distance") is not null ? Number(settings, "distance", 25)
             : Number(settings, "quality", 100) is { } q ? DistanceOf((float)q) : null;
-        int quality = image.Attributes.Quality;
+        int quality = settings.Quality ?? 0;
         if (distance is null && quality != 0) distance = DistanceOf(quality);
         JxlEncoderSettings s = new((float)(distance ?? 1));
         // The encoder does not go below this without being lossless.
         if (s.Distance is > 0 and < 0.01f) s = s with { Distance = 0.01f };
-        if (Number(settings, "effort", 100) is { } effort && (int)effort is >= 1 and <= 9) s = s with { Effort = (int)effort };
-        if (Number(settings, "decoding-speed", 100) is { } speed && (int)speed <= 4) s = s with { DecodingSpeed = (int)speed };
+        if (Level(settings, "effort", 1, 9) is { } effort) s = s with { Effort = effort };
+        if (Level(settings, "decoding-speed", 0, 4) is { } speed) s = s with { DecodingSpeed = speed };
         return s;
     }
 
@@ -120,9 +133,9 @@ internal sealed partial class JxlCoder
         return profile;
     }
 
-    private static bool IsFloat(Image image, MagickSettings settings)
+    private static bool IsFloat(Image image)
         => image.Attributes.Depth > 16 || image.Attributes.Depth > 8
-            && string.Equals(settings.Option("quantum:format") ?? image.Attributes.Properties.GetValueOrDefault("quantum:format"), "floating-point", StringComparison.OrdinalIgnoreCase);
+            && string.Equals(image.Attributes.Properties.GetValueOrDefault("quantum:format"), "floating-point", StringComparison.OrdinalIgnoreCase);
 
     public void Write(IReadOnlyList<Image> images, IBufferWriter<byte> output, string format, MagickSettings settings)
     {
@@ -142,7 +155,7 @@ internal sealed partial class JxlCoder
         Image first = frames[0];
         ImageAttributes a = first.Attributes;
         JxlEncoderSettings encoder = Settings(first, settings);
-        bool isFloat = IsFloat(first, settings), animated = frames.Count > 1;
+        bool isFloat = IsFloat(first), animated = frames.Count > 1;
         JxlBitDepth depth = new() { IsFloat = isFloat, Bits = isFloat ? 32 : a.Depth > 8 ? 16 : 8, ExponentBits = isFloat ? 8 : 0 };
         JxlMetadata m = new()
         {

@@ -79,4 +79,29 @@ public class CoderTests
         images[0].Dispose();
         read[0].Dispose();
     }
+
+    /// <summary>These formats take the quality of the command, never the one that the input file had. The others do the reverse.</summary>
+    [Theory]
+    [InlineData("JXL", false)]
+    [InlineData("HEIC", false)]
+    [InlineData("AVIF", false)]
+    [InlineData("JP2", false)]
+    [InlineData("PNG", false)]
+    [InlineData("JPEG", true)]
+    [InlineData("WEBP", true)]
+    public void QualityOfTheInput(string format, bool counts)
+    {
+        using Image image = TestImages.Load("photo:60x40:rgb")[0];
+        image.Attributes.Depth = 8;
+        byte[] plain = Write();
+        image.Attributes.Quality = 30;
+        Assert.Equal(!counts, plain.AsSpan().SequenceEqual(Write()));
+
+        byte[] Write()
+        {
+            using PooledBufferWriter w = new();
+            ImageFile.Write([image], w, format, new());
+            return w.WrittenSpan.ToArray();
+        }
+    }
 }

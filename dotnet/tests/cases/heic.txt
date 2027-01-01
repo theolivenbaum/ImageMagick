@@ -171,3 +171,12 @@ cli | heic-preserve-transform-3 | - | -define heic:preserve-orientation=true {re
 cli | heic-preserve-transform-4 | - | -define heic:preserve-orientation=true {repo}/dotnet/tests/data/heif/transform-4.heic -format '%w %h %[orientation]' +write info: {out}/a.miff
 cli | heic-transcode | - | {repo}/dotnet/tests/data/heif/exif.heic -quality 100 {out}/a.heic
 cli | heic-transcode-cicp | - | {repo}/dotnet/tests/data/heif/color-bt709.heic -define heic:chroma=444 -quality 100 {out}/a.heic
+# Images that are converted to Y'CbCr get there with full chroma at quality 100, and with 4:2:0 below. No odd width with
+# 4:2:2: the library of the original leaves the last chroma sample of such a picture unset.
+write | heic-write-cmyk-420 | photo:75x91:cmyk | HEIC -depth 8 -quality 100 | tol=0 size=1.05
+write | heic-write-cmyk-422 | photo:74x91:cmyk | HEIC -depth 8 -quality 100 -define heic:chroma=422 | tol=0 size=1.05
+write | heic-write-lab-420 | photo:74x90:rgb | HEIC -depth 8 -colorspace Lab -quality 100 | tol=0 size=1.05
+write | heic-write-cmyk-pixel | photo:1x1:cmyk | HEIC -depth 8 -quality 100 | tol=0
+# Two lossy files: the limits hold the losses of both encoders at quality 99, and are far below those of a wrong interpolation.
+write | heic-write-cmyk-444-lossy | photo:74x90:cmyk | HEIC -depth 8 -quality 99 -define heic:chroma=444 | tol=1500 rmse=300 size=1.15
+write | heic-write-cmyk-average | photo:74x91:cmyk | HEIC -depth 8 -quality 100 -define heic:chroma=422 -define heic:chroma-downsampling=average | tol=0 size=1.05

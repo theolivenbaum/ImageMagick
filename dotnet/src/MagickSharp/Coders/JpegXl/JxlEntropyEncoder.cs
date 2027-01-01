@@ -223,7 +223,7 @@ internal sealed class JxlEntropyCode : IDisposable
         best.AsSpan().Fill(float.MaxValue);
         long[] extra = new long[clusters.Count];
         bool[] valid = new bool[clusters.Count];
-        int limit = _prefix ? 1 << JxlHistograms.MaxPrefixBits : _copies ? MinSymbol : 256;
+        int limit = _copies ? MinSymbol : _prefix ? 1 << JxlHistograms.MaxPrefixBits : 256;
         JxlHistogram[] trial = new JxlHistogram[clusters.Count];
         for (int i = 0; i < trial.Length; i++) trial[i] = new();
         foreach (JxlUintConfig c in choice == JxlUintChoice.Fast ? FastConfigs : AllConfigs)
