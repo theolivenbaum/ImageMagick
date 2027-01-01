@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 
 namespace MagickSharp.Operators;
@@ -87,6 +88,7 @@ internal static class RotationalBlur
     /// A point turned about the centre, truncated towards zero. Fused like the compiled original: half a turn puts points right
     /// on the boundary between pixels.
     /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static (int X, int Y) Position(double centerX, double centerY, double dx, double dy, double cos, double sin)
         => ((int)(Math.FusedMultiplyAdd(-dy, sin, Math.FusedMultiplyAdd(dx, cos, centerX)) + 0.5),
             (int)(Math.FusedMultiplyAdd(dy, cos, Math.FusedMultiplyAdd(dx, sin, centerY)) + 0.5));
